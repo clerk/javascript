@@ -5,6 +5,7 @@ import { joinPaths } from '../../util/path';
 import { deprecated } from '../../util/shared';
 import type {
   DeletedObject,
+  Email,
   EmailAddress,
   OauthAccessToken,
   OrganizationInvitation,
@@ -15,6 +16,8 @@ import type { PaginatedResourceResponse } from '../resources/Deserializer';
 import type { PaginationCursorJSON, UserMergedJSON } from '../resources/JSON';
 import { User } from '../resources/User';
 import { AbstractAPI } from './AbstractApi';
+import type { CreateEmailOptions, SendUserEmailParams } from './EmailApi';
+import { EmailApi } from './EmailApi';
 import type { WithSign } from './util-types';
 
 const basePath = '/users';
@@ -923,6 +926,43 @@ export class UserAPI extends AbstractAPI {
       path: joinPaths(basePath, userId, 'remove_password'),
       bodyParams: params,
     });
+  }
+
+  /**
+   * @experimental This method calls an internal, not-yet-public endpoint and is
+   * subject to change. It is advised to [pin](https://clerk.com/docs/pinning)
+   * the SDK version to avoid breaking changes.
+   *
+   * Sends a transactional email to a user's primary email address. Clerk looks
+   * up the address on the server, in the instance the secret key belongs to.
+   * The same as `emails.create()` with `to: { userId }`.
+   *
+   * @param userId - The ID of the user to email.
+   * @param params - The sender, subject, and content of the email.
+   * @param options - Optional request settings, including an idempotency key.
+   * @returns The stored email and its current send status.
+   * @throws If `userId` is empty or the idempotency key does not match the supported format.
+   * @example
+   * ```ts
+   * const { userId } = await auth();
+   * const email = await clerkClient.users.sendEmail(
+   *   userId,
+   *   {
+   *     from: { address: 'billing@example.com' },
+   *     subject: 'Your receipt',
+   *     html: '<p>Thanks for your order.</p>',
+   *   },
+   *   { idempotencyKey: 'order_123_receipt' },
+   * );
+   * ```
+   */
+  public async sendEmail(
+    userId: string,
+    params: SendUserEmailParams,
+    options: CreateEmailOptions = {},
+  ): Promise<Email> {
+    this.requireId(userId);
+    return new EmailApi(this.request).create({ ...params, to: { userId } }, options);
   }
 
   /** Check that the user's password matches the supplied input. Useful for custom auth flows and re-verification. */

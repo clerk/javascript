@@ -289,4 +289,98 @@ describe('UserAPI', () => {
       expect(errResponse.errors[0].meta.providerError).toBe('Apple Key ID is missing from the Apple OAuth settings');
     });
   });
+
+  describe('sendEmail', () => {
+    const mockEmail = {
+      object: 'email',
+      id: 'ema_123',
+      slug: null,
+      from_email_name: 'billing',
+      reply_to_email_name: null,
+      to_email_address: 'jane@acme.com',
+      email_address_id: 'idn_123',
+      user_id: 'user_123',
+      subject: 'Your receipt',
+      body: '<p>Thanks</p>',
+      body_plain: 'Thanks',
+      status: 'queued',
+      data: null,
+      delivered_by_clerk: true,
+      suppression_reason: null,
+    };
+
+    it('posts to /email with the user ID as the recipient', async () => {
+      server.use(
+        http.post(
+          'https://api.clerk.test/v1/email',
+          validateHeaders(async ({ request }) => {
+            expect(request.headers.get('Idempotency-Key')).toBe('order_123_receipt');
+            expect(await request.json()).toEqual({
+              to: { user_id: 'user_123' },
+              from: { address: 'billing@acme.com', name: 'Acme' },
+              reply_to: { address: 'support@acme.com' },
+              subject: 'Your receipt',
+              html: '<p>Thanks</p>',
+              text: 'Thanks',
+            });
+            return HttpResponse.json(mockEmail);
+          }),
+        ),
+      );
+
+      const email = await apiClient.users.sendEmail(
+        'user_123',
+        {
+          from: { address: 'billing@acme.com', name: 'Acme' },
+          replyTo: { address: 'support@acme.com' },
+          subject: 'Your receipt',
+          html: '<p>Thanks</p>',
+          text: 'Thanks',
+        },
+        { idempotencyKey: 'order_123_receipt' },
+      );
+
+      expect(email.id).toBe('ema_123');
+      expect(email.userId).toBe('user_123');
+    });
+
+    it('sends no Idempotency-Key header without a key', async () => {
+      server.use(
+        http.post('https://api.clerk.test/v1/email', ({ request }) => {
+          expect(request.headers.has('Idempotency-Key')).toBe(false);
+          return HttpResponse.json(mockEmail);
+        }),
+      );
+
+      await apiClient.users.sendEmail('user_123', {
+        from: { address: 'billing@acme.com' },
+        subject: 'Your receipt',
+        text: 'Thanks',
+      });
+    });
+
+    it('rejects an empty user ID before sending a request', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+
+      await expect(
+        apiClient.users.sendEmail('', { from: { address: 'billing@acme.com' }, subject: 'Hi', text: 'Hi' }),
+      ).rejects.toThrow('A valid resource ID is required.');
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid idempotency key before sending a request', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+
+      await expect(
+        apiClient.users.sendEmail(
+          'user_123',
+          { from: { address: 'billing@acme.com' }, subject: 'Hi', text: 'Hi' },
+          { idempotencyKey: 'order:123' },
+        ),
+      ).rejects.toThrow('Idempotency key must contain');
+      expect(handler).not.toHaveBeenCalled();
+    });
+  });
 });

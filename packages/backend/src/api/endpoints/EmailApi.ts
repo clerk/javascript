@@ -78,14 +78,11 @@ type EmailContent =
       text: string;
     };
 
-export type CreateEmailParams = {
-  /**
-   * The primary recipient of the email. Use `cc` and `bcc` for additional recipients.
-   * Provide either an `address` or the `userId` of a
-   * Clerk user; the two forms are mutually exclusive.
-   */
-  to: EmailRecipient;
-
+/**
+ * Everything in an email except its primary recipient. `users.sendEmail()`
+ * takes this, with the recipient given by the user ID.
+ */
+export type SendUserEmailParams = {
   /**
    * The sender of the email. Its domain must exactly match the instance's
    * verified production sending domain.
@@ -108,6 +105,15 @@ export type CreateEmailParams = {
   /** Base64-encoded content. Up to 10 attachments and 1 MiB of combined decoded content. */
   attachments?: { filename: string; content: string }[];
 } & EmailContent;
+
+export type CreateEmailParams = {
+  /**
+   * The primary recipient of the email. Use `cc` and `bcc` for additional recipients.
+   * Provide either an `address` or the `userId` of a
+   * Clerk user; the two forms are mutually exclusive.
+   */
+  to: EmailRecipient;
+} & SendUserEmailParams;
 
 export type CreateEmailOptions = {
   /**
