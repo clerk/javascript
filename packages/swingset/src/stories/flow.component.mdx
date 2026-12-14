@@ -22,7 +22,7 @@ By default, `animation="scale"` fades and scales the steps while the viewport ch
 
 ### Customized
 
-With `animation="none"`, the steps still expose `[data-starting-style]` and `[data-ending-style]` for custom CSS. This example slides steps sideways, using `--cl-flow-transition-direction` to pick the side.
+With `animation="none"`, the steps still expose `[data-starting-style]` and `[data-ending-style]` for custom CSS. This example slides steps sideways, using `--cl-flow-transition-direction` to pick the side. The example clips the viewport during the slide so the outgoing step stays inside the card even when the viewport shrinks immediately.
 
 <Story
   name='Customized'
@@ -39,6 +39,7 @@ import { Flow } from '@clerk/mosaic/components/flow';
 
 <Card.Root renderBranding={false}>
   <Flow.Root
+    animation="none"
     value={model.status}
     direction={model.direction}
     state={model}

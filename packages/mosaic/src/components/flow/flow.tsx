@@ -34,19 +34,21 @@ function FlowRoot<State>(
   ref: React.ForwardedRef<HTMLDivElement>,
 ): React.JSX.Element {
   return (
-    <HeadlessFlow.Root
-      {...mergeStyleProps(
-        themeProps('flow-root', { value, animation }),
-        stylex.props(reset.base, styles.root, animation === 'scale' && styles.rootScale, xstyle),
-        rest,
-      )}
-      ref={ref}
-      render={render}
-      value={value}
-      direction={direction}
-    >
-      <FlowAnimationContext.Provider value={animation}>{children(state)}</FlowAnimationContext.Provider>
-    </HeadlessFlow.Root>
+    <FlowAnimationContext.Provider value={animation}>
+      <HeadlessFlow.Root
+        {...mergeStyleProps(
+          themeProps('flow-root', { value, animation }),
+          stylex.props(reset.base, styles.root, animation === 'scale' && styles.rootScale, xstyle),
+          rest,
+        )}
+        ref={ref}
+        render={render}
+        value={value}
+        direction={direction}
+      >
+        {children(state)}
+      </HeadlessFlow.Root>
+    </FlowAnimationContext.Provider>
   );
 }
 
