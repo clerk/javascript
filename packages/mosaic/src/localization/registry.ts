@@ -1,4 +1,3 @@
-import { confirmationMessages } from '../blocks/confirm/confirm-shell.messages';
 import { actionBarMessages } from '../components/action-bar/action-bar.messages';
 import { avatarGroupMessages } from '../components/avatar-group/avatar-group.messages';
 import { brandingMessages } from '../components/branding/branding.messages';
@@ -72,7 +71,6 @@ export const mosaicMessages = {
   combobox: comboboxMessages,
   tagInput: tagInputMessages,
   dialog: dialogMessages,
-  confirmation: confirmationMessages,
   avatarGroup: avatarGroupMessages,
   phoneInput: phoneInputMessages,
   providerButton: providerButtonMessages,

@@ -277,12 +277,20 @@ describe('User profile MFA management', () => {
 
   it('restores the selected SMS row action after cancelling removal confirmation', async () => {
     const reserved = fapiPhoneNumber({ ...phone, reserved_for_second_factor: true, default_second_factor: true });
-    await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [reserved], two_factor_enabled: true }));
+    serveFapi({
+      environment: mfaEnvironment(),
+      client: fapiClient([
+        fapiSession({ user: fapiUser({ id: 'user_1', phone_numbers: [reserved], two_factor_enabled: true }) }),
+      ]),
+    });
+    await renderWithClerk(<UserProfileMfaSection />, undefined, {
+      overrides: { 'userProfile.mfa.removeDialog.cancel': 'Annuler' },
+    });
     const user = userEvent.setup();
     const action = screen.getByRole('button', { name: 'Manage SMS verification +1 (555) 555-0101' });
     await openMenu(user, action);
     await user.click(screen.getByRole('menuitem', { name: 'Remove method' }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(action).toHaveFocus();
   });

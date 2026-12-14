@@ -5,7 +5,6 @@ import type { DialogFocusTarget, DialogTriggerProps } from '../../components/dia
 import { Dialog } from '../../components/dialog';
 import { Flow } from '../../components/flow';
 import { Reverification } from '../../features/reverification';
-import { useMessages } from '../../localization';
 import { type FromPayload, resolveFromPayload as resolve } from '../../utils/resolve-from-payload';
 import type { ConfirmController } from './confirm.controller';
 
@@ -110,11 +109,10 @@ export function ConfirmShell<Payload>({
   trigger,
   initialFocus,
   finalFocus,
-  cancelLabel: cancelLabelProp,
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone callers retain the existing fallback; features supply their own localized cancel label.
+  cancelLabel = 'Cancel',
   ...card
 }: ConfirmShellProps<Payload>) {
-  const m = useMessages('confirmation');
-  const cancelLabel = cancelLabelProp === undefined ? m.cancelLabel : cancelLabelProp;
   return (
     <Dialog.Root
       role='alertdialog'
