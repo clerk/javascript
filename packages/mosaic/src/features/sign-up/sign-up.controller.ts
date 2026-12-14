@@ -672,7 +672,7 @@ export function useSignUpController(
   return {
     status: 'ready',
     screen: screenFor(correctedRoute, model, {
-      isLoading,
+      isLoading: isLoading || (correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections'),
       heldScreen: isHolding ? activitySnapshot.context.activation?.frozenScreen : undefined,
       isBlocked: blockedDetails !== undefined,
       hasConnections: connections !== undefined,

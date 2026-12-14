@@ -24,6 +24,8 @@ import {
   RouteProbe,
   submitStart,
   visitWithQuery,
+  watchFor,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const GENERIC_ERROR = 'Something went wrong. Please try again.';
@@ -40,6 +42,20 @@ const starts = (fapi: ReturnType<typeof serveFapi>) =>
   [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.get('strategy') === 'enterprise_sso');
 
 const chooser = () => screen.findByRole('heading', { name: 'Choose an account' });
+function countChoosers() {
+  const choosers = new Set<HTMLElement>();
+  const stop = watchFor(() => {
+    const shown = screen.queryByRole('heading', { name: 'Choose an account' });
+    if (shown) {
+      choosers.add(shown);
+    }
+    return false;
+  });
+  return () => {
+    stop();
+    return choosers.size;
+  };
+}
 const connection = (number: number) => screen.getByRole('button', { name: new RegExp(`^Acme SSO ${number}`) });
 
 beforeEach(() => {
@@ -295,6 +311,39 @@ describe('choosing between several enterprise connections', () => {
     expect(await chooser()).toBeInTheDocument();
     expect(starts(fapi)).toHaveLength(2);
     expect(leave).not.toHaveBeenCalled();
+  });
+
+  it('goes from the protect check to the chooser without showing another screen first', async () => {
+    const { user } = await renderSignUpWithRouteProbe({
+      signUp: { ...severalConnections, protectChecks: 1 },
+    });
+    await submitStart(user);
+    const sawStartOver = watchForHeading('Something went wrong');
+    await passProtectCheck(user);
+
+    expect(await chooser()).toBeInTheDocument();
+    expect(sawStartOver()).toBe(false);
+  });
+
+  it('shows a fresh chooser once, not the one from the earlier visit, when enterprise SSO starts again', async () => {
+    const { clerk, fapi, user } = await renderSignUpWithRouteProbe({
+      signUp: { ...severalConnections, protectChecks: 1 },
+    });
+    vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    await submitStart(user);
+    await passProtectCheck(user);
+    await chooser();
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+    fapi.signUp.protectChecks = 2;
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+    const choosers = countChoosers();
+    await passProtectCheck(user);
+    await waitFor(() => expect(starts(fapi)).toHaveLength(2));
+    await chooser();
+
+    expect(choosers()).toBe(1);
   });
 });
 
