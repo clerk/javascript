@@ -289,7 +289,8 @@ const cohorts: LineChartSeries<Row>[] = [
 
 ### Sparkline
 
-`LineChart.Lines` alone in the plot, at any height. Without `LineChart.Tooltip` the chart takes no
+`LineChart.Lines` alone in the plot, at any height. Its children replace the zero line and the lines,
+so mapping only the lines leaves the zero line out. Without `LineChart.Tooltip` the chart takes no
 focus and reads as one labelled image.
 
 ```tsx
@@ -301,7 +302,7 @@ focus and reads as one labelled image.
   height={24}
 >
   <LineChart.Plot>
-    <LineChart.Lines />
+    <LineChart.Lines>{lines => lines.map(line => <LineChart.Line key={line.key} line={line} />)}</LineChart.Lines>
   </LineChart.Plot>
 </LineChart.Root>
 ```

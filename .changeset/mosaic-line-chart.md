@@ -22,12 +22,12 @@ const series: LineChartSeries<Row>[] = [
 
 A `null`, `undefined` or non-finite value leaves a gap, and `0` is drawn. A dot marks a value with no neighbour and the end of a line that stops before the last period. `dashed` dashes a line and its swatch. The first series paints on top.
 
-Children set the layout, as on the bar chart. `LineChart.Lines` alone in `LineChart.Plot` is a sparkline at any `height`:
+Children set the layout, as on the bar chart. For a sparkline, render `LineChart.Lines` alone in `LineChart.Plot`, at any `height`. Its children replace the zero line and the lines, so mapping only the lines leaves the zero line out:
 
 ```tsx
 <LineChart.Root aria-label='Calls over the last 30 days' data={rows} index={getDay} series={series} height={24}>
   <LineChart.Plot>
-    <LineChart.Lines />
+    <LineChart.Lines>{lines => lines.map(line => <LineChart.Line key={line.key} line={line} />)}</LineChart.Lines>
   </LineChart.Plot>
 </LineChart.Root>
 ```

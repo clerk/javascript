@@ -154,7 +154,16 @@ export function Sparkline() {
         height={24}
       >
         <LineChart.Plot>
-          <LineChart.Lines />
+          <LineChart.Lines>
+            {lines =>
+              lines.map(line => (
+                <LineChart.Line
+                  key={line.key}
+                  line={line}
+                />
+              ))
+            }
+          </LineChart.Lines>
         </LineChart.Plot>
       </LineChart.Root>
     </div>

@@ -304,7 +304,7 @@ const series: LineChartSeries<Row>[] = [
       code: `
 <LineChart.Root aria-label='Calls over the last 30 days' data={rows} index={getDay} series={series} height={24}>
   <LineChart.Plot>
-    <LineChart.Lines />
+    <LineChart.Lines>{lines => lines.map(line => <LineChart.Line key={line.key} line={line} />)}</LineChart.Lines>
   </LineChart.Plot>
 </LineChart.Root>
 `,
