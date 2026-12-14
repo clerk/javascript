@@ -4,7 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
-import { Provider, useRequiredContext } from '../../primitives/utils/context';
+import { Provider, useContextProps, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
@@ -13,7 +13,7 @@ import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { FieldContext } from '../field/field.context';
 import { Input, InputContext } from '../input';
 import type { InputGroupSize } from './input-group.context';
-import { InputGroupContext } from './input-group.context';
+import { InputGroupContext, InternalInputGroupContext } from './input-group.context';
 import { inputGroupScope } from './input-group.markers.stylex';
 import { sizes, styles, textSizes } from './input-group.styles';
 
@@ -23,10 +23,16 @@ export interface InputGroupRootProps extends MosaicComponentProps<'div'> {
   size?: InputGroupSize;
 }
 
-const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function MosaicInputGroupRoot(
-  { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size = 'md', ...otherProps },
-  ref,
-) {
+const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function MosaicInputGroupRoot(props, ref) {
+  const {
+    render,
+    xstyle,
+    onClick,
+    disabled: disabledProp,
+    invalid: invalidProp,
+    size = 'md',
+    ...otherProps
+  } = useContextProps(props, InputGroupContext);
   const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;
@@ -76,7 +82,8 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
   return (
     <Provider
       values={[
-        [InputGroupContext, context],
+        [InternalInputGroupContext, context],
+        [InputGroupContext, null],
         [InputContext, inputDefaults],
       ]}
     >
@@ -95,7 +102,7 @@ function useAddon(
   { render, xstyle, ...props }: InputGroupAddonProps,
   ref: React.ForwardedRef<HTMLSpanElement>,
 ) {
-  const group = useRequiredContext(InputGroupContext, 'InputGroup.Root');
+  const group = useRequiredContext(InternalInputGroupContext, 'InputGroup.Root');
   const defaults = React.useMemo(
     () =>
       ({

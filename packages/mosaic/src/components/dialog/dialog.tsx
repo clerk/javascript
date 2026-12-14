@@ -26,7 +26,7 @@ import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { CardContext } from '../card/card.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
-import { InputGroupContext } from '../input-group/input-group.context';
+import { InputGroupContext, InternalInputGroupContext } from '../input-group/input-group.context';
 import { TextContext } from '../text/text';
 import { ToastProvider } from '../toast/toast';
 import {
@@ -497,6 +497,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
       <Provider
         values={[
           [InputContext, null],
+          [InternalInputGroupContext, null],
           [InputGroupContext, null],
           [ButtonContext, null],
           [CardContext, null],

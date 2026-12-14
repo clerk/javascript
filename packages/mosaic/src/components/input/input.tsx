@@ -10,7 +10,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
 import { useOptionalFieldControlProps } from '../field/field.context';
-import { InputGroupContext } from '../input-group/input-group.context';
+import { InternalInputGroupContext } from '../input-group/input-group.context';
 import { sizes, styles } from './input.styles';
 
 /** `default` provides field chrome; `ghost` keeps input sizing while its container provides chrome and focus styling. */
@@ -38,7 +38,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Mos
     'aria-describedby': ariaDescribedBy,
     ...rest
   } = useContextProps(props, InputContext);
-  const inputGroup = React.useContext(InputGroupContext);
+  const inputGroup = React.useContext(InternalInputGroupContext);
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,

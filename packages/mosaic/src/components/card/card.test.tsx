@@ -9,6 +9,7 @@ import { ButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
 import { Flow } from '../flow';
 import { Input, InputContext } from '../input';
+import { InputGroup } from '../input-group';
 import { PasswordInput } from '../password-input';
 import { PhoneInput } from '../phone-input';
 import { Popover } from '../popover';
@@ -1223,6 +1224,27 @@ describe('Relaxed card controls', () => {
     expect(document.querySelector('.cl-phone-input')).toHaveAttribute('data-size', 'lg');
     expect(document.querySelector('.cl-password-input')).toHaveAttribute('data-size', 'lg');
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'lg');
+  });
+
+  it('sizes groups from card density while preserving explicit sizes and nested resets', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <InputGroup.Root>
+          <InputGroup.Input aria-label='Relaxed group' />
+        </InputGroup.Root>
+        <InputGroup.Root size='sm'>
+          <InputGroup.Input aria-label='Explicit group' />
+        </InputGroup.Root>
+        <Card.Root>
+          <InputGroup.Root>
+            <InputGroup.Input aria-label='Default group' />
+          </InputGroup.Root>
+        </Card.Root>
+      </Card.Root>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Relaxed group' })).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('textbox', { name: 'Explicit group' })).toHaveAttribute('data-size', 'sm');
+    expect(screen.getByRole('textbox', { name: 'Default group' })).toHaveAttribute('data-size', 'md');
   });
 
   it('lets a control keep its own size', () => {

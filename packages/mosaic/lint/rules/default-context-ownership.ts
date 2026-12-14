@@ -13,6 +13,7 @@ const DEFAULT_CONTEXTS: Record<string, string> = {
   CheckboxContext: 'checkbox',
   HeadingContext: 'heading',
   InputContext: 'input',
+  InputGroupContext: 'input-group',
   ProviderButtonGroupContext: 'provider-button',
   RadioContext: 'radio',
   TextContext: 'text',

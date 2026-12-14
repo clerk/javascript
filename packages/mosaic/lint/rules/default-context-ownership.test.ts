@@ -35,7 +35,7 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
     { filename, code: `${imports} function Input(props) { return useContextProps(props, InputContext); }` },
     {
       filename,
-      code: `import React from 'react'; import { InputGroupContext } from '../input-group/input-group.context'; function Input() { return React.useContext(InputGroupContext); }`,
+      code: `import React from 'react'; import { InternalInputGroupContext } from '../input-group/input-group.context'; function Input() { return React.useContext(InternalInputGroupContext); }`,
     },
     {
       filename,
@@ -56,6 +56,11 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
     },
   ],
   invalid: [
+    {
+      filename,
+      code: `import React from 'react'; import { InputGroupContext } from '../input-group'; function Group() { return React.useContext(InputGroupContext); }`,
+      errors: [{ messageId: 'useContextProps' }],
+    },
     {
       filename,
       code: `import { useContext as read } from 'react'; import { ButtonContext as Defaults } from '../button/button.context'; function Button() { return read(Defaults); }`,

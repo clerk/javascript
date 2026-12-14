@@ -19,6 +19,7 @@ import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
 import { InputContext } from '../input';
+import { InputGroupContext } from '../input-group';
 import { ProviderButtonGroupContext } from '../provider-button/provider-button-group.context';
 import type { TextProps } from '../text';
 import { TextContext } from '../text';
@@ -143,6 +144,7 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(rawPr
         [InternalCardContext, context],
         [CardContext, null],
         [InputContext, controlDefaults],
+        [InputGroupContext, controlDefaults],
         [ButtonContext, controlDefaults],
         [InternalButtonContext, null],
         [ProviderButtonGroupContext, controlDefaults],
