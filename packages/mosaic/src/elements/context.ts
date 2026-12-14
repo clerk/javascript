@@ -27,3 +27,9 @@ export function upgradeProperty<Element extends HTMLElement>(element: Element, p
   Reflect.deleteProperty(element, property);
   element[property] = value;
 }
+
+export function displayAsContents(element: HTMLElement) {
+  const style = document.createElement('style');
+  style.textContent = ':host { display: contents; } :host([hidden]) { display: none; }';
+  element.attachShadow({ mode: 'open' }).append(style, document.createElement('slot'));
+}

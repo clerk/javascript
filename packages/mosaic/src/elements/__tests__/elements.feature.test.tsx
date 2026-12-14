@@ -300,6 +300,46 @@ describe('<clerk-ui-provider> and <clerk-switcher>', () => {
     expect(modalPortal).toContainElement(popup);
   });
 
+  it('hides a switcher while it has the hidden attribute', async () => {
+    const { clerk, load } = setup();
+    const provider = createProvider();
+    const switcher = createSwitcher(provider);
+    provider.clerk = clerk;
+    await load();
+    const button = await within(switcher).findByRole('button', { name: trigger });
+
+    switcher.hidden = true;
+    expect(button.checkVisibility()).toBe(false);
+
+    switcher.hidden = false;
+    expect(button.checkVisibility()).toBe(true);
+  });
+
+  it('hides everything in a provider while it has the hidden attribute', async () => {
+    const { clerk, load } = setup();
+    const provider = createProvider();
+    const switcher = createSwitcher(provider);
+    provider.clerk = clerk;
+    await load();
+    const button = await within(switcher).findByRole('button', { name: trigger });
+
+    provider.hidden = true;
+
+    expect(button.checkVisibility()).toBe(false);
+  });
+
+  it('lets page CSS set how the elements display', () => {
+    const style = document.createElement('style');
+    style.textContent = 'clerk-ui-provider, clerk-switcher { display: block; }';
+    document.head.append(style);
+    onTestFinished(() => style.remove());
+    const provider = createProvider();
+    const switcher = createSwitcher(provider);
+
+    expect(getComputedStyle(provider).display).toBe('block');
+    expect(getComputedStyle(switcher).display).toBe('block');
+  });
+
   it('reports a switcher outside a provider', () => {
     const errors = reportedErrors(() => added.push(createSwitcher(document.body)));
 

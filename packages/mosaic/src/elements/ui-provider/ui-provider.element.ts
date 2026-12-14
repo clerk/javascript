@@ -1,7 +1,7 @@
 import type { Clerk } from '@clerk/shared/types';
 
 import type { RootListener } from '../context';
-import { isUIRootRequest, upgradeProperty } from '../context';
+import { displayAsContents, isUIRootRequest, upgradeProperty } from '../context';
 import type { UIProviderOptions, UIRoot } from '../root/root';
 import { createUIRoot } from '../root/root';
 
@@ -20,6 +20,7 @@ export function createUIProviderElement(): CustomElementConstructor {
 
     constructor() {
       super();
+      displayAsContents(this);
       this.addEventListener('context-request', event => {
         if (!isUIRootRequest(event)) {
           return;
@@ -50,7 +51,6 @@ export function createUIProviderElement(): CustomElementConstructor {
     }
 
     connectedCallback(): void {
-      this.style.display = 'contents';
       upgradeProperty(this, 'clerk');
       upgradeProperty(this, 'options');
       this.#start();

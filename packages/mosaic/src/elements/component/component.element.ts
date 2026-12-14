@@ -1,5 +1,5 @@
 import type { RootListener } from '../context';
-import { UIRootRequestEvent, upgradeProperty } from '../context';
+import { displayAsContents, UIRootRequestEvent, upgradeProperty } from '../context';
 import type { ElementDefinition, ElementProps } from '../definition';
 import { attributesOf, readProps } from '../definition';
 import type { ComponentName, MountHandle, MountTarget } from '../root/root';
@@ -20,6 +20,11 @@ export function createComponentElement<Name extends ComponentName>(
     #handle: MountHandle | undefined;
     #unsubscribe: (() => void) | undefined;
     #answered = false;
+
+    constructor() {
+      super();
+      displayAsContents(this);
+    }
 
     readonly #onRoot: RootListener = (root, unsubscribe) => {
       this.#answered = true;
@@ -46,7 +51,6 @@ export function createComponentElement<Name extends ComponentName>(
     }
 
     connectedCallback(): void {
-      this.style.display = 'contents';
       upgradeProperty(this, 'props');
       this.#request();
     }
