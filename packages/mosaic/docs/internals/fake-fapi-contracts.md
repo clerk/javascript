@@ -49,8 +49,6 @@ The fake is a bounded scenario model, not a backend clone. Password policy/hashi
 
 Membership permissions are explicitly seeded. Role-derived permission recalculation, quotas, billing, events, and minimum-permission protection are not cloned. Self membership mutation through the organization-members endpoint throws because it requires those minimum-permission rules. Legacy unpaginated membership response arrays are excluded. Other endpoint families retain their existing scenario scope; changing their shared error construction preserves existing statuses but does not independently certify every backend error.
 
-The pinned backend emits `password_enabled`; the current SDK's `SignUp.fromJSON` still reads `has_password`. The fake now follows backend serialization and Mosaic's sign-up flows remain covered through field requirements, but this work does not repair or certify the SDK's `hasPassword` property. That production SDK discrepancy requires a separate change. No production UI or SDK files were changed here.
-
 ## Ownership and contract map
 
 | Owner under `src/__tests__/feature/`                                            | Responsibility and evidence boundary                                                                                                                                                                                       |
@@ -61,44 +59,3 @@ The pinned backend emits `password_enabled`; the current SDK's `SignUp.fromJSON`
 | `fake-fapi/organization-members.ts`, `fake-fapi/organization-security.ts`       | Member/invitation/request and SSO-bypass scenarios. Role/member mutation contracts above; permission derivation and minimum-permission rules are excluded.                                                                 |
 | `fake-fapi/passkeys.ts`, `fake-fapi/enterprise.ts`, `fake-fapi/oauth-device.ts` | Passkey, enterprise-link and device-consent scenarios. Existing focused feature contracts remain covered; this refactor preserves their error envelopes without claiming a fresh complete backend audit of these families. |
 | `wire.ts`, `fapi.ts`                                                            | Wire types and fixture builders. Backend serializer evidence, not SDK types alone, establishes the wire corrections.                                                                                                       |
-
-## Validation record
-
-The first bounded shuffle run stopped on seed 941: the intentional cookie-writing Clerk test left global subscriptions alive for later cases in the same file. Moving that case to its own disposable file retained the cookie-cleanup assertion and made all three seeds pass. This is a discovered ordering defect and a verified local fix, not a claim of a measured long-term flake-rate reduction.
-
-Deliberate mutations were applied one at a time and restored before validation:
-
-| Mutation                                              | Regressions that failed                                                                        |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Return stale successful transport/body results        | `isolate-fapi.test.ts`: stale transport success, stale JSON body, stale text body (3 failures) |
-| Rethrow stale transport/body errors                   | `isolate-fapi.test.ts`: stale transport failure and stale body parsing error (2 failures)      |
-| Remove the member manage-permission guard             | Unauthorized PATCH and DELETE contract cases (2 failures)                                      |
-| Read the profile user before the awaited request body | Concurrent profile-update contract (1 failure)                                                 |
-
-Final validation on 2026-12-13:
-
-| Command (from the repository root)                                                                                                            | Result                                                                                                                                               |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm --filter @clerk/mosaic test:feature --reporter=default --reporter=json --outputFile.json=.vitest/feature-results.json`                  | 91 files passed; 1,850 tests passed; 18 existing todo cases                                                                                          |
-| `pnpm --filter @clerk/mosaic test`                                                                                                            | 245 files passed; 4,485 tests passed; 24 skipped and 3 todo cases retained                                                                           |
-| `pnpm --filter @clerk/mosaic test:feature:confidence`                                                                                         | Seeds 173, 941 and 2027 each passed 96 tests across 10 files, with 1 todo and `--retry=0`; repeated successfully after the seed-ownership correction |
-| `pnpm --filter @clerk/mosaic typecheck` and `typecheck:test`                                                                                  | Passed                                                                                                                                               |
-| `pnpm --filter @clerk/mosaic lint` and `format:check`                                                                                         | Passed                                                                                                                                               |
-| `pnpm exec prettier --check .github/workflows/ci.yml`, `node --check packages/mosaic/scripts/test-feature-confidence.mjs`, `git diff --check` | Passed                                                                                                                                               |
-
-The dependency build (`pnpm turbo build --filter=@clerk/clerk-js`) completed with four cache hits. Generated JSON reports are excluded from source formatting and are retained under `.vitest/` for CI failure artifacts. Existing React act warnings and the Vite dynamic-import warning remain visible in command logs; none were silenced or converted into retries. Backend source paths in this document were checked against the pinned checkout. No backend tests or live backend requests were run.
-
-## Orchestrator review verification
-
-The independent review reran seeds 173, 941 and 2027 successfully (96 tests per seed), then added a handler-exception regression and teardown reporting. The updated full feature suite passed 1,851 tests across 91 files; test typechecking and lint passed. Removing the regression’s explicit acknowledgement of its intentional exception produced the expected teardown failure, proving that an unsupported handler scenario cannot pass merely because the UI handles MSW’s synthetic 500. The acknowledgement was restored before committing.
-
-## Consolidated review branches
-
-PR [#11331](https://github.com/clerk/javascript/pull/11331) owns the feature-test refactor, test typechecking, and deterministic waits. The earlier review branches are no longer separate test deliverables:
-
-- `carp/mosaic-test-sleep-lint` at `7b46f547328789ad2ae61db0876d1d1af7da338d`: the delay lint rule and remaining retry-delay reductions are incorporated. Existing operation-completion guards in this PR supersede the older wait implementations. The lint rule applies to all feature tests, including FAPI isolation.
-- `carp/typecheck-mosaic-tests` at `4a2f602cfad2193e40b1132e4ab67b377d07177c`: test typechecking and fixture corrections are covered here. CI invokes `typecheck:test` outside Turbo's cached build, so the older build-input override is unnecessary. The proposed public `Profile.ContentPanel.keepMounted` and `VerificationJSON.error` type changes remain preserved on that branch for separate review; they are not part of this test-only change.
-
-The production sign-up password-field fix is independently scoped in PR [#11330](https://github.com/clerk/javascript/pull/11330).
-
-Consolidation validation on 2026-12-14: the full feature suite passed 1,851 tests across 91 files; unit and lint-rule suites passed 4,520 tests across 246 files (24 skipped, 3 todo). The five changed feature files passed 219 tests for each shuffle seed 173, 941 and 2027 with retries disabled. Source and test typechecks, package lint, formatting, and diff checks passed. The new lint rule also rejected the pre-migration timeout overrides before they were removed.
