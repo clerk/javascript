@@ -9,14 +9,14 @@ import type { SwitcherSlot } from './switcher.layout';
 
 type SwitcherBaseProps = SwitcherTriggerOptions &
   SwitcherMenuProps & {
-    /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+    /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in. */
     fallback?: ReactNode;
   };
 
 type OrganizationSwitcherFallbackProps = Omit<SwitcherBaseProps, 'fallback'> & {
   /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that
-   * organizations are turned off for your app.
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if
+   * Organizations are turned off for your app.
    */
   fallback?: ReactNode;
 };
@@ -24,18 +24,18 @@ type OrganizationSwitcherFallbackProps = Omit<SwitcherBaseProps, 'fallback'> & {
 type CombinedSwitcherProps = SwitcherBaseProps &
   SwitcherModelOptions & {
     /**
-     * How the button shows the account when an organization is active. `'full'` shows the
-     * organization's logo with the account's avatar on it, at a larger size, and names the account and
-     * the plan beneath the name. `'condensed'` shows the leading avatar alone, with the plan as a badge
-     * beside the name. Has no effect when `showTriggerLabel` is `false`.
+     * How the button shows the account when an Organization is active. `'full'` shows the
+     * Organization's logo with the account's avatar on it, at a larger size, and names the account and
+     * the Plan beneath the name. `'condensed'` shows the leading avatar alone, with the Plan as a badge
+     * beside the name. Applies only when `showTriggerLabel` is `true`.
      *
      * @default 'full'
      */
     triggerVariant?: SwitcherTriggerVariant;
     /**
-     * Which one the button and the menu's header lead with when an organization is active. When set to
-     * `'user'`, the button shows the account's avatar with the organization's logo on it, and names the
-     * organization beneath the account's name.
+     * Which one the button and the menu's header lead with when an Organization is active. When set to
+     * `'user'`, the button shows the account's avatar with the Organization's logo on it, and names the
+     * Organization beneath the account's name.
      *
      * @default 'organization'
      */
@@ -53,9 +53,9 @@ export type OrganizationSwitcherProps = OrganizationSwitcherFallbackProps & Orga
 export type SwitcherProps =
   | ({
       /**
-       * What the menu lists. `'combined'` lists the accounts and their organizations. `'user'` lists
-       * accounts only, like `<UserButton />`, even when an organization is active. `'organization'`
-       * lists organizations and the personal account, like `<OrganizationSwitcher />`.
+       * What the menu lists. `'combined'` lists the accounts and their Organizations. `'user'` lists
+       * accounts only, like `<UserButton />`, even when an Organization is active. `'organization'`
+       * lists Organizations and the personal account, like `<OrganizationSwitcher />`.
        *
        * @default 'combined'
        */
@@ -71,13 +71,13 @@ type CreateOrganizationMode =
   | {
       /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
       createOrganizationUrl: string;
-      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
+      /** How **Create organization** opens. You don't need to set it: it's `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
       createOrganizationMode?: 'navigation';
     }
   | {
       /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
       createOrganizationUrl?: never;
-      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
+      /** How **Create organization** opens. You don't need to set it: it's `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
       createOrganizationMode?: 'modal';
     };
 
@@ -86,24 +86,24 @@ export type SwitcherModelOptions = OrganizationSwitcherModelOptions & UserSwitch
 export type UserSwitcherModelOptions = {
   /**
    * Full URL or path of your sign-in page, opened by **Add account**. Also the base for the page of a
-   * pending session task, such as choosing an organization, after switching account.
+   * pending session task, such as choosing an Organization, after switching account.
    *
    * @default your app's sign-in URL
    */
   signInUrl?: ClerkUserButtonProps['signInUrl'];
   /**
-   * Full URL or path to navigate to after switching to another signed-in account. Falls back to the
+   * Full URL or path to navigate to after switching to another signed-in account. Defaults to the
    * after-switch URL set in your app's settings in the Clerk Dashboard. When neither is set, the page stays where it is. If the
-   * account has a pending session task, such as choosing an organization, the user goes there first.
+   * account has a pending session task, such as choosing an Organization, the user goes there first.
    */
   afterSwitchSessionUrl?: ClerkUserButtonProps['afterSwitchSessionUrl'];
 };
 
 export type OrganizationSwitcherModelOptions = CreateOrganizationMode & {
   /**
-   * Full URL or path to navigate to after switching to an organization. Takes a path with `:param`
-   * placeholders filled from the organization, such as `/orgs/:slug`, or a function that receives the
-   * organization and returns a URL. When unset, the page stays where it is.
+   * Full URL or path to navigate to after switching to an Organization. Takes a path with `:param`
+   * placeholders filled from the Organization, such as `/orgs/:slug`, or a function that receives the
+   * Organization and returns a URL. When unset, the page stays where it is.
    */
   afterSelectOrganizationUrl?: ClerkOrganizationSwitcherProps['afterSelectOrganizationUrl'];
   /**
@@ -113,21 +113,21 @@ export type OrganizationSwitcherModelOptions = CreateOrganizationMode & {
    */
   afterSelectPersonalUrl?: ClerkOrganizationSwitcherProps['afterSelectPersonalUrl'];
   /**
-   * Full URL or path to navigate to after creating an organization from this menu. Takes `:param`
-   * placeholders or a function, like `afterSelectOrganizationUrl`. Falls back to the URL set in your
-   * app's settings in the Clerk Dashboard. Not used when `createOrganizationUrl` is set.
+   * Full URL or path to navigate to after creating an Organization from this menu. Takes `:param`
+   * placeholders or a function, like `afterSelectOrganizationUrl`. Defaults to the URL set in your
+   * app's settings in the Clerk Dashboard. Applies only when `createOrganizationUrl` is unset.
    */
   afterCreateOrganizationUrl?: ClerkOrganizationSwitcherProps['afterCreateOrganizationUrl'];
   /**
-   * When set to `true`, skips the step that invites members after an organization is created. When
-   * unset, the step is skipped only when the organization can't have more than one member. Not used when
-   * `createOrganizationUrl` is set.
+   * When set to `true`, skips the step that invites members after the user creates an Organization.
+   * When unset, it skips the step only when the Organization can't have more than one member. Applies
+   * only when `createOrganizationUrl` is unset.
    */
   skipInvitationScreen?: ClerkOrganizationSwitcherProps['skipInvitationScreen'];
   /**
-   * When set to `true`, leaves the personal account out of the list, so only organizations can be
+   * When set to `true`, leaves the personal account out of the list, so only Organizations can be
    * picked. The personal account is always hidden when your app requires every user to be in an
-   * organization.
+   * Organization.
    *
    * @default false
    */
@@ -136,21 +136,22 @@ export type OrganizationSwitcherModelOptions = CreateOrganizationMode & {
 
 export interface SwitcherTriggerOptions {
   /**
-   * Shows a name beside the avatar in the button: the active organization's, or the account's (or
-   * "Personal account") when the button shows no organization. When set to `false`, the button shows
-   * the avatar alone.
+   * When set to `true`, shows a name beside the avatar in the button: the active Organization's, or
+   * the account's (or **Personal account**) when the button shows no Organization. When set to
+   * `false`, the button shows the avatar alone.
    *
    * @default true
    */
   showTriggerLabel?: boolean;
   /**
-   * The active organization's plan, shown with the button's name: as a badge beside it on a condensed
-   * button, and as text beneath it on a full one. `true` shows the plan once Clerk provides one. Pass a
-   * function to supply your own: it receives `{ kind, id }` for the organization the button shows,
-   * including behind the account when `modePriority` is `'user'`, or for the user when it shows none.
-   * It resolves to `{ id, label }`, where `label` is the text shown and `id` lands on the badge as
-   * `data-badge-id`, or to `null` for none. The plan shows only with `showTriggerLabel`, and stays
-   * hidden while the function runs or if it fails. Set to `false` to turn it off.
+   * The active Organization's Plan, shown with the button's name: as a badge beside it on a condensed
+   * button, and as text beneath it on a full one. When set to `true`, shows the Plan once Clerk provides
+   * one. Pass a function to supply your own: it receives `{ kind, id }` for the Organization the button
+   * shows, including behind the account when `modePriority` is `'user'`, or for the user when it shows
+   * none. It resolves to `{ id, label }`, where `label` is the text shown and `id` lands on the badge as
+   * `data-badge-id`, or to `null` for none. Shows only when `showTriggerLabel` is `true`. While the
+   * function runs, the button keeps the last result for the same user or Organization, and shows
+   * nothing if there's none yet or the function fails. Set to `false` to turn it off.
    *
    * @default true
    */

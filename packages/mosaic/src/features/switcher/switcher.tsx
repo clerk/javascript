@@ -10,15 +10,15 @@ import type { SwitcherProps } from './switcher.types';
 import { SwitcherView } from './switcher.view';
 
 /**
- * The signed-in user's avatar, and the menu behind it: switch organization, switch or add an account,
- * open the profile, and sign out. `mode` narrows the menu to accounts or to organizations. It reads the
- * active session and organization from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers, and nothing at all when nobody is signed in. When organizations are turned off for your app,
+ * The signed-in user's avatar, and the menu behind it: switch Organization, switch or add an account,
+ * open the profile, and sign out. `mode` narrows the menu to accounts or to Organizations. It reads the
+ * active session and Organization from Clerk, so it takes no data. It renders `fallback` until Clerk
+ * loads, and nothing at all when nobody is signed in. When Organizations are turned off for your app,
  * the menu lists accounts only.
  *
  * Each action shows a spinner on its row and holds the other rows until it finishes. Picking an
- * organization, signing out of the last account or all accounts, and your own `onClick` rows close the
- * menu. Switching account and joining an organization keep it open.
+ * Organization, signing out of the last account or all accounts, and your own `onClick` rows close the
+ * menu. Switching account and joining an Organization keep it open.
  *
  * @example
  * ```tsx
@@ -36,16 +36,16 @@ import { SwitcherView } from './switcher.view';
  * ```
  *
  * @example
- * `triggerVariant='condensed'` shows the active organization's logo without the account's avatar
+ * `triggerVariant='condensed'` shows the active Organization's logo without the account's avatar
  * on it. It applies to the combined menu only.
  * ```tsx
  * <Switcher triggerVariant='condensed' />
  * ```
  *
  * @example
- * `afterSelectOrganizationUrl` is where switching organization lands, and takes a `:param` template,
+ * `afterSelectOrganizationUrl` is where switching Organization lands, and takes a `:param` template,
  * a plain path, or a function. `afterSwitchSessionUrl` is where switching account lands. Set
- * `userProfileUrl` and `organizationProfileUrl` on `<UIProvider>`'s `profile` to route Settings to
+ * `userProfileUrl` and `organizationProfileUrl` on `<UIProvider>`'s `profile` to route **Settings** to
  * pages of your own.
  * ```tsx
  * <Switcher
@@ -55,8 +55,8 @@ import { SwitcherView } from './switcher.view';
  * ```
  *
  * @example
- * `fallback` holds the space while Clerk is still answering. Size it to the trigger to keep the row
- * it sits in from moving. Nothing stands in once the answer is that nobody is signed in.
+ * `fallback` holds the space while Clerk loads. Size it to the trigger to keep the row
+ * it sits in from moving. Nothing renders once Clerk loads if nobody is signed in.
  * ```tsx
  * <Switcher fallback={<MyAvatarPlaceholder />} />
  * ```

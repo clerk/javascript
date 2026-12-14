@@ -40,7 +40,7 @@ export interface MosaicProviderProps {
   /** Features still being tried out. Their names and behavior can change in any release. */
   experimental?: MosaicExperimental;
   /**
-   * How profiles behave across your app: whether the account and organization pages open as one
+   * How profiles behave across your app: whether the account and Organization pages open as one
    * profile, the options every `UserProfile` and `OrganizationProfile` starts from, and your own
    * profile page URLs. A prop set on a profile component wins over these.
    */

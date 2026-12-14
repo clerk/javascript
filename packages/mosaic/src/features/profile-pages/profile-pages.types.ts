@@ -6,7 +6,7 @@ import type { CustomProfilePage, UserProfilePageId, UserProfileProps } from '../
 
 export interface MosaicProfile {
   /**
-   * When set to `true`, a menu that carries both the account and the organization, such as
+   * When set to `true`, a menu that carries both the account and the Organization, such as
    * `<Switcher />`, opens one profile with both groups of pages. When set to `false`, it opens them as
    * separate profiles. A menu that
    * carries only one of them always opens that one's profile. Menus use this only with
@@ -18,13 +18,13 @@ export interface MosaicProfile {
   combined?: boolean;
   /**
    * Options for the user profile, whichever component opens or mounts it. `routing` and `path`
-   * apply when the profile is mounted on a page, they are ignored for the modal version.
+   * apply only when the profile is mounted on a page.
    */
   userProfileProps?: ProfileUserProps;
   /**
-   * Options for the organization profile, or the organization's pages in a combined profile,
-   * whichever component opens or mounts it. `routing` and `path` apply when the profile is mounted
-   * on a page, they are ignored for the modal version.
+   * Options for the Organization profile, or the Organization's pages in a combined profile,
+   * whichever component opens or mounts it. `routing` and `path` apply only when the profile is
+   * mounted on a page.
    */
   organizationProfileProps?: ProfileOrganizationProps;
   /**
@@ -32,7 +32,7 @@ export interface MosaicProfile {
    */
   userProfileUrl?: string;
   /**
-   * Full URL or path of your own organization profile page. Setting it routes there instead of opening the modal.
+   * Full URL or path of your own Organization profile page. Setting it routes there instead of opening the modal.
    */
   organizationProfileUrl?: string;
 }

@@ -22,6 +22,6 @@ export interface UserAvatarProps {
    * @default 'sm'
    */
   size?: AvatarProps['size'];
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in. */
   fallback?: ReactNode;
 }

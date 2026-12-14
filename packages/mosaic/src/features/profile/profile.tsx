@@ -37,10 +37,10 @@ import type { CombinedProfileProps, ProfileProps } from './profile.types';
 
 /**
  * The signed-in user's profile. `combined` lists the account's pages and then the active
- * organization's, `user` the account's alone, and `organization` the active organization's alone.
+ * Organization's, `user` the account's alone, and `organization` the active Organization's alone.
  * Without a `mode`, it follows `profile.combined` on `<UIProvider>`: `false` shows the account's
- * pages alone. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in
- * or, with `mode='organization'`, when there is no active organization.
+ * pages alone. It renders `fallback` until Clerk loads, and nothing at all when nobody is signed in
+ * or, with `mode='organization'`, when there's no active Organization.
  *
  * @example
  * ```tsx
@@ -56,7 +56,7 @@ import type { CombinedProfileProps, ProfileProps } from './profile.types';
  * ```
  *
  * @example
- * `organizationProfileProps` adds your own pages to the organization's group.
+ * `organizationProfileProps` adds your own pages to the Organization's group.
  * ```tsx
  * <Profile
  *   organizationProfileProps={{

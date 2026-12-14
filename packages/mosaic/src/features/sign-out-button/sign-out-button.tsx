@@ -11,10 +11,10 @@ import { SignOutButtonView } from './sign-out-button.view';
 
 /**
  * A headless button that signs the user out. It ships no styles: it renders a plain `<button>`
- * labelled "Sign out", `children` replaces the label, and `render` swaps the element for your own.
+ * labeled **Sign out**, `children` replaces the label, and `render` swaps the element for your own.
  * Your `onClick` runs after signing out starts, so it can't cancel it. The button is disabled while
- * signing out. Without `sessionId`, every account signed in on this device is signed out. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in.
+ * signing out. Without `sessionId`, it signs out every account signed in on this device. It renders
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx

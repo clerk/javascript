@@ -5,12 +5,12 @@ export type GoogleOneTapProps = Omit<
   'appearance' | 'signInForceRedirectUrl' | 'signUpForceRedirectUrl'
 > & {
   /**
-   * Full URL or path to send the user to after they sign in with One Tap. When neither this nor
+   * Full URL or path to navigate to after the user signs in with One Tap. When neither this nor
    * Clerk's options set one, the user stays on the current page.
    */
   signInForceRedirectUrl?: ClerkGoogleOneTapProps['signInForceRedirectUrl'];
   /**
-   * Full URL or path to send the user to after they sign up with One Tap. When neither this nor
+   * Full URL or path to navigate to after the user signs up with One Tap. When neither this nor
    * Clerk's options set one, the user stays on the current page.
    */
   signUpForceRedirectUrl?: ClerkGoogleOneTapProps['signUpForceRedirectUrl'];

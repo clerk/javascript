@@ -53,6 +53,6 @@ export interface UserProfileConnectedAccountsSectionProps {
    * @example { google: ['https://www.googleapis.com/auth/calendar.readonly'] }
    */
   additionalOAuthScopes?: AdditionalOAuthScopes;
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app has no social connections turned on. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if your app has no social connections turned on. */
   fallback?: ReactNode;
 }

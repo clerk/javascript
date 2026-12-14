@@ -19,11 +19,11 @@ import type { CreateOrganizationStepsProps } from './create-organization.view';
 import { CreateOrganizationView } from './create-organization.view';
 
 /**
- * A form that creates an organization: a logo, a name and, where your app uses them, a slug.
- * The new organization becomes the active one. The next step invites members to it, unless
- * `skipInvitationScreen` turns it off. When `skipInvitationScreen` is unset, the step is skipped only
- * when the organization can hold just one member. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in.
+ * A form that creates an Organization: a logo, a name and, where your app uses them, a slug.
+ * The new Organization becomes the active one. The next step invites members to it, unless
+ * `skipInvitationScreen` turns it off. When `skipInvitationScreen` is unset, it skips the step only
+ * when the Organization can hold just one member. It renders
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx
@@ -32,7 +32,7 @@ import { CreateOrganizationView } from './create-organization.view';
  *
  * @example
  * `afterCreateOrganizationUrl` is where the flow lands once it finishes, and takes a `:param`
- * template, a plain path, or a function of the new organization.
+ * template, a plain path, or a function of the new Organization.
  * ```tsx
  * <CreateOrganization
  *   afterCreateOrganizationUrl='/orgs/:slug'

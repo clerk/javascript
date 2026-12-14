@@ -29,6 +29,6 @@ export type UserProfilePasswordPolicy =
   | { mode: 'change'; requiresCurrentPassword: boolean };
 
 export interface UserProfilePasswordSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app doesn't use passwords. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if your app doesn't use passwords. */
   fallback?: ReactNode;
 }

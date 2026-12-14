@@ -27,19 +27,19 @@ export type CreateOrganizationStep =
 
 export interface CreateOrganizationProps extends CardElevationProps {
   /**
-   * Full URL or path to navigate to after the user creates an organization and finishes inviting
-   * members. Takes a path with `:param` placeholders filled from the new organization, such as
-   * `/orgs/:slug`, or a function that receives the organization and returns a URL. Falls back to the
+   * Full URL or path to navigate to after the user creates an Organization and finishes inviting
+   * members. Takes a path with `:param` placeholders filled from the new Organization, such as
+   * `/orgs/:slug`, or a function that receives the Organization and returns a URL. Defaults to the
    * URL set in your app's settings in the Clerk Dashboard.
    */
   afterCreateOrganizationUrl?: ClerkCreateOrganizationProps['afterCreateOrganizationUrl'];
   /**
-   * When set to `true`, skips the step that invites members after an organization is created. When
-   * unset, the step is skipped only when the organization can't have more than one member.
+   * When set to `true`, skips the step that invites members after the user creates an Organization.
+   * When unset, it skips the step only when the Organization can't have more than one member.
    */
   skipInvitationScreen?: ClerkCreateOrganizationProps['skipInvitationScreen'];
   /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in.
    */
   fallback?: ReactNode;
 }

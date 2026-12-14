@@ -9,7 +9,7 @@ import { UserProfilePasswordSectionView } from './user-profile-password-section.
 
 /**
  * The user's password, with a way to set or change it. It reads the user from Clerk, so it takes no
- * data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in or your
+ * data. It renders `fallback` until Clerk loads, and nothing at all when nobody is signed in or your
  * app doesn't use passwords. When the user has an enterprise account, it shows the password without a
  * way to change it.
  *

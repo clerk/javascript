@@ -56,6 +56,6 @@ export type UserProfileMfaModel =
     };
 
 export interface UserProfileMfaSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app allows neither SMS codes nor an authenticator app. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if your app allows neither SMS codes nor an authenticator app. */
   fallback?: ReactNode;
 }

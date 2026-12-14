@@ -6,10 +6,10 @@ import { Profile } from '../profile/profile';
 import type { OrganizationProfileProps } from './organization-profile.types';
 
 /**
- * The active organization's profile, the same as `<Profile mode='organization' />`: General, Members when the user may read or manage
- * memberships, Security when the user may manage the organization's SSO, and API keys when the instance enables them and the user may use them, with your own
- * pages alongside. It reads the organization from Clerk, so it takes no data. It renders `fallback`
- * until Clerk answers, and nothing at all when there is no active organization or nobody is signed in.
+ * The active Organization's profile, the same as `<Profile mode='organization' />`: General, Members when the user can read or manage
+ * memberships, Security when the user can manage the Organization's single sign-on (SSO), and API keys when your app turns them on and the user can use them, with your own
+ * pages alongside. It reads the Organization from Clerk, so it takes no data. It renders `fallback`
+ * until Clerk loads, and nothing at all when there's no active Organization or nobody is signed in.
  *
  * @example
  * ```tsx
@@ -17,8 +17,8 @@ import type { OrganizationProfileProps } from './organization-profile.types';
  * ```
  *
  * @example
- * `fallback` holds the space while Clerk is still answering. Nothing stands in once the answer is
- * that there is no active organization.
+ * `fallback` holds the space while Clerk loads. Nothing renders once Clerk loads if
+ * there's no active Organization.
  * ```tsx
  * <OrganizationProfile fallback={<ProfileSkeleton />} />
  * ```
@@ -33,7 +33,7 @@ import type { OrganizationProfileProps } from './organization-profile.types';
  * ```
  *
  * @example
- * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the organization.
+ * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the Organization.
  * ```tsx
  * <OrganizationProfile afterLeaveOrganizationUrl='/organizations' />
  * ```

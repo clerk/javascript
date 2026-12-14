@@ -22,6 +22,6 @@ export interface UserProfileDevice {
 }
 
 export interface UserProfileActiveDevicesSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in. */
   fallback?: ReactNode;
 }

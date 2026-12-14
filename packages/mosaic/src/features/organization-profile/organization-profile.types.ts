@@ -14,13 +14,13 @@ export interface OrganizationProfilePages {
   apiKeys?: ReactNode;
 }
 
-/** A page of your own inside the organization profile, reached from its navigation. */
+/** A page of your own inside the Organization profile, reached from its navigation. */
 export interface CustomOrganizationProfilePage {
   /** Names the page in the profile's navigation. */
   label: string;
   /**
    * The page's id and URL segment, such as `'audit'`. Write it as plain text without leading or
-   * trailing slashes. A page with an invalid or duplicate path is left out, with a console warning.
+   * trailing slashes. The profile leaves out a page with an invalid or duplicate path and logs a console warning.
    */
   path: string;
   /** Not supported: a custom page can't be a link. */
@@ -31,7 +31,7 @@ export interface CustomOrganizationProfilePage {
   content: ReactNode;
 }
 
-/** What the organization's navigation is built from. */
+/** What the Organization's navigation is built from. */
 export interface OrganizationProfilePageListOptions extends Pick<
   OrganizationProfileProps,
   'customPages' | 'pageOrder'
@@ -41,13 +41,13 @@ export interface OrganizationProfilePageListOptions extends Pick<
 }
 
 export interface OrganizationProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active organization, that organization API keys are turned off for your app, or that the user may neither read nor manage the organization's keys. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if there's no active Organization, if Organization API keys are turned off for your app, or if the user can't read or manage the Organization's keys. */
   fallback?: ReactNode;
 }
 
 export interface OrganizationProfileGeneralPanelProps {
   /**
-   * The sections to render, in order, in place of the default ones: the organization's profile and
+   * The sections to render, in order, in place of the default ones: the Organization's profile and
    * the danger zone.
    */
   children?: ReactNode;
@@ -69,7 +69,7 @@ export interface OrganizationProfileProps extends Pick<
    */
   pageOrder?: readonly (OrganizationProfilePageId | (string & {}))[];
   /**
-   * Where the profile's pages live. With `routing='path'` it is the URL path the pages are nested
+   * Where the profile's pages live. With `routing='path'` it's the URL path the pages are nested
    * under, such as `/organization` for `/organization/members`. With `query` or `hash` it names the
    * param that holds the page. Two profiles on one page need different values.
    *
@@ -77,20 +77,20 @@ export interface OrganizationProfileProps extends Pick<
    */
   path?: string;
   /**
-   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL does not
+   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL doesn't
    * change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the query string or the hash.
    *
    * @default 'virtual'
    */
   routing?: RoutingMode;
   /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active
-   * organization.
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if there's no active
+   * Organization.
    */
   fallback?: ReactNode;
   /**
-   * Options for the API keys page, which appears only when organization API keys are turned on for
-   * your app and the user may use them. `hide` removes the page, `perPage` sets how many keys each page
+   * Options for the API keys page, which appears only when Organization API keys are turned on for
+   * your app and the user can use them. `hide` removes the page, `perPage` sets how many keys each page
    * of the table lists, and `showDescription` adds an optional description field to the create form.
    */
   apiKeysProps?: APIKeysPageProps;

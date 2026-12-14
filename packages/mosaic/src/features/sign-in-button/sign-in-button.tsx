@@ -14,7 +14,7 @@ import { SignInButtonView } from './sign-in-button.view';
  * "Sign in", `children` replaces the label, and `render` swaps the element for your own. Your
  * `onClick` runs after sign-in starts, so it can't cancel it. It navigates to the sign-in page, or
  * opens sign-in in a modal when `mode` is `'modal'`. It renders whether or not someone is signed in,
- * and shows `fallback` until Clerk answers.
+ * and shows `fallback` until Clerk loads.
  *
  * @example
  * ```tsx

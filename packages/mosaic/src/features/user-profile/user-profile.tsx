@@ -17,8 +17,8 @@ import type { UserProfileProps } from './user-profile.types';
  * ```
  *
  * @example
- * `fallback` holds the space while Clerk is still answering. Nothing stands in once the answer is
- * that nobody is signed in.
+ * `fallback` holds the space while Clerk loads. Nothing renders once Clerk loads if
+ * nobody is signed in.
  * ```tsx
  * <UserProfile fallback={<ProfileSkeleton />} />
  * ```

@@ -6,8 +6,8 @@ import type { UserProfileEnterpriseAccountsSectionProps } from './user-profile-e
 import { UserProfileEnterpriseAccountsSectionView } from './user-profile-enterprise-accounts-section.view';
 
 /**
- * The enterprise (SSO) accounts linked to the user's account, with a way to link one your app allows.
- * It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in, enterprise
+ * The enterprise single sign-on (SSO) accounts linked to the user's account, with a way to link one your app allows.
+ * It renders `fallback` until Clerk loads, and nothing at all when nobody is signed in, enterprise
  * SSO is turned off for your app, or the user has no enterprise accounts and none to link.
  *
  * @example

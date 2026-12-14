@@ -24,12 +24,12 @@ import type { TaskChooseOrganizationData, TaskChooseOrganizationProps } from './
 import { TaskChooseOrganizationSteps } from './task-choose-organization.view';
 
 /**
- * A card where a signed-in user who must belong to an organization picks one to continue with. It
- * lists the organizations they belong to, and the ones they are invited to or can ask to join. If
- * they're allowed to create organizations, a button opens the create-organization form in place of
- * the list. Once an organization is chosen, the user goes on to their next task, or to
- * `redirectUrlComplete` when none is left. A user who doesn't need to choose an organization is sent
- * on straight away.
+ * A card where a signed-in user who must belong to an Organization picks one to continue with. It
+ * lists the Organizations they belong to, and the ones they're invited to or can ask to join. If
+ * they're allowed to create Organizations, a button opens the create-organization form in place of
+ * the list. Once the user chooses an Organization, they go on to their next task, or to
+ * `redirectUrlComplete` when none is left. A user who doesn't need to choose an Organization is redirected
+ * straight away.
  *
  * @example
  * ```tsx

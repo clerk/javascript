@@ -8,11 +8,11 @@ import type { OrganizationSwitcherProps } from '../switcher/switcher.types';
 export type { OrganizationSwitcherProps };
 
 /**
- * The active organization's avatar, and the menu behind it: switch organization or back to the
+ * The active Organization's avatar, and the menu behind it: switch Organization or back to the
  * personal account, join a suggested or invited one, create one, invite members, and open the
- * organization's settings. It reads the active session and organization from Clerk, so it takes no
- * data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in or the
- * instance has organizations turned off. It is `<Switcher mode='organization' />`.
+ * Organization's settings. It reads the active session and Organization from Clerk, so it takes no
+ * data. It renders `fallback` until Clerk loads, and nothing at all when nobody is signed in or
+ * your app has Organizations turned off. It's `<Switcher mode='organization' />`.
  *
  * @example
  * ```tsx
@@ -22,15 +22,15 @@ export type { OrganizationSwitcherProps };
  * ```
  *
  * @example
- * `hidePersonal` leaves the personal account out of the list, so only organizations can be picked.
+ * `hidePersonal` leaves the personal account out of the list, so only Organizations can be picked.
  * ```tsx
  * <OrganizationSwitcher hidePersonal />
  * ```
  *
  * @example
  * `createOrganizationUrl` routes to a page of your own instead of opening Clerk's modal. `afterSelectOrganizationUrl`
- * is where switching organization lands, and takes a `:param` template, a plain path, or a function. Set
- * `organizationProfileUrl` on `<UIProvider>`'s `profile` to route Settings to a page of your own.
+ * is where switching Organization lands, and takes a `:param` template, a plain path, or a function. Set
+ * `organizationProfileUrl` on `<UIProvider>`'s `profile` to route **Settings** to a page of your own.
  * ```tsx
  * <OrganizationSwitcher
  *   createOrganizationUrl='/orgs/new'
@@ -40,7 +40,7 @@ export type { OrganizationSwitcherProps };
  * ```
  *
  * @example
- * `customMenuItems` adds your own rows below the organizations, each one either an `onClick` action
+ * `customMenuItems` adds your own rows below the Organizations, each one either an `onClick` action
  * or an `href` link. The profile's own pages are set on `<UIProvider>`'s `profile`.
  * ```tsx
  * <OrganizationSwitcher

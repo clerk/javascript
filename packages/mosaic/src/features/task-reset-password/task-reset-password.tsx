@@ -13,10 +13,10 @@ import { TaskResetPasswordView } from './task-reset-password.view';
 /**
  * A card where a user who must change their password enters and confirms a new one, chooses whether
  * to sign out of their other devices, then goes on to their next task, or to `redirectUrlComplete`
- * when none is left. It renders `fallback` until Clerk answers.
+ * when none is left. It renders `fallback` until Clerk loads.
  *
- * If the user doesn't need to change their password, it renders nothing and sends them to
- * `redirectUrlComplete`. If nobody is signed in when it loads, it sends them to sign-in.
+ * If the user doesn't need to change their password, it renders nothing and redirects the user to
+ * `redirectUrlComplete`. If nobody is signed in when it loads, it redirects to the sign-in page.
  *
  * @example
  * ```tsx

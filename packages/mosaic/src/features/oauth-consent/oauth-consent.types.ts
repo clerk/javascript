@@ -126,9 +126,9 @@ export interface OAuthConsentProps extends CardElevationProps {
   /**
    * The redirect URI of the OAuth request, used to look up the request and shown to the user on the
    * consent screen. Defaults to the `redirect_uri` parameter in the page URL. It doesn't change where
-   * the user goes: after they answer, Clerk sends them to the `redirect_uri` in the page URL.
+   * the user goes: after they answer, Clerk redirects them to the `redirect_uri` in the page URL.
    */
   redirectUrl?: string;
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in. */
   fallback?: ReactNode;
 }

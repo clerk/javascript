@@ -14,10 +14,10 @@ import { TaskSetupMfaView } from './task-setup-mfa.view';
  * A card where a user who must set up two-step verification adds an authenticator app or a phone
  * number for SMS codes, whichever your app's settings allow, and saves their backup codes. They then
  * go on to their next task, or to `redirectUrlComplete` when none is left. It renders `fallback`
- * until Clerk answers.
+ * until Clerk loads.
  *
- * If the user doesn't need to set up two-step verification, it renders nothing and sends them to
- * `redirectUrlComplete`. If nobody is signed in, it sends them to sign-in.
+ * If the user doesn't need to set up two-step verification, it renders nothing and redirects the user to
+ * `redirectUrlComplete`. If nobody is signed in, it redirects to the sign-in page.
  *
  * @example
  * ```tsx

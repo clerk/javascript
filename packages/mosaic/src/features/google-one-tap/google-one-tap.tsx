@@ -12,8 +12,8 @@ import type { GoogleOneTapProps } from './google-one-tap.types';
  * account they pick. It renders nothing of its own. The prompt shows only when Google One Tap is set
  * up in your app's settings in the Clerk Dashboard. A user who finishes lands on the current page unless a force redirect
  * URL, from these props or Clerk's options, says otherwise. A new user who still has to give
- * something, such as a username or legal consent, goes to the sign-up page to finish, and a user who
- * needs another verification step goes to the sign-in page.
+ * something, such as a username or legal consent, is redirected to the sign-up page to finish, and a user who
+ * needs another verification step is redirected to the sign-in page.
  *
  * @example
  * ```tsx

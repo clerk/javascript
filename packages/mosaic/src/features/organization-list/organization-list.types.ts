@@ -53,21 +53,21 @@ export const organizationListBusyKeys = {
 
 export interface OrganizationListProps extends CardElevationProps {
   /**
-   * Full URL or path to navigate to after the user creates an organization and finishes inviting
-   * members. Takes a path with `:param` placeholders filled from the new organization, such as
-   * `/orgs/:slug`, or a function that receives the organization and returns a URL. Falls back to the
+   * Full URL or path to navigate to after the user creates an Organization and finishes inviting
+   * members. Takes a path with `:param` placeholders filled from the new Organization, such as
+   * `/orgs/:slug`, or a function that receives the Organization and returns a URL. Defaults to the
    * URL set in your app's settings in the Clerk Dashboard.
    */
   afterCreateOrganizationUrl?: ClerkOrganizationListProps['afterCreateOrganizationUrl'];
   /**
-   * When set to `true`, skips the step that invites members after an organization is created. When
-   * unset, the step is skipped only when the organization can't have more than one member.
+   * When set to `true`, skips the step that invites members after the user creates an Organization.
+   * When unset, it skips the step only when the Organization can't have more than one member.
    */
   skipInvitationScreen?: ClerkOrganizationListProps['skipInvitationScreen'];
   /**
-   * Full URL or path to navigate to after the user picks an organization. Takes a path with `:param`
-   * placeholders filled from the organization, such as `/orgs/:slug`, or a function that receives the
-   * organization and returns a URL. When unset, the page stays where it is.
+   * Full URL or path to navigate to after the user picks an Organization. Takes a path with `:param`
+   * placeholders filled from the Organization, such as `/orgs/:slug`, or a function that receives the
+   * Organization and returns a URL. When unset, the page stays where it is.
    */
   afterSelectOrganizationUrl?: ClerkOrganizationListProps['afterSelectOrganizationUrl'];
   /**
@@ -77,15 +77,15 @@ export interface OrganizationListProps extends CardElevationProps {
    */
   afterSelectPersonalUrl?: ClerkOrganizationListProps['afterSelectPersonalUrl'];
   /**
-   * When set to `true`, leaves the personal account out of the list, so only organizations can be
+   * When set to `true`, leaves the personal account out of the list, so only Organizations can be
    * picked. The personal account is always hidden when your app requires every user to be in an
-   * organization.
+   * Organization.
    *
    * @default false
    */
   hidePersonal?: ClerkOrganizationListProps['hidePersonal'];
   /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in.
    */
   fallback?: ReactNode;
 }

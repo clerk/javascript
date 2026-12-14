@@ -26,12 +26,12 @@ export type TaskChooseOrganizationStep = 'choose' | 'create' | 'unavailable';
 
 export interface TaskChooseOrganizationProps extends CardElevationProps {
   /**
-   * Full URL or path to send the user to once their session has no tasks left. If another task is
+   * Full URL or path to navigate to once the user's session has no tasks left. If another task is
    * still waiting, the user goes to that task first.
    */
   redirectUrlComplete: ClerkTaskChooseOrganizationProps['redirectUrlComplete'];
   /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in.
    */
   fallback?: ReactNode;
 }

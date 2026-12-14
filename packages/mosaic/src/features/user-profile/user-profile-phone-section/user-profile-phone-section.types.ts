@@ -45,6 +45,6 @@ export type UserProfilePhoneSectionModel =
 export type ReadyPhoneSectionModel = Extract<UserProfilePhoneSectionModel, { status: 'ready' }>;
 
 export interface UserProfilePhoneSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no phone numbers and can't add one. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if the user has no phone numbers and can't add one. */
   fallback?: ReactNode;
 }

@@ -38,7 +38,7 @@ export interface CustomProfilePage {
   label: string;
   /**
    * The page's id and URL segment, such as `'usage'`. Write it as plain text without leading or
-   * trailing slashes. A page with an invalid or duplicate path is left out, with a console warning.
+   * trailing slashes. The profile leaves out a page with an invalid or duplicate path and logs a console warning.
    */
   path: string;
   /** Shown beside `label` in the navigation. */
@@ -48,7 +48,7 @@ export interface CustomProfilePage {
 }
 
 export interface UserProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that user API keys are turned off for your app. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if user API keys are turned off for your app. */
   fallback?: ReactNode;
 }
 
@@ -81,7 +81,7 @@ export interface UserProfileProps extends Pick<UserProfileConnectedAccountsSecti
    */
   pageOrder?: readonly (UserProfilePageId | (string & {}))[];
   /**
-   * Where the profile's pages live. With `routing='path'` it is the URL path the pages are nested
+   * Where the profile's pages live. With `routing='path'` it's the URL path the pages are nested
    * under, such as `/user` for `/user/security`. With `query` or `hash` it names the param that holds
    * the page. Two profiles on one page need different values.
    *
@@ -89,15 +89,15 @@ export interface UserProfileProps extends Pick<UserProfileConnectedAccountsSecti
    */
   path?: string;
   /**
-   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL does
-   * not change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the
+   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL doesn't
+   * change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the
    * query string or the hash.
    *
    * @default 'virtual'
    */
   routing?: RoutingMode;
   /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in.
    */
   fallback?: ReactNode;
   /**

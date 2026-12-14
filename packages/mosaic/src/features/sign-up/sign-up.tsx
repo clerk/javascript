@@ -30,8 +30,8 @@ type SignUpRouter = RouterScope<typeof signUpRoutes>;
 /**
  * A card that creates an account. It shows the fields, social and enterprise connections and wallets
  * set up in your app's settings in the Clerk Dashboard, asks the user to verify their email address or phone number, then
- * takes them through any task their new session needs, such as choosing an organization. It renders
- * `fallback` until Clerk answers. An invitation link opens the form with the invitation applied.
+ * takes them through any task their new session needs, such as choosing an Organization. It renders
+ * `fallback` until Clerk loads. An invitation link opens the form with the invitation applied.
  *
  * `@clerk/react/preview` exports this component as it is. `<SignUp />` from `@clerk/nextjs/preview` wraps it with
  * Next.js routing defaults and documents those.

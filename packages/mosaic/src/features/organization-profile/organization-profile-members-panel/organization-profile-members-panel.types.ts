@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
 export interface OrganizationProfileMembersPanelProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active organization, or that the user may neither read nor manage its members. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if there's no active Organization, or if the user can't read or manage its members. */
   fallback?: ReactNode;
 }

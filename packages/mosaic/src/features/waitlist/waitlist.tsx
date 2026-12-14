@@ -12,7 +12,7 @@ import { WaitlistView } from './waitlist.view';
 
 /**
  * A card where a visitor enters their email address to join your app's waitlist, then sees a
- * thank-you message. It renders `fallback` until Clerk answers.
+ * thank-you message. It renders `fallback` until Clerk loads.
  *
  * An `email_address` query parameter fills in the field.
  *
