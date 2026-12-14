@@ -78,7 +78,6 @@ type EmailContent =
       text: string;
     };
 
-/** Everything in an email except its primary recipient. */
 type EmailMessage = {
   /**
    * The sender of the email. Its domain must exactly match the instance's
@@ -119,7 +118,7 @@ export type CreateEmailParams = {
  *
  * @hidden
  */
-export type SendUserEmailParams = EmailMessage & { to?: never };
+export type SendUserEmailParams = EmailMessage & { to?: undefined };
 
 export type CreateEmailOptions = {
   /**

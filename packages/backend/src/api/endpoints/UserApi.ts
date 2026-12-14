@@ -961,7 +961,6 @@ export class UserAPI extends AbstractAPI {
     options: CreateEmailOptions = {},
   ): Promise<Email> {
     this.requireId(userId);
-    // The user ID is the recipient. Refuse a message addressed elsewhere rather than redirect it.
     if ((params as { to?: unknown }).to !== undefined) {
       throw new Error('users.sendEmail() sends to the user ID; remove `to` from the message.');
     }
