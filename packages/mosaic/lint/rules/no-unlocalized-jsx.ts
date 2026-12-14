@@ -23,7 +23,7 @@ export const noUnlocalizedJsx = defineRule({
     schema: [],
     messages: {
       localize:
-        'Move user-facing copy to a *.messages.ts catalog and read it with useMessages, or accept copy from the caller. Use fill, plural or rich for interpolation.',
+        'Keep literals out of rendered text and copy-named fields. Read *.messages.ts catalogs with useMessages, or accept caller copy. Use fill, plural or rich for interpolation.',
     },
   },
   createOnce(context) {
