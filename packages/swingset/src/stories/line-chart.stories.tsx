@@ -74,7 +74,7 @@ export function MultipleSeries() {
   );
 }
 
-const latency = [182, 190, 176, null, null, 240, null, 0, 205, 198, 187, 210, null].map((p95, i) => ({
+const latency = [182, 190, 176, null, null, 240, null, 214, 205, 198, 187, 210, null].map((p95, i) => ({
   hour: new Date(Date.UTC(2026, 10, 24, 8 + i)).toISOString(),
   p95,
 }));

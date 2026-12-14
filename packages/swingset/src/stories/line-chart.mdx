@@ -65,15 +65,23 @@ Each series is one line. The first series paints on top, and the legend and tool
 
 ### Missing values
 
-A value that is `null`, `undefined` or not finite leaves a gap, and a real `0` is drawn. A dot marks a
-value with no neighbour, which no line reaches, and the last value of a line that stops before the
-final period. A period where no series has a value has no tooltip, and the keyboard announces `No
-values for this period`.
+A value that is `null`, `undefined` or not finite leaves a gap. Here the line is the p95 latency of tool
+calls, and an hour without calls has no latency to show: a `0` would read as calls that took no time.
+A dot marks a value with no neighbour, which no line reaches, and the last value of a line that stops
+before the final period. A period where no series has a value has no tooltip, and the keyboard
+announces `No values for this period`.
 
 <Story
   name='MissingValues'
   storyModule={LineChartStories}
 />
+
+A count is different: a day without sign-ups had zero sign-ups. When the data leaves those rows empty,
+return the zero from the series:
+
+```tsx
+{ key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups ?? 0 }
+```
 
 ### Goal line
 
