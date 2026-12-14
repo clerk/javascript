@@ -15,6 +15,8 @@ export const useStyleTokens = defineRule({
   },
   createOnce(context) {
     let reported = new Set<ESTree.Node>();
+    let inspected = new Map<ESTree.Node, Set<string | undefined>>();
+    let inspectedStyles = new Set<ESTree.Node>();
 
     function localValue(node: ESTree.Node): ESTree.Node | undefined {
       if (node.type !== 'Identifier') {
@@ -38,38 +40,40 @@ export const useStyleTokens = defineRule({
       }
     }
 
-    function inspect(value: ESTree.Node, property?: string, seen = new Set<ESTree.Node>()) {
+    function inspect(value: ESTree.Node, property?: string) {
       const node = unwrapExpression(value);
-      if (seen.has(node)) {
+      const properties = inspected.get(node) ?? new Set<string | undefined>();
+      if (properties.has(property)) {
         return;
       }
-      const next = new Set(seen).add(node);
+      properties.add(property);
+      inspected.set(node, properties);
       const local = localValue(node);
       if (local) {
-        inspect(local, property, next);
+        inspect(local, property);
       } else if (node.type === 'ObjectExpression') {
         for (const entry of node.properties) {
           if (entry.type === 'SpreadElement') {
-            inspect(entry.argument, property, next);
+            inspect(entry.argument, property);
           } else if (entry.type === 'Property') {
             const key = propertyName(entry.key, entry.computed);
-            inspect(entry.value, property ?? (key && tokenGroup(key) ? key : undefined), next);
+            inspect(entry.value, property ?? (key && tokenGroup(key) ? key : undefined));
           }
         }
       } else if (node.type === 'ArrowFunctionExpression') {
-        inspect(node.body, property, next);
+        inspect(node.body, property);
       } else if (node.type === 'BlockStatement') {
         for (const statement of node.body) {
           if (statement.type === 'ReturnStatement' && statement.argument) {
-            inspect(statement.argument, property, next);
+            inspect(statement.argument, property);
           }
         }
       } else if (node.type === 'ConditionalExpression') {
-        inspect(node.consequent, property, next);
-        inspect(node.alternate, property, next);
+        inspect(node.consequent, property);
+        inspect(node.alternate, property);
       } else if (node.type === 'LogicalExpression') {
-        inspect(node.left, property, next);
-        inspect(node.right, property, next);
+        inspect(node.left, property);
+        inspect(node.right, property);
       } else if (property) {
         const literal =
           node.type === 'Literal'
@@ -93,21 +97,21 @@ export const useStyleTokens = defineRule({
       }
     }
 
-    function inspectStyles(value: ESTree.Node, seen = new Set<ESTree.Node>()) {
+    function inspectStyles(value: ESTree.Node) {
       const node = unwrapExpression(value);
-      if (seen.has(node)) {
+      if (inspectedStyles.has(node)) {
         return;
       }
-      const next = new Set(seen).add(node);
+      inspectedStyles.add(node);
       const local = localValue(node);
       if (local) {
-        inspectStyles(local, next);
+        inspectStyles(local);
       } else if (node.type === 'ObjectExpression') {
         for (const entry of node.properties) {
           if (entry.type === 'Property') {
             inspect(entry.value);
           } else if (entry.type === 'SpreadElement') {
-            inspectStyles(entry.argument, next);
+            inspectStyles(entry.argument);
           }
         }
       }
@@ -116,6 +120,8 @@ export const useStyleTokens = defineRule({
     return {
       before() {
         reported = new Set();
+        inspected = new Map();
+        inspectedStyles = new Set();
       },
       ImportDeclaration(node) {
         if (node.source.value !== '@stylexjs/stylex' || node.importKind === 'type') {

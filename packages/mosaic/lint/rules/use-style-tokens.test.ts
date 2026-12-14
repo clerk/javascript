@@ -6,8 +6,15 @@ const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 't
 const styles = (body: string) =>
   `import * as sx from '@stylexjs/stylex'; export const styles = sx.create({ root: { ${body} } });`;
 
+const sharedSpreads = Array.from(
+  { length: 25 },
+  (_, index) => `const p${index + 1} = { ...p${index}, ...p${index} };`,
+).join('\n');
+
 ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
   valid: [
+    `import * as sx from '@stylexjs/stylex'; const p0 = { gap: 0 }; ${sharedSpreads} sx.create({ root: p25 });`,
+    `import * as sx from '@stylexjs/stylex'; const a = { ...b }; const b = { ...a }; sx.create({ root: a });`,
     `import * as sx from '@stylexjs/stylex'; const { gap } = { gap: 'var(--cl-spacing)', label: 'unrelated' }; export const s = sx.create({ root: { gap } });`,
     `import * as sx from '@stylexjs/stylex'; const { gap } = { gap: '12px' }; export const s = sx.create({ root: { gap } });`,
     `import { default as sx } from '@stylexjs/stylex'; function demo(sx) { return sx.create({ root: { color: 'red' } }); }`,
@@ -35,6 +42,26 @@ ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
     styles(`'--_cl-runtime-width': '13px', animationDuration: '600ms', animationTimingFunction: 'step-end'`),
   ],
   invalid: [
+    {
+      code: `import * as sx from '@stylexjs/stylex'; const p0 = { gap: '12px' }; ${sharedSpreads} sx.create({ root: p25 });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import * as sx from '@stylexjs/stylex'; const p0 = { root: { gap: '12px' } }; ${sharedSpreads} sx.create(p25);`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import * as sx from '@stylexjs/stylex'; const size = '50%'; sx.create({ root: { padding: size, color: size } });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import * as sx from '@stylexjs/stylex'; const shared = { color: 'red' }; sx.create(shared); sx.create({ root: shared });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import * as sx from '@stylexjs/stylex'; const a = { ...b, gap: '12px' }; const b = { ...a, color: 'red' }; sx.create({ root: a });`,
+      errors: [{ messageId: 'token' }, { messageId: 'token' }],
+    },
     {
       code: `import { default as sx } from '@stylexjs/stylex'; export const s = sx.create({ root: { color: 'red' } });`,
       errors: [{ messageId: 'token' }],
