@@ -24,7 +24,7 @@ type PoppyApi = {
  */
 export type AuthenticateRequestOptions = {
   /**
-   * Serve Poppy discovery through supported framework middleware.
+   * Serve Poppy discovery through supported framework middleware, such as `clerkMiddleware()`.
    * This option has no effect when passed directly to `clerkClient.authenticateRequest()`.
    * Set it to `true` to serve Clerk's metadata unchanged, or supply `apis` to publish additional APIs at
    * `/.well-known/poppy.json`.
