@@ -30,7 +30,7 @@ const slackText = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').
 
 const mostCommon = counts => [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
 
-function flakyPayload(records) {
+function flakyPayload(records, heading = ['*:warning: Expo E2E flaky tests*', '*Pull request:* Version packages']) {
   const tests = new Map();
   for (const record of records) {
     for (const flake of record.flakes) {
@@ -50,8 +50,7 @@ function flakyPayload(records) {
   const runUrl = records.find(record => record.runUrl)?.runUrl;
   const count = tests.size === 1 ? '1 test' : `${tests.size} tests`;
   const header = [
-    '*:warning: Expo E2E flaky tests*',
-    '*Pull request:* Version packages',
+    ...heading,
     `*Flaky:* ${count} passed only on a retry`,
     ...(runUrl ? [`*Run:* <${runUrl}|View logs>`] : []),
   ];

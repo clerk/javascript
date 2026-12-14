@@ -179,7 +179,7 @@ export const signInMessages = {
   },
   emailCode: {
     title: 'Check your email',
-    description: 'Enter the verification code to continue to {applicationName}',
+    description: 'to continue to {applicationName}',
     descriptionSentTo: 'Enter the verification code sent to {identifier}',
     label: 'Verification code',
     resendText: 'Didn’t receive a code?',
@@ -188,7 +188,7 @@ export const signInMessages = {
   },
   phoneCode: {
     title: 'Check your phone',
-    description: 'Enter the verification code to continue to {applicationName}',
+    description: 'to continue to {applicationName}',
     descriptionSentTo: 'Enter the verification code sent to {identifier}',
     label: 'Verification code',
     resendText: 'Didn’t receive a code?',
@@ -282,6 +282,7 @@ export const signInMessages = {
     resendCountdown: 'Resend ({seconds})',
   },
   editIdentifier: 'Edit identifier',
+  editEmailAddress: 'Edit email address',
   editPhoneNumber: 'Edit phone number',
   continue: 'Continue',
   verifying: 'Verifying',
