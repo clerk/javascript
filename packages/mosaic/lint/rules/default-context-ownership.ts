@@ -5,7 +5,7 @@ import type { ESTree } from '@oxlint/plugins';
 
 import { propertyName } from '../shared/property-name.ts';
 
-const DEFAULT_CONTEXTS: Record<string, string> = {
+export const DEFAULT_CONTEXTS: Record<string, string> = {
   AvatarContext: 'avatar',
   BadgeContext: 'badge',
   ButtonContext: 'button',

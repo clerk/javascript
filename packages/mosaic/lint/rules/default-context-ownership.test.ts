@@ -1,6 +1,12 @@
+import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { RuleTester } from 'oxlint/plugins-dev';
+import { parseForESLint } from '@typescript-eslint/parser';
+import { expect, it } from 'vitest';
 
 import plugin from '../plugin.ts';
+import { DEFAULT_CONTEXTS } from './default-context-ownership.ts';
 
 const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } });
 const filename = '/repo/packages/mosaic/src/components/example/example.tsx';
@@ -93,4 +99,50 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
       errors: [{ messageId: 'useContextProps' }],
     },
   ],
+});
+
+it('keeps the default context registry in sync with component declarations', () => {
+  const components = path.resolve(import.meta.dirname, '../../src/components');
+  const contexts: Record<string, string> = {};
+
+  for (const file of globSync('**/*.{ts,tsx}', { cwd: components })) {
+    if (file.includes('__tests__') || /\.test(?:-d)?\.tsx?$/.test(file)) {
+      continue;
+    }
+    const { ast } = parseForESLint(readFileSync(path.join(components, file), 'utf8'), {
+      filePath: file,
+      jsx: true,
+    });
+    for (const statement of ast.body) {
+      if (statement.type !== 'ExportNamedDeclaration' || statement.declaration?.type !== 'VariableDeclaration') {
+        continue;
+      }
+      for (const declaration of statement.declaration.declarations) {
+        if (
+          declaration.id.type !== 'Identifier' ||
+          declaration.id.name.startsWith('Internal') ||
+          declaration.init?.type !== 'CallExpression'
+        ) {
+          continue;
+        }
+        const type = declaration.init.typeArguments?.params[0];
+        if (
+          type?.type === 'TSUnionType' &&
+          type.types.some(member => member.type === 'TSNullKeyword') &&
+          type.types.some(
+            member =>
+              member.type === 'TSTypeReference' &&
+              member.typeName.type === 'Identifier' &&
+              member.typeName.name === 'Partial',
+          )
+        ) {
+          expect(contexts).not.toHaveProperty(declaration.id.name);
+          contexts[declaration.id.name] = file.split(path.sep)[0];
+        }
+      }
+    }
+  }
+
+  expect(contexts).not.toEqual({});
+  expect(DEFAULT_CONTEXTS).toEqual(contexts);
 });
