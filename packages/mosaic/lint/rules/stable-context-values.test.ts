@@ -4,10 +4,23 @@ import plugin from '../plugin.ts';
 
 const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } });
 const helper = 'import { Provider } from "../primitives/utils/context";';
+const contexts = 'import { ThemeContext, ActionContext, CountContext } from "./contexts";';
 const filename = '/mosaic/src/components/example.tsx';
 
 ruleTester.run('stable-context-values', plugin.rules['stable-context-values'], {
   valid: [
+    'function Root() { const value = {}; return <ThemeContext.Provider value={value} />; }',
+    'function Root() { let value = {}; value = stable; return <ThemeContext.Provider value={value} />; }',
+    'function factory() { const value = {}; return function Root() { return <ThemeContext.Provider value={value} />; }; }',
+    'function Root({ failed }) { const error = failed ? { message: "Failed" } : null; return <ThemeContext.Provider value={error && error.message} />; }',
+    'function Root() { return <ThemeContext.Provider value={{} && "ready"} />; }',
+    'function Root({ ThemeContext }) { return <ThemeContext.Provider value={{}} />; }',
+    'const Widget = { Provider: Component }; function Root() { return <Widget.Provider value={{}} />; }',
+    {
+      filename,
+      code: `${helper} function Root() { const pairs = [[ThemeContext, {}]]; return <Provider values={pairs} />; }`,
+    },
+
     {
       filename,
       code: `${helper} const pair = [ThemeContext, {}]; const pairs = [pair]; function Root() { const pair = [ThemeContext, {}]; return <Provider values={pairs} />; }`,
@@ -53,8 +66,17 @@ ruleTester.run('stable-context-values', plugin.rules['stable-context-values'], {
       filename,
       code: `${helper} function Root({ value }) { const pairs = useMemo(() => [[ThemeContext, value]], [value]); return <Provider values={pairs} />; }`,
     },
-  ],
+  ].map(test => (typeof test === 'string' ? contexts + test : { ...test, code: contexts + test.code })),
   invalid: [
+    {
+      code: 'import { ThemeContext as Theme } from "./theme"; function Root() { return <Theme.Provider value={{}} />; }',
+      errors: [{ messageId: 'stableValue' }],
+    },
+    {
+      code: 'import { createContext as create } from "react"; const Theme = create(null); function Root() { return <Theme.Provider value={{}} />; }',
+      errors: [{ messageId: 'stableValue' }],
+    },
+
     ...[
       '{}',
       '[]',
@@ -63,26 +85,13 @@ ruleTester.run('stable-context-values', plugin.rules['stable-context-values'], {
       'new Map()',
       'active ? {} : null',
       'value ?? {}',
+      'value && {}',
       '({ size: "sm" } satisfies Defaults)',
       '({} as Defaults)',
     ].map(value => ({
       code: `function Root() { return <ThemeContext.Provider value={${value}} />; }`,
       errors: [{ messageId: 'stableValue' }],
     })),
-    ...[
-      'const value = {};',
-      'const original = []; const value = original;',
-      'function value() {}',
-      'const value = () => {};',
-      'const value = active ? {} : null;',
-    ].map(declaration => ({
-      code: `function Root() { ${declaration} return <ThemeContext.Provider value={value} />; }`,
-      errors: [{ messageId: 'stableValue' }],
-    })),
-    {
-      code: 'const value = {}; function Root() { const value = {}; return <ThemeContext.Provider value={value} />; }',
-      errors: [{ messageId: 'stableValue' }],
-    },
     {
       code: 'function Root() { return <Item render={() => <ThemeContext.Provider value={{ checked: true }} />} />; }',
       errors: [{ messageId: 'stableValue' }],
@@ -94,13 +103,8 @@ ruleTester.run('stable-context-values', plugin.rules['stable-context-values'], {
     },
     {
       filename,
-      code: `${helper} function Root() { const value = {}; const pair = [ThemeContext, value] as const; const pairs = [pair]; return <Provider values={pairs} />; }`,
-      errors: [{ messageId: 'stableValue' }],
-    },
-    {
-      filename,
       code: 'import { Provider as Contexts } from "../primitives/utils/context"; function Root() { return <Contexts values={[[ThemeContext, {}]]} />; }',
       errors: [{ messageId: 'stableValue' }],
     },
-  ],
+  ].map(test => ({ ...test, code: contexts + test.code })),
 });
