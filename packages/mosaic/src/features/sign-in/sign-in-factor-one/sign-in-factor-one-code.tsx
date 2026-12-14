@@ -15,6 +15,7 @@ export function SignInFactorOneCodeView({
   applicationName,
   form,
   isPending,
+  canEditIdentifier,
   globalErrorMessage,
   onResend,
   canResend,
@@ -42,7 +43,7 @@ export function SignInFactorOneCodeView({
         <AuthIdentityPreview
           identifier={isEmail ? method.identifier : formatPhoneIdentifier(method.identifier)}
           editLabel={isEmail ? m.editEmailAddress : m.editPhoneNumber}
-          disabled={isPending}
+          disabled={!canEditIdentifier}
           onEdit={onEditIdentifier}
         />
       }

@@ -126,6 +126,7 @@ function FactorOneCode({
           applicationName={APPLICATION_NAME}
           form={withFieldError(form, 'code', error)}
           isPending={false}
+          canEditIdentifier
           onResend={noop}
           canResend={false}
           resendRemainingSeconds={27}
@@ -252,5 +253,10 @@ export function FactorOneCodeExpired() {
 }
 
 export function FactorOneCodePending() {
-  return <FactorOneCode isPending />;
+  return (
+    <FactorOneCode
+      isPending
+      canEditIdentifier={false}
+    />
+  );
 }

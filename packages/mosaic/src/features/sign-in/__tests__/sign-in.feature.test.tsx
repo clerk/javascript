@@ -7,6 +7,7 @@ import { fapiClient, fapiEnvironment } from '../../../__tests__/feature/fapi';
 import {
   ACTIVATION,
   CODE_ATTEMPT,
+  CODE_SEND,
   codeField,
   codeSent,
   continueButton,
@@ -240,6 +241,20 @@ describe('signing in with an email code', () => {
 
     expect(await codeSent()).toBeDisabled();
     expect(fapi.signIn.preparations.map(({ signInId }) => signInId)).toEqual(['sia_identifier_1', 'sia_identifier_1']);
+  });
+
+  it('keeps Edit locked and the code field open while the code is being sent', async () => {
+    const { user } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    const send = holdRequests('post', CODE_SEND, {}, { once: true });
+    await submitIdentifier(user);
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: 'Edit email address' })).toBeDisabled();
+    expect(codeField()).toBeEnabled();
+
+    send.release();
+    await codeSent();
+    expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
   });
 
   it('goes back to the email from the code screen', async () => {

@@ -69,6 +69,7 @@ export interface SignInFactorOneCodeViewProps {
   applicationName: string;
   form: UseFormResult<SignInFactorOneCodeValues>;
   isPending: boolean;
+  canEditIdentifier: boolean;
   globalErrorMessage?: string;
   onResend: () => void;
   canResend: boolean;

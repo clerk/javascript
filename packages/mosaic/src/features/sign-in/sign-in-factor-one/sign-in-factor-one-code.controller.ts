@@ -89,6 +89,7 @@ export function useSignInFactorOneCodeController({
     applicationName,
     form,
     isPending: isBusy,
+    canEditIdentifier: !isBusy && snapshot.value !== 'sending',
     globalErrorMessage: form.error ?? (sendError && errorText(sendError)) ?? globalErrorMessage,
     onResend: () => {
       form.reset();

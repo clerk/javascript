@@ -11,6 +11,7 @@ import { SignIn, type SignInProps } from '../sign-in';
 export const EMAIL = 'ada@example.com';
 export const PASSWORD = 'correct-horse-battery';
 export const ACTIVATION = '/v1/client/sessions/:id/touch';
+export const CODE_SEND = '/v1/client/sign_ins/:id/prepare_first_factor';
 export const CODE_ATTEMPT = '/v1/client/sign_ins/:id/attempt_first_factor';
 /** A user with no password, who signs in with a code sent to their email, as on an instance with email codes. */
 export const EMAIL_CODE_USERS = { [EMAIL]: { firstFactors: ['email_code'] as const } };
