@@ -192,6 +192,51 @@ describe('fake FAPI backend contracts', () => {
     expect(fapi.client.sessions.find(session => session.user.id === 'user_bob')?.user.password_enabled).toBe(false);
   });
 
+  it.each([
+    [undefined, 200, undefined],
+    ['', 422, 'form_param_nil'],
+    ['wrong-password', 422, 'form_password_validation_failed'],
+    ['old-password', 200, undefined],
+  ] as const)('checks a supplied current password with browser reverification: %s', async (password, status, code) => {
+    const fapi = serveFapi({
+      client: client({ passwordEnabled: true }),
+      environment: fapiEnvironment({ auth_config: { reverification: true } }),
+      passwords: { user_alice: 'old-password' },
+    });
+    const before = structuredClone(fapi.client);
+    const response = await post('/v1/me/change_password', {
+      new_password: 'new-password',
+      ...(password === undefined ? {} : { current_password: password }),
+    });
+    expect(response.status).toBe(status);
+    if (code) {
+      expect(await response.json()).toMatchObject({ errors: [{ code, meta: { param_name: 'current_password' } }] });
+      expect(fapi.client).toEqual(before);
+      expect(fapi.passwordUpdates).toEqual([]);
+      expect(fapi.passwords.user_alice).toBe('old-password');
+    } else {
+      expect(fapi.passwords.user_alice).toBe('new-password');
+    }
+  });
+
+  it.each([
+    ['', 'form_param_nil'],
+    ['old-password', 'form_param_unknown'],
+  ])('rejects current_password during a reset-password task: %s', async (password, code) => {
+    const seeded = client({ passwordEnabled: true });
+    seeded.sessions[0].tasks = [{ key: 'reset-password' }];
+    const fapi = serveFapi({ client: seeded, passwords: { user_alice: 'old-password' } });
+    const before = structuredClone(fapi.client);
+    const response = await post('/v1/me/change_password', { new_password: 'new-password', current_password: password });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      errors: [{ code, meta: { param_name: 'current_password' } }],
+    });
+    expect(fapi.client).toEqual(before);
+    expect(fapi.passwordUpdates).toEqual([]);
+    expect(fapi.passwords.user_alice).toBe('old-password');
+  });
+
   it.each(['PATCH', 'DELETE'])('denies unauthorized membership %s without mutating membership state', async method => {
     const organization = fapiOrganization({ id: 'org_acme', name: 'Acme' });
     const fapi = serveFapi({

@@ -772,18 +772,19 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         );
       }
       const currentPassword = body.get('current_password');
+      if (currentPassword === '') {
+        return failure({ status: 422, code: 'form_param_nil', meta: { param_name: 'current_password' } });
+      }
       const needsCurrentPassword =
-        session.user.password_enabled &&
-        !state.environment.auth_config.reverification &&
-        !session.tasks?.some(task => task.key === 'reset-password');
-      if (!session.user.password_enabled && currentPassword !== null) {
+        session.user.password_enabled && !session.tasks?.some(task => task.key === 'reset-password');
+      if (!needsCurrentPassword && currentPassword !== null) {
         return failure({ status: 422, code: 'form_param_unknown', meta: { param_name: 'current_password' } });
       }
-      if (needsCurrentPassword) {
-        if (!currentPassword) {
+      if (needsCurrentPassword && (currentPassword !== null || !state.environment.auth_config.reverification)) {
+        if (currentPassword === null) {
           return failure({
             status: 422,
-            code: body.has('current_password') ? 'form_param_nil' : 'form_param_missing',
+            code: 'form_param_missing',
             meta: { param_name: 'current_password' },
           });
         }
