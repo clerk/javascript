@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -83,10 +83,12 @@ describe('Long text in constrained layouts', () => {
       </div>,
     );
     expectContained(screen.getByRole('tablist'));
-    for (const tab of screen.getAllByRole('tab')) {
-      const label = tab.querySelector('span');
-      expect(label).not.toBeNull();
-      expect(label?.getBoundingClientRect().right).toBeLessThanOrEqual(tab.getBoundingClientRect().right + 1);
+    for (const name of [longLabel, identifier]) {
+      const tab = screen.getByRole('tab', { name });
+      const labelBounds = within(tab).getByText(name).getBoundingClientRect();
+      const tabBounds = tab.getBoundingClientRect();
+      expect(labelBounds.left).toBeGreaterThanOrEqual(tabBounds.left - 1);
+      expect(labelBounds.right).toBeLessThanOrEqual(tabBounds.right + 1);
     }
   });
 
