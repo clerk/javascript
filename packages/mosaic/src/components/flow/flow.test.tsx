@@ -21,6 +21,7 @@ describe('Mosaic Flow', () => {
     );
 
     const root = screen.getByTestId('root');
+    expect(root).toHaveAttribute('data-animation', 'scale');
     expect(root).toHaveClass('cl-flow-root');
     expect(root).toHaveAttribute('data-value', 'password');
     expect(screen.getByText('Password')).toHaveClass('cl-flow-step');
@@ -50,6 +51,7 @@ describe('Mosaic Flow', () => {
     rerender(
       <Flow.Root
         value='otp'
+        animation='none'
         direction={-1}
         state={{ label: 'Ignored' }}
         data-testid='root'
@@ -63,6 +65,8 @@ describe('Mosaic Flow', () => {
       </Flow.Root>,
     );
 
+    expect(root).toHaveAttribute('data-animation', 'none');
+    expect(screen.getByText('OTP')).toHaveAttribute('data-starting-style');
     expect(screen.queryByText('Verifying password')).not.toBeInTheDocument();
     expect(screen.getByText('OTP')).toHaveAttribute('data-step', 'otp');
     expect(screen.getByText('OTP')).toHaveAttribute('data-open');

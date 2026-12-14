@@ -11,9 +11,18 @@ import * as FlowStories from './flow.component.stories';
   storyModule={FlowStories}
 />
 
-## Customized
+### Without animation
 
-Steps animate with CSS transitions on `[data-starting-style]` and `[data-ending-style]`, so the motion can be replaced from a stylesheet. This example slides steps sideways, using `--cl-flow-transition-direction` to pick the side.
+By default, `animation="scale"` fades and scales the steps while the viewport changes height. Set `animation="none"` on `Flow.Root` to switch steps and resize immediately.
+
+<Story
+  name='WithoutAnimation'
+  storyModule={FlowStories}
+/>
+
+### Customized
+
+With `animation="none"`, the steps still expose `[data-starting-style]` and `[data-ending-style]` for custom CSS. This example slides steps sideways, using `--cl-flow-transition-direction` to pick the side.
 
 <Story
   name='Customized'
@@ -57,4 +66,4 @@ import { Flow } from '@clerk/mosaic/components/flow';
 
 ## Styling
 
-`Flow.Root` reflects its controlled value through `data-value`. The active `Flow.Step` carries `data-open` and reflects the first grouped id through `data-step`; an outgoing step carries `data-closed` until its transition finishes. Each step reads `--cl-flow-transition-direction` (`1` forward, `-1` back). Both parts accept `className`, `style`, and the Mosaic `render` prop.
+`Flow.Root` exposes `data-value` and `data-animation`. The active `Flow.Step` carries `data-open` and reflects the first grouped id through `data-step`; an outgoing step carries `data-closed` until its transition finishes. Each step reads `--cl-flow-transition-direction` (`1` forward, `-1` back).

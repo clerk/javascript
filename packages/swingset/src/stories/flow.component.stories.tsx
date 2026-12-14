@@ -1,6 +1,6 @@
 import { Button } from '@clerk/mosaic/components/button';
 import { Card } from '@clerk/mosaic/components/card';
-import { Flow, type FlowDirection } from '@clerk/mosaic/components/flow';
+import { Flow, type FlowDirection, type FlowRootProps } from '@clerk/mosaic/components/flow';
 import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -14,7 +14,7 @@ export const meta: StoryMeta = {
   source: 'packages/mosaic/src/components/flow/flow.tsx',
 };
 
-function FlowDemo() {
+function FlowDemo({ animation }: Pick<FlowRootProps<unknown>, 'animation'>) {
   const [step, setStep] = useState('details');
   const [direction, setDirection] = useState<FlowDirection>(1);
 
@@ -27,6 +27,7 @@ function FlowDemo() {
     <Card.Root renderBranding={false}>
       <Flow.Root
         value={step}
+        animation={animation}
         direction={direction}
         state={{ step }}
       >
@@ -71,36 +72,41 @@ export function Default() {
   return <FlowDemo />;
 }
 
+export function WithoutAnimation() {
+  return <FlowDemo animation='none' />;
+}
+
 export function Customized() {
   return (
     <div>
       <style>{`
         @scope {
+          .cl-flow-root {
+            overflow: clip;
+          }
           .cl-flow-step {
-            opacity: 1 !important;
-            transform: translateX(0) !important;
-            transition-delay: 0s !important;
-            transition-duration: var(--cl-duration-slow) !important;
-            transition-property: transform !important;
-            transition-timing-function: var(--cl-ease-enter) !important;
+            transform: translateX(0);
+            transition-duration: var(--cl-duration-slow);
+            transition-property: transform;
+            transition-timing-function: var(--cl-ease-enter);
           }
           .cl-flow-step[data-starting-style] {
-            transform: translateX(calc(var(--cl-flow-transition-direction) * 100%)) !important;
+            transform: translateX(calc(var(--cl-flow-transition-direction) * 100%));
           }
           .cl-flow-step[data-ending-style] {
-            transform: translateX(calc(var(--cl-flow-transition-direction) * -100%)) !important;
+            transform: translateX(calc(var(--cl-flow-transition-direction) * -100%));
           }
           @media (prefers-reduced-motion: reduce) {
             .cl-flow-step,
             .cl-flow-step[data-starting-style],
             .cl-flow-step[data-ending-style] {
-              transform: none !important;
-              transition-property: none !important;
+              transform: none;
+              transition-property: none;
             }
           }
         }
       `}</style>
-      <FlowDemo />
+      <FlowDemo animation='none' />
     </div>
   );
 }
