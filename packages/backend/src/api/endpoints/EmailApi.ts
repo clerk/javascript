@@ -78,11 +78,8 @@ type EmailContent =
       text: string;
     };
 
-/**
- * Everything in an email except its primary recipient. `users.sendEmail()`
- * takes this, with the recipient given by the user ID.
- */
-export type SendUserEmailParams = {
+/** Everything in an email except its primary recipient. */
+type EmailMessage = {
   /**
    * The sender of the email. Its domain must exactly match the instance's
    * verified production sending domain.
@@ -113,7 +110,14 @@ export type CreateEmailParams = {
    * Clerk user; the two forms are mutually exclusive.
    */
   to: EmailRecipient;
-} & SendUserEmailParams;
+} & EmailMessage;
+
+/**
+ * The email for `users.sendEmail()`: everything in `CreateEmailParams` except
+ * `to`, since the user ID is the recipient. Passing a message that already has
+ * a `to` is a type error, so an addressed message can't be silently redirected.
+ */
+export type SendUserEmailParams = EmailMessage & { to?: never };
 
 export type CreateEmailOptions = {
   /**

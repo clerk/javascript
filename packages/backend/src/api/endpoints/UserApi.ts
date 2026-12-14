@@ -929,13 +929,9 @@ export class UserAPI extends AbstractAPI {
   }
 
   /**
-   * @experimental This method calls an internal, not-yet-public endpoint and is
-   * subject to change. It is advised to [pin](https://clerk.com/docs/pinning)
-   * the SDK version to avoid breaking changes.
-   *
    * Sends a transactional email to a user's primary email address. Clerk looks
    * up the address on the server, in the instance the secret key belongs to.
-   * The same as `emails.create()` with `to: { userId }`.
+   * Sends the same request as `emails.create()` with `to: { userId }`.
    *
    * @param userId - The ID of the user to email.
    * @param params - The sender, subject, and content of the email.
@@ -944,9 +940,8 @@ export class UserAPI extends AbstractAPI {
    * @throws If `userId` is empty or the idempotency key does not match the supported format.
    * @example
    * ```ts
-   * const { userId } = await auth();
    * const email = await clerkClient.users.sendEmail(
-   *   userId,
+   *   'user_123',
    *   {
    *     from: { address: 'billing@example.com' },
    *     subject: 'Your receipt',
@@ -955,6 +950,9 @@ export class UserAPI extends AbstractAPI {
    *   { idempotencyKey: 'order_123_receipt' },
    * );
    * ```
+   * @experimental This method calls an internal, not-yet-public endpoint and is
+   * subject to change. It is advised to [pin](https://clerk.com/docs/pinning)
+   * the SDK version to avoid breaking changes.
    */
   public async sendEmail(
     userId: string,

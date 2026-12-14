@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { server, validateHeaders } from '../../mock-server';
+import type { CreateEmailParams } from '../endpoints';
 import { createBackendApiClient } from '../factory';
 
 describe('UserAPI', () => {
@@ -357,6 +358,21 @@ describe('UserAPI', () => {
         subject: 'Your receipt',
         text: 'Thanks',
       });
+    });
+
+    it('does not accept a message that already has a recipient', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+      const addressed: CreateEmailParams = {
+        to: { address: 'someone-else@acme.com' },
+        from: { address: 'billing@acme.com' },
+        subject: 'Hi',
+        text: 'Hi',
+      };
+
+      // @ts-expect-error A message with its own `to` would be silently redirected to the user.
+      await apiClient.users.sendEmail('user_123', addressed);
+      expect(handler).toHaveBeenCalledTimes(1);
     });
 
     it('rejects an empty user ID before sending a request', async () => {
