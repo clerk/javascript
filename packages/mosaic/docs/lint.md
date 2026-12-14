@@ -20,6 +20,10 @@ Mosaic's own rules live in `lint/rules/`, one rule per file with its test next t
 
 Automatic property renames stop at unknown spreads, computed keys, conflicting logical declarations and horizontal transforms. A logical 50% anchor with a horizontal transform needs a matching opposite translation under the same conditions, using a standalone `:dir(rtl)` override. Individual CSS transforms and unrecognized transform expressions require review. Conditional anchor and transform branches are checked conservatively rather than evaluated together. The rule does not model the CSS cascade, writing modes or arbitrary selector semantics. Prefer symmetric insets with auto margins for a centered indicator, as in `src/components/radio/radio.styles.ts`.
 
+### Class composition
+
+`mosaic/no-classname-clobber` checks directly visible class sources in JSX. It does not trace saved prop bags, local aliases, copies, destructuring, conditional spreads or arbitrary helpers, and does not inspect object construction. Passing this check does not prove every caller class survives. It also leaves `style` overwrites and `xstyle` ordering unchecked. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
+
 ## When `sonarjs/cognitive-complexity` fires
 
 The limit (15) flags code worth a second look. It is not a score to game.

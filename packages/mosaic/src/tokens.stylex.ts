@@ -329,6 +329,7 @@ export const typeScaleVars = stylex.defineVars(typeScaleDefaults);
 
 const fontFamilyDefaults = {
   '--cl-font-family-sans': 'inherit',
+  '--cl-font-family-mono': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 } as const;
 
 export const fontFamilyVars = stylex.defineVars(fontFamilyDefaults);
