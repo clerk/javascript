@@ -797,5 +797,111 @@ describe('request', () => {
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(response.payload).toEqual({ foo: 42 });
     });
+
+    it('fetches the URL when a hook mutates its query parameters', async () => {
+      const client = createFapiClient(baseFapiClientOptions);
+      client.onBeforeFetch(({ url }) => {
+        url.searchParams.set('proof', 'sig-0');
+      });
+
+      await client.request({ path: '/foo', method: 'GET' });
+
+      const fetchedUrl = (fetch as Mock).mock.calls[0][0] as URL;
+      expect(fetchedUrl.searchParams.get('proof')).toBe('sig-0');
+      expect(fetchedUrl.pathname).toBe('/v1/foo');
+    });
+
+    it('fetches the URL when a hook replaces attempt.url', async () => {
+      const client = createFapiClient(baseFapiClientOptions);
+      client.onBeforeFetch(attempt => {
+        const nextUrl = new URL(attempt.url);
+        nextUrl.searchParams.set('proof', 'replaced');
+        attempt.url = nextUrl;
+      });
+
+      await client.request({ path: '/foo', method: 'GET' });
+
+      const fetchedUrl = (fetch as Mock).mock.calls[0][0] as URL;
+      expect(fetchedUrl.searchParams.get('proof')).toBe('replaced');
+    });
+
+    it('fetches the original URL when a hook leaves it unchanged', async () => {
+      const client = createFapiClient(baseFapiClientOptions);
+      const seenUrls: string[] = [];
+      client.onBeforeFetch(({ url }) => {
+        seenUrls.push(url.toString());
+      });
+
+      await client.request({ path: '/foo', method: 'GET' });
+
+      const fetchedUrl = (fetch as Mock).mock.calls[0][0] as URL;
+      expect(fetchedUrl.toString()).toBe(seenUrls[0]);
+      expect(fetchedUrl.pathname).toBe('/v1/foo');
+    });
+
+    it('gives each retried attempt a fresh URL without carrying over changes from earlier attempts', async () => {
+      failFirstFetches(1);
+      const client = createFapiClient(baseFapiClientOptions);
+      client.onBeforeFetch(({ url, attempt }) => {
+        expect(url.searchParams.get('proof')).toBeNull();
+        url.searchParams.set('proof', `sig-${attempt}`);
+      });
+
+      await client.request({ path: '/foo', method: 'GET' });
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      const firstUrl = (fetch as Mock).mock.calls[0][0] as URL;
+      const secondUrl = (fetch as Mock).mock.calls[1][0] as URL;
+      expect(firstUrl.searchParams.get('proof')).toBe('sig-0');
+      expect(firstUrl.searchParams.get('_clerk_retry_attempt')).toBeNull();
+      expect(secondUrl.searchParams.get('proof')).toBe('sig-1');
+      expect(secondUrl.searchParams.get('_clerk_retry_attempt')).toBe('1');
+    });
+
+    it('gives a refetched attempt a fresh URL when a response callback asks for another fetch', async () => {
+      const client = createFapiClient(baseFapiClientOptions);
+      const responseUrls: string[] = [];
+      client.onBeforeFetch(({ url, attempt }) => {
+        expect(url.searchParams.get('proof')).toBeNull();
+        url.searchParams.set('proof', `sig-${attempt}`);
+      });
+      client.onFetchResponse(({ url }) => {
+        responseUrls.push(url.searchParams.get('proof') ?? '');
+        return true;
+      });
+
+      await client.request({ path: '/foo', method: 'POST' });
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(responseUrls).toEqual(['sig-0']);
+      expect(((fetch as Mock).mock.calls[0][0] as URL).searchParams.get('proof')).toBe('sig-0');
+      expect(((fetch as Mock).mock.calls[1][0] as URL).searchParams.get('proof')).toBe('sig-1');
+    });
+
+    it('preserves method, body, headers, and credentials mode when a hook changes the URL', async () => {
+      const client = createFapiClient(baseFapiClientOptions);
+      client.onBeforeFetch(({ url }) => {
+        url.searchParams.set('proof', 'sig-0');
+      });
+
+      await client.request({
+        path: '/foo',
+        method: 'PATCH',
+        body: { firstName: 'Ada' } as any,
+        headers: { 'x-existing': 'value' },
+        credentials: 'same-origin',
+      });
+
+      const [fetchedUrl, fetchInit] = (fetch as Mock).mock.calls[0];
+      expect((fetchedUrl as URL).searchParams.get('proof')).toBe('sig-0');
+      expect((fetchedUrl as URL).searchParams.get('_method')).toBe('PATCH');
+      expect(fetchInit.method).toBe('POST');
+      expect(fetchInit.body).toBe('first_name=Ada');
+      expect(fetchInit.credentials).toBe('same-origin');
+      const sentHeaders = fetchInit.headers as Headers;
+      expect(sentHeaders.get('x-existing')).toBe('value');
+      expect(sentHeaders.get('content-type')).toBe('application/x-www-form-urlencoded');
+      expect([...sentHeaders.keys()].sort()).toEqual(['content-type', 'x-existing']);
+    });
   });
 });

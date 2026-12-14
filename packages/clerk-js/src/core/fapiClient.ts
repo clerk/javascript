@@ -48,7 +48,7 @@ export type FapiRequestCallback<T> = (request: FapiRequestInit, response?: FapiR
  * One fetch of a FAPI request. A request that is retried is fetched more than once.
  */
 export type FapiFetchAttempt = {
-  /** The URL this attempt fetches, including `_clerk_retry_attempt` on a retry. */
+  /** The URL this attempt fetches, including `_clerk_retry_attempt` on a retry. A change here applies to this attempt alone and does not carry over to the next attempt. */
   url: URL;
   /** The method sent on the wire, which is `POST` for every method other than `GET`. */
   method: 'GET' | 'POST';
@@ -169,7 +169,7 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     for (const callback of onBeforeFetchCallbacks) {
       await callback(fetchAttempt, requestInit);
     }
-    const response = await fetch(url, { ...fetchOpts, headers });
+    const response = await fetch(fetchAttempt.url, { ...fetchOpts, headers });
     return { fetchAttempt, response };
   }
 
