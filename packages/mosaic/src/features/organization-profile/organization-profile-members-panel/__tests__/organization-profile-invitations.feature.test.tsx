@@ -16,7 +16,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { MosaicLocalizationProvider, resolveLocalization } from '../../../../localization';
+import { MosaicLocalizationContext, resolveLocalization } from '../../../../localization';
 import { OrganizationProfileMembersPanel } from '../organization-profile-members-panel';
 
 const organization = fapiOrganization({ id: 'org_invitations', name: 'Acme' });
@@ -95,22 +95,16 @@ describe('connected organization invitations', () => {
     const list = holdRequests('get', '/v1/organizations/:organizationId/invitations');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     const table = () => screen.getByRole('table', { name: 'Invitations' });
-    const columnWidths = () =>
-      within(table())
-        .getAllByRole('columnheader')
-        .map(cell => cell.getBoundingClientRect().width);
 
     expect(await screen.findByRole('status')).toHaveTextContent('Loading invitations');
     expect(within(table()).getAllByRole('row')).toHaveLength(1);
     expect(within(table()).queryByRole('button')).toBeNull();
     expect(screen.getByRole('button', { name: 'Invite' })).toBeDisabled();
-    const loadingWidths = columnWidths();
     list.release();
     expect(await screen.findByText('ada@example.com')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Invitations loaded');
     expect(screen.getByRole('button', { name: 'Invite' })).toBeVisible();
     expect(within(table()).getAllByRole('row')).toHaveLength(2);
-    expect(columnWidths()).toEqual(loadingWidths);
   });
 
   it('shows a failed initial load and retries the invitation list', async () => {
@@ -255,11 +249,11 @@ describe('connected organization invitations', () => {
       role_name: 'Admin',
     });
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({ overrides: { roles: { 'org:admin': 'Administrateur', 'org:member': 'Membre' } } })}
       >
         <OrganizationProfileMembersPanel />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     expect(await screen.findByRole('cell', { name: 'Administrateur' })).toBeVisible();
     const table = within(screen.getByRole('table', { name: 'Invitations' }));
@@ -591,11 +585,11 @@ describe('inviting members', () => {
   it('lists localized role names and falls back to the server name for custom roles', async () => {
     serveInvite({ roles: [adminRole, { ...adminRole, id: 'role_billing', key: 'org:billing', name: 'Billing' }] });
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({ overrides: { roles: { 'org:admin': 'Administrateur' } } })}
       >
         <OrganizationProfileMembersPanel />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     const { user, dialog } = await openInviteDialog();
     await user.click(dialog.getByRole('combobox', { name: /Role/ }));

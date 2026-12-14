@@ -133,4 +133,19 @@ describe('Mosaic rule configuration', () => {
       expect(Object.keys(rules).some(rule => /^(mosaic|boundaries)\//.test(rule))).toBe(false);
     }
   });
+
+  test('never configures rules as warnings', () => {
+    expect(['off', 'error']).toContain(config.categories?.correctness);
+    const warnRules = [rules, config.categories ?? {}, ...overrides.map(override => override.rules)].flatMap(ruleMap =>
+      Object.entries(ruleMap)
+        .filter(
+          ([, setting]) =>
+            setting === 'warn' ||
+            setting === 1 ||
+            (Array.isArray(setting) && (setting[0] === 'warn' || setting[0] === 1)),
+        )
+        .map(([rule]) => rule),
+    );
+    expect(warnRules).toEqual([]);
+  });
 });

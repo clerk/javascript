@@ -1,5 +1,69 @@
 # Change Log
 
+## 4.53.3
+
+### Patch Changes
+
+- No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignIn />` in `@clerk/ui` builds its Sign up and Join waitlist links as before, with the same `signUpUrl` and `waitlistUrl` precedence, the same query kept on each link, and the same `#/create` link in the combined sign-in-or-up flow. ([#11252](https://github.com/clerk/javascript/pull/11252)) by [@austincalvelage](https://github.com/austincalvelage)
+
+## 4.53.2
+
+### Patch Changes
+
+- Give the authenticator app QR code an accessible name, so screen readers announce it and axe's `svg-img-alt` check passes. The label can be localized with `userProfile.mfaTOTPPage.authenticatorApp.qrCodeLabel` and `taskSetupMfa.totpCode.addAuthenticatorApp.qrCodeLabel`. ([#11227](https://github.com/clerk/javascript/pull/11227)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+## 4.53.1
+
+### Patch Changes
+
+- No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignUp />` in `@clerk/ui` reads `email_address`, `phone_number`, `username`, `first_name` and `last_name` from the URL as before. ([#11132](https://github.com/clerk/javascript/pull/11132)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  `@clerk/mosaic` does not export its `SignUp` yet, so nothing changes for its users either.
+
+- No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignUp />` in `@clerk/ui` builds its Sign in and Join waitlist links as before, with the same `signInUrl` and `waitlistUrl` precedence and the same query kept on each link. ([#11175](https://github.com/clerk/javascript/pull/11175)) by [@austincalvelage](https://github.com/austincalvelage)
+
+## 4.53.0
+
+### Minor Changes
+
+- Expose `meta.lockoutExpiresInSeconds` on `ClerkAPIError`. When a lockout has an expiry, `user_locked` errors hold the number of seconds until the account can try to sign in again, so custom sign-in flows can show their own message or countdown instead of rendering `longMessage`. ([#11109](https://github.com/clerk/javascript/pull/11109)) by [@mwickett](https://github.com/mwickett)
+
+### Patch Changes
+
+- Add `verification_failed` to `localization.unstable__errors` so TypeScript consumers can override the message without a type assertion. ([#11086](https://github.com/clerk/javascript/pull/11086)) by [@jescalan](https://github.com/jescalan)
+
+## 4.52.0
+
+### Minor Changes
+
+- Add experimental organization methods to read, create, and update access policies and verify domain affiliation and ownership, along with experimental React hooks (`useOrganizationAccessPolicies` and `useOrganizationAccessPolicy`) for the active organization. ([#11071](https://github.com/clerk/javascript/pull/11071)) by [@dstaley](https://github.com/dstaley)
+
+## 4.51.0
+
+### Minor Changes
+
+- Add `logomarkImageUrl` to `DisplayConfig`. ([#10965](https://github.com/clerk/javascript/pull/10965)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- The page that opens from a `<UserProfile />` email verification link now shows whether the verification worked. Until now it always said the email was verified, even when the link had expired or could not be used. It now says when the link has expired, is invalid, or must be opened on the device and browser where it was requested. ([#10927](https://github.com/clerk/javascript/pull/10927)) by [@tmilewski](https://github.com/tmilewski)
+
+  Adds the localization key `userProfile.emailAddressPage.emailLink.clientMismatch.subtitle`, translated for every locale.
+
+  Translates the sign-in email link message for a link opened on another device into Bulgarian, Catalan, Mongolian, Serbian, Ukrainian and Simplified Chinese. The profile page reuses its title.
+
+  Corrects that message's title in Belarusian, Danish, Dutch, French, German, Greek, Italian, Portuguese (Portugal) and Spanish (Spain), where it described a client error instead of a link opened on another device.
+
+## 4.50.0
+
+### Minor Changes
+
+- `OAuthConsentInfo` has a new `maxOrganizations` field: the most organizations one OAuth consent can grant. It is `1` unless the instance allows a consent for several organizations. ([#10991](https://github.com/clerk/javascript/pull/10991)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Add the `oauthConsent.organizationSelect.placeholder`, `oauthConsent.organizationSelect.selectedCount` and `oauthConsent.organizationSelect.limit` localization keys for choosing organizations on the OAuth consent screen. ([#10992](https://github.com/clerk/javascript/pull/10992)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `SignUpFuture.create()` accepts a `channel`. Pass it with `strategy: 'phone_code'` and a `phoneNumber` to create the sign-up and send the verification code over that channel, such as `'whatsapp'`, in a single request instead of calling `SignUpFuture.verifications.sendPhoneCode()` afterwards. ([#10955](https://github.com/clerk/javascript/pull/10955)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `SignUpFuture.update()` accepts a `password`, so a custom flow can set the password on a sign-up that was created without one, such as one started from an invitation. ([#10955](https://github.com/clerk/javascript/pull/10955)) by [@austincalvelage](https://github.com/austincalvelage)
+
 ## 4.49.0
 
 ### Minor Changes

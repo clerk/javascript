@@ -48,10 +48,6 @@ export const feedbackStyles = stylex.create({
     },
     marginTop: GAP,
   },
-  icon: {
-    flexShrink: 0,
-    height: '1lh',
-  },
   error: {
     color: colorVars['--cl-color-negative'],
   },

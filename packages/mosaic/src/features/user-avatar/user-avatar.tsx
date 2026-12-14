@@ -24,7 +24,7 @@ export interface UserAvatarProps extends UserAvatarAppearanceProps {
  *
  * @example
  * ```tsx
- * import { UserAvatar } from '@clerk/mosaic';
+ * import { UserAvatar } from '@clerk/nextjs/preview';
  *
  * <UserAvatar />
  * ```

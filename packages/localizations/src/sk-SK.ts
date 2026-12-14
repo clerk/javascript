@@ -1109,6 +1109,11 @@ export const skSK: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2095,6 +2100,7 @@ export const skSK: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2192,7 +2198,7 @@ export const skSK: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Nesprávne heslo. Zostáva vám 1 pokus.',
     password_confirmation_attempts_remaining: 'Nesprávne heslo. Počet zostávajúcich pokusov: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaša relácia bola ukončená, pretože ste dosiahli limit pokusov o potvrdenie hesla. Ak chcete pokračovať, znova sa prihláste.',
+      'Vaša relácia bola ukončená, pretože ste dosiahli limit pokusov o potvrdenie hesla. Váš účet je zamknutý. Ak ho chcete odomknúť, kontaktujte podporu.',
     phone_number_exists: 'Toto telefónne číslo je už obsadené. Skúste prosím iné.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2211,6 +2217,7 @@ export const skSK: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Rozšírenie Web3 Peňaženky nebolo nájdené. Je potrebné ho nainštalovať.',
     web3_signature_request_rejected: 'Odmietli ste žiadosť o podpis. Skúste to znova, aby ste mohli pokračovať.',
     web3_solana_signature_generation_failed:
@@ -2386,6 +2393,10 @@ export const skSK: LocalizationResource = {
         successMessage: 'E-mailová adresa {{identifier}} bola pridaná k vášmu účtu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Na overenie tejto e-mailovej adresy otvorte odkaz na zariadení a v prehliadači, z ktorých ste oň požiadali.',
+        },
         formHint: 'Na túto e-mailovú adresu bude odoslaný overovací odkaz.',
         formSubtitle: 'Kliknite na overovací odkaz v e-maile zaslanom na adresu {{identifier}}',
         formTitle: 'Overovací odkaz',
@@ -2448,6 +2459,7 @@ export const skSK: LocalizationResource = {
           'Uistite sa, že je povolené časovo závislé alebo jednorázové heslo a dokončite spojenie vášho účtu.',
         inputLabel__unableToScan2:
           'Alternatívne, ak vaša aplikácia pre overovanie podporuje TOTP URI, môžete tiež skopírovať celý URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Pri prihlasovaní už nebudú vyžadované overovacie kódy z tejto aplikácie pre overovanie.',

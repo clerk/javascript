@@ -138,6 +138,7 @@ describe('TaskSetupMFA', () => {
 
       await findByText(/add authenticator application/i);
       await findByText(/scan the following QR code/i);
+      expect(getByRole('img', { name: 'Authenticator setup QR code' })).toBeInTheDocument();
       expect(getByRole('button', { name: /can't scan qr code/i })).toBeInTheDocument();
     });
 

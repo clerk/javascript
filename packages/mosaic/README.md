@@ -42,6 +42,8 @@ When stable, components will move to be exported through the regular packages.
   - `@clerk/nextjs` version 7 or later
   - Other React-based Clerk SDKs may also work, but are currently untested
 - React 18 or 19
+- A bundler that supports ESM, because `@clerk/mosaic` is ESM-only
+  - With the Next.js Pages Router and webpack, set `bundlePagesRouterDependencies: true` or add `@clerk/nextjs` to `transpilePackages` in `next.config.js`
 
 ### Installation
 
@@ -54,12 +56,12 @@ yarn add --exact @clerk/mosaic
 
 ## Usage
 
-Import the stylesheet and render Mosaic components beneath the SDK `ClerkProvider`:
+Import the stylesheet and render the components from `@clerk/nextjs/preview` beneath `ClerkProvider`:
 
 ```tsx
-import { ClerkProvider } from '@clerk/react';
-import { Switcher } from '@clerk/mosaic';
-import '@clerk/mosaic/styles.css';
+import { ClerkProvider } from '@clerk/nextjs';
+import { Switcher } from '@clerk/nextjs/preview';
+import '@clerk/nextjs/preview/styles.css';
 
 export function App({ children }) {
   return (
@@ -74,10 +76,12 @@ export function App({ children }) {
 If you want to use custom CSS to theme the components, instead import the stylesheet into a cascade layer:
 
 ```css
-@import '@clerk/mosaic/styles.css' layer(components);
+@import '@clerk/nextjs/preview/styles.css' layer(components);
 ```
 
 This ensures your unlayered custom CSS takes priority. Expect more documentation on custom theming soon.
+
+If you render `BarChart` from `@clerk/mosaic/components/chart`, also import `@clerk/mosaic/chart.css` after `styles.css`, into the same layer. `styles.css` does not include the chart's styles.
 
 ### Set a color scheme
 

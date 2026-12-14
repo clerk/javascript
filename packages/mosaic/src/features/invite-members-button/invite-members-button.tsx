@@ -28,7 +28,7 @@ export interface InviteMembersButtonProps extends InviteMembersButtonElementProp
  *
  * @example
  * ```tsx
- * import { InviteMembersButton } from '@clerk/mosaic/features/invite-members-button/invite-members-button';
+ * import { InviteMembersButton } from '@clerk/nextjs/preview';
  *
  * <InviteMembersButton />
  * ```

@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
 export type TabsDirection = 'forward' | 'backward';
 
@@ -13,11 +13,3 @@ export interface TabsContextValue {
 }
 
 export const TabsContext = createContext<TabsContextValue | null>(null);
-
-export function useTabsContext() {
-  const ctx = useContext(TabsContext);
-  if (!ctx) {
-    throw new Error('Tabs compound components must be used within <Tabs.Root>');
-  }
-  return ctx;
-}

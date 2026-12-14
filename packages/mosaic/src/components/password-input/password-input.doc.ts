@@ -21,7 +21,11 @@ export default {
         'An `InputGroup` around the input and toggle. Carries `data-visible` while the password shows; the toggle is `cl-password-input-toggle`.',
       slot: 'cl-password-input',
       props: {
-        size: { type: "'sm' | 'md' | 'lg'", doc: '`sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'sm' | 'md' | 'lg'",
+          doc: '`sm`, `md` or `lg`.',
+          default: "From `InputContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
+        },
         showPasswordLabel: { type: 'string', doc: 'The toggle name while the password is hidden.' },
         hidePasswordLabel: { type: 'string', doc: 'The toggle name while the password shows.' },
       },

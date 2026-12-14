@@ -45,7 +45,7 @@ export function useTransition({ open, ref, animateOnMount }: UseTransitionOption
   const runOnAnimationsFinished = useAnimationsFinished(ref, open);
 
   useEffect(() => {
-    if (transitionStatus !== 'ending') {
+    if (open || transitionStatus !== 'ending') {
       return;
     }
     // Cancelling on cleanup is what makes an exit interruptible: reopening
@@ -54,7 +54,7 @@ export function useTransition({ open, ref, animateOnMount }: UseTransitionOption
     return runOnAnimationsFinished(() => {
       setMounted(false);
     });
-  }, [transitionStatus, runOnAnimationsFinished, setMounted]);
+  }, [open, transitionStatus, runOnAnimationsFinished, setMounted]);
 
   const transitionProps = useMemo<TransitionProps>(() => {
     const props: TransitionProps = {};

@@ -2,6 +2,7 @@ import type { CustomPage, UserJSON, Web3WalletJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { page } from 'vitest/browser';
 
 import { deferred } from '../../../__tests__/async';
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -198,7 +199,7 @@ describe('Switcher', () => {
 
       expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
       const menu = await openAccounts(user);
-      expect(within(menu).getByRole('menuitem', { name: 'bob@example.com' })).toBeInTheDocument();
+      expect(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })).toBeInTheDocument();
     });
   });
 
@@ -273,7 +274,7 @@ describe('Switcher', () => {
       const user = await open();
 
       const menu = await openAccounts(user);
-      expect(within(menu).getByRole('menuitem', { name: 'bob@example.com' })).toBeInTheDocument();
+      expect(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Other' })).toBeNull();
     });
   });
@@ -284,11 +285,23 @@ describe('Switcher', () => {
       const user = await open();
 
       const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(trigger()).toHaveAccessibleName('Open account menu for Bob Jones'));
       await waitFor(() => expect(waiting()).toBe(false));
       expect(popup()).toBeInTheDocument();
+    });
+
+    it('closes the flyout without switching when the account it is on is picked', async () => {
+      const { navigate } = await renderSwitcher();
+      const user = await open();
+
+      const menu = await openAccounts(user);
+      await user.click(within(menu).getByRole('menuitemradio', { name: 'alice' }));
+
+      await waitFor(() => expect(menu).not.toBeInTheDocument());
+      expect(navigate).not.toHaveBeenCalled();
+      expect(waiting()).toBe(false);
     });
 
     it('lands a switched account where the instance sends it', async () => {
@@ -299,7 +312,7 @@ describe('Switcher', () => {
       const user = await open();
 
       const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/\/switched$/)));
     });
@@ -717,7 +730,7 @@ describe('Switcher', () => {
       const user = await open();
 
       const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/sign-in#/tasks/choose-organization'));
     });
@@ -810,7 +823,7 @@ describe('Switcher', () => {
       try {
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
         const menu = await openAccounts(user);
-        await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+        await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
         expect(waiting()).toBe(true);
         await waitFor(() => expect(touch.requests).toHaveLength(1));
 
@@ -963,7 +976,9 @@ describe('Switcher', () => {
       await renderSwitcher({ mode: 'user' });
       const user = await open();
 
-      const items = within(await openAccounts(user)).getAllByRole('menuitem');
+      const items = Array.from(
+        (await openAccounts(user)).querySelectorAll('[role="menuitemradio"], [role="menuitem"]'),
+      );
 
       expect(items).toHaveLength(4);
       expect(items[0]).toHaveAccessibleName('alice');
@@ -979,6 +994,19 @@ describe('Switcher', () => {
       await openWithList();
 
       for (const slot of ['trigger', 'trigger-label', 'popover', 'header', 'item', 'group', 'separator']) {
+        expect(document.querySelector(`.cl-switcher-${slot}`)).not.toBeNull();
+      }
+      expect(document.querySelector('[class*="cl-user-button"]')).toBeNull();
+    });
+
+    it('keeps its switcher slots when the instance has organizations disabled', async () => {
+      await renderSwitcher(
+        {},
+        signedIn({ environment: fapiEnvironment({ organization_settings: { enabled: false } }) }),
+      );
+      await open();
+
+      for (const slot of ['trigger', 'popover', 'header', 'item']) {
         expect(document.querySelector(`.cl-switcher-${slot}`)).not.toBeNull();
       }
       expect(document.querySelector('[class*="cl-user-button"]')).toBeNull();
@@ -1036,14 +1064,41 @@ describe('Switcher', () => {
       expect(reading('Personal account', 'Acme', 'Other', 'Add organization').at(-1)).toBe('Add organization');
     });
 
+    it('opens the flyout of accounts beside the surface when it sits at the foot of the viewport', async () => {
+      await page.viewport(1280, 720);
+      onTestFinished(() => page.viewport(414, 896));
+      const carol = fapiUser({
+        id: 'user_3',
+        first_name: 'Carol',
+        email_addresses: [fapiEmailAddress({ id: 'idn_carol', email_address: 'carol@example.com' })],
+      });
+      await renderSwitcher(
+        {},
+        signedIn({ client: fapiClient([aliceSession, bobSession, fapiSession({ id: 'sess_3', user: carol })]) }),
+      );
+      Object.assign(host().style, { position: 'fixed', left: '8px', bottom: '8px' });
+      const user = await open();
+
+      const menu = await openAccounts(user);
+
+      const row = screen.getByRole('button', { name: 'Switch account' }).getBoundingClientRect();
+      const flyout = menu.getBoundingClientRect();
+      expect(flyout.left).toBeGreaterThanOrEqual(row.right);
+      expect(flyout.bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
+
     it('marks the account it is already on in the flyout', async () => {
       await renderSwitcher();
       const user = await open();
 
       const menu = await openAccounts(user);
 
-      expect(within(menu).getByRole('menuitem', { name: 'alice' })).toHaveAttribute('aria-current', 'true');
-      expect(within(menu).getByRole('menuitem', { name: 'bob@example.com' })).not.toHaveAttribute('aria-current');
+      expect(within(menu).getByRole('group', { name: 'Switch account' })).toBeInTheDocument();
+      expect(within(menu).getByRole('menuitemradio', { name: 'alice' })).toHaveAttribute('aria-checked', 'true');
+      expect(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
       expect(within(menu).getByRole('menuitem', { name: 'Add account' })).toBeInTheDocument();
       expect(within(menu).getByRole('menuitem', { name: 'Sign out of all accounts' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Add account' })).toBeNull();
@@ -1290,7 +1345,7 @@ describe('Switcher', () => {
         const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
         await openAccounts(user).then(menu =>
-          user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' })),
+          user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })),
         );
 
         const after = screen.getByRole('button', { name: label });
@@ -1501,6 +1556,32 @@ describe('Switcher custom trigger badges', () => {
     expect(trigger()).not.toHaveTextContent('Previous plan');
   });
 
+  it('shows a badge once a new callback returns one for the same organization', async () => {
+    const { rerender } = await renderSwitcher({ triggerBadge: () => Promise.resolve(null) });
+    await act(() => Promise.resolve());
+    expect(trigger()).not.toHaveTextContent('Pro plan');
+
+    rerender(tree({ triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
+
+    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+  });
+
+  it('keeps the previous badge until a new callback resolves for the same organization', async () => {
+    const { rerender } = await renderSwitcher({
+      triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }),
+    });
+    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+
+    const next = deferred<{ id: string; label: string } | null>();
+    rerender(tree({ triggerBadge: () => next.promise }));
+    await act(() => Promise.resolve());
+    expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument();
+
+    await act(() => next.resolve({ id: 'enterprise', label: 'Enterprise plan' }));
+    await waitFor(() => expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument());
+    expect(trigger()).not.toHaveTextContent('Pro plan');
+  });
+
   it('keeps the badge mounted when opened with an inline callback', async () => {
     const calls = vi.fn();
     const inline = () => {
@@ -1520,10 +1601,10 @@ describe('Switcher custom trigger badges', () => {
     await open();
     rerender(tree({ triggerBadge: () => inline() }));
     expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument();
+    await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
     await act(() => Promise.resolve());
 
     expect(dropped).toBe(false);
-    expect(calls).toHaveBeenCalledTimes(1);
   });
 
   it('hides the badge for false or on failure', async () => {

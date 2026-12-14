@@ -1108,6 +1108,11 @@ export const nlNL: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1742,7 +1747,7 @@ export const nlNL: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'De client komt niet overeen met wat verwacht werd. Probeer het opnieuw.',
-        title: 'Clientfout',
+        title: 'Deze verificatielink is niet geldig op dit apparaat',
       },
       expired: {
         subtitle: 'Ga naar de oorspronkelijke tab om verder te gaan.',
@@ -2091,6 +2096,7 @@ export const nlNL: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2185,7 +2191,7 @@ export const nlNL: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Onjuist wachtwoord. Je hebt nog 1 poging.',
     password_confirmation_attempts_remaining: 'Onjuist wachtwoord. Je hebt nog {{remainingAttempts}} pogingen.',
     password_confirmation_session_ended:
-      'Je sessie is beëindigd omdat je het maximale aantal pogingen voor wachtwoordbevestiging hebt bereikt. Log opnieuw in om door te gaan.',
+      'Je sessie is beëindigd omdat je het maximale aantal pogingen voor wachtwoordbevestiging hebt bereikt. Je account is vergrendeld. Neem contact op met de ondersteuning om het te ontgrendelen.',
     phone_number_exists: 'Dit telefoonnummer is al in gebruik. Probeer een ander nummer.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2204,6 +2210,7 @@ export const nlNL: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected:
       'Je hebt het handtekeningverzoek afgewezen. Probeer het opnieuw om verder te gaan.',
@@ -2381,6 +2388,10 @@ export const nlNL: LocalizationResource = {
         successMessage: 'Het e-mailadres {{identifier}} is toegevoegd aan je account.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Om dit e-mailadres te verifiëren, open de link op het apparaat en in de browser waarmee de link is aangevraagd',
+        },
         formHint: 'Een mail met daarin een verificatielink is verstuurd naar dit adres.',
         formSubtitle: 'Klik op de verificatielink die verstuurd is naar {{identifier}}',
         formTitle: 'Verificatielink',
@@ -2441,6 +2452,7 @@ export const nlNL: LocalizationResource = {
         inputLabel__unableToScan1:
           'Zorg ervoor dat tijdsgebaseerde of eenmalige wachtwoorden zijn ingeschakeld, en voltooi vervolgens het koppelen van uw account.',
         inputLabel__unableToScan2: "Als je authenticator TOTP-URI's ondersteunt, kun je ook de volledige URI kopiëren.",
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verificatiecodes van deze authenticator zullen niet langer vereist zijn bij het inloggen.',

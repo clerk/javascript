@@ -145,7 +145,7 @@ What follows from the role:
 - No outside-press dismissal; Escape still cancels.
 - A name **and** a description are required — `Card.Title` and `Card.Description`; both warn in dev
   when missing.
-- `Card.Header` withholds its corner dismiss, and `Dialog.CloseButton` warns, unless the root sets
+- `Card.Root` withholds its corner dismiss, and `Dialog.CloseButton` warns, unless the root sets
   `showCloseButton`.
 
 ### Confirming a discard
@@ -173,11 +173,13 @@ bottom and slides up, unless `compactPlacement='center'`.
 
 ### Close button
 
-The surface carries the dismiss: `Card.Header` renders one in flow, and `Profile` anchors its own
-through `Dialog.CloseButton`.
+The surface carries the dismiss: `Card.Root` and `Profile` each anchor one in the corner through
+`Dialog.CloseButton`.
 
-Focus opens on the first tabbable element, which is why `Card.Header` renders its dismiss first in
+Focus opens on the first tabbable element, which is why `Card.Root` renders its dismiss first in
 the DOM. Point `initialFocus` on `Dialog.Popup` at the field that should have it instead.
+
+The Card page shows each case in a real card, under "In a dialog".
 
 ### Dismissal
 

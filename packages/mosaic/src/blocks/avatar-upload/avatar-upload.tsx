@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useState } from 'react';
 
 import type { ActionMenuAction } from '../../components/action-menu';
 import { ActionMenu } from '../../components/action-menu';
@@ -20,11 +20,13 @@ import { FileUpload } from '../../primitives/file-upload';
 import { type Crop, ImageCropper } from '../../primitives/image-cropper';
 import { INITIAL_CROP } from '../../primitives/image-cropper/crop';
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { AVATAR_UPLOAD, cropAvatar, croppedFile, skipsCrop } from '../../utils/avatar-upload';
+import { initials } from '../../utils/initials';
 import { avatarUploadDropzoneScope } from './avatar-upload.markers.stylex';
 import { styles } from './avatar-upload.styles';
 
@@ -140,7 +142,7 @@ function Dropzone({ xstyle, ...rest }: AvatarUploadDropzoneProps) {
 }
 
 function Image(props: AvatarUploadImageProps) {
-  const { name, imageUrl } = useAvatarUploadContext();
+  const { name, imageUrl } = useRequiredContext(AvatarUploadContext, 'AvatarUpload.Root');
 
   return (
     <Avatar.Root {...props}>
@@ -167,7 +169,7 @@ function Image(props: AvatarUploadImageProps) {
 }
 
 function Actions({ labels, render, ...rest }: AvatarUploadActionsProps) {
-  const { hasImage, canChange, onRemove } = useAvatarUploadContext();
+  const { hasImage, canChange, onRemove } = useRequiredContext(AvatarUploadContext, 'AvatarUpload.Root');
   const { openFilePicker } = FileUpload.useFileUpload();
   const actions: ActionMenuAction[] = [];
 
@@ -205,7 +207,7 @@ function Actions({ labels, render, ...rest }: AvatarUploadActionsProps) {
 }
 
 function Crop({ labels, shape = 'circle' }: AvatarUploadCropProps) {
-  const { pick, closeCrop } = useAvatarUploadContext();
+  const { pick, closeCrop } = useRequiredContext(AvatarUploadContext, 'AvatarUpload.Root');
   const src = FileUpload.useObjectUrl(pick?.file);
   const save = usePendingAction();
 
@@ -243,7 +245,7 @@ interface CropStepProps extends Required<AvatarUploadCropProps> {
 }
 
 function CropStep({ file, src, labels, shape, save }: CropStepProps) {
-  const { onChange, closeCrop } = useAvatarUploadContext();
+  const { onChange, closeCrop } = useRequiredContext(AvatarUploadContext, 'AvatarUpload.Root');
   const [crop, setCrop] = useState<Crop>(INITIAL_CROP);
 
   const apply = () =>
@@ -322,7 +324,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
             </ImageCropper.ZoomIn>
           </div>
         </Card.Content>
-        <Card.Footer>
+        <Card.Actions xstyle={styles.cropActions}>
           <ImageCropper.Reset
             render={
               <Button
@@ -334,7 +336,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
           >
             {labels.reset}
           </ImageCropper.Reset>
-          <div {...stylex.props(styles.footerActions)}>
+          <div {...stylex.props(styles.endActions)}>
             <Dialog.Close
               disabled={save.isPending}
               render={
@@ -354,7 +356,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
               {labels.save}
             </SubmitButton>
           </div>
-        </Card.Footer>
+        </Card.Actions>
       </ImageCropper.Root>
     </Card.Root>
   );
@@ -371,21 +373,4 @@ interface AvatarUploadContextValue {
   closeCrop: () => void;
 }
 
-const AvatarUploadContext = createContext<AvatarUploadContextValue | null>(null);
-
-function useAvatarUploadContext() {
-  const context = useContext(AvatarUploadContext);
-  if (!context) {
-    throw new Error('AvatarUpload parts must be rendered inside <AvatarUpload.Root>');
-  }
-  return context;
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .map(part => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-}
+export const AvatarUploadContext = createContext<AvatarUploadContextValue | null>(null);

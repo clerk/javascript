@@ -1,15 +1,15 @@
 import type { Ref } from 'react';
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 
 import type { ConfirmController } from '../../../blocks/confirm';
 import { useConfirmController } from '../../../blocks/confirm';
 import type { DialogFocusTarget } from '../../../components/dialog';
-import { usePanelTitle } from '../../../components/panel/panel';
+import { PanelContext } from '../../../components/panel/panel';
 import { useListRemovalFocus } from '../../../hooks/use-list-removal-focus';
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { useMessages } from '../../../localization';
+import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
 import type { ReverificationController } from '../../reverification';
-import { REDIRECT_HOLD_MS } from '../user-profile.utils';
 import type {
   ConnectedAccountActionResult,
   UserProfileConnectedAccount,
@@ -56,14 +56,15 @@ export function useUserProfileConnectedAccountsController({
   const messages = useMessages('userProfile').connectedAccounts;
   const actions = usePendingAction({ errorFallback: messages.errors.generic });
   const sectionRef = useRef<HTMLDivElement>(null);
-  const panelTitle = usePanelTitle();
+  const panel = useContext(PanelContext);
   const removalFocus = useListRemovalFocus({
     ids: accounts.map(account => account.id),
     onRemove,
     fallback: () =>
       sectionRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])') ??
       sectionRef.current ??
-      panelTitle(),
+      panel?.titleRef.current ??
+      null,
   });
   const remove = useConfirmController<UserProfileConnectedAccount>({
     onConfirm: account => removalFocus.remove(account.id),

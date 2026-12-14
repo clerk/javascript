@@ -14,7 +14,7 @@ export type { UserButtonProps };
  *
  * @example
  * ```tsx
- * import { UserButton } from '@clerk/mosaic';
+ * import { UserButton } from '@clerk/nextjs/preview';
  *
  * <UserButton afterSwitchSessionUrl='/dashboard' />
  * ```

@@ -18,7 +18,7 @@ import * as WaitlistStories from './waitlist.stories';
 
 ## Usage
 
-Waitlist is available internally in Swingset. It is not yet exported from `@clerk/mosaic`.
+Waitlist is exported from `@clerk/nextjs/preview`.
 
 ```tsx
 <Waitlist />;
@@ -45,5 +45,12 @@ seconds later.
 
 <Story
   name='Redirecting'
+  storyModule={WaitlistStories}
+/>
+
+In a narrow card the notice wraps, and the spinner stays centered on its first line. Drag the corner to resize.
+
+<Story
+  name='RedirectingNarrow'
   storyModule={WaitlistStories}
 />

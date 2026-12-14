@@ -8,6 +8,15 @@ import { defineConfig } from 'vitest/config';
 import { mosaicLightningCssTargets } from './stylex-lightningcss.config.mjs';
 
 const mosaicPath = resolve(import.meta.dirname, 'src');
+
+function createStylexPlugin({ runtimeInjection = false } = {}) {
+  return stylex({
+    dev: true,
+    runtimeInjection,
+    unstable_moduleResolution: { type: 'commonJS', rootDir: mosaicPath },
+    lightningcssOptions: { targets: mosaicLightningCssTargets },
+  });
+}
 const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
@@ -23,14 +32,7 @@ const browserDependencies = [
 ];
 
 export default defineConfig({
-  plugins: [
-    stylex({
-      dev: true,
-      unstable_moduleResolution: { type: 'commonJS', rootDir: mosaicPath },
-      lightningcssOptions: { targets: mosaicLightningCssTargets },
-    }),
-    react({ jsxRuntime: 'automatic' }),
-  ],
+  plugins: [react({ jsxRuntime: 'automatic' })],
   test: {
     watch: false,
     environment: 'jsdom',
@@ -70,6 +72,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        plugins: [createStylexPlugin()],
         test: {
           name: 'mosaic',
           include: ['**/*.test.?(c|m)[jt]s?(x)', '**/*.spec.?(c|m)[jt]s?(x)'],
@@ -79,6 +82,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        plugins: [createStylexPlugin({ runtimeInjection: true })],
         publicDir: 'test/public',
         server: {
           warmup: {
@@ -86,7 +90,7 @@ export default defineConfig({
           },
         },
         optimizeDeps: {
-          include: browserDependencies,
+          include: [...browserDependencies, '@stylexjs/stylex/lib/stylex-inject'],
         },
         test: {
           name: 'feature',
@@ -102,6 +106,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        plugins: [createStylexPlugin()],
         publicDir: 'test/public',
         optimizeDeps: { include: [...browserDependencies, 'qrcode.react'] },
         test: {
@@ -136,6 +141,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        plugins: [createStylexPlugin()],
         test: {
           name: 'webkit',
           include: [webkitTests],
@@ -149,6 +155,8 @@ export default defineConfig({
       },
       {
         extends: true,
+        plugins: [createStylexPlugin({ runtimeInjection: true })],
+        optimizeDeps: { include: ['@stylexjs/stylex/lib/stylex-inject'] },
         test: {
           name: 'browser',
           include: [browserTests],

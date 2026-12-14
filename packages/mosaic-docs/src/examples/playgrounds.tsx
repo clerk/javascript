@@ -12,5 +12,6 @@ export const playgroundComponents: Partial<Record<string, ElementType>> = {
   'Card.Description': Card.Description,
   'Card.Banner': Card.Banner,
   'Card.Content': Card.Content,
+  'Card.Actions': Card.Actions,
   'Card.Footer': Card.Footer,
 };

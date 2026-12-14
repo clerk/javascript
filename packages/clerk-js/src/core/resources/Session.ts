@@ -127,6 +127,7 @@ export class Session extends BaseResource implements SessionResource {
       {
         method: 'POST',
         path: this.path('touch'),
+        search: isFocus && Client.isClientStale() ? { _include_client: 'true' } : undefined,
         // any is how we type the body in the BaseMutateParams as well
         body: { active_organization_id: organizationId, intent } as any,
       },
@@ -142,6 +143,9 @@ export class Session extends BaseResource implements SessionResource {
     }
     if (isFocus && !skipUpdateClient) {
       BaseResource._updateClient(json);
+      if (json?.client) {
+        Client.clearClientStale();
+      }
     }
 
     // Update session in-place from response (same as BaseResource._baseMutate)

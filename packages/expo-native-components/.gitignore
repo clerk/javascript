@@ -1,1 +1,4 @@
 android/.gradle
+.build/
+.swiftpm/
+Package.resolved

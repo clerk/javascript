@@ -25,11 +25,26 @@ export function getClientResourceFromPayload<J>(responseJSON: FapiResponseJSON<J
 
 export class Client extends BaseResource implements ClientResource {
   private static instance: Client | null | undefined;
-  // Bumped on every write to the client, so an in-flight request can tell whether newer client state landed.
+  // Bumped on every write to the client and when another tab reports a client change, so an in-flight request can tell whether newer client state landed.
   private static revision = 0;
+
+  private static stale = false;
 
   static getRevision(): number {
     return Client.revision;
+  }
+
+  static markClientStale(): void {
+    Client.stale = true;
+    Client.revision++;
+  }
+
+  static clearClientStale(): void {
+    Client.stale = false;
+  }
+
+  static isClientStale(): boolean {
+    return Client.stale;
   }
 
   pathRoot = '/client';
@@ -53,6 +68,7 @@ export class Client extends BaseResource implements ClientResource {
 
   static clearInstance() {
     Client.revision++;
+    Client.stale = false;
     Client.instance = null;
   }
 

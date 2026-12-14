@@ -1,13 +1,11 @@
 import { useMergeRefs } from '@floating-ui/react';
-import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
-import { Text } from '../../components/text';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
-import { styles } from './auth.styles';
+import { ProviderIcon } from '../provider-icon';
 import type { AuthProvider } from './auth.types';
 
 export interface AuthEnterpriseConnectionsMessages {
@@ -19,7 +17,6 @@ export interface AuthEnterpriseConnectionsMessages {
 
 interface AuthEnterpriseConnectionsProps {
   messages: AuthEnterpriseConnectionsMessages;
-  logo?: { src: string; alt: string };
   connections: readonly AuthProvider[];
   globalErrorMessage?: string;
   pendingConnectionId?: string;
@@ -30,7 +27,6 @@ interface AuthEnterpriseConnectionsProps {
 
 export function AuthEnterpriseConnections({
   messages,
-  logo,
   connections,
   globalErrorMessage,
   pendingConnectionId,
@@ -44,15 +40,6 @@ export function AuthEnterpriseConnections({
   return (
     <>
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{messages.title}</Card.Title>
         <Card.Description>{messages.description}</Card.Description>
       </Card.Header>
@@ -71,13 +58,7 @@ export function AuthEnterpriseConnections({
             <ProviderButton
               key={connection.id}
               ref={index === 0 ? firstRef : undefined}
-              icon={
-                <img
-                  src={connection.iconUrl}
-                  alt=''
-                  {...stylex.props(styles.providerIcon)}
-                />
-              }
+              icon={<ProviderIcon {...connection} />}
               longLabel={connection.name}
               shortLabel={connection.name}
               isPending={pendingConnectionId === connection.id}
@@ -86,24 +67,21 @@ export function AuthEnterpriseConnections({
             />
           ))}
         </ProviderButtonGroup>
-        {onCancel ? (
-          <Text
-            size='sm'
-            xstyle={styles.footerText}
-          >
-            <Button
-              type='button'
-              size='sm'
-              variant='link'
-              color='neutral'
-              disabled={pending}
-              onClick={onCancel}
-            >
-              {messages.secondaryActionLabel}
-            </Button>
-          </Text>
-        ) : null}
       </Card.Content>
+      {onCancel ? (
+        <Card.Footer>
+          <Button
+            type='button'
+            size='sm'
+            variant='link'
+            color='neutral'
+            disabled={pending}
+            onClick={onCancel}
+          >
+            {messages.secondaryActionLabel}
+          </Button>
+        </Card.Footer>
+      ) : null}
     </>
   );
 }

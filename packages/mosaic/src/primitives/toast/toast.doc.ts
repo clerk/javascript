@@ -38,7 +38,7 @@ export default {
     },
     {
       do: false,
-      text: 'Use a toast for something the user must answer. Use `Dialog`, or `useConfirmController` for a confirm step.',
+      text: 'Use a toast for something the user must answer. Use `Dialog` instead.',
     },
     { do: false, text: 'Render `Toast.Arrow` outside `Toast.Positioner`. It throws.' },
   ],

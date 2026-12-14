@@ -76,7 +76,7 @@ export function OrganizationProfileEditSlugDialog({
               <Field.Feedback feedback={feedback} />
             </Field.Root>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
@@ -95,7 +95,7 @@ export function OrganizationProfileEditSlugDialog({
             >
               {m.slug.save}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

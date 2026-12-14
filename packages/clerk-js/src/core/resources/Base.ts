@@ -6,12 +6,14 @@ import type {
   ClerkAPIErrorJSON,
   ClerkResourceJSON,
   ClerkResourceReloadParams,
+  ClientResource,
   DeletedObjectJSON,
 } from '@clerk/shared/types';
 
 import { debugLogger } from '@/utils/debug';
 
 import { clerkMissingFapiClientInResources } from '../errors';
+import { eventBus, events } from '../events';
 import type { FapiClient, FapiRequestInit, FapiResponse, FapiResponseJSON, HTTPMethod } from '../fapiClient';
 import { FraudProtection } from '../fraudProtection';
 import { type Clerk, getClientResourceFromPayload } from './internal';
@@ -150,7 +152,11 @@ export abstract class BaseResource {
         shouldUpdateClient ? getClientResourceFromPayload(payload) : undefined,
       );
     } else if (shouldUpdateClient) {
+      const clientChanged = clientChangedBasedOnUats(() => BaseResource.clerk?.client);
       this._updateClient<J>(payload);
+      if (clientChanged()) {
+        eventBus.emit(events.ClientChanged, null);
+      }
     }
 
     if (status >= 200 && status <= 299) {
@@ -302,4 +308,21 @@ export abstract class BaseResource {
     const experimental = BaseResource.clerk?.__internal_getOption?.('experimental');
     return experimental?.rethrowOfflineNetworkErrors || false;
   }
+}
+
+function clientUats(client: ClientResource | null | undefined): string {
+  return (client?.sessions ?? [])
+    .flatMap(session => [
+      session.user?.updatedAt?.getTime(),
+      ...(session.user?.organizationMemberships ?? []).flatMap(membership => [
+        membership.updatedAt?.getTime(),
+        membership.organization?.updatedAt?.getTime(),
+      ]),
+    ])
+    .join();
+}
+
+function clientChangedBasedOnUats(getClient: () => ClientResource | null | undefined): () => boolean {
+  const before = clientUats(getClient());
+  return () => clientUats(getClient()) !== before;
 }

@@ -69,7 +69,7 @@ export function UserProfileEditUsernameDialog({
           inputRef={usernameRef}
         />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -88,7 +88,7 @@ export function UserProfileEditUsernameDialog({
         >
           {m.save}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 

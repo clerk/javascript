@@ -15,8 +15,10 @@ export function OrganizationProfileGeneralPanelView({
 
   return (
     <Panel.Root render={<div {...themeProps('organization-profile-general-panel')} />}>
-      <Panel.Title>{m.pages.general}</Panel.Title>
-      <Panel.Sections>{children}</Panel.Sections>
+      <Panel.Body>
+        <Panel.Title>{m.pages.general}</Panel.Title>
+        <Panel.Sections>{children}</Panel.Sections>
+      </Panel.Body>
     </Panel.Root>
   );
 }

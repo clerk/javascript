@@ -49,7 +49,7 @@ vi.mock('react-native', () => {
 vi.mock('../../specs/NativeClerkModule', () => {
   return {
     default: {
-      configureNative: vi.fn(),
+      configure: vi.fn(),
       getDeviceToken: vi.fn(),
       setDeviceToken: vi.fn(),
       refreshClient: vi.fn(),

@@ -18,7 +18,7 @@ export default {
     },
     {
       do: true,
-      text: 'Keep the surface outside the flow and render one `Flow.Root` per surface. The rules are in the Views guide (`mosaic guides inspect views`).',
+      text: 'Keep the surface outside the flow and render one `Flow.Root` per surface.',
     },
     {
       do: false,

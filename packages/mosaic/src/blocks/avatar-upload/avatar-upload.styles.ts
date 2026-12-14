@@ -136,7 +136,10 @@ export const styles = stylex.create({
       width: THUMB,
     },
   },
-  footerActions: {
+  cropActions: {
+    justifyContent: 'space-between',
+  },
+  endActions: {
     columnGap: space['2'],
     display: 'flex',
   },

@@ -17,10 +17,12 @@ import {
   useListNavigation,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
+import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import {
   AutocompleteContext,
@@ -72,6 +74,13 @@ function AutocompleteInner(props: AutocompleteProps) {
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const valuesByIndexRef = useRef<Map<number, string>>(new Map());
+  const highlightFirstRef = useRef(false);
+  const registerItem = useCallback((index: number) => {
+    if (index === 0 && highlightFirstRef.current) {
+      highlightFirstRef.current = false;
+      setActiveIndex(0);
+    }
+  }, []);
   const registerSelectedIndex = useCallback((index: number, selected: boolean) => {
     if (selected) {
       setSelectedIndex(index);
@@ -83,6 +92,9 @@ function AutocompleteInner(props: AutocompleteProps) {
     if (open && !previousOpenRef.current && selectedIndex != null) {
       setActiveIndex(selectedIndex);
     }
+    if (!open) {
+      highlightFirstRef.current = false;
+    }
     previousOpenRef.current = open;
   }, [open, selectedIndex]);
 
@@ -93,6 +105,7 @@ function AutocompleteInner(props: AutocompleteProps) {
     placement,
   } = useFloating<HTMLInputElement>({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,
@@ -162,7 +175,12 @@ function AutocompleteInner(props: AutocompleteProps) {
       setInputValue(value);
       if (value) {
         setOpen(true);
-        setActiveIndex(0);
+        if (elementsRef.current[0]) {
+          setActiveIndex(0);
+        } else {
+          highlightFirstRef.current = true;
+          setActiveIndex(null);
+        }
       } else {
         setOpen(false);
         setActiveIndex(null);
@@ -221,8 +239,9 @@ function AutocompleteInner(props: AutocompleteProps) {
       refs,
       valuesByIndexRef,
       registerSelectedIndex,
+      registerItem,
     }),
-    [getItemProps, handleSelect, refs, registerSelectedIndex],
+    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
   );
 
   const highlightContextValue = useMemo<AutocompleteHighlightContextValue>(
@@ -232,13 +251,15 @@ function AutocompleteInner(props: AutocompleteProps) {
 
   return (
     <FloatingNode id={nodeId}>
-      <AutocompleteContext.Provider value={contextValue}>
-        <AutocompleteOptionsContext.Provider value={optionsContextValue}>
-          <AutocompleteHighlightContext.Provider value={highlightContextValue}>
-            {children}
-          </AutocompleteHighlightContext.Provider>
-        </AutocompleteOptionsContext.Provider>
-      </AutocompleteContext.Provider>
+      <Provider
+        values={[
+          [AutocompleteContext, contextValue],
+          [AutocompleteOptionsContext, optionsContextValue],
+          [AutocompleteHighlightContext, highlightContextValue],
+        ]}
+      >
+        {children}
+      </Provider>
     </FloatingNode>
   );
 }

@@ -1,5 +1,138 @@
 # Change Log
 
+## 6.22.1
+
+### Patch Changes
+
+- Updated dependencies [[`9fd310d`](https://github.com/clerk/javascript/commit/9fd310d7d8f7ac7e76a05b848a044d523762923f), [`407391e`](https://github.com/clerk/javascript/commit/407391ef75e100867410722acba2b7a3a95e1bc8), [`b3e1a70`](https://github.com/clerk/javascript/commit/b3e1a706ad9e20620e60a2fa63373ca8b4f65c50), [`71a3355`](https://github.com/clerk/javascript/commit/71a33553e43ea9beef9f647f8ac7d322afc7a8c4), [`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/mosaic@0.21.0
+  - @clerk/shared@4.53.3
+
+## 6.22.0
+
+### Minor Changes
+
+- Export `SignUp` and its `SignUpProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. ([#11173](https://github.com/clerk/javascript/pull/11173)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  From `@clerk/nextjs/preview`, as with `<SignUp />` from `@clerk/nextjs`, it uses path routing on the route it renders on, so mount it on a catch-all route such as `app/sign-up/[[...sign-up]]/page.tsx`. Path routing supports the App Router without a `basePath`. The Pages Router and a `basePath` aren't supported yet.
+
+  ```tsx
+  // app/sign-up/[[...sign-up]]/page.tsx
+  'use client';
+
+  import { SignUp, UIProvider } from '@clerk/nextjs/preview';
+
+  export default function Page() {
+    return (
+      <UIProvider>
+        <SignUp />
+      </UIProvider>
+    );
+  }
+  ```
+
+  From `@clerk/react/preview`, it keeps the open screen in memory by default, so the URL does not change. Pass `routing='path'` and `path` to keep the open screen in the URL's pathname.
+
+  The preview has no `SignIn` yet, so keep the existing `<SignIn />`. When a new user picks a social provider on `<SignIn />` or Google One Tap and your instance still needs something from them, such as legal consent or a username, they're sent to the sign-up URL with that screen in its hash, such as `/sign-up#/continue`. With path routing this `SignUp` opens on that screen. With `@clerk/react/preview`'s default virtual routing it reads no screen from the hash yet, so they arrive on the start form instead. While the existing Clerk UI is loaded, a Protect challenge during sign-up shows in its modal.
+
+- Export the user and organization profile panels from `@clerk/nextjs/preview` and `@clerk/react/preview`, so you can mount a whole profile page, such as the user's security settings or the organization's members, on any page without the full profile. Each panel reads the user or active organization from Clerk. The user panels render nothing when nobody is signed in, the organization panels render nothing when no organization is active, and the API keys panels also render nothing when API keys are off for the instance. ([#11239](https://github.com/clerk/javascript/pull/11239)) by [@alexcarpenter](https://github.com/alexcarpenter)
+  - User profile: `UserProfileProfilePanel`, `UserProfileSecurityPanel`, `UserProfileAPIKeysPanel`
+  - Organization profile: `OrganizationProfileGeneralPanel`, `OrganizationProfileMembersPanel`, `OrganizationProfileSecurityPanel`, `OrganizationProfileAPIKeysPanel`
+
+  Each panel's props type is exported with it, for example `UserProfileSecurityPanelProps`. `UserProfileProfilePanel`, `UserProfileSecurityPanel` and `OrganizationProfileGeneralPanel` take the sections to show as `children`, in the order you list them. The members, organization security and API keys panels take an optional `fallback` to show while Clerk loads, and the API keys panels also take `perPage` and `showDescription`.
+
+  ```tsx
+  import {
+    UserProfilePasskeysSection,
+    UserProfilePasswordSection,
+    UserProfileSecurityPanel,
+  } from '@clerk/nextjs/preview';
+
+  <UserProfileSecurityPanel>
+    <UserProfilePasswordSection />
+    <UserProfilePasskeysSection />
+  </UserProfileSecurityPanel>;
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`4948dcb`](https://github.com/clerk/javascript/commit/4948dcbdb6d5b82143002cfb16b5ced742491608), [`263f246`](https://github.com/clerk/javascript/commit/263f246cfcf31d8afacf94d0ea63cffde34aa0b4), [`396524e`](https://github.com/clerk/javascript/commit/396524e830018dd379ef235f8cd04dbfd084c3b0), [`248e9fc`](https://github.com/clerk/javascript/commit/248e9fc41739fefccbf6de68cac95eca1ac6037f), [`6bf1df5`](https://github.com/clerk/javascript/commit/6bf1df56351d41889a3dbd0e4136ab0d7538beac), [`201be12`](https://github.com/clerk/javascript/commit/201be12172bc50607333ef0b6fc86741a717a0df), [`d76c21b`](https://github.com/clerk/javascript/commit/d76c21be3b01d913e7eb997952fb0ca37c5a5f7a), [`3c7ba8c`](https://github.com/clerk/javascript/commit/3c7ba8c6756e6397664a6cfc5be9424849faffd9), [`f68b298`](https://github.com/clerk/javascript/commit/f68b298561935941ad507775f6077b6f5861df1d), [`fe91546`](https://github.com/clerk/javascript/commit/fe91546bb5dc2feba8dd00c3d324cc9cfb48c9ce), [`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/mosaic@0.20.0
+  - @clerk/shared@4.53.2
+
+## 6.21.0
+
+### Minor Changes
+
+- Add `GoogleOneTap` to `@clerk/nextjs/preview` and `@clerk/react/preview`. On an instance with Google One Tap set up, it shows Google's One Tap prompt to signed-out visitors and signs them in or up with the Google account they pick. They stay on the current page unless `signInForceRedirectUrl` or `signUpForceRedirectUrl` says otherwise. A user who needs another sign-in factor finishes on the sign-in page, and a new user who still has to provide something, such as a username or legal consent, finishes on the sign-up page. Both pages are opened at the same URLs the current `<GoogleOneTap />` uses, so the current `<SignIn />` and `<SignUp />` pick up where Google One Tap left off. ([#11133](https://github.com/clerk/javascript/pull/11133)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Export `OAuthDeviceVerification` and its `OAuthDeviceVerificationProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. `<OAuthDeviceVerification />` lets the signed-in user approve or deny a device that started the OAuth device authorization flow. The user enters the code the device shows, or arrives with it in the `user_code` URL parameter, reviews the requested scopes, and picks an organization when the application reads organizations. ([#11135](https://github.com/clerk/javascript/pull/11135)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { OAuthDeviceVerification } from '@clerk/nextjs/preview';
+
+  <OAuthDeviceVerification />;
+  ```
+
+- Export `TaskResetPassword` and its `TaskResetPasswordProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. `<TaskResetPassword />` resolves the `reset-password` session task: the user sets a new password, chooses whether to sign out of their other devices, and continues to their next task or to `redirectUrlComplete`. ([#11134](https://github.com/clerk/javascript/pull/11134)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { TaskResetPassword } from '@clerk/nextjs/preview';
+
+  <TaskResetPassword redirectUrlComplete='/dashboard' />;
+  ```
+
+- Add the `@clerk/react/preview` entry point, which exports the new components and `UIProvider`, matching what `@clerk/nextjs/preview` exports. Import the stylesheet from `@clerk/react/preview/styles.css`. The entry point is ESM-only. ([#11223](https://github.com/clerk/javascript/pull/11223)) by [@Ephem](https://github.com/Ephem)
+
+  ```tsx
+  import '@clerk/react/preview/styles.css';
+  import { UIProvider, UserButton } from '@clerk/react/preview';
+
+  <UIProvider>
+    <UserButton />
+  </UIProvider>;
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`77146ac`](https://github.com/clerk/javascript/commit/77146acc37229d022fe09d80bbee408f8f069501), [`4f21a36`](https://github.com/clerk/javascript/commit/4f21a36f27853d45e6abbd6e81637acc5dfedb56), [`1794b42`](https://github.com/clerk/javascript/commit/1794b42026418c61ed299da2466386cbebf22894), [`be61625`](https://github.com/clerk/javascript/commit/be6162563e0199e4ee91b439cbb210b4ae52bf4c), [`bb6ec49`](https://github.com/clerk/javascript/commit/bb6ec494e509c86f8048722adc976d9262f35953), [`bb6ec49`](https://github.com/clerk/javascript/commit/bb6ec494e509c86f8048722adc976d9262f35953), [`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`b99ec9f`](https://github.com/clerk/javascript/commit/b99ec9f73292493dc6027cbc493414ea5acf158e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`61ff6a6`](https://github.com/clerk/javascript/commit/61ff6a6ffbd2156516f07c69b98f201132fcf20c), [`a9a0b8b`](https://github.com/clerk/javascript/commit/a9a0b8b9fd55b3d2f4ba7fdc31f2f8aae672afee), [`195fe9d`](https://github.com/clerk/javascript/commit/195fe9db2a532fa73ee89d8f6d66211a65e15be4), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`749d32c`](https://github.com/clerk/javascript/commit/749d32cefb46a1b79542926e60ee1ef5d7865493), [`978be08`](https://github.com/clerk/javascript/commit/978be0873f7093db75fdd30a401f742ca40eef3a)]:
+  - @clerk/mosaic@0.19.0
+  - @clerk/shared@4.53.1
+
+## 6.20.1
+
+### Patch Changes
+
+- Fix `<RedirectToSignIn />` and `<RedirectToSignUp />` setting `redirect_url` to the sign-in or sign-up page itself in development when the app uses React `<StrictMode>` with `routerPush`/`routerReplace`. After signing in or signing up, users now return to the page they asked for instead of staying on the sign-in or sign-up page. ([#11083](https://github.com/clerk/javascript/pull/11083)) by [@manovotny](https://github.com/manovotny)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
+## 6.20.0
+
+### Minor Changes
+
+- Add experimental organization methods to read, create, and update access policies and verify domain affiliation and ownership, along with experimental React hooks (`useOrganizationAccessPolicies` and `useOrganizationAccessPolicy`) for the active organization. ([#11071](https://github.com/clerk/javascript/pull/11071)) by [@dstaley](https://github.com/dstaley)
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
+## 6.19.8
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+
+## 6.19.7
+
+### Patch Changes
+
+- Updated dependencies [[`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/shared@4.50.0
+
 ## 6.19.6
 
 ### Patch Changes

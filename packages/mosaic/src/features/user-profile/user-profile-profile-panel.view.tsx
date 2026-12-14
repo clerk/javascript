@@ -17,8 +17,10 @@ export interface UserProfileProfilePanelViewProps {
 export function UserProfileProfilePanelView({ children }: UserProfileProfilePanelViewProps): ReactElement {
   return (
     <Panel.Root render={<div {...themeProps('user-profile-profile-panel')} />}>
-      <Panel.Title>Account</Panel.Title>
-      <Panel.Sections>{children}</Panel.Sections>
+      <Panel.Body>
+        <Panel.Title>Account</Panel.Title>
+        <Panel.Sections>{children}</Panel.Sections>
+      </Panel.Body>
     </Panel.Root>
   );
 }

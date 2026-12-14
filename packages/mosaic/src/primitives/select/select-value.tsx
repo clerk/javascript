@@ -4,8 +4,9 @@ import type { ReactNode } from 'react';
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import type { SelectItem } from './select-context';
-import { useSelectContext } from './select-context';
+import { SelectContext } from './select-context';
 
 function resolveLabel(
   value: unknown,
@@ -29,7 +30,7 @@ export interface SelectValueProps extends Omit<ComponentProps<'span'>, 'children
 
 export const SelectValue = React.forwardRef<HTMLSpanElement, SelectValueProps>(function SelectValue(props, ref) {
   const { render, placeholder, children, ...otherProps } = props;
-  const { selectedValues, cachedLabels, items, valueToLabelRef } = useSelectContext();
+  const { selectedValues, cachedLabels, items, valueToLabelRef } = useRequiredContext(SelectContext, 'Select.Root');
 
   let displayText: ReactNode;
   if (children != null && typeof children !== 'function') {

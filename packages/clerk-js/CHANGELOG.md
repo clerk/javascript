@@ -1,5 +1,82 @@
 # Change Log
 
+## 6.50.4
+
+### Patch Changes
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+
+## 6.50.3
+
+### Patch Changes
+
+- Updated dependencies [[`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/shared@4.53.2
+
+## 6.50.2
+
+### Patch Changes
+
+- Fix an issue where completing a sign-in or sign-up in a page without focus could send the user back to the sign-in page. It happened when the browser still held the context of an earlier session that had ended without a sign-out in that tab. ([#11202](https://github.com/clerk/javascript/pull/11202)) by [@mwickett](https://github.com/mwickett)
+
+- Updated dependencies [[`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3)]:
+  - @clerk/shared@4.53.1
+
+## 6.50.1
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
+## 6.50.0
+
+### Minor Changes
+
+- Add experimental organization methods to read, create, and update access policies and verify domain affiliation and ownership, along with experimental React hooks (`useOrganizationAccessPolicies` and `useOrganizationAccessPolicy`) for the active organization. ([#11071](https://github.com/clerk/javascript/pull/11071)) by [@dstaley](https://github.com/dstaley)
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
+## 6.49.0
+
+### Minor Changes
+
+- Add `logomarkImageUrl` to `DisplayConfig`. ([#10965](https://github.com/clerk/javascript/pull/10965)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Tabs sharing a session now show profile, email and organization changes made in another tab when they regain focus. ([#11068](https://github.com/clerk/javascript/pull/11068)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+- The `<SignIn />` component no longer shows the password confirmation lockout message because of a URL parameter, so a crafted link can't make it claim an account is locked. The message still appears when sign-in opens on the same origin after the lockout. When sign-in is on another origin, such as the Account Portal, the user sees the account locked error after entering their email address or username. ([#11069](https://github.com/clerk/javascript/pull/11069)) by [@tmilewski](https://github.com/tmilewski)
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+
+## 6.48.1
+
+### Patch Changes
+
+- `user.update({ unsafeMetadata })` now replaces unsafe metadata with a single request instead of reloading the user first. Keys set to `null` are now stored as `null` instead of being removed, matching the behavior before 6.16.1. To remove a key, leave it out of `unsafeMetadata`. ([#10979](https://github.com/clerk/javascript/pull/10979)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+## 6.48.0
+
+### Minor Changes
+
+- `OAuthConsentInfo` has a new `maxOrganizations` field: the most organizations one OAuth consent can grant. It is `1` unless the instance allows a consent for several organizations. ([#10991](https://github.com/clerk/javascript/pull/10991)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Clear cached session tokens and cancel proactive refresh timers when a session is removed or leaves signed-in status on client updates, preventing background token refresh requests for already-removed sessions. ([#11004](https://github.com/clerk/javascript/pull/11004)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- `authenticateWithPopup()` now throws instead of navigating the popup when the identity provider URL uses a protocol other than `http:` or `https:`, matching the protocol check already applied to redirect-based sign-in and sign-up. ([#10975](https://github.com/clerk/javascript/pull/10975)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Updated dependencies [[`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/shared@4.50.0
+
 ## 6.47.0
 
 ### Minor Changes

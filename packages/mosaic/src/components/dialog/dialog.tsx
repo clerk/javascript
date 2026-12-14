@@ -13,14 +13,21 @@ import type {
   DialogRole,
 } from '../../primitives/dialog';
 import { Dialog as Primitive } from '../../primitives/dialog';
-import { useDialogContext as useHeadlessDialogContext } from '../../primitives/dialog/dialog-context';
+import { DialogContext as HeadlessDialogContext } from '../../primitives/dialog/dialog-context';
 import type { TriggerPayloadRequirement } from '../../primitives/dialog/dialog-trigger';
+import { acquireKeyboardInset, guardKeyboardFocus, guardKeyboardTouch } from '../../primitives/utils';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.context';
 import { Button } from '../button';
-import { ButtonContext, NO_BUTTON_DEFAULTS } from '../button/button.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
+import { CardContext } from '../card/card.context';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
+import { InputGroupContext } from '../input-group/input-group.context';
+import { TextContext } from '../text/text';
 import { ToastProvider } from '../toast/toast';
 import {
   backdropMotion,
@@ -34,9 +41,6 @@ import {
   viewportCompactPlacements,
   viewportVariants,
 } from './dialog.styles';
-import { guardKeyboardFocus } from './keyboard-focus';
-import { acquireKeyboardInset } from './keyboard-inset';
-import { guardKeyboardTouch } from './keyboard-touch';
 
 /**
  * Which surface the dialog holds, and so the geometry it is given: `card` is a `Card` at the
@@ -85,7 +89,7 @@ export interface DialogContextValue {
    * the one way out an alert must not offer.
    */
   role: DialogRole;
-  /** Whether `Card.Header` renders its dismiss. From `showCloseButton` on the root. */
+  /** Whether `Card.Root` renders its dismiss. From `showCloseButton` on the root. */
   showCloseButton: boolean;
 }
 
@@ -259,7 +263,7 @@ const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(
 ) {
   const surface = React.useContext(DialogContext);
   const showCloseButton = React.useContext(ShowCloseButtonContext);
-  const { role } = useHeadlessDialogContext();
+  const { role } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');
   const variant = surface?.variant ?? 'card';
   useCloseButtonWarning(role === 'alertdialog' && !showCloseButton);
   return (
@@ -307,7 +311,7 @@ function Backdrop({ variant, stacked }: { variant: DialogVariant; stacked: boole
  * itself: the width-dependent rules have to sit one level inside the element that is the
  * container. The viewport also locks body scroll and — because the track is what owns the inset —
  * publishes the on-screen keyboard's share of the viewport for the track's bottom padding to
- * consume. See `keyboard-inset.ts`.
+ * consume. See `primitives/utils/keyboard-inset.ts`.
  */
 function Viewport({
   variant,
@@ -403,7 +407,12 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   const host = React.useContext(DialogContext);
   // The headless flag, not the stack check below — the variant rule is about opening a dialog inside
   // ANY dialog, which is broader than the card-on-card case the stacking styles cover.
-  const { role, isStacked: isNestedInDialog, labelId, descriptionId } = useHeadlessDialogContext();
+  const {
+    role,
+    isStacked: isNestedInDialog,
+    labelId,
+    descriptionId,
+  } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');
   const showCloseButton = React.useContext(ShowCloseButtonContext);
   const isAlert = role === 'alertdialog';
   // A profile has its own compact-band treatment and takes no placement; the warning says so.
@@ -485,9 +494,20 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
 
   return (
     <Primitive.Portal>
-      <ButtonContext.Provider value={NO_BUTTON_DEFAULTS}>
+      <Provider
+        values={[
+          [InputContext, null],
+          [InputGroupContext, null],
+          [ButtonContext, null],
+          [CardContext, null],
+          [InternalButtonContext, null],
+          [AvatarContext, null],
+          [InternalAvatarStylesContext, null],
+          [TextContext, null],
+        ]}
+      >
         {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}
-      </ButtonContext.Provider>
+      </Provider>
     </Primitive.Portal>
   );
 });

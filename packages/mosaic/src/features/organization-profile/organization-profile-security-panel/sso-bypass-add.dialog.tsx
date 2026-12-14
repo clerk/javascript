@@ -30,10 +30,7 @@ export function SSOBypassAddDialog({ open, onOpenChange, finalFocus, ...current 
         initialFocus={emailInput}
         finalFocus={finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Flow.Root
             value={current.step}
             direction={current.step === 'form' ? -1 : 1}
@@ -162,7 +159,7 @@ function SSOBypassAddFormStep({
           </>
         )}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           disabled={form.isSubmitting}
           render={
@@ -183,7 +180,7 @@ function SSOBypassAddFormStep({
         >
           {m.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -213,9 +210,9 @@ function SSOBypassAddResultStep({ result }: { result: SSOBypassAddResult | undef
           </Banner.Root>
         </Card.Content>
       ) : null}
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close render={<Button ref={doneRef}>{m.done}</Button>} />
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

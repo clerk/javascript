@@ -12,6 +12,7 @@ export const events = {
   ResourceUpdate: 'resource:update',
   ResourceError: 'resource:error',
   ResourceFetch: 'resource:fetch',
+  ClientChanged: 'client:changed',
 } as const;
 
 type TokenUpdatePayload = { token: TokenResource | null };
@@ -27,6 +28,7 @@ type InternalEvents = {
   [events.ResourceUpdate]: ResourceUpdatePayload;
   [events.ResourceError]: ResourceErrorPayload;
   [events.ResourceFetch]: ResourceFetchPayload;
+  [events.ClientChanged]: null;
 };
 
 export const eventBus = createEventBus<InternalEvents>();

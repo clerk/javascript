@@ -1,5 +1,6 @@
 export type Destination =
   | 'auth'
+  | 'authPreferringEmailCode'
   | 'nativeAuth'
   | 'customSignIn'
   | 'customSignUp'
@@ -17,6 +18,12 @@ type HomeLink = {
 
 const homeLinks: readonly HomeLink[] = [
   { opens: 'auth', label: 'Sign in full screen', testID: 'e2e.auth.signInFullScreen', shownWhen: 'signedOut' },
+  {
+    opens: 'authPreferringEmailCode',
+    label: 'Sign in preferring the email code',
+    testID: 'e2e.auth.signInPreferringEmailCode',
+    shownWhen: 'signedOut',
+  },
   {
     opens: 'nativeAuth',
     label: 'Sign in full screen with a close button',

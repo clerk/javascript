@@ -1109,6 +1109,11 @@ export const idID: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2097,6 +2102,7 @@ export const idID: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2195,7 +2201,7 @@ export const idID: LocalizationResource = {
     password_confirmation_attempts_remaining:
       'Kata sandi salah. Anda memiliki {{remainingAttempts}} percobaan tersisa.',
     password_confirmation_session_ended:
-      'Sesi Anda telah berakhir karena Anda mencapai batas percobaan konfirmasi kata sandi. Masuk kembali untuk melanjutkan.',
+      'Sesi Anda telah berakhir karena Anda mencapai batas percobaan konfirmasi kata sandi. Akun Anda terkunci. Hubungi dukungan untuk membuka kuncinya.',
     phone_number_exists: 'Nomor telepon ini sudah digunakan. Silakan coba yang lain.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2214,6 +2220,7 @@ export const idID: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Anda menolak permintaan tanda tangan. Silakan coba lagi untuk melanjutkan.',
     web3_solana_signature_generation_failed:
@@ -2390,6 +2397,9 @@ export const idID: LocalizationResource = {
         successMessage: 'Email {{identifier}} telah ditambahkan ke akun Anda.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Untuk memverifikasi alamat email ini, buka tautan di perangkat dan browser tempat Anda memintanya',
+        },
         formHint: 'Email berisi tautan verifikasi akan dikirim ke alamat email ini.',
         formSubtitle: 'Klik tautan verifikasi di email yang dikirim ke {{identifier}}',
         formTitle: 'Tautan verifikasi',
@@ -2444,6 +2454,7 @@ export const idID: LocalizationResource = {
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
         inputLabel__unableToScan2: undefined,
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: undefined,

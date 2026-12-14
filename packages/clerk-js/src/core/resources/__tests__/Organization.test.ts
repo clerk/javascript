@@ -1,4 +1,4 @@
-import type { EnterpriseConnectionJSON, OrganizationJSON } from '@clerk/shared/types';
+import type { EnterpriseConnectionJSON, OrganizationAccessPolicyJSON, OrganizationJSON } from '@clerk/shared/types';
 import { describe, expect, it, vi } from 'vitest';
 
 import { BaseResource, Organization } from '../internal';
@@ -575,6 +575,73 @@ describe('Organization', () => {
 
       expect(() => JSON.stringify(organization)).not.toThrow();
       expect(JSON.parse(JSON.stringify(organization)).ssoBypassAllowlist).toEqual({});
+    });
+  });
+
+  describe('experimental organization access policies', () => {
+    const policyJSON: OrganizationAccessPolicyJSON = {
+      object: 'organization_access_policy',
+      id: 'policy_123',
+      organization_id: ORG_ID,
+      default: false,
+      domains: [{ name: 'acme.com', affiliation_verified: false, ownership_verified: true }],
+      enrollment_mode: 'sso',
+      status: 'draft',
+      authentication: {
+        connections: [{ id: 'connection_1', name: 'Okta', active: true }],
+        directories: [],
+        provisioning: 'jit',
+        connection_required: false,
+      },
+      created_at: 1000,
+      updated_at: 2000,
+    };
+
+    it('maps nested authentication fields and scopes updates to the organization path', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ response: policyJSON });
+      BaseResource._fetch = fetchMock;
+
+      const policy = await createOrganization().createAccessPolicy({
+        domains: ['acme.com'],
+        enrollmentMode: 'sso',
+        authentication: { connectionIds: ['connection_1'], connectionRequired: false, fallback: 'request_access' },
+      });
+
+      expect(fetchMock.mock.calls[0][0].body.authentication).toMatchObject({
+        connections: ['connection_1'],
+        connection_required: false,
+        fallback: 'request_access',
+      });
+
+      await policy.update({ authentication: { directoryIds: [], fallback: 'blocked' } });
+
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          path: `/organizations/${ORG_ID}/access_policies/${policy.id}`,
+          body: expect.objectContaining({
+            authentication: expect.objectContaining({ directories: [], fallback: 'blocked' }),
+          }),
+        }),
+      );
+    });
+
+    it('defaults omitted authentication.fallback to null and maps default to isDefault', async () => {
+      const defaultPolicy: OrganizationAccessPolicyJSON = {
+        ...policyJSON,
+        default: true,
+        enrollment_mode: 'invitation_only',
+        status: null,
+        authentication: null,
+        domains: [],
+      };
+      BaseResource._fetch = vi
+        .fn()
+        .mockResolvedValue({ response: { data: [policyJSON, defaultPolicy], total_count: 2 } });
+
+      const result = await createOrganization().getAccessPolicies();
+
+      expect(result.data[0].authentication?.fallback).toBeNull();
+      expect(result.data[1].isDefault).toBe(true);
     });
   });
 });

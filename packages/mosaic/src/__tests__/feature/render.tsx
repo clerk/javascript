@@ -10,6 +10,12 @@ import type { MosaicLocalization } from '../../localization';
 import { MosaicProvider } from '../../mosaic-provider';
 import { publishableKey } from './fake-fapi';
 
+interface ClientClass {
+  clearInstance: () => void;
+}
+
+let Client: ClientClass | undefined;
+
 export async function renderWithClerk(
   ui: ReactElement,
   options?: Parameters<Clerk['load']>[0],
@@ -17,6 +23,7 @@ export async function renderWithClerk(
   experimental?: MosaicExperimental,
   profile?: MosaicProfile,
 ) {
+  Client?.clearInstance();
   const clerk = new Clerk(publishableKey());
   const navigate = vi.fn((_to: string) => Promise.resolve());
 
@@ -44,6 +51,7 @@ export async function renderWithClerk(
       ...options,
     }),
   );
+  Client = clerk.client?.constructor as unknown as ClientClass | undefined;
   view.rerender(wrap(current));
 
   return {

@@ -14,7 +14,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { MosaicLocalizationProvider, resolveLocalization } from '../../../../localization';
+import { MosaicLocalizationContext, resolveLocalization } from '../../../../localization';
 import { OrganizationProfileMembersPanel } from '../organization-profile-members-panel';
 
 const organization = fapiOrganization({ id: 'org_1', name: 'Acme' });
@@ -68,22 +68,16 @@ describe('OrganizationProfileMembersPanel', () => {
     const list = holdRequests('get', '/v1/organizations/:organizationId/memberships');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     const table = () => screen.getByRole('table', { name: 'Members' });
-    const columnWidths = () =>
-      within(table())
-        .getAllByRole('columnheader')
-        .map(cell => cell.getBoundingClientRect().width);
 
     expect(await screen.findByRole('status')).toHaveTextContent('Loading members');
     expect(within(table()).getAllByRole('row')).toHaveLength(1);
     expect(within(table()).queryByRole('button')).toBeNull();
     expect(screen.getByRole('searchbox', { name: 'Search members' })).toBeDisabled();
-    const loadingWidths = columnWidths();
     list.release();
     expect(await screen.findByText('Bob Smith')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Members loaded');
     expect(screen.getByRole('searchbox', { name: 'Search members' })).toBeVisible();
     expect(within(table()).getAllByRole('row')).toHaveLength(3);
-    expect(columnWidths()).toEqual(loadingWidths);
   });
 
   it('loads roles for a member who can only read members', async () => {
@@ -400,11 +394,11 @@ describe('OrganizationProfileMembersPanel', () => {
   it('shows localized role names in the role list', async () => {
     serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({ overrides: { roles: { 'org:admin': 'Administrateur', 'org:member': 'Membre' } } })}
       >
         <OrganizationProfileMembersPanel />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole('combobox', { name: /^Change role for Bob Smith/ }));

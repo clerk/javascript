@@ -3,12 +3,23 @@
  *
  * ```tsx
  * <Panel.Root>
- *   <Panel.Title>Account</Panel.Title>
- *   <Panel.Sections>
- *     <Section.Root>…</Section.Root>
- *   </Panel.Sections>
+ *   <Panel.Body>
+ *     <Panel.Title>Account</Panel.Title>
+ *     <Panel.Sections>
+ *       <Section.Root>…</Section.Root>
+ *     </Panel.Sections>
+ *   </Panel.Body>
  * </Panel.Root>
  * ```
  */
 export * as Panel from './panel.parts';
-export type { PanelRootProps, PanelSectionsProps, PanelTitleProps } from './panel';
+export type {
+  PanelBack,
+  PanelBodyProps,
+  PanelFooterProps,
+  PanelRootProps,
+  PanelSectionsProps,
+  PanelStepProps,
+  PanelStepsProps,
+  PanelTitleProps,
+} from './panel';

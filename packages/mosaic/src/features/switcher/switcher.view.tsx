@@ -9,7 +9,7 @@ import { Menu } from '../../components/menu';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Spinner } from '../../components/spinner';
 import { Switcher } from '../../components/switcher';
-import { SwitcherSurfaceProvider } from '../../components/switcher/switcher.context';
+import { type SwitcherSurface, SwitcherSurfaceContext } from '../../components/switcher/switcher.context';
 import { BadgedAvatar, RowAvatar } from '../../components/switcher/switcher-avatar';
 import { SwitcherHeader } from '../../components/switcher/switcher-header';
 import {
@@ -541,23 +541,17 @@ function PendingRows() {
 }
 
 /**
- * A signed-in account inside the accounts flyout: a menu item you pick to switch to, checked where
+ * A signed-in account inside the accounts flyout: a radio item you pick to switch to, checked where
  * it is already the active one. Its organizations cannot be listed here — they are scoped to the
  * session that fetches them — so switching is all it offers.
  */
-function SessionMenuItem({ session, active }: { session: SwitcherSession; active: boolean }) {
-  const data = useSwitcherContext();
-  const switchSession = data.onSwitchSession;
-
+function SessionMenuItem({ session }: { session: SwitcherSession }) {
   return (
-    <Menu.Item
+    <Menu.RadioItem
       // Named by its identifier, like the active account's row, so the two read as the same kind.
       label={session.identifier}
-      // The check is decorative, so without this the active item reads like the ones you can
-      // switch to.
-      aria-current={active ? 'true' : undefined}
-      // Picking what is already picked does nothing, so the active item only closes the flyout.
-      onClick={active || !switchSession ? undefined : () => switchSession(session.sessionId)}
+      value={session.sessionId}
+      closeOnClick
     >
       <Menu.Media>
         <RowAvatar
@@ -569,12 +563,8 @@ function SessionMenuItem({ session, active }: { session: SwitcherSession; active
         />
       </Menu.Media>
       <Menu.Label>{session.identifier}</Menu.Label>
-      {active ? (
-        <Menu.Indicator>
-          <Icon glyph={Checkmark} />
-        </Menu.Indicator>
-      ) : null}
-    </Menu.Item>
+      <Menu.RadioItemIndicator />
+    </Menu.RadioItem>
   );
 }
 
@@ -590,7 +580,8 @@ function FlyoutRow({ icon, label, busy = false, children }: FlyoutRowProps) {
   const { disabled } = useBusy();
 
   return (
-    // It opens out of the popup, so the opposite side is the popup itself. Where the viewport is too
+    // It opens out of the popup, so the opposite side is the popup itself. Near the foot of the viewport
+    // it grows up from the row's bottom rather than leaving the side. Where the viewport is too
     // narrow for either side — a phone — it goes above the row instead of under the card. Sideways it
     // clears the row but not the card, so it overlaps the card's edge by what is left of the row's inset.
     // Above the row there is nothing to overlap, so that gap is the plain one.
@@ -598,7 +589,7 @@ function FlyoutRow({ icon, label, busy = false, children }: FlyoutRowProps) {
       openOnHover
       placement='right-start'
       sideOffset={{ x: 4, y: 8 }}
-      fallbackPlacements={['left-start', 'top-start', 'bottom-start']}
+      fallbackPlacements={['right-end', 'left-start', 'left-end', 'top-start', 'bottom-start']}
     >
       <Menu.Trigger
         aria-busy={busy || undefined}
@@ -631,6 +622,8 @@ function SwitchAccountRow() {
   const data = useSwitcherContext();
   const addAccount = data.onAddAccount;
   const signOutAll = data.onSignOutAll;
+  const switchSession = data.onSwitchSession;
+  const activeSessionId = data.activeSession.sessionId;
   const { pendingKey } = data;
   const busy =
     pendingKey === switcherBusyKeys.signOutAll() ||
@@ -644,17 +637,24 @@ function SwitchAccountRow() {
     >
       {/* The account it is on leads, checked: the flyout is the full set of accounts rather than
             a list of somewhere else to go. */}
-      <SessionMenuItem
-        session={data.activeSession}
-        active
-      />
-      {data.additionalSessions.map(s => (
-        <SessionMenuItem
-          key={s.sessionId}
-          session={s}
-          active={false}
-        />
-      ))}
+      <Menu.RadioGroup
+        aria-label={m.accounts.switch}
+        value={activeSessionId}
+        // Picking what is already picked does nothing, so the active item only closes the flyout.
+        onValueChange={id => {
+          if (id !== activeSessionId) {
+            switchSession?.(id);
+          }
+        }}
+      >
+        <SessionMenuItem session={data.activeSession} />
+        {data.additionalSessions.map(s => (
+          <SessionMenuItem
+            key={s.sessionId}
+            session={s}
+          />
+        ))}
+      </Menu.RadioGroup>
       {addAccount ? (
         <Menu.Item
           label={m.accounts.add}
@@ -931,6 +931,7 @@ export interface SwitcherRootProps
   extends SwitcherData, SwitcherCallbacks, SwitcherBusyState, SwitcherBrandingProps, SwitcherMenuProps {
   children: ReactNode;
   mode?: SwitcherMode;
+  surface?: SwitcherSurface;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -944,7 +945,17 @@ export interface SwitcherRootProps
  * the data through context.
  */
 export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
-  const { children, mode = 'combined', open, defaultOpen, onOpenChange, placement, sideOffset, ...data } = props;
+  const {
+    children,
+    mode = 'combined',
+    surface,
+    open,
+    defaultOpen,
+    onOpenChange,
+    placement,
+    sideOffset,
+    ...data
+  } = props;
   // Resolved here so the sections below never read `mode` again: which affordance lands in which
   // slot is settled once, in one table, rather than re-derived by each part that renders one.
   const layout = resolveSwitcherLayout(mode, data);
@@ -957,9 +968,9 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       placement={placement}
       sideOffset={sideOffset}
     >
-      <SwitcherSurfaceProvider value={surfaceForMode(mode)}>
+      <SwitcherSurfaceContext.Provider value={surface ?? surfaceForMode(mode)}>
         <SwitcherContext.Provider value={{ ...data, layout }}>{children}</SwitcherContext.Provider>
-      </SwitcherSurfaceProvider>
+      </SwitcherSurfaceContext.Provider>
     </Switcher.Root>
   );
 }

@@ -12,7 +12,7 @@ await bundle('total', false);
 
 function bundle(name, codeSplitting) {
   return build({
-    input: resolve(packageDir, 'dist/index.js'),
+    input: resolve(packageDir, 'dist/ui.js'),
     platform: 'browser',
     external: id => externals.some(external => id === external || id.startsWith(`${external}/`)),
     output: {

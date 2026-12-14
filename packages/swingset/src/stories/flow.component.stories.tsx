@@ -37,9 +37,9 @@ function FlowDemo() {
                 <Card.Title>Account details</Card.Title>
                 <Card.Description>Current controller state: {state.step}</Card.Description>
               </Card.Header>
-              <Card.Footer>
+              <Card.Actions>
                 <Button onClick={() => navigate('confirm', 1)}>Continue</Button>
-              </Card.Footer>
+              </Card.Actions>
             </Flow.Step>
             <Flow.Step ids={['confirm']}>
               <Card.Header>
@@ -49,7 +49,7 @@ function FlowDemo() {
                   are notified by email once they take effect.
                 </Card.Description>
               </Card.Header>
-              <Card.Footer>
+              <Card.Actions>
                 <Button
                   variant='outline'
                   color='neutral'
@@ -58,7 +58,7 @@ function FlowDemo() {
                   Back
                 </Button>
                 <Button>Submit</Button>
-              </Card.Footer>
+              </Card.Actions>
             </Flow.Step>
           </>
         )}

@@ -3,13 +3,14 @@
 import React from 'react';
 
 import { type ComponentProps, Freeze, mergeProps, useRender } from '../utils';
-import { useSelectContext } from './select-context';
+import { useRequiredContext } from '../utils/context';
+import { SelectContext } from './select-context';
 
 export type SelectPopupProps = ComponentProps<'div'>;
 
 export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(function SelectPopup(props, ref) {
   const { render, children, ...otherProps } = props;
-  const { open, popupRef, transitionProps } = useSelectContext();
+  const { open, popupRef, transitionProps } = useRequiredContext(SelectContext, 'Select.Root');
 
   const defaultProps = {
     ...transitionProps,

@@ -18,7 +18,7 @@ export default {
     },
     {
       do: false,
-      text: 'Validate in the view or call `preventDefault` by hand. Use `useForm` for values, validation and submit.',
+      text: 'Validate by hand or call `preventDefault` by hand. Use `useForm` for values, validation and submit.',
     },
   ],
   parts: {

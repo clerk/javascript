@@ -21,12 +21,16 @@ describe('Profile SSR', () => {
           <Profile.Content>
             <Profile.ContentPanel value='account'>
               <Panel.Root>
-                <Panel.Title>Account</Panel.Title>
+                <Panel.Body>
+                  <Panel.Title>Account</Panel.Title>
+                </Panel.Body>
               </Panel.Root>
             </Profile.ContentPanel>
             <Profile.ContentPanel value='security'>
               <Panel.Root>
-                <Panel.Title>Security</Panel.Title>
+                <Panel.Body>
+                  <Panel.Title>Security</Panel.Title>
+                </Panel.Body>
               </Panel.Root>
             </Profile.ContentPanel>
           </Profile.Content>
@@ -40,30 +44,31 @@ describe('Profile SSR', () => {
   });
 
   it.each([
-    { subPage: null, title: 'Security', back: false },
-    { subPage: 'passkeys', title: 'Passkeys', back: true },
-  ])('gives the page title id to the open sub-page only, with subPage $subPage', ({ subPage, title, back }) => {
+    { step: 'page', title: 'Security', back: false },
+    { step: 'passkeys', title: 'Passkeys', back: true },
+  ])('gives the page title id to the open step only, with step $step', ({ step, title, back }) => {
     const html = renderToString(
       <MosaicProvider>
         <Profile.Root value='security'>
           <Profile.Title>User profile</Profile.Title>
           <Profile.Content>
-            <Profile.ContentPanel
-              value='security'
-              label='Security'
-              subPage={subPage}
-              onSubPageChange={() => {}}
-            >
-              <Profile.SubPage value={null}>
-                <Panel.Root>
-                  <Panel.Title>Security</Panel.Title>
-                </Panel.Root>
-              </Profile.SubPage>
-              <Profile.SubPage value='passkeys'>
-                <Panel.Root>
-                  <Panel.Title>Passkeys</Panel.Title>
-                </Panel.Root>
-              </Profile.SubPage>
+            <Profile.ContentPanel value='security'>
+              <Panel.Steps value={step}>
+                <Panel.Step ids={['page']}>
+                  <Panel.Root>
+                    <Panel.Body>
+                      <Panel.Title>Security</Panel.Title>
+                    </Panel.Body>
+                  </Panel.Root>
+                </Panel.Step>
+                <Panel.Step ids={['passkeys']}>
+                  <Panel.Root back={{ label: 'Security', onClick: () => {} }}>
+                    <Panel.Body>
+                      <Panel.Title>Passkeys</Panel.Title>
+                    </Panel.Body>
+                  </Panel.Root>
+                </Panel.Step>
+              </Panel.Steps>
             </Profile.ContentPanel>
           </Profile.Content>
         </Profile.Root>

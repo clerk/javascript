@@ -65,11 +65,11 @@ describe('UserProfileSecurityPanel', () => {
     expect(screen.queryByText('Loading password section')).toBeNull();
   });
 
-  it('keeps the panel title when nobody is signed in', async () => {
+  it('renders nothing when nobody is signed in', async () => {
     serveFapi({ client: fapiClient() });
     await renderWithClerk(<UserProfileSecurityPanel />);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Security' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Security' })).toBeNull();
     expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
   });
 

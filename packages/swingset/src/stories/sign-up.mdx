@@ -25,32 +25,29 @@ The standalone sign-up view. It reuses the sign-up screens the sign-in view show
 
 ## Usage
 
-The view renders its own `Card.Root` and shows one step at a time inside it. `step` says which step and carries that step's data; every other prop is shared across steps. `form` is one `useForm` holding every step's fields, and each step's form submits through `onSubmit`. `isPending` describes the current step's attempt, and `isDisabled` locks every control that would start another action, including while a social provider is pending. `errorMessage` is an error about the step's field; `globalErrorMessage` is an error about the whole step and shows in the card's banner. Leaving out a callback hides the control it drives: `onSignIn` for the sign-in link, `onCancel` for the step's secondary action, `onResend` for the resend line, `onEmailSupport` and `onJoinWaitlist` for the restricted screens.
+The view renders its own `Card.Root` and mounts one screen at a time inside it. `screen` says which one: a route of the sign-up, or a screen the flow shows on top of a route, such as `restricted` or `startOver`. Each screen takes its own props under its own name, so `start` and `continue` hold the details form. `verifyEmail` and `verifyPhone` are slots: pass a `SignUpVerify` for each, with its `channel`, a `verification` (the address, whether a code is still needed, and `send` and `verify`) `onNext` for the step a correct code returns, and `isPending` while the flow around it is busy. On an instance that verifies email by link, pass a `SignUpEmailLink` as `verifyEmail` instead, with a `link` (the address, `send`, and `wait`, which returns the outcome and a `cancel`). It sends a link every time it mounts, then waits for it, and cancels the wait when it unmounts. `emailLinkStatus` takes the `status` to show on the page the link opens. `start` and `continue` share one `useForm`, so what the user typed is still there after a trip to a verify screen. A verify screen sends its code when it mounts with `verification.needsCode`; give it the sign-up's id as its `key`, so a new sign-up remounts it. `protectCheck` is a slot too: pass a `SignUpProtect` keyed by its `protect.challengeId`, so each challenge Clerk issues remounts it, with the flow's `expiredReloads` count, which outlives those remounts. `taskChooseOrganization` is a slot for the session task shown on its route. Leaving out a callback hides the control it drives: `onSignIn` for the sign-in link, `onCancel` for a screen's secondary action, `onResend` for the resend line, `onEmailSupport` and `onJoinWaitlist` for the restricted screens.
 
 ```tsx
-import { SignUpView } from '@clerk/mosaic/features/sign-up';
+import { SignUpProtect, SignUpVerify, SignUpView } from '@clerk/mosaic/features/sign-up';
 
 <SignUpView
-  step={{ kind: 'details', purpose: 'start', fields: { emailAddress: { required: true } } }}
+  screen='start'
   applicationName='Acme'
-  socialProviders={socialProviders}
-  onSelectProvider={startProvider}
-  form={form}
-  onSubmit={submit}
-  onCodeComplete={verify}
-  isPending={isPending}
-  isDisabled={isDisabled}
-  onEditIdentifier={editIdentifier}
-  onBack={back}
-  canResend
+  start={{ ...details, step: { purpose: 'start', fields: { emailAddress: { required: true } } } }}
+  continue={{ ...details, step: { purpose: 'continue', fields: {} } }}
+  verifyEmail={<SignUpVerify key={signUpId} channel='email' verification={emailVerification} onNext={onNext} isPending={isPending} onEditIdentifier={onEditIdentifier} />}
+  verifyPhone={<SignUpVerify key={signUpId} channel='phone' verification={phoneVerification} onNext={onNext} isPending={isPending} onEditIdentifier={onEditIdentifier} />}
+  protectCheck={<SignUpProtect key={protect.challengeId} protect={protect} expiredReloads={expiredReloads} onNext={onNext} />}
+  restricted={{ onSignIn }}
+  startOver={{ isPending, onStartOver }}
 />;
 ```
 
 ## Steps
 
-### Start step
+### Start
 
-`{ kind: 'details', purpose: 'start' }` draws the first sign-up screen: the social providers, the fields the step lists, and the link to sign in. With no fields it shows the providers alone.
+`start` draws the first sign-up screen: the social providers, the fields its `step` lists, and the link to sign in. With no fields it shows the providers alone.
 
 #### Social only
 
@@ -76,13 +73,19 @@ import { SignUpView } from '@clerk/mosaic/features/sign-up';
 
 <Story name='StartCaptcha' storyModule={Stories} />
 
+#### Wallets
+
+Each web3 first factor adds a button after the social providers. Solana opens the wallet chooser.
+
+<Story name='StartWallets' storyModule={Stories} />
+
 #### Provider pending
 
 <Story name='StartProviderPending' storyModule={Stories} />
 
-### Continue step
+### Continue
 
-`{ kind: 'details', purpose: 'continue' }` asks for what the sign-up still needs. When consent is all that is missing it shows only the checkbox.
+`continue` asks for what the sign-up still needs. When consent is all that is missing it shows only the checkbox.
 
 #### Missing fields
 
@@ -94,7 +97,7 @@ import { SignUpView } from '@clerk/mosaic/features/sign-up';
 
 #### Nothing left to fill in
 
-With no fields and no consent, the step still offers Continue.
+With no fields and no consent, the screen still offers Continue.
 
 <Story name='ContinueNoFields' storyModule={Stories} />
 
@@ -150,6 +153,14 @@ Picking an enterprise connection or a Solana wallet.
 
 <Story name='EnterpriseConnections' storyModule={Stories} />
 
+#### Redirecting to a connection
+
+<Story name='EnterpriseConnectionsPending' storyModule={Stories} />
+
+#### Connection failed to start
+
+<Story name='EnterpriseConnectionsError' storyModule={Stories} />
+
 #### Wallets
 
 <Story name='Wallets' storyModule={Stories} />
@@ -158,13 +169,33 @@ Picking an enterprise connection or a Solana wallet.
 
 <Story name='WalletsSingle' storyModule={Stories} />
 
+#### Looking for wallets
+
+<Story name='WalletsLoading' storyModule={Stories} />
+
+#### No wallet installed
+
+<Story name='WalletsNone' storyModule={Stories} />
+
 ### Flow notices
 
-Shared with sign-in: loading, the Protect check, and a blocked request.
+Shared with sign-in: loading, starting over, the Protect check, and a blocked request.
 
 #### Loading
 
 <Story name='Loading' storyModule={Stories} />
+
+#### Start over
+
+<Story name='StartOver' storyModule={Stories} />
+
+#### Starting over
+
+<Story name='StartOverPending' storyModule={Stories} />
+
+#### Start over failed
+
+<Story name='StartOverError' storyModule={Stories} />
 
 #### Protect check
 

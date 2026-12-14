@@ -81,7 +81,7 @@ internal fun clerkSetDeviceTokenBridgeError(throwable: Throwable): ClerkDeviceTo
     )
     is IllegalStateException -> ClerkDeviceTokenBridgeError(
         "E_NOT_CONFIGURED",
-        throwable.message ?: "Clerk must be configured with configureNative before syncing client state."
+        throwable.message ?: "Clerk must be configured before syncing client state."
     )
     else -> ClerkDeviceTokenBridgeError(
         "E_SET_DEVICE_TOKEN_FAILED",

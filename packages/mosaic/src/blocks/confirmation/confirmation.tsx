@@ -51,7 +51,7 @@ export function Confirmation<Payload = void>({ color = 'negative', ...props }: C
           >
             {errorMessage}
           </Card.Banner>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
@@ -70,7 +70,7 @@ export function Confirmation<Payload = void>({ color = 'negative', ...props }: C
             >
               {actionLabel}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </>
       )}
     </ConfirmShell>

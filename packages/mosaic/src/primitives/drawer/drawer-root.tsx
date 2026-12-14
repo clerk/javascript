@@ -11,21 +11,16 @@ import {
   useInteractions,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
 import { DrawerAttrs, DrawerCssVars, registerDrawerCssVars } from './css-vars';
-import {
-  DrawerContext,
-  type DrawerContextValue,
-  type NestedDrawerCallbacks,
-  useParentDrawerContext,
-} from './drawer-context';
+import { DrawerContext, type DrawerContextValue, type NestedDrawerCallbacks } from './drawer-context';
 import type { DrawerHandle } from './drawer-handle';
 import { useDrawerDrag } from './use-drawer-drag';
-import { useRepositionInputs } from './use-reposition-inputs';
+import { useKeyboardOpen } from './use-keyboard-open';
 import { useSnapPoints } from './use-snap-points';
 
 export interface DrawerProps {
@@ -73,7 +68,7 @@ function DrawerInner(props: DrawerProps) {
     children,
   } = props;
 
-  const parent = useParentDrawerContext();
+  const parent = useContext(DrawerContext);
   const isNested = parent !== null;
   const nodeId = useFloatingNodeId();
 
@@ -159,6 +154,7 @@ function DrawerInner(props: DrawerProps) {
     setVar,
     setSwipe,
     open,
+    keyboardOpen: useKeyboardOpen(repositionInputs && open),
   });
 
   const drag = useDrawerDrag({
@@ -180,8 +176,6 @@ function DrawerInner(props: DrawerProps) {
   useEffect(() => {
     registerDrawerCssVars();
   }, []);
-
-  useRepositionInputs({ enabled: repositionInputs && open, popupRef });
 
   // Nested wiring: count open children (for the parent's stack vars) and notify
   // our own parent when this drawer opens/closes.
@@ -242,6 +236,7 @@ function DrawerInner(props: DrawerProps) {
       dismissible,
       handleOnly,
       autoFocus,
+      repositionInputs,
       snapPoints,
       activeSnapPointIndex: snap ? snap.activeIndex : -1,
       setActiveSnapPointIndex: snap ? snap.setActiveIndex : noopSetIndex,
@@ -267,6 +262,7 @@ function DrawerInner(props: DrawerProps) {
       dismissible,
       handleOnly,
       autoFocus,
+      repositionInputs,
       snapPoints,
       snap,
       onNested,

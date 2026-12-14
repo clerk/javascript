@@ -136,8 +136,10 @@ function mergeStyles(aVal: unknown, bVal: unknown): unknown {
   if (!aVal) {
     return bVal;
   }
-  // eslint-disable-next-line typescript/consistent-type-assertions -- The render boundary merges element props whose specific type is not available here.
-  return { ...(aVal as object), ...(bVal as object) };
+  if (typeof aVal !== 'object' || typeof bVal !== 'object') {
+    return bVal;
+  }
+  return { ...aVal, ...bVal };
 }
 
 function mergeClassNames(aVal: unknown, bVal: unknown): unknown {

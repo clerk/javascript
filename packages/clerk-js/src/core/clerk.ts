@@ -36,11 +36,7 @@ import {
   PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY,
   SafeLocalStorage,
 } from '@clerk/shared/internal/clerk-js/localStorage';
-import {
-  isPasswordConfirmationNotice,
-  PASSWORD_CONFIRMATION_NOTICE_TTL,
-  PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM,
-} from '@clerk/shared/internal/clerk-js/passwordConfirmation';
+import { PASSWORD_CONFIRMATION_NOTICE_TTL } from '@clerk/shared/internal/clerk-js/passwordConfirmation';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import {
   getTaskEndpoint,
@@ -2015,16 +2011,35 @@ export class Clerk implements ClerkInterface {
         );
       }
 
+      const blockingActiveContext = this.session === null ? this.#authService?.getBlockingActiveContext() : undefined;
+      let clientRefreshed = false;
+      const refreshClient = async () => {
+        const sessionsBeforeReload = this.client?.sessions;
+        await this.client?.reload();
+        clientRefreshed = this.client?.sessions !== sessionsBeforeReload;
+      };
+
       if (typeof session === 'string') {
         const sessionId = session;
         const findSession = () =>
           (this.client?.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? null;
         session = findSession();
         if (!session) {
-          await this.client.reload();
+          await refreshClient();
           session = findSession();
         }
       }
+
+      if (session && blockingActiveContext && !clientRefreshed) {
+        const sessionId = session.id;
+        await refreshClient().catch(error => {
+          debugLogger.warn('Client reload failed when setting active session', { error, sessionId }, 'clerk');
+        });
+        session =
+          (this.client.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? session;
+      }
+
+      const activationContext = session && clientRefreshed ? blockingActiveContext : undefined;
 
       const onBeforeSetActive: SetActiveHook =
         typeof window !== 'undefined' && typeof window.__internal_onBeforeSetActive === 'function'
@@ -2133,6 +2148,12 @@ export class Clerk implements ClerkInterface {
         const token = await newSession?.getToken();
         if (!token) {
           eventBus.emit(events.TokenUpdate, { token: null });
+        } else if (newSession && activationContext) {
+          this.#authService?.writeActivationCookie(token, {
+            sessionId: newSession.id,
+            organizationId: newSession.lastActiveOrganizationId || '',
+            expectedContext: activationContext,
+          });
         }
       } catch (error) {
         if (ClerkOfflineError.is(error)) {
@@ -2338,17 +2359,7 @@ export class Clerk implements ClerkInterface {
 
     const modifiedOptions = this.isSatellite ? this.#addSyncTriggerToRedirectOptions(options) : options;
 
-    const signInUrl = this.#buildUrl('signInUrl', { ...modifiedOptions, redirectUrl }, options?.initialValues);
-    const notice = SafeLocalStorage.getItem(
-      `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${this.publishableKey}`,
-      null,
-    );
-    if (!signInUrl || !isPasswordConfirmationNotice(notice, this.publishableKey)) {
-      return signInUrl;
-    }
-    const url = new URL(signInUrl, window.location.href);
-    url.searchParams.set(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM, notice);
-    return url.href;
+    return this.#buildUrl('signInUrl', { ...modifiedOptions, redirectUrl }, options?.initialValues);
   }
 
   public buildSignUpUrl(options?: SignUpRedirectOptions): string {
@@ -2545,7 +2556,7 @@ export class Clerk implements ClerkInterface {
   public redirectToSignIn = async (options?: SignInRedirectOptions): Promise<unknown> => {
     if (inBrowser()) {
       const url = this.buildSignInUrl(options);
-      if (url && new URL(url, window.location.href).searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)) {
+      if (url && new URL(url, window.location.href).origin !== window.location.origin) {
         SafeLocalStorage.removeItem(`${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${this.publishableKey}`);
       }
       return this.navigate(url);
@@ -3889,11 +3900,14 @@ export class Clerk implements ClerkInterface {
     });
 
     /**
-     * Background tabs get notified of cross-tab signout events.
+     * Background tabs get notified of cross-tab signout and client change events.
      */
     this.#broadcastChannel?.addEventListener('message', (event: MessageEvent) => {
       if (event.data?.type === 'signout') {
         void this.handleUnauthenticated({ broadcast: false });
+      }
+      if (event.data?.type === 'client-changed') {
+        Client.markClientStale();
       }
     });
 
@@ -3902,6 +3916,14 @@ export class Clerk implements ClerkInterface {
      */
     eventBus.on(events.UserSignOut, () => {
       this.#broadcastChannel?.postMessage({ type: 'signout' });
+    });
+
+    eventBus.on(events.ClientChanged, () => {
+      try {
+        this.#broadcastChannel?.postMessage({ type: 'client-changed' });
+      } catch (error) {
+        debugLogger.warn('Failed to notify other tabs of a client change', { error }, 'clerk');
+      }
     });
 
     eventBus.on(events.EnvironmentUpdate, () => {

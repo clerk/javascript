@@ -1,6 +1,6 @@
 {
   "name": "@clerk/mosaic",
-  "version": "0.11.1",
+  "version": "0.21.0",
   "description": "Clerk Mosaic UI components",
   "keywords": [
     "clerk",
@@ -22,7 +22,8 @@
   "license": "MIT",
   "author": "Clerk",
   "sideEffects": [
-    "./dist/styles.css"
+    "./dist/styles.css",
+    "./dist/chart.css"
   ],
   "type": "module",
   "exports": {
@@ -46,6 +47,11 @@
       "import": "./dist/components/avatar.js",
       "default": "./dist/components/avatar.js"
     },
+    "./components/avatar-group": {
+      "types": "./dist/components/avatar-group.d.ts",
+      "import": "./dist/components/avatar-group.js",
+      "default": "./dist/components/avatar-group.js"
+    },
     "./components/badge": {
       "types": "./dist/components/badge.d.ts",
       "import": "./dist/components/badge.js",
@@ -65,6 +71,11 @@
       "types": "./dist/components/card.d.ts",
       "import": "./dist/components/card.js",
       "default": "./dist/components/card.js"
+    },
+    "./components/chart": {
+      "types": "./dist/components/chart.d.ts",
+      "import": "./dist/components/chart.js",
+      "default": "./dist/components/chart.js"
     },
     "./components/checkbox": {
       "types": "./dist/components/checkbox.d.ts",
@@ -150,6 +161,11 @@
       "types": "./dist/components/menu.d.ts",
       "import": "./dist/components/menu.js",
       "default": "./dist/components/menu.js"
+    },
+    "./components/middle-truncate": {
+      "types": "./dist/components/middle-truncate.d.ts",
+      "import": "./dist/components/middle-truncate.js",
+      "default": "./dist/components/middle-truncate.js"
     },
     "./components/otp": {
       "types": "./dist/components/otp.d.ts",
@@ -381,6 +397,11 @@
       "import": "./dist/primitives/button.js",
       "default": "./dist/primitives/button.js"
     },
+    "./primitives/chart": {
+      "types": "./dist/primitives/chart.d.ts",
+      "import": "./dist/primitives/chart.js",
+      "default": "./dist/primitives/chart.js"
+    },
     "./primitives/collapsible": {
       "types": "./dist/primitives/collapsible.d.ts",
       "import": "./dist/primitives/collapsible.js",
@@ -481,9 +502,18 @@
       "import": "./dist/primitives/tooltip.js",
       "default": "./dist/primitives/tooltip.js"
     },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js",
+      "default": "./dist/ui.js"
+    },
     "./styles.css": {
       "types": "./styles.css.d.ts",
       "default": "./dist/styles.css"
+    },
+    "./chart.css": {
+      "types": "./chart.css.d.ts",
+      "default": "./dist/chart.css"
     },
     "./package.json": "./package.json"
   },
@@ -494,6 +524,7 @@
     "!dist/**/*.d.mts.map",
     "!dist/.bundlewatch",
     "styles.css.d.ts",
+    "chart.css.d.ts",
     "CHANGELOG.md"
   ],
   "scripts": {
@@ -501,6 +532,7 @@
     "build:css": "tsdown --config tsdown.css.config.mts",
     "build:js": "tsdown --config tsdown.config.mts",
     "bundlewatch": "node ./scripts/bundle-for-size.mjs && FORCE_COLOR=1 bundlewatch --config bundlewatch.config.json",
+    "bundlewatch:fix": "node ./scripts/bundle-for-size.mjs && bundlewatch update-max-sizes --write --headroom 1KB --config bundlewatch.config.json && git -c color.ui=always --no-pager diff -- bundlewatch.config.json",
     "check:bundle": "node ./scripts/check-bundle.mjs",
     "check:docs-exports": "node ./scripts/check-docs-exports.mjs",
     "clean": "rimraf ./dist ./dist-css",
@@ -508,7 +540,7 @@
     "format": "node ../../scripts/format-package.mjs",
     "format:check": "node ../../scripts/format-package.mjs --check",
     "lint": "oxlint -c oxlint.config.mjs src",
-    "lint:attw": "attw --pack . --exclude-entrypoints styles.css --profile esm-only",
+    "lint:attw": "attw --pack . --exclude-entrypoints styles.css chart.css --profile esm-only",
     "lint:publint": "publint",
     "test": "vitest run --project primitives --project lint-rules --project mosaic",
     "test:browser": "vitest run --project browser",
@@ -521,26 +553,32 @@
   },
   "dependencies": {
     "@clerk/shared": "workspace:^",
-    "@floating-ui/react": "catalog:repo",
-    "@wallet-standard/core": "catalog:module-manager"
+    "@floating-ui/react": "catalog:repo"
   },
   "devDependencies": {
     "@clerk/clerk-js": "workspace:^",
-    "@stylexjs/eslint-plugin": "0.19.0",
-    "@stylexjs/rollup-plugin": "0.19.0",
-    "@stylexjs/stylex": "0.19.0",
-    "@stylexjs/unplugin": "0.19.0",
+    "@stylexjs/babel-plugin": "0.19.2",
+    "@stylexjs/eslint-plugin": "0.19.2",
+    "@stylexjs/rollup-plugin": "0.19.2",
+    "@stylexjs/stylex": "0.19.2",
+    "@stylexjs/unplugin": "0.19.2",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.5",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.1.7",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
+    "@wallet-standard/core": "catalog:module-manager",
     "axe-core": "^4.11.3",
-    "bundlewatch": "^0.4.2",
+    "bundlewatch": "^1.2.0",
+    "d3-scale": "4.0.2",
+    "d3-shape": "3.2.0",
     "eslint-plugin-boundaries": "7.3.0",
     "eslint-plugin-react-you-might-not-need-an-effect": "1.0.2",
     "happy-dom": "^20.8.9",
+    "lightningcss": "1.33.0",
     "msw": "2.15.0",
     "playwright": "1.62.1",
     "qrcode.react": "4.2.0",

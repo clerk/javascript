@@ -157,7 +157,7 @@ function SelectPhoneStep(props: UserProfileAddSmsViewProps & { inputRef?: Ref<HT
           </Field.Description>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           type='button'
           variant='outline'
@@ -175,7 +175,7 @@ function SelectPhoneStep(props: UserProfileAddSmsViewProps & { inputRef?: Ref<HT
         >
           {m.continue}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

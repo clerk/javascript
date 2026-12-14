@@ -12,7 +12,25 @@ import { OrganizationProfileMembersPanelView } from './organization-profile-memb
 import { useRequestsTableController } from './requests-table-tab.controller';
 import { useRequestsTableModel } from './requests-table-tab.model';
 
-export function OrganizationProfileMembersPanel({ fallback }: { fallback?: ReactNode }) {
+/** Everything `<OrganizationProfileMembersPanel />` takes. */
+export interface OrganizationProfileMembersPanelProps {
+  /** Rendered while Clerk is loading. */
+  fallback?: ReactNode;
+}
+
+/**
+ * The Members page of `<OrganizationProfile />` on its own: the active organization's members, invitations and
+ * membership requests, with ways to invite, change roles and remove members. It reads the organization and the
+ * user's permissions from Clerk, so it takes no data, and shows only the tabs those permissions allow. It renders
+ * `fallback` until Clerk answers, and nothing at all when no organization is active or the user can neither read
+ * members nor manage invitations.
+ *
+ * @example
+ * ```tsx
+ * <OrganizationProfileMembersPanel />
+ * ```
+ */
+export function OrganizationProfileMembersPanel({ fallback }: OrganizationProfileMembersPanelProps = {}) {
   const access = useMembersPanelAccessModel();
   if (access.status === 'loading') {
     return fallback ?? null;

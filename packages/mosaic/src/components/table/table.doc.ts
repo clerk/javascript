@@ -40,7 +40,7 @@ export default {
     { do: false, text: 'Render `Table.Row` outside the children function of `Table.Body`. It throws.' },
     {
       do: false,
-      text: 'Unmount rows while the next page loads. Turn them into bones with `Skeleton` (`mosaic guides inspect skeletons`).',
+      text: 'Unmount rows while the next page loads. Turn them into bones with `Skeleton`.',
     },
   ],
   parts: {

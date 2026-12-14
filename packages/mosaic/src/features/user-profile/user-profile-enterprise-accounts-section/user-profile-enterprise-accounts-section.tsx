@@ -6,10 +6,22 @@ import type { UserProfileEnterpriseAccountsModel } from './user-profile-enterpri
 import { useUserProfileEnterpriseAccountsModel } from './user-profile-enterprise-accounts-section.model';
 import { UserProfileEnterpriseAccountsSectionView } from './user-profile-enterprise-accounts-section.view';
 
+/** Everything `<UserProfileEnterpriseAccountsSection />` takes. */
 export type UserProfileEnterpriseAccountsSectionProps = {
+  /** Rendered while Clerk is loading. */
   fallback?: ReactNode;
 };
 
+/**
+ * The enterprise (SSO) accounts linked to the user's account. It reads the user from Clerk, so it
+ * takes no data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed
+ * in or the user has no enterprise accounts.
+ *
+ * @example
+ * ```tsx
+ * <UserProfileEnterpriseAccountsSection />
+ * ```
+ */
 export function UserProfileEnterpriseAccountsSection({ fallback }: UserProfileEnterpriseAccountsSectionProps) {
   const model = useUserProfileEnterpriseAccountsModel();
   if (model.status === 'loading') {

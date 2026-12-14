@@ -1110,6 +1110,11 @@ export const beBY: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1745,7 +1750,7 @@ export const beBY: LocalizationResource = {
       clientMismatch: {
         subtitle:
           'Гэтая сесія не адпавядае вашаму кліенту або прыладзе. Калі ласка, пераканайцеся, што вы выкарыстоўваеце правільны запіс.',
-        title: 'Несумяшчальнасць з кліентам',
+        title: 'Гэтая верыфікацыйная спасылка несапраўдная на гэтай прыладзе',
       },
       expired: {
         subtitle: 'Верніцеся на пачатковую ўкладку, каб працягнуць.',
@@ -2095,6 +2100,7 @@ export const beBY: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2191,7 +2197,7 @@ export const beBY: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Няправільны пароль. У вас засталася 1 спроба.',
     password_confirmation_attempts_remaining: 'Няправільны пароль. Засталося спроб: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Ваш сеанс завершаны, бо вы дасягнулі ліміту спроб пацвярджэння пароля. Увайдзіце зноў, каб працягнуць.',
+      'Ваш сеанс завершаны, бо вы дасягнулі ліміту спроб пацвярджэння пароля. Ваш уліковы запіс заблакаваны. Звярніцеся ў службу падтрымкі, каб разблакаваць яго.',
     phone_number_exists: 'Гэты нумар тэлефона ўжо заняты. Калі ласка, паспрабуйце іншы.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2210,6 +2216,7 @@ export const beBY: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Вы адхілілі запыт на подпіс. Калі ласка, паспрабуйце яшчэ раз, каб працягнуць.',
     web3_solana_signature_generation_failed:
@@ -2387,6 +2394,10 @@ export const beBY: LocalizationResource = {
         successMessage: 'Адрас электроннай пошты {{identifier}} быў дададзены ў ваш уліковы запіс.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Каб пацвердзіць гэты адрас электроннай пошты, адкрыйце спасылку на той прыладзе і ў тым браўзеры, дзе вы яе запыталі',
+        },
         formHint: 'На гэты адрас электроннай пошты будзе адпраўлена верифікацыйная спасылка.',
         formSubtitle: 'Націсніце на верифікацыйную спасылку ў лісьце, адпраўленым на {{identifier}}',
         formTitle: 'Верифікацыйная спасылка',
@@ -2449,6 +2460,7 @@ export const beBY: LocalizationResource = {
           'Упэўніцеся, што ўключаныя адзіночныя паролі на аснове часу, затым завяршыце звязванне сваёй уліковай запісю.',
         inputLabel__unableToScan2:
           'Акрамя таго, калі ваша прыкладанне аўтэнтыфікацыі падтрымлівае URI TOTP, вы таксама можаце скапіраваць поўны URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

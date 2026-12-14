@@ -3,10 +3,10 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Heading } from '../heading';
-import { HeadingLevelProvider, useHeadingLevel } from '../heading-level';
+import { HeadingLevelContext, HeadingLevelProvider } from '../heading-level';
 
 function LevelHeading({ children }: { children: React.ReactNode }) {
-  return <Heading level={useHeadingLevel()}>{children}</Heading>;
+  return <Heading level={React.useContext(HeadingLevelContext)}>{children}</Heading>;
 }
 
 describe('HeadingLevelProvider', () => {
@@ -44,13 +44,13 @@ describe('HeadingLevelProvider', () => {
   });
 });
 
-describe('useHeadingLevel', () => {
+describe('HeadingLevelContext', () => {
   it('is level 2 outside a HeadingLevelProvider', () => {
-    expect(renderHook(() => useHeadingLevel()).result.current).toBe(2);
+    expect(renderHook(() => React.useContext(HeadingLevelContext)).result.current).toBe(2);
   });
 
   it('nests one level below the default when no provider is above', () => {
-    const { result } = renderHook(() => useHeadingLevel(), { wrapper: HeadingLevelProvider });
+    const { result } = renderHook(() => React.useContext(HeadingLevelContext), { wrapper: HeadingLevelProvider });
     expect(result.current).toBe(3);
   });
 });
