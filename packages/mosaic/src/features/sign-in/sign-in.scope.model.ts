@@ -19,7 +19,7 @@ export interface SignInModelScope {
 export async function saved(
   { result }: SignInModelScope,
   run: () => Promise<SignInResult>,
-  field: 'identifier' | 'password',
+  field: 'identifier' | 'password' | 'code',
 ): Promise<SignInResult> {
   let next = result;
   await save(async () => {

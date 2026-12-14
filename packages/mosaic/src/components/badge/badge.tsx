@@ -7,6 +7,7 @@ import { useRender } from '../../primitives/utils';
 import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { withTruncatableLabel } from '../../utils/truncatable-label';
 import { BadgeContext } from './badge.context';
@@ -43,7 +44,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(function Mosa
     props: {
       ...mergeStyleProps(
         themeProps('badge', { color }),
-        stylex.props(reset.base, styles.base, colors[color], xstyle),
+        stylex.props(reset.base, styles.base, colors[color], focusOutline.visible, xstyle),
         rest,
       ),
       children: withTruncatableLabel(children),

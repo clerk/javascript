@@ -40,6 +40,11 @@ describe('Mosaic rule configuration', () => {
       ],
     },
     {
+      rule: 'mosaic/shared-focus-ring',
+      files: ['src/**/*.styles.ts'],
+      excludeFiles: ['src/styles/focus-outline.styles.ts'],
+    },
+    {
       rule: 'mosaic/no-model-react-state',
       files: ['src/**/*.model.{ts,tsx}'],
       excludeFiles: [],

@@ -6,6 +6,7 @@ import { noProviderAlias } from './rules/no-provider-alias.ts';
 import { noRawInvoke } from './rules/no-raw-invoke.ts';
 import { noRenderClock } from './rules/no-render-clock.ts';
 import { noUnlocalizedJsx } from './rules/no-unlocalized-jsx.ts';
+import { sharedFocusRing } from './rules/shared-focus-ring.ts';
 
 export default {
   rules: {
@@ -17,5 +18,6 @@ export default {
     'no-raw-invoke': noRawInvoke,
     'no-render-clock': noRenderClock,
     'no-unlocalized-jsx': noUnlocalizedJsx,
+    'shared-focus-ring': sharedFocusRing,
   },
 };
