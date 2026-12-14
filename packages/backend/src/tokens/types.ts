@@ -26,7 +26,8 @@ export type AuthenticateRequestOptions = {
   /**
    * Serve Poppy discovery through supported framework middleware, such as `clerkMiddleware()` from `@clerk/nextjs`.
    * This option has no effect when passed directly to `clerkClient.authenticateRequest()`.
-   * Set it to `true` to serve Clerk's metadata unchanged, or supply `apis` to publish additional APIs at `/.well-known/poppy.json`.
+   * Set it to `true` to serve Clerk's metadata unchanged, or supply `apis` to publish additional APIs at
+   * `/.well-known/poppy.json`.
    * The Backend API supplies Clerk's hosted browser Session endpoint. No application join or callback route is needed.
    */
   poppy?:
