@@ -113,24 +113,24 @@ const chart = Chart.useLineChart({ data, series, index });
 
 ## Parts
 
-| Part                      | Default element | Description                                                          |
-| ------------------------- | --------------- | -------------------------------------------------------------------- |
-| `Chart.Root`              | `<div>`         | Attaches the chart's measurement and provides the chart to the parts |
-| `Chart.Grid`              | `<svg>`         | Holds the grid lines                                                 |
-| `Chart.YLine`             | `<line>`        | One line across the plot at a Y value, inside any chart SVG          |
-| `Chart.Bars`              | `<div>`         | Paints the bars on Canvas and holds an SVG for the marks above them  |
-| `Chart.Bar`               | `<g>`           | Hidden. Its computed style paints the bars                           |
-| `Chart.ProjectionOutline` | `<g>`           | Hidden. Its computed stroke outlines the projected bar               |
-| `Chart.Lines`             | `<svg>`         | Holds the lines, their dots and any `Chart.YLine`                    |
-| `Chart.Line`              | `<path>`        | The curve of one series                                              |
-| `Chart.Dot`               | `<circle>`      | A dot at one value                                                   |
-| `Chart.YAxis`             | `<svg>`         | Holds the Y tick labels in the left margin                           |
-| `Chart.YTick`             | `<text>`        | One Y tick label                                                     |
-| `Chart.XAxis`             | `<svg>`         | Holds the category labels below the plot                             |
-| `Chart.XTick`             | `<text>`        | One category label                                                   |
-| `Chart.Selection`         | `<div>`         | Pointer and keyboard selection over the whole chart                  |
-| `Chart.Cursor`            | `<div>`         | Covers the selected category                                         |
-| `Chart.Tooltip`           | `<div>`         | The tooltip for the selected category, portaled                      |
+| Part                      | Default element | Description                                                            |
+| ------------------------- | --------------- | ---------------------------------------------------------------------- |
+| `Chart.Root`              | `<div>`         | Attaches the chart's measurement and provides the chart to the parts   |
+| `Chart.Grid`              | `<svg>`         | Holds the grid lines                                                   |
+| `Chart.YLine`             | `<line>`        | One line across the plot at a Y value, inside any chart SVG            |
+| `Chart.Bars`              | `<div>`         | Paints the bars on Canvas and holds an SVG for the marks above them    |
+| `Chart.Bar`               | `<g>`           | Hidden. Its computed style paints the bars                             |
+| `Chart.ProjectionOutline` | `<g>`           | Hidden. Its computed stroke outlines the projected bar                 |
+| `Chart.Lines`             | `<svg>`         | Holds the lines, their dots and any `Chart.YLine`                      |
+| `Chart.Line`              | `<path>`        | The curve of one series                                                |
+| `Chart.Dot`               | `<circle>`      | A dot at one value                                                     |
+| `Chart.YAxis`             | `<svg>`         | Holds the Y tick labels in the left margin                             |
+| `Chart.YTick`             | `<text>`        | One Y tick label                                                       |
+| `Chart.XAxis`             | `<svg>`         | Holds the category labels below the plot                               |
+| `Chart.XTick`             | `<text>`        | One category label                                                     |
+| `Chart.Selection`         | `<div>`         | Pointer and keyboard selection over the whole chart                    |
+| `Chart.Cursor`            | `<div>`         | Covers the selected category, or one without values the keyboard is on |
+| `Chart.Tooltip`           | `<div>`         | The tooltip for the selected category, portaled                        |
 
 Every part takes `className`, `ref`, `render` and the native props of its default element. `mergeProps` runs the part's props first: `className` concatenates, `style` merges, handlers chain, and yours override everything else.
 
@@ -234,6 +234,7 @@ A chart-type hook returns a `ChartInstance` plus what its own marks need. A char
 | `categories`            | `readonly ChartCategory[]`               | One entry per row: `key`, `datumIndex`, `center`, `x` and `width`                                    |
 | `xTicks`                | `(options?: XTicksOptions) => XTick[]`   | The X labels for a tick mode, as `Chart.XAxis` computes them                                         |
 | `selected`              | `TActive \| null`                        | The selection in the current data                                                                    |
+| `currentCategory`       | `TCategory \| null`                      | The category the user is on, including one without values the keyboard landed on                     |
 | `tooltipAnchor`         | `{ left, right, y } \| null`             | The span a tooltip for `selected` sits beside: the selected bar as painted, or a point               |
 | `announcement`          | `string`                                 | The status text for the keyboard selection                                                           |
 | `keyboardInstructions`  | `string`                                 | The keys the chart answers to                                                                        |
@@ -291,7 +292,7 @@ Up and Down select the positive or negative section of the period. Left, Right, 
 
 A pointer selects the period whose center is nearest, anywhere in the plot: the same column the hover band shows, so a short or thin bar is as easy to point at as a tall one. It selects the section on its side of the zero line, and keeps the current section within a few pixels of it.
 
-The interaction surface carries `data-active-section`, `positive` or `negative` while a section is selected. The status region announces the period and each nonzero value in the section, such as `Feb, Sign-ups 20`, and the projection when the period has one. When some value in the chart is negative, it names the section first: `Feb, negative values, Churned -4`. A period with nothing to select announces `No values for this period`.
+The interaction surface carries `data-active-section`, `positive` or `negative` while a section is selected. The status region announces the period and each nonzero value in the section, such as `Feb, Sign-ups 20`, and the projection when the period has one. When some value in the chart is negative, it names the section first: `Feb, negative values, Churned -4`. A period with nothing to select keeps the cursor and announces its name, such as `Feb, No values for this period`.
 
 Dim every bar outside the selected section by controlling the selection:
 
@@ -307,7 +308,7 @@ const chart = Chart.useBarChart({ data, series, index, selection, onSelectionCha
 
 ### Lines
 
-A pointer selects the nearest category anywhere in the plot, and nothing where no series has a value. Left, Right, Home and End reach every category. The status region announces the period and each series with a value, zeros included, such as `Feb, Users 20, Goal 50`, or `No values for this period`.
+A pointer selects the nearest category anywhere in the plot, and nothing where no series has a value. Left, Right, Home and End reach every category. The status region announces the period and each series with a value, zeros included, such as `Feb, Users 20, Goal 50`, or `Feb, No values for this period`, where the cursor stays and no tooltip opens.
 
 ## Rendering from the chart object
 

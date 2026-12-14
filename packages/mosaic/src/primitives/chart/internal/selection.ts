@@ -208,12 +208,12 @@ export function getKeyboardAnnouncement<
   if (selected?.source !== 'keyboard') {
     return '';
   }
+  const label = formatCategory(selected.category) ?? selected.category;
   if (active) {
-    const label = formatCategory(selected.category) ?? selected.category;
     return [label, model.describe(active)].filter(Boolean).join(', ');
   }
   const hasValues = !!category && model.land(category, undefined, null) !== null;
-  return hasValues ? '' : messages.noValues;
+  return hasValues ? '' : `${label}, ${messages.noValues}`;
 }
 
 export function getKeyboardInstructions(messages: ChartMessages, verticalInstructions: string, canActivate: boolean) {

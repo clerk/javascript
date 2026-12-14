@@ -369,6 +369,7 @@ export function useChartInstance<
     categories,
     xTicks,
     selected,
+    currentCategory: valid && currentCategory ? currentCategory : null,
     tooltipAnchor,
     announcement,
     keyboardInstructions,

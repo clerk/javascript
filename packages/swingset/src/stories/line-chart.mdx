@@ -68,8 +68,8 @@ Each series is one line. The first series paints on top, and the legend and tool
 A value that is `null`, `undefined` or not finite leaves a gap. Here the line is the p95 latency of tool
 calls, and an hour without calls has no latency to show: a `0` would read as calls that took no time.
 A dot marks a value with no neighbour, which no line reaches, and the last value of a line that stops
-before the final period. A period where no series has a value has no tooltip, and the keyboard
-announces `No values for this period`.
+before the final period. A period where no series has a value has no tooltip. The keyboard still
+stops there: the rule marks it and screen readers hear `11 AM, No values for this period`.
 
 <Story
   name='MissingValues'

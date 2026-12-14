@@ -43,7 +43,18 @@ function TestLineChart(props: Omit<UseLineChartOptions<Row>, 'series' | 'index'>
           ))
         }
       </Chart.Lines>
+      <Chart.XAxis>
+        {ticks =>
+          ticks.map(tick => (
+            <Chart.XTick
+              key={tick.key}
+              tick={tick}
+            />
+          ))
+        }
+      </Chart.XAxis>
       <Chart.Selection>
+        <Chart.Cursor data-testid='cursor' />
         <Chart.Tooltip>{() => null}</Chart.Tooltip>
       </Chart.Selection>
     </Chart.Root>
@@ -133,6 +144,30 @@ describe('selecting on a line chart', () => {
     focusAndPress('ArrowRight');
     expect(screen.getByRole('status')).toHaveTextContent('No values for this period');
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('names each missing period and keeps the cursor on it', () => {
+    render(<TestLineChart data={months(10, null, null, 30)} />);
+    focusAndPress('ArrowRight');
+    expect(screen.getByRole('status').textContent).toBe('Feb, No values for this period');
+    expect(screen.getByTestId('cursor')).toHaveStyle({ left: '200px' });
+    expect(screen.getByText('Feb')).toHaveAttribute('data-active');
+
+    fireEvent.keyDown(surface(), { key: 'ArrowRight' });
+    expect(screen.getByRole('status').textContent).toBe('Mar, No values for this period');
+    expect(screen.getByTestId('cursor')).toHaveStyle({ left: '400px' });
+  });
+
+  it.each(['Escape', 'blur'])('removes the cursor from a missing period on %s', leave => {
+    render(<TestLineChart data={months(10, null, 30)} />);
+    focusAndPress('ArrowRight');
+    if (leave === 'blur') {
+      fireEvent.blur(surface());
+    } else {
+      fireEvent.keyDown(surface(), { key: leave });
+    }
+    expect(screen.queryByTestId('cursor')).not.toBeInTheDocument();
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 });
 
