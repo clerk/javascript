@@ -13,6 +13,9 @@ const sharedSpreads = Array.from(
 
 ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
   valid: [
+    styles(`color: 'yes' && colors['--cl-color-brand']`),
+    `import * as sx from '@stylexjs/stylex'; const enabled = 'yes'; sx.create({ root: { color: enabled && colors.brand } });`,
+    styles(`padding: '0 0', margin: '0 auto', paddingInline: '0 1em', gap: '0 10%'`),
     `import * as sx from '@stylexjs/stylex'; const p0 = { gap: 0 }; ${sharedSpreads} sx.create({ root: p25 });`,
     `import * as sx from '@stylexjs/stylex'; const a = { ...b }; const b = { ...a }; sx.create({ root: a });`,
     `import * as sx from '@stylexjs/stylex'; const { gap } = { gap: 'var(--cl-spacing)', label: 'unrelated' }; export const s = sx.create({ root: { gap } });`,
@@ -84,6 +87,12 @@ ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
     },
     ...[
       `color: '#fff'`,
+      `color: 'red' || colors.brand`,
+      `color: 'red' ?? colors.brand`,
+      `color: 'yes' && 'red'`,
+      `padding: '0 12px'`,
+      `margin: '12px auto'`,
+      `gap: '0 0.5rem'`,
       `backgroundColor: 'red'`,
       `borderInlineStartColor: 'rgb(0 0 0)'`,
       `borderRadius: '6px'`,

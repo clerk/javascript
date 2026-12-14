@@ -72,7 +72,9 @@ export const useStyleTokens = defineRule({
         inspect(node.consequent, property);
         inspect(node.alternate, property);
       } else if (node.type === 'LogicalExpression') {
-        inspect(node.left, property);
+        if (node.operator !== '&&') {
+          inspect(node.left, property);
+        }
         inspect(node.right, property);
       } else if (property) {
         const literal =
@@ -208,6 +210,9 @@ function allowedLiteral(property: string, value: string | number): boolean {
     return /^(transparent|currentcolor|none|Canvas|CanvasText|LinkText|VisitedText|ActiveText|ButtonFace|ButtonText|ButtonBorder|Field|FieldText|Highlight|HighlightText|SelectedItem|SelectedItemText|Mark|MarkText|GrayText|AccentColor|AccentColorText)$/i.test(
       text,
     );
+  }
+  if (group === 'spacing' && !/[()]/.test(text) && /\s/.test(text)) {
+    return text.split(/\s+/).every(part => allowedLiteral(property, part));
   }
   if (group === 'spacing' && /^-?(?:\d*\.)?\d+(em|lh|ch)$/.test(text)) {
     return true;
