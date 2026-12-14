@@ -3,6 +3,7 @@ import type { ClerkPaginationRequest, OAuthProvider, OrganizationInvitationStatu
 import { runtime } from '../../runtime';
 import { joinPaths } from '../../util/path';
 import { deprecated } from '../../util/shared';
+import type { RequestFunction } from '../request';
 import type {
   DeletedObject,
   Email,
@@ -15,6 +16,7 @@ import type {
 import type { PaginatedResourceResponse } from '../resources/Deserializer';
 import type { PaginationCursorJSON, UserMergedJSON } from '../resources/JSON';
 import { User } from '../resources/User';
+import { setUserEmailSender } from '../resources/userEmailSender';
 import { AbstractAPI } from './AbstractApi';
 import type { CreateEmailOptions, SendUserEmailParams } from './EmailApi';
 import { EmailApi } from './EmailApi';
@@ -571,6 +573,28 @@ function totalCountFromLastPage(
 
 /** @generateWithEmptyComment */
 export class UserAPI extends AbstractAPI {
+  constructor(request: RequestFunction) {
+    super(request);
+    this.request = (async (requestOptions: Parameters<RequestFunction>[0]) =>
+      this.bindUsers(await request(requestOptions))) as RequestFunction;
+  }
+
+  private bindUsers<T>(result: T): T {
+    const items = Array.isArray(result)
+      ? result
+      : result instanceof User
+        ? [result]
+        : Array.isArray((result as { data?: unknown })?.data)
+          ? (result as { data: unknown[] }).data
+          : [];
+    for (const item of items) {
+      if (item instanceof User) {
+        setUserEmailSender(item, (params, options) => this.sendEmail(item.id, params, options));
+      }
+    }
+    return result;
+  }
+
   /**
    * Retrieves the list of users in your instance. By default, the list is returned in descending order by creation date (newest first).
    * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects, and a `totalCount` property that indicates the total number of users in your instance.
@@ -1162,6 +1186,9 @@ export class UserAPI extends AbstractAPI {
       path: joinPaths(basePath, userId, 'merge'),
       bodyParams: params,
     });
-    return { user: User.fromJSON(result.user), deletedUser: User.fromJSON(result.deleted_user) };
+    return {
+      user: this.bindUsers(User.fromJSON(result.user)),
+      deletedUser: this.bindUsers(User.fromJSON(result.deleted_user)),
+    };
   }
 }

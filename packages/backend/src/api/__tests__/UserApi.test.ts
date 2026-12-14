@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { server, validateHeaders } from '../../mock-server';
 import type { CreateEmailParams } from '../endpoints';
 import { createBackendApiClient } from '../factory';
+import type { UserJSON } from '../resources/JSON';
+import { User } from '../resources/User';
 
 describe('UserAPI', () => {
   const apiClient = createBackendApiClient({
@@ -389,6 +391,64 @@ describe('UserAPI', () => {
         subject: 'Hi',
         text: 'Hi',
       });
+    });
+
+    it('lets a fetched user send itself an email', async () => {
+      server.use(
+        http.get('https://api.clerk.test/v1/users/user_123', () => HttpResponse.json(mockUserResponse)),
+        http.post('https://api.clerk.test/v1/email', async ({ request }) => {
+          expect(request.headers.get('Idempotency-Key')).toBe('welcome_user_123');
+          expect(await request.json()).toEqual({
+            to: { user_id: 'user_123' },
+            from: { address: 'hello@acme.com' },
+            subject: 'Welcome',
+            text: 'Hi',
+          });
+          return HttpResponse.json(mockEmail);
+        }),
+      );
+
+      const user = await apiClient.users.getUser('user_123');
+      const email = await user.sendEmail(
+        { from: { address: 'hello@acme.com' }, subject: 'Welcome', text: 'Hi' },
+        { idempotencyKey: 'welcome_user_123' },
+      );
+
+      expect(email.id).toBe('ema_123');
+    });
+
+    it('lets each user in a list send itself an email', async () => {
+      const recipients: unknown[] = [];
+      server.use(
+        http.get('https://api.clerk.test/v1/users', () =>
+          HttpResponse.json([mockUserResponse, { ...mockUserResponse, id: 'user_456' }]),
+        ),
+        http.get('https://api.clerk.test/v1/users/count', () =>
+          HttpResponse.json({ object: 'total_count', total_count: 2 }),
+        ),
+        http.post('https://api.clerk.test/v1/email', async ({ request }) => {
+          recipients.push(((await request.json()) as { to: unknown }).to);
+          return HttpResponse.json(mockEmail);
+        }),
+      );
+
+      const { data: users } = await apiClient.users.getUserList();
+      for (const user of users) {
+        await user.sendEmail({ from: { address: 'hello@acme.com' }, subject: 'Hi', text: 'Hi' });
+      }
+
+      expect(recipients).toEqual([{ user_id: 'user_123' }, { user_id: 'user_456' }]);
+    });
+
+    it('rejects user.sendEmail on a user that did not come from the API client', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+      const user = User.fromJSON(mockUserResponse as unknown as UserJSON);
+
+      await expect(user.sendEmail({ from: { address: 'hello@acme.com' }, subject: 'Hi', text: 'Hi' })).rejects.toThrow(
+        'clerkClient.users.sendEmail(user.id, ...)',
+      );
+      expect(handler).not.toHaveBeenCalled();
     });
 
     it('rejects an empty user ID before sending a request', async () => {
