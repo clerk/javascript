@@ -234,7 +234,7 @@ A chart-type hook returns a `ChartInstance` plus what its own marks need. A char
 | `categories`            | `readonly ChartCategory[]`               | One entry per row: `key`, `datumIndex`, `center`, `x` and `width`                                    |
 | `xTicks`                | `(options?: XTicksOptions) => XTick[]`   | The X labels for a tick mode, as `Chart.XAxis` computes them                                         |
 | `selected`              | `TActive \| null`                        | The selection in the current data                                                                    |
-| `currentCategory`       | `TCategory \| null`                      | The category the user is on, including one without values the keyboard landed on                     |
+| `currentCategory`       | `TCategory \| null`                      | The category the user is on, including one without values                                            |
 | `tooltipAnchor`         | `{ left, right, y } \| null`             | The span a tooltip for `selected` sits beside: the selected bar as painted, or a point               |
 | `announcement`          | `string`                                 | The status text for the keyboard selection                                                           |
 | `keyboardInstructions`  | `string`                                 | The keys the chart answers to                                                                        |
@@ -290,7 +290,7 @@ A selection set through `selection` or `select` is not announced. Announcements 
 
 Up and Down select the positive or negative section of the period. Left, Right, Home and End keep the section when the new period has it, and otherwise take positive, then negative. When no value in the chart is negative, the keyboard instructions leave Up and Down out.
 
-A pointer selects the period whose center is nearest, anywhere in the plot: the same column the hover band shows, so a short or thin bar is as easy to point at as a tall one. It selects the section on its side of the zero line, and keeps the current section within a few pixels of it.
+A pointer selects the period whose center is nearest, anywhere in the plot: the same column the hover band shows, so a short or thin bar is as easy to point at as a tall one. It selects the section on its side of the zero line, and keeps the current section within a few pixels of it. Over a period with no values it selects nothing, and the cursor still marks the period.
 
 The interaction surface carries `data-active-section`, `positive` or `negative` while a section is selected. The status region announces the period and each nonzero value in the section, such as `Feb, Sign-ups 20`, and the projection when the period has one. When some value in the chart is negative, it names the section first: `Feb, negative values, Churned -4`. A period with nothing to select keeps the cursor and announces its name, such as `Feb, No values for this period`.
 
@@ -308,7 +308,7 @@ const chart = Chart.useBarChart({ data, series, index, selection, onSelectionCha
 
 ### Lines
 
-A pointer selects the nearest category anywhere in the plot, and nothing where no series has a value. Left, Right, Home and End reach every category. The status region announces the period and each series with a value, zeros included, such as `Feb, Users 20, Goal 50`, or `Feb, No values for this period`, where the cursor stays and no tooltip opens.
+A pointer selects the nearest category anywhere in the plot. Where no series has a value it selects nothing, and the cursor still marks the category. Left, Right, Home and End reach every category. The status region announces the period and each series with a value, zeros included, such as `Feb, Users 20, Goal 50`, or `Feb, No values for this period`, where the cursor stays and no tooltip opens.
 
 ## Rendering from the chart object
 

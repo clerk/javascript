@@ -23,7 +23,7 @@ export function lineSelectionModel<TDatum>({
   return {
     hitTest: ({ x }) => {
       const category = categories[nearestCategory(categories, x)];
-      return category ? select(category) : null;
+      return category ? { category: category.key, selection: select(category) } : null;
     },
     land: select,
     resolve: (_, category) => {
