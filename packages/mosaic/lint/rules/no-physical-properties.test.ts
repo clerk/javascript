@@ -42,7 +42,7 @@ tester.run('no-physical-properties', plugin.rules['no-physical-properties'], {
     centered(pair('scaleY(2) translateX(-3px)', 'scaleY(2) translateX(3px)')),
     centered(pair('translateX(-.5vw)', 'translateX(+0.5VW)')),
     centered(pair('translateX(-1.5%) translateX(0px)', 'translateX(1.5%) translateX(0px)')),
-    ...[':dir( rtl )', ':is([dir="rtl"] *)', '[dir = "rtl"]', "[dir='rtl']"].map(selector =>
+    ...[':dir( rtl )'].map(selector =>
       centered(`{ default: 'translateX(-25%)', ${JSON.stringify(selector)}: 'translateX(25%)' }`),
     ),
     centered(
@@ -59,6 +59,13 @@ tester.run('no-physical-properties', plugin.rules['no-physical-properties'], {
     sheet('[unknown]: 0, textAlign: alignment'),
   ],
   invalid: [
+    ...['translate', 'rotate', 'scale'].map(property => error(sheet(`left: '50%', ${property}: movement`), 'anchor')),
+    ...['translate', 'rotate', 'scale'].map(property =>
+      error(sheet(`insetInlineStart: '50%', ${property}: movement`), 'unverified'),
+    ),
+    ...[':not(:dir(rtl))', ':dir(rtl):hover', ':is([dir="rtl"] *)', '[dir="rtl"]'].map(selector =>
+      error(centered(`{ default: 'translateX(-50%)', ${JSON.stringify(selector)}: 'translateX(50%)' }`), 'centering'),
+    ),
     ...[
       ['left', 'insetInlineStart'],
       ['right', 'insetInlineEnd'],

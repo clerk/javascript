@@ -18,7 +18,7 @@ Mosaic's own rules live in `lint/rules/`, one rule per file with its test next t
 
 `mosaic/no-physical-properties` checks direct StyleX style objects and inline object spreads. It does not follow saved style objects, imported helpers or dynamic property names. Passing lint does not prove an RTL layout is correct.
 
-Automatic property renames stop at unknown spreads, computed keys, conflicting logical declarations and horizontal transforms. A logical 50% anchor with a horizontal transform needs a matching opposite translation under the same RTL conditions; unrecognized transforms require review. The rule does not model the CSS cascade, writing modes or arbitrary selector semantics. Prefer symmetric insets with auto margins for a centered indicator, as in `src/components/radio/radio.styles.ts`.
+Automatic property renames stop at unknown spreads, computed keys, conflicting logical declarations and horizontal transforms. A logical 50% anchor with a horizontal transform needs a matching opposite translation under the same conditions, using a standalone `:dir(rtl)` override. Individual CSS transforms and unrecognized transform expressions require review. Conditional anchor and transform branches are checked conservatively rather than evaluated together. The rule does not model the CSS cascade, writing modes or arbitrary selector semantics. Prefer symmetric insets with auto margins for a centered indicator, as in `src/components/radio/radio.styles.ts`.
 
 ## When `sonarjs/cognitive-complexity` fires
 

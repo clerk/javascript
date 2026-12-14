@@ -38,6 +38,9 @@ export const noPhysicalProperties = defineRule({
       const properties = styleProperties(style);
       const declarations = properties.filter(property => property.type === 'Property');
       const transforms = declarations.filter(property => propertyName(property.key, property.computed) === 'transform');
+      const individualTransform = declarations.some(property =>
+        ['translate', 'rotate', 'scale'].includes(propertyName(property.key, property.computed) ?? ''),
+      );
       const unknownKeys = properties.some(
         property => property.type !== 'Property' || propertyName(property.key, property.computed) === undefined,
       );
@@ -50,9 +53,10 @@ export const noPhysicalProperties = defineRule({
           const conflict = declarations.some(property => propertyName(property.key, property.computed) === replacement);
           const unsafeAnchor =
             (name === 'left' || name === 'right') &&
-            transforms.some(transform =>
-              branches(transform.value).some(branch => horizontalMotion(staticText(branch.node)).kind !== 'none'),
-            );
+            (individualTransform ||
+              transforms.some(transform =>
+                branches(transform.value).some(branch => horizontalMotion(staticText(branch.node)).kind !== 'none'),
+              ));
           context.report({
             node: declaration.key,
             messageId: conflict ? 'conflict' : unsafeAnchor ? 'anchor' : 'direction',
@@ -85,6 +89,10 @@ export const noPhysicalProperties = defineRule({
             ['50%', '-50%'].includes(staticText(leaf.node) ?? ''),
           );
           if (!centered) continue;
+          if (individualTransform) {
+            context.report({ node: declaration.key, messageId: 'unverified' });
+            continue;
+          }
           for (const transform of transforms) {
             const problem = centeringProblem(transform.value);
             if (problem) {
@@ -167,7 +175,7 @@ function staticText(node: ESTree.Node): string | undefined {
 }
 
 function isRtl(condition: string): boolean {
-  return /:dir\(\s*rtl\s*\)|\[dir\s*=\s*["']rtl["']\s*\]/.test(condition);
+  return /^:dir\(\s*rtl\s*\)$/.test(condition);
 }
 
 function centeringProblem(node: ESTree.Node): 'centering' | 'unverified' | undefined {
