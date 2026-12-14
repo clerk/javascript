@@ -26,6 +26,11 @@ describe('Mosaic rule configuration', () => {
 
   test.each([
     {
+      rule: 'mosaic/no-classname-clobber',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [],
+    },
+    {
       rule: 'mosaic/no-unlocalized-jsx',
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: [

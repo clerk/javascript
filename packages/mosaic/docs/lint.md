@@ -14,6 +14,12 @@ Mosaic runs Oxlint with stricter rules than the rest of the repo. Lint with `pnp
 
 Mosaic's own rules live in `lint/rules/`, one rule per file with its test next to it (`<rule>.ts` and `<rule>.test.ts`). Oxlint loads them through `lint/plugin.ts` under the `mosaic/` prefix. To add a rule, add the file and its test, register it in `plugin.ts`, and turn it on in `oxlint.config.mjs`. Run the rule tests with `pnpm vitest run --project lint-rules` from `packages/mosaic`; `pnpm test` includes them.
 
+### Class composition
+
+`mosaic/no-classname-clobber` checks directly visible class sources in JSX. It does not trace saved prop bags, local aliases, copies, destructuring, conditional spreads or arbitrary helpers, and does not inspect object construction. Passing this check does not prove every caller class survives. It also leaves `style` overwrites and `xstyle` ordering unchecked. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
+
+### Localization
+
 `mosaic/no-unlocalized-jsx` checks JSX text, standard text attributes and names ending in `Label`, `Text`, `Title`, `Placeholder`, `Description`, `Message`, `Hint`, `Tooltip` or `Summary`. The same naming convention covers local bindings, object fields (including action labels) and destructured defaults in production TypeScript. Inline copy callbacks are checked through direct returns, `if` and `switch` branches. Tests, stories, message catalogs, docs and style files are excluded.
 
 Whitespace, punctuation, numeric content, technical props and script/style bodies are allowed. Skeleton data bindings and object fields are exempt because their text sizes hidden bones; JSX and accessible status copy in skeletons are still checked. Provider-independent primitives keep their overridable English fallback names with narrow suppressions, while styled components supply localized defaults. Fixed product names and developer diagnostics also need a narrow suppression explaining why translation does not apply.

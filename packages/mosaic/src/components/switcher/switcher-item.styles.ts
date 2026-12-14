@@ -21,6 +21,7 @@ export const styles = stylex.create({
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
     position: 'relative',
     textAlign: 'start',
+    textDecorationLine: 'none',
     zIndex: { default: null, ':focus-visible': 1 },
     height: space['8'],
     width: '100%',

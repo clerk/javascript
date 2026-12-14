@@ -443,6 +443,10 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ['src/**/*.{ts,tsx}'],
+      rules: { 'mosaic/no-classname-clobber': 'error' },
+    },
+    {
       files: ['src/**/*'],
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
       rules: {
