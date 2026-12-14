@@ -474,13 +474,13 @@ jobs:
         env:
           REPORT_DIR: ${{ runner.temp }}/mosaic-flaky
         run: |
-          node --input-type=module -e '
+          node --input-type=module <<'NODE'
             import fs from "node:fs";
             const payload = JSON.parse(fs.readFileSync(`${process.env.REPORT_DIR}/payload.json`, "utf8"));
             if (payload !== null) {
               fs.appendFileSync(process.env.GITHUB_OUTPUT, `payload=${JSON.stringify(payload)}\n`);
             }
-          '
+          NODE
 
       - name: Send flaky tests to proj-mosaic
         if: ${{ steps.notification.outputs.payload != '' && env.SLACK_WEBHOOK_URL != '' }}
