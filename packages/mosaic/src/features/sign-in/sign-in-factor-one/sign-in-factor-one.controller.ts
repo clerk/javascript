@@ -16,6 +16,7 @@ type FactorOneScreenName = Exclude<SignInScreen, 'start'>;
 
 interface FactorOneState {
   active: boolean;
+  signInId: string | undefined;
   method: SignInMethod | null;
   overlay: readonly FactorOneOverlay[];
   direction: FlowDirection;
@@ -26,6 +27,7 @@ interface FactorOneState {
 function initialState(active: boolean, factorOne: SignInFactorOneModel): FactorOneState {
   return {
     active,
+    signInId: factorOne.signInId,
     method: active ? factorOne.startingMethod : null,
     overlay: [],
     direction: 1,
@@ -38,7 +40,7 @@ function screenFor(
   method: SignInMethod | null,
   overlay: readonly FactorOneOverlay[],
   noMethods: boolean,
-): FactorOneScreenName | null {
+): FactorOneScreenName {
   const top = overlay[overlay.length - 1];
   if (top === 'help') {
     return 'factorOneHelp';
@@ -47,13 +49,13 @@ function screenFor(
     return 'factorOneMethods';
   }
   if (!method) {
-    return noMethods ? 'factorOneNoMethods' : null;
+    return noMethods ? 'factorOneNoMethods' : 'factorOnePassword';
   }
   return method.strategy === 'password' ? 'factorOnePassword' : 'factorOneCode';
 }
 
 export interface SignInFactorOneController {
-  screen: FactorOneScreenName | null;
+  screen: FactorOneScreenName;
   direction: FlowDirection;
   cardKey: string;
   codeMethod: SignInCodeMethod | null;
@@ -68,8 +70,8 @@ export interface SignInFactorOneController {
 
 /**
  * Owns factor-one's selected method, the method picker and help overlays, and which code method this mount last
- * prepared. Resets whenever the flow leaves `factorOne`, and keeps the selected method while a completed sign-in
- * activates.
+ * prepared. Resets whenever the flow leaves `factorOne` or the sign-in is replaced, and keeps the selected method while a
+ * completed sign-in activates.
  */
 export function useSignInFactorOneController({
   active,
@@ -81,8 +83,9 @@ export function useSignInFactorOneController({
   onDismissError: () => void;
 }): SignInFactorOneController {
   const [state, setState] = useState(() => initialState(active, factorOne));
-  const current = state.active === active ? state : initialState(active, factorOne);
-  if (state.active !== active) {
+  const isCurrent = state.active === active && state.signInId === factorOne.signInId;
+  const current = isCurrent ? state : initialState(active, factorOne);
+  if (!isCurrent) {
     setState(current);
   }
 

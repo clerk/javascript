@@ -16,6 +16,7 @@ export function SignInFactorOneCodeView({
   form,
   isPending,
   canEditIdentifier,
+  canUseAnotherMethod,
   globalErrorMessage,
   onResend,
   canResend,
@@ -56,6 +57,7 @@ export function SignInFactorOneCodeView({
       onSubmit={form.submit}
       onComplete={form.submit}
       onCancel={onUseAnotherMethod}
+      cancelDisabled={!canUseAnotherMethod}
     />
   );
 }

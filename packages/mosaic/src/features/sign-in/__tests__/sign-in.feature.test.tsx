@@ -673,6 +673,46 @@ describe('switching first-factor methods', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
+  it('keeps Use another method locked while a code is being sent', async () => {
+    const { user } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: ALL_METHODS },
+    });
+    const send = holdRequests('post', CODE_SEND, {}, { once: true });
+    await submitIdentifier(user);
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: 'Use another method' })).toBeDisabled();
+
+    send.release();
+    await codeSent();
+    expect(screen.getByRole('button', { name: 'Use another method' })).toBeEnabled();
+  });
+
+  it('opens on the new sign-in and sends its code when the sign-in is replaced', async () => {
+    const otherEmail = 'grace@example.com';
+    const { user, clerk, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: { ...ALL_METHODS, [otherEmail]: { firstFactors: ['phone_code'] } } },
+    });
+    await submitIdentifier(user);
+    await codeSent();
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await methodsHeading();
+
+    await act(async () => {
+      await clerk.client?.signIn.create({ identifier: otherEmail });
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Check your phone' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fapi.signIn.preparations).toEqual([
+        { signInId: 'sia_identifier_1', strategy: 'email_code', identificationId: 'idn_sign_in_email' },
+        { signInId: 'sia_identifier_2', strategy: 'phone_code', identificationId: 'idn_sign_in_phone' },
+      ]),
+    );
+  });
+
   it('opens Get help from the methods list, emails support, and goes back to the list', async () => {
     const navigations = captureNavigations();
     const { user } = await renderSignIn({

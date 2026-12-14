@@ -144,6 +144,7 @@ function FactorOneCode({
           form={withFieldError(form, 'code', error)}
           isPending={false}
           canEditIdentifier
+          canUseAnotherMethod
           onResend={noop}
           canResend={false}
           resendRemainingSeconds={27}
@@ -229,6 +230,7 @@ export function Default() {
           form={code}
           isPending={code.isSubmitting}
           canEditIdentifier={!code.isSubmitting}
+          canUseAnotherMethod={!code.isSubmitting}
           onResend={noop}
           canResend={false}
           resendRemainingSeconds={27}
@@ -358,6 +360,7 @@ export function FactorOneCodePending() {
     <FactorOneCode
       isPending
       canEditIdentifier={false}
+      canUseAnotherMethod={false}
     />
   );
 }

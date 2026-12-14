@@ -11,6 +11,7 @@ import {
   EMAIL,
   EMAIL_CODE_USERS,
   emailCodeHeading,
+  enterCode,
   helpHeading,
   methodsHeading,
   PASSWORD,
@@ -88,6 +89,27 @@ describe('opening a route sign-in does not have', () => {
 });
 
 describe('going back to the password screen after signing in', () => {
+  it.each([
+    ['a password', {}],
+    ['an email code', { signIn: { users: EMAIL_CODE_USERS } }],
+  ])('shows a screen, not a blank page, after signing in with %s, in path routing', async (method, seed) => {
+    visit('/sign-in');
+    const { user, navigate, unmount } = await renderSignIn(seed, PATH_ROUTING);
+    await submitIdentifier(user);
+    if (method === 'a password') {
+      await passwordHeading();
+      await submitPassword(user);
+    } else {
+      await enterCode(user);
+    }
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+
+    unmount();
+    await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+
+    expect(await screen.findByRole('heading')).toBeInTheDocument();
+  });
+
   it.todo('shows start with an empty field, not the finished sign-in, in path routing');
 
   it.todo('shows start, not the password screen, after signing in with an email or SMS code, in path routing');
