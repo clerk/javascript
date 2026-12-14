@@ -24,7 +24,7 @@ type PoppyApi = {
  */
 export type AuthenticateRequestOptions = {
   /**
-   * Serve Poppy discovery through supported framework middleware, such as `clerkMiddleware()` from `@clerk/nextjs`.
+   * Serve Poppy discovery through supported framework middleware.
    * This option has no effect when passed directly to `clerkClient.authenticateRequest()`.
    * Set it to `true` to serve Clerk's metadata unchanged, or supply `apis` to publish additional APIs at
    * `/.well-known/poppy.json`.
@@ -34,7 +34,7 @@ export type AuthenticateRequestOptions = {
     | boolean
     | {
         /**
-         * Additional APIs to publish in `/.well-known/poppy.json` when used with `@clerk/nextjs`'s `clerkMiddleware()`.
+         * Additional APIs to publish in `/.well-known/poppy.json`.
          * Each entry requires a `type` (for example, `'mcp'` or `'openapi'`), a `url`, and a `description`.
          */
         apis?: readonly PoppyApi[];
