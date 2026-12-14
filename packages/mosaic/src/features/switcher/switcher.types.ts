@@ -108,6 +108,8 @@ export interface SwitcherCallbacks {
 
 export type SwitcherMode = 'combined' | 'user' | 'organization';
 
+export type SwitcherModePriority = 'organization' | 'user';
+
 /** Whether the surface signs itself with Clerk's mark. */
 export interface SwitcherBrandingProps {
   /**
