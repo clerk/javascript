@@ -130,7 +130,7 @@ function drawsOutline(property: string, value: ESTree.Node): boolean {
   if (property === 'outlineWidth') {
     return /^(thin|medium|thick)$/.test(text) || (/^\d*\.?\d+(px|em|rem)?$/.test(text) && Number.parseFloat(text) > 0);
   }
-  if (/^(none|hidden|0(?:px|em|rem)?)(?:\s|$)/.test(text)) {
+  if (/(?:^|\s)(none|hidden|0(?:px|em|rem)?)(?=\s|$)/.test(text.replace(/\([^()]*\)/g, ''))) {
     return false;
   }
   return /\b(auto|solid|dashed|dotted|double|groove|ridge|inset|outset)\b/.test(text);
