@@ -28,7 +28,7 @@ const reactRouterV7PackageJson = `{
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "typescript": "^5.7.3",
-    "vite": "^7.1.5",
+    "vite": "^7.3.8",
     "vite-tsconfig-paths": "^5.1.4"
   }
 }

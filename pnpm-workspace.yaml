@@ -81,6 +81,7 @@ overrides:
   'tmp@<0.2.7': 0.2.7
   'undici-types@<7.16.0': 7.24.8
   utf-8-validate: 5.0.10
+  'vite@8.2.x>rolldown': 1.2.18
 
 minimumReleaseAge: 2880
 minimumReleaseAgeExclude:
