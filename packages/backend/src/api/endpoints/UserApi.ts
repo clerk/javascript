@@ -937,7 +937,7 @@ export class UserAPI extends AbstractAPI {
    * @param params - The sender, subject, and content of the email.
    * @param options - Optional request settings, including an idempotency key.
    * @returns The stored email and its current send status.
-   * @throws If `userId` is empty or the idempotency key does not match the supported format.
+   * @throws If `userId` is empty, `params` has a `to`, or the idempotency key does not match the supported format.
    * @example
    * ```ts
    * const email = await clerkClient.users.sendEmail(
@@ -953,6 +953,7 @@ export class UserAPI extends AbstractAPI {
    * @experimental This method calls an internal, not-yet-public endpoint and is
    * subject to change. It is advised to [pin](https://clerk.com/docs/pinning)
    * the SDK version to avoid breaking changes.
+   * @hidden
    */
   public async sendEmail(
     userId: string,
@@ -960,6 +961,10 @@ export class UserAPI extends AbstractAPI {
     options: CreateEmailOptions = {},
   ): Promise<Email> {
     this.requireId(userId);
+    // The user ID is the recipient. Refuse a message addressed elsewhere rather than redirect it.
+    if ((params as { to?: unknown }).to !== undefined) {
+      throw new Error('users.sendEmail() sends to the user ID; remove `to` from the message.');
+    }
     return new EmailApi(this.request).create({ ...params, to: { userId } }, options);
   }
 

@@ -360,7 +360,7 @@ describe('UserAPI', () => {
       });
     });
 
-    it('does not accept a message that already has a recipient', async () => {
+    it('rejects a message that already has a recipient before sending a request', async () => {
       const handler = vi.fn(() => HttpResponse.json(mockEmail));
       server.use(http.post('https://api.clerk.test/v1/email', handler));
       const addressed: CreateEmailParams = {
@@ -370,9 +370,25 @@ describe('UserAPI', () => {
         text: 'Hi',
       };
 
-      // @ts-expect-error A message with its own `to` would be silently redirected to the user.
-      await apiClient.users.sendEmail('user_123', addressed);
-      expect(handler).toHaveBeenCalledTimes(1);
+      // @ts-expect-error A message with its own `to` would otherwise be redirected to the user.
+      await expect(apiClient.users.sendEmail('user_123', addressed)).rejects.toThrow('remove `to` from the message');
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('accepts a message with an undefined `to`', async () => {
+      server.use(
+        http.post('https://api.clerk.test/v1/email', async ({ request }) => {
+          expect(await request.json()).toMatchObject({ to: { user_id: 'user_123' } });
+          return HttpResponse.json(mockEmail);
+        }),
+      );
+
+      await apiClient.users.sendEmail('user_123', {
+        to: undefined,
+        from: { address: 'billing@acme.com' },
+        subject: 'Hi',
+        text: 'Hi',
+      });
     });
 
     it('rejects an empty user ID before sending a request', async () => {
