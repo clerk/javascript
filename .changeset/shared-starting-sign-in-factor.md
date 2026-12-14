@@ -1,6 +1,5 @@
 ---
 '@clerk/shared': patch
-'@clerk/ui': patch
 ---
 
-No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignIn />` and reverification in `@clerk/ui` pick the first factor they open on with the same rule as before.
+Move the rule that picks which first factor `<SignIn />` and reverification open on into `@clerk/shared` so `@clerk/mosaic` can use it too. No behavior change.
