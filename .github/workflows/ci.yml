@@ -469,6 +469,7 @@ jobs:
         uses: actions/download-artifact@v4.3.0
         with:
           artifact-ids: ${{ needs.mosaic-feature-tests.outputs.flake-artifact-id }}
+          merge-multiple: true
           path: ${{ runner.temp }}/mosaic-flaky
 
       - name: Read notification payload
