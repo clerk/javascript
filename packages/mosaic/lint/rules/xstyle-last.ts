@@ -21,6 +21,9 @@ export const xstyleLast = defineRule({
         return undefined;
       }
       seen.add(node);
+      if (node.type === 'ChainExpression') {
+        return origin(node.expression, seen);
+      }
       if (node.type === 'SpreadElement') {
         return origin(node.argument, seen);
       }
@@ -106,7 +109,19 @@ export const xstyleLast = defineRule({
         if (origin(node.callee) !== 'compose') {
           return;
         }
-        const atoms = node.arguments.flatMap(flatten);
+        const atoms = node.arguments.flatMap(flatten).filter(atom => {
+          if (atom.type === 'UnaryExpression' && atom.operator === 'void') {
+            return false;
+          }
+          if (atom.type !== 'Identifier' || atom.name !== 'undefined') {
+            return true;
+          }
+          let scope = context.sourceCode.getScope(atom);
+          while (!scope.set.has(atom.name) && scope.upper) {
+            scope = scope.upper;
+          }
+          return (scope.set.get(atom.name)?.defs.length ?? 0) > 0;
+        });
         const caller = atoms.findIndex(atom => origin(atom) === 'caller');
         if (caller !== -1 && atoms.slice(caller + 1).some(atom => origin(atom) !== 'caller')) {
           context.report({ node: atoms[caller], messageId: 'callerLast' });

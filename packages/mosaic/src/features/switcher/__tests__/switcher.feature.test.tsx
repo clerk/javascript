@@ -1012,7 +1012,7 @@ describe('Switcher', () => {
       expect(document.querySelector('[class*="cl-user-button"]')).toBeNull();
     });
 
-    it('heads the surface with the active organization, badged with the account, managing both', async () => {
+    it('heads the surface with the active organization, the account beside its name, managing both', async () => {
       const { clerk } = await renderSwitcher();
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
 
@@ -1020,10 +1020,15 @@ describe('Switcher', () => {
       const user = await open();
 
       const header = requiredPopup().querySelector('.cl-switcher-header');
-      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent('Acme');
-      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent('alice · Member');
-      expect(header?.querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'square');
-      expect(header?.querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Acme$/);
+      expect(within(header ?? requiredPopup()).getByText('Alice Smith')).toBeInTheDocument();
+      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
+      expect(header?.querySelector('[data-shape]')).toHaveAttribute('data-shape', 'square');
+      expect(header?.querySelector('.cl-switcher-header-title-badge [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'circle',
+      );
+      expect(header?.querySelector('.cl-switcher-avatar-badge')).toBeNull();
       expect(within(header ?? requiredPopup()).queryAllByRole('button')).toEqual([]);
       expect(reading('Add organization', 'Settings', 'Invite members', 'Switch account', 'Sign out')).toEqual([
         'Add organization',
@@ -1045,6 +1050,21 @@ describe('Switcher', () => {
 
       expect(requiredPopup().querySelector('.cl-switcher-header-title')).toHaveTextContent('Acme');
       expect(requiredPopup().querySelector('.cl-switcher-header-description')).toHaveTextContent('alice');
+    });
+
+    it('truncates a long identifier before the role and shows the whole line in a tooltip', async () => {
+      const username = 'alice-smith-of-the-platform-infrastructure-and-reliability-engineering-team';
+      const longNamed = fapiUser({ ...alice, username });
+      await renderSwitcher({}, signedIn({ client: fapiClient([fapiSession({ ...aliceSession, user: longNamed })]) }));
+      const user = await open();
+
+      const header = requiredPopup().querySelector('.cl-switcher-header') ?? requiredPopup();
+      const role = within(header as HTMLElement).getByText('· Member');
+      expect(role.scrollWidth).toBe(role.clientWidth);
+      expect(role.getBoundingClientRect().right).toBeLessThanOrEqual(header.getBoundingClientRect().right);
+
+      await user.hover(role);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(`${username} · Member`);
     });
 
     it('trails the foot with sign-out, behind the flyout of accounts', async () => {
@@ -1415,14 +1435,14 @@ describe('Switcher', () => {
       expect(popup()).toBeNull();
     });
 
-    it('names the active organization alone, badged with the account, and opens as the account', async () => {
+    it('names the active organization over the account, badged with it, and opens as the account', async () => {
       await renderSwitcher();
 
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
       expect(trigger()).toHaveAttribute('data-variant', 'full');
-      expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent(/^Acme$/);
+      expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(/^Alice Smith$/);
       expect(within(trigger()).queryByText('alice')).toBeNull();
-      expect(within(trigger()).queryByText('Alice Smith')).toBeNull();
       expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'square');
       expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
         'data-shape',
@@ -1455,12 +1475,16 @@ describe('Switcher', () => {
       expect(trigger()).toHaveAttribute('data-variant', 'condensed');
     });
 
-    it('leads the avatar alone with the organization, unbadged', async () => {
+    it('shows the organization alone, badged with the account, when the label is off', async () => {
       await renderSwitcher({ showTriggerLabel: false });
 
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
-      expect(trigger().querySelector('[data-shape]')).toHaveAttribute('data-shape', 'square');
-      expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'square');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'circle',
+      );
     });
 
     it('names no organization beneath the account in user mode', async () => {
@@ -1497,21 +1521,165 @@ describe('Switcher', () => {
       await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
     });
   });
+
+  describe('with user priority', () => {
+    it('heads the surface with the account, marked with the active organization, managing both', async () => {
+      const { clerk } = await renderSwitcher({ modePriority: 'user' });
+      const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
+
+      expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
+      const user = await open();
+
+      const header = requiredPopup().querySelector('.cl-switcher-header');
+      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Alice Smith$/);
+      expect(within(header ?? requiredPopup()).getByText('Acme')).toBeInTheDocument();
+      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
+      expect(header?.querySelector('[data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(header?.querySelector('.cl-switcher-header-title-badge [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'square',
+      );
+      expect(reading('Add organization', 'Settings', 'Invite members', 'Switch account', 'Sign out')).toEqual([
+        'Add organization',
+        'Settings',
+        'Invite members',
+        'Switch account',
+        'Sign out',
+      ]);
+      await openSettings(user, 'Manage organization');
+      expect(openOrganizationProfile).toHaveBeenCalled();
+    });
+
+    it('drops the identifier from beneath the account when it is all that names the account', async () => {
+      const nameless = fapiUser({ ...alice, first_name: null, last_name: null });
+      await renderSwitcher(
+        { modePriority: 'user' },
+        signedIn({ client: fapiClient([fapiSession({ ...aliceSession, user: nameless })]) }),
+      );
+      await open();
+
+      expect(requiredPopup().querySelector('.cl-switcher-header-title')).toHaveTextContent(/^alice$/);
+      expect(requiredPopup().querySelector('.cl-switcher-header-description')).toHaveTextContent(/^Member$/);
+    });
+
+    it('names the account over the active organization on a full trigger, badged with it', async () => {
+      await renderSwitcher({ modePriority: 'user' });
+
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+      expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent('Acme');
+      expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'square',
+      );
+    });
+
+    it('names the account alone on a condensed trigger', async () => {
+      await renderSwitcher({ modePriority: 'user', triggerVariant: 'condensed' });
+
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+      expect(within(trigger()).queryByText('Acme')).toBeNull();
+      expect(trigger().querySelector('[data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
+    });
+
+    it('shows the account alone, badged with the active organization, when the label is off', async () => {
+      await renderSwitcher({ modePriority: 'user', showTriggerLabel: false });
+
+      expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'square',
+      );
+    });
+
+    it('rings the account avatar instead of the trigger when the label is off', async () => {
+      await renderSwitcher({ modePriority: 'user', showTriggerLabel: false });
+      const user = userEvent.setup();
+
+      await user.tab();
+
+      expect(trigger()).toHaveFocus();
+      expect(trigger().matches(':focus-visible')).toBe(true);
+      const ring = trigger().querySelector('.cl-switcher-avatar > :nth-child(2)');
+      expect(getComputedStyle(trigger()).outlineStyle).toBe('none');
+      expect(ring ? getComputedStyle(ring).outlineStyle : undefined).toBe('solid');
+    });
+
+    it('rings the organization avatar instead of the trigger when the label is off', async () => {
+      await renderSwitcher({ showTriggerLabel: false });
+      const user = userEvent.setup();
+
+      await user.tab();
+
+      expect(trigger()).toHaveFocus();
+      expect(trigger().matches(':focus-visible')).toBe(true);
+      const ring = trigger().querySelector('.cl-switcher-avatar > :nth-child(2)');
+      expect(getComputedStyle(trigger()).outlineStyle).toBe('none');
+      expect(ring ? getComputedStyle(ring).outlineStyle : undefined).toBe('solid');
+    });
+
+    it('leads with the account alone where no organization is active', async () => {
+      await renderSwitcher({ modePriority: 'user' }, signedIn({ client: fapiClient([personalSession]) }));
+
+      expect(within(trigger()).getByText('Alice Smith')).toBeInTheDocument();
+      expect(trigger().querySelector('.cl-switcher-trigger-description')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
+    });
+
+    it("names the active organization's plan beside it, beneath the account, on a full trigger", async () => {
+      const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
+        Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
+      );
+      await renderSwitcher({ modePriority: 'user', triggerBadge });
+
+      await waitFor(() =>
+        expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(
+          /^Acme · organization:org_1$/,
+        ),
+      );
+      expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+      expect(trigger().querySelector('.cl-badge')).toBeNull();
+    });
+
+    it("shows the active organization's plan as a badge beside the account on a condensed trigger", async () => {
+      const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
+        Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
+      );
+      await renderSwitcher({ modePriority: 'user', triggerVariant: 'condensed', triggerBadge });
+
+      await waitFor(() => expect(within(trigger()).getByText('organization:org_1')).toBeInTheDocument());
+      expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
+      expect(within(trigger()).getByText('organization:org_1').closest('.cl-badge')).toHaveAttribute(
+        'data-badge-id',
+        'pro',
+      );
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+    });
+  });
 });
 
 describe('Switcher custom trigger badges', () => {
   it.each([
-    { mode: 'combined', seed: signedIn(), badge: 'organization:org_1', name: 'Acme' },
-    { mode: 'user', seed: signedIn(), badge: 'user:user_1', name: 'Alice Smith' },
     {
-      mode: 'combined',
+      props: { mode: 'combined', triggerVariant: 'condensed' },
+      seed: signedIn(),
+      badge: 'organization:org_1',
+      name: 'Acme',
+    },
+    { props: { mode: 'user' }, seed: signedIn(), badge: 'user:user_1', name: 'Alice Smith' },
+    {
+      props: { mode: 'combined', triggerVariant: 'condensed' },
       seed: signedIn({ client: fapiClient([personalSession]) }),
       badge: 'user:user_1',
       name: 'Alice Smith',
     },
-  ] as const)('shows a badge for the displayed identity as $badge', async ({ mode, seed, badge, name }) => {
+  ] as const)('shows a badge for the displayed identity as $badge', async ({ props, seed, badge, name }) => {
     await renderSwitcher(
-      { mode, triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
+      { ...props, triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
       seed,
     );
 
@@ -1523,6 +1691,20 @@ describe('Switcher custom trigger badges', () => {
     expect(within(requiredPopup()).queryByText(badge)).toBeNull();
   });
 
+  it.each([
+    { seed: signedIn(), line: /^Alice Smith · organization:org_1$/, name: 'Acme' },
+    { seed: signedIn({ client: fapiClient([personalSession]) }), line: /^user:user_1$/, name: 'Alice Smith' },
+  ])('names the plan beneath $name on a full trigger, in place of the badge', async ({ seed, line, name }) => {
+    await renderSwitcher(
+      { triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
+      seed,
+    );
+
+    await waitFor(() => expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(line));
+    expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent(name);
+    expect(trigger().querySelector('.cl-badge')).toBeNull();
+  });
+
   it('hides the badge while pending and for null without changing the name', async () => {
     const badge = deferred<{ id: string; label: string } | null>();
     const triggerBadge = vi.fn(({ id }: { id: string }) => (id === 'org_1' ? badge.promise : Promise.resolve(null)));
@@ -1531,7 +1713,7 @@ describe('Switcher custom trigger badges', () => {
     expect(trigger()).toHaveTextContent('Acme');
     expect(trigger()).not.toHaveTextContent('Pro plan');
     await act(() => badge.resolve({ id: 'pro', label: 'Pro plan' }));
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
     expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
 
     await act(() => clerk.setActive({ organization: 'org_9' }));
@@ -1545,7 +1727,7 @@ describe('Switcher custom trigger badges', () => {
     const triggerBadge = vi.fn(async ({ id }: { id: string }) =>
       id === 'org_1' ? first.promise : { id: 'other', label: 'Other plan' },
     );
-    const { clerk } = await renderSwitcher({ triggerBadge });
+    const { clerk } = await renderSwitcher({ triggerVariant: 'condensed', triggerBadge });
     await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' }));
 
     await act(() => clerk.setActive({ organization: 'org_9' }));
@@ -1563,22 +1745,22 @@ describe('Switcher custom trigger badges', () => {
 
     rerender(tree({ triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
 
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
   });
 
   it('keeps the previous badge until a new callback resolves for the same organization', async () => {
     const { rerender } = await renderSwitcher({
       triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }),
     });
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     const next = deferred<{ id: string; label: string } | null>();
     rerender(tree({ triggerBadge: () => next.promise }));
     await act(() => Promise.resolve());
-    expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument();
+    expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument();
 
     await act(() => next.resolve({ id: 'enterprise', label: 'Enterprise plan' }));
-    await waitFor(() => expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument());
     expect(trigger()).not.toHaveTextContent('Pro plan');
   });
 
@@ -1589,7 +1771,7 @@ describe('Switcher custom trigger badges', () => {
       return Promise.resolve({ id: 'enterprise', label: 'Enterprise plan' });
     };
     const { rerender } = await renderSwitcher({ triggerBadge: () => inline() });
-    await waitFor(() => expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument());
 
     let dropped = false;
     const observer = new MutationObserver(() => {
@@ -1600,7 +1782,7 @@ describe('Switcher custom trigger badges', () => {
 
     await open();
     rerender(tree({ triggerBadge: () => inline() }));
-    expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument();
+    expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument();
     await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
     await act(() => Promise.resolve());
 
@@ -1614,14 +1796,14 @@ describe('Switcher custom trigger badges', () => {
         : Promise.reject(new Error('Plan unavailable')),
     );
     const { clerk, rerender } = await renderSwitcher({ triggerBadge });
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     rerender(tree({ triggerBadge: false }));
     expect(trigger()).not.toHaveTextContent('Pro plan');
     expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
 
     rerender(tree({ triggerBadge }));
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     await act(() => clerk.setActive({ organization: 'org_9' }));
     await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_9' }));

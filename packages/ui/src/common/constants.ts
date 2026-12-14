@@ -95,8 +95,3 @@ export const getIdentifierControlDisplayValues = (
       identifiers.length > 1 ? { ...FirstFactorConfigs[identifiers[(index + 1) % identifiers.length]] } : undefined,
   };
 };
-
-export const PREFERRED_SIGN_IN_STRATEGIES = Object.freeze({
-  Password: 'password',
-  OTP: 'otp',
-});

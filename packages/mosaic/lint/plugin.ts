@@ -5,6 +5,7 @@ import { noModelReactState } from './rules/no-model-react-state.ts';
 import { noProviderAlias } from './rules/no-provider-alias.ts';
 import { noRawInvoke } from './rules/no-raw-invoke.ts';
 import { noRenderClock } from './rules/no-render-clock.ts';
+import { sharedFocusRing } from './rules/shared-focus-ring.ts';
 import { xstyleLast } from './rules/xstyle-last.ts';
 
 export default {
@@ -16,6 +17,7 @@ export default {
     'no-provider-alias': noProviderAlias,
     'no-raw-invoke': noRawInvoke,
     'no-render-clock': noRenderClock,
+    'shared-focus-ring': sharedFocusRing,
     'xstyle-last': xstyleLast,
   },
 };
