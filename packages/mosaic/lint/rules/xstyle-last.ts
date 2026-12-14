@@ -70,9 +70,11 @@ export const xstyleLast = defineRule({
         }
         const specifier = definition.node;
         if (specifier.type === 'ImportSpecifier') {
-          return specifier.importKind !== 'type' && propertyName(specifier.imported, false) === 'props'
-            ? 'compose'
-            : undefined;
+          if (specifier.importKind === 'type') {
+            return undefined;
+          }
+          const name = propertyName(specifier.imported, false);
+          return name === 'props' ? 'compose' : name === 'default' ? 'stylex' : undefined;
         }
         return 'stylex';
       }

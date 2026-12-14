@@ -7,6 +7,7 @@ const stylex = "import * as stylex from '@stylexjs/stylex';";
 
 ruleTester.run('xstyle-last', plugin.rules['xstyle-last'], {
   valid: [
+    `import { type default as sx } from '@stylexjs/stylex'; function Part({ xstyle }) { return sx.props(xstyle, styles.base); }`,
     `${stylex} function Part({ xstyle }) { return stylex.props(xstyle, undefined, void 0); }`,
     `${stylex} function Part({ xstyle }) { return stylex.props([xstyle, undefined], void sideEffect()); }`,
     `${stylex} function Part(props) { props.xstyle = styles.base; return stylex.props(props.xstyle, styles.base); }`,
@@ -33,6 +34,7 @@ ruleTester.run('xstyle-last', plugin.rules['xstyle-last'], {
     `${stylex} function Part({ xstyle }) { const a = b; const b = a; return stylex.props(a, styles.base); }`,
   ],
   invalid: [
+    `import { default as sx } from '@stylexjs/stylex'; function Part({ xstyle }) { return sx.props(xstyle, styles.base); }`,
     `${stylex} function Part(props) { return stylex.props(props?.xstyle, styles.base); }`,
     `${stylex} function Part({ xstyle }, undefined) { return stylex.props(xstyle, undefined); }`,
     `${stylex} function Part({ xstyle }) { return stylex.props(...xstyle, styles.base); }`,
