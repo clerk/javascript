@@ -347,6 +347,47 @@ describe('choosing between several enterprise connections', () => {
   });
 });
 
+describe('a Protect check before the chooser under path routing', () => {
+  async function reachProtectCheck() {
+    visitWithQuery('/sign-up');
+    const view = await submitEnterpriseEmail({ ...severalConnections, protectChecks: 1 }, undefined, PATH_ROUTING);
+    await screen.findByRole('button', { name: 'I am human' });
+    return view;
+  }
+
+  it('goes to the chooser without showing another screen first', async () => {
+    const { fapi, user } = await reachProtectCheck();
+    const sawStartOver = watchForHeading('Something went wrong');
+    await passProtectCheck(user);
+
+    expect(await chooser()).toBeInTheDocument();
+    expect(sawStartOver()).toBe(false);
+    expect(starts(fapi)).toHaveLength(1);
+  });
+
+  it("goes back to the form with the browser's Back, then shows one fresh chooser on Continue", async () => {
+    const { fapi, user } = await reachProtectCheck();
+    await passProtectCheck(user);
+    await chooser();
+
+    const popped = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    window.history.back();
+    await act(() => popped);
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+
+    fapi.signUp.protectChecks = 2;
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+    await screen.findByRole('button', { name: 'I am human' });
+    const choosers = countChoosers();
+    await passProtectCheck(user);
+    await waitFor(() => expect(starts(fapi)).toHaveLength(2));
+    await chooser();
+
+    expect(choosers()).toBe(1);
+  });
+});
+
 describe('when the connections cannot be listed', () => {
   it('shows why on the form after Continue', async () => {
     const { leave } = await submitEnterpriseEmail({

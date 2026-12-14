@@ -550,6 +550,13 @@ export function useSignUpController(
     isHiddenNow.current = isHidden;
   }, [isHidden]);
 
+  const entersEnterpriseSso = correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections';
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
+    if (entersEnterpriseSso) {
+      sendActivity({ type: 'START_ENTERPRISE_SSO' });
+    }
+  }, [entersEnterpriseSso, sendActivity]);
   useRouteGuard({ route, go }, correctedRoute);
   const heardArrival = useRef(arrival);
   useEffect(() => {
@@ -584,7 +591,7 @@ export function useSignUpController(
         return;
       case 'enterprise_connections':
         sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-        moveTo('enterpriseConnections', origin);
+        moveTo('enterpriseConnections', origin, { replace: !allowedRoute(route, attempt.step) });
         return;
       case 'start':
       case 'fields':
@@ -672,7 +679,7 @@ export function useSignUpController(
   return {
     status: 'ready',
     screen: screenFor(correctedRoute, model, {
-      isLoading: isLoading || (correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections'),
+      isLoading: isLoading || entersEnterpriseSso,
       heldScreen: isHolding ? activitySnapshot.context.activation?.frozenScreen : undefined,
       isBlocked: blockedDetails !== undefined,
       hasConnections: connections !== undefined,
