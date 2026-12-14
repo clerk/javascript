@@ -16,9 +16,7 @@ Mosaic's own rules live in `lint/rules/`, one rule per file with its test next t
 
 ### Class composition
 
-`mosaic/no-classname-clobber` checks JSX attributes and object prop bags for statically known `className` overwrites. It follows local aliases and StyleX imports, recognizes `themeProps`, `mergeStyleProps` and the primitive `mergeProps`, and accepts explicit concatenation that retains the preceding class. The fixtures in `lint/rules/no-classname-clobber.test.ts` define the supported cases.
-
-Unknown spreads, reassigned bindings, conditional bags, arbitrary helper calls and cross-file data flow are not inferred. The rule does not prove that every caller class survives, check `style` overwrites, or enforce `xstyle` ordering. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
+`mosaic/no-classname-clobber` does not infer unknown spreads, reassigned bindings, conditional bags, arbitrary helper calls or cross-file data flow. It does not prove that every caller class survives, check `style` overwrites, or enforce `xstyle` ordering. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
 
 ## When `sonarjs/cognitive-complexity` fires
 
