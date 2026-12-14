@@ -573,8 +573,11 @@ function totalCountFromLastPage(
 
 /** @generateWithEmptyComment */
 export class UserAPI extends AbstractAPI {
+  private readonly emails: EmailApi;
+
   constructor(request: RequestFunction) {
     super(request);
+    this.emails = new EmailApi(request);
     this.request = (async (requestOptions: Parameters<RequestFunction>[0]) =>
       this.bindUsers(await request(requestOptions))) as RequestFunction;
   }
@@ -589,7 +592,8 @@ export class UserAPI extends AbstractAPI {
           : [];
     for (const item of items) {
       if (item instanceof User) {
-        setUserEmailSender(item, (params, options) => this.sendEmail(item.id, params, options));
+        const userId = item.id;
+        setUserEmailSender(item, (params, options) => this.sendEmail(userId, params, options));
       }
     }
     return result;
@@ -986,9 +990,9 @@ export class UserAPI extends AbstractAPI {
   ): Promise<Email> {
     this.requireId(userId);
     if ((params as { to?: unknown }).to !== undefined) {
-      throw new Error('users.sendEmail() sends to the user ID; remove `to` from the message.');
+      throw new Error('sendEmail() sends to the user; remove `to` from the message.');
     }
-    return new EmailApi(this.request).create({ ...params, to: { userId } }, options);
+    return this.emails.create({ ...params, to: { userId } }, options);
   }
 
   /** Check that the user's password matches the supplied input. Useful for custom auth flows and re-verification. */

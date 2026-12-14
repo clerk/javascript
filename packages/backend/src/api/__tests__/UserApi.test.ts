@@ -417,8 +417,13 @@ describe('UserAPI', () => {
       expect(email.id).toBe('ema_123');
     });
 
+    const emailFor = async (request: Request) => {
+      const { to } = (await request.json()) as { to: { user_id: string } };
+      return HttpResponse.json({ ...mockEmail, id: `ema_${to.user_id}`, user_id: to.user_id });
+    };
+    const message = { from: { address: 'hello@acme.com' }, subject: 'Hi', text: 'Hi' };
+
     it('lets each user in a list send itself an email', async () => {
-      const recipients: unknown[] = [];
       server.use(
         http.get('https://api.clerk.test/v1/users', () =>
           HttpResponse.json([mockUserResponse, { ...mockUserResponse, id: 'user_456' }]),
@@ -426,18 +431,60 @@ describe('UserAPI', () => {
         http.get('https://api.clerk.test/v1/users/count', () =>
           HttpResponse.json({ object: 'total_count', total_count: 2 }),
         ),
-        http.post('https://api.clerk.test/v1/email', async ({ request }) => {
-          recipients.push(((await request.json()) as { to: unknown }).to);
-          return HttpResponse.json(mockEmail);
-        }),
+        http.post('https://api.clerk.test/v1/email', ({ request }) => emailFor(request)),
       );
 
       const { data: users } = await apiClient.users.getUserList();
+      const emails = [];
       for (const user of users) {
-        await user.sendEmail({ from: { address: 'hello@acme.com' }, subject: 'Hi', text: 'Hi' });
+        emails.push(await user.sendEmail(message));
       }
 
-      expect(recipients).toEqual([{ user_id: 'user_123' }, { user_id: 'user_456' }]);
+      expect(emails.map(email => email.userId)).toEqual(['user_123', 'user_456']);
+    });
+
+    it('lets users from searchUsers and mergeUser send themselves an email', async () => {
+      server.use(
+        http.get('https://api.clerk.test/v1/users', () =>
+          HttpResponse.json({
+            data: [{ ...mockUserResponse, id: 'user_search' }],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false },
+          }),
+        ),
+        http.post('https://api.clerk.test/v1/users/user_123/merge', () =>
+          HttpResponse.json({
+            user: { ...mockUserResponse, id: 'user_kept' },
+            deleted_user: { ...mockUserResponse, id: 'user_merged' },
+          }),
+        ),
+        http.post('https://api.clerk.test/v1/email', ({ request }) => emailFor(request)),
+      );
+
+      const { data } = await apiClient.users.searchUsers();
+      const { user } = await apiClient.users.mergeUser('user_123', { fromUserId: 'user_merged', dryRun: true });
+
+      expect((await data[0].sendEmail(message)).userId).toBe('user_search');
+      expect((await user.sendEmail(message)).userId).toBe('user_kept');
+    });
+
+    it('sends through the client that fetched the user, to the ID it was fetched with', async () => {
+      const otherClient = createBackendApiClient({ apiUrl: 'https://api.clerk.test', secretKey: 'otherkey' });
+      const authorizations: (string | null)[] = [];
+      server.use(
+        http.get('https://api.clerk.test/v1/users/user_123', () => HttpResponse.json(mockUserResponse)),
+        http.post('https://api.clerk.test/v1/email', ({ request }) => {
+          authorizations.push(request.headers.get('Authorization'));
+          return emailFor(request);
+        }),
+      );
+
+      const user = await apiClient.users.getUser('user_123');
+      const otherUser = await otherClient.users.getUser('user_123');
+      Object.assign(user, { id: 'user_other' });
+
+      expect((await user.sendEmail(message)).userId).toBe('user_123');
+      await otherUser.sendEmail(message);
+      expect(authorizations).toEqual(['Bearer deadbeef', 'Bearer otherkey']);
     });
 
     it('rejects user.sendEmail on a user that did not come from the API client', async () => {

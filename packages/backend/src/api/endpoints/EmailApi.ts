@@ -113,8 +113,9 @@ export type CreateEmailParams = {
 
 /**
  * The email for `users.sendEmail()`: everything in `CreateEmailParams` except
- * `to`, since the user ID is the recipient. A message whose type declares a
- * `to` is a type error, and `users.sendEmail()` throws on one at runtime.
+ * `to`, since the user is the recipient. A message whose type declares a `to`
+ * is a type error, and `users.sendEmail()` and `user.sendEmail()` throw on one
+ * at runtime.
  *
  * @hidden
  */
