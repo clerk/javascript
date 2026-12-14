@@ -2,11 +2,16 @@
 
 Headless charts. A chart-type hook owns the layout and selection and returns a chart object. `Chart.Root` takes any chart object, and the parts render from it. The shared parts draw the root, grid, axes, Y lines, and pointer and keyboard selection with its cursor and tooltip. The parts emit no visual styles: style each one with `className` and `data-*` attributes.
 
-The one chart type today is stacked bars: `Chart.useBarChart` owns the layout and selection, and its marks paint the bars. The hook computes the diverging stacks and scales itself, Canvas paints the bars and the projection fill, and one SVG over the Canvas holds the projection outline and any `Chart.YLine`.
+There are two chart types.
+
+Stacked bars: `Chart.useBarChart` owns the layout and selection, and its marks paint the bars. The hook computes the diverging stacks and scales itself, Canvas paints the bars and the projection fill, and one SVG over the Canvas holds the projection outline and any `Chart.YLine`.
+
+Lines: `Chart.useLineChart` lays out one monotone curve per series, and `Chart.Lines` draws them as SVG. A missing value leaves a gap.
 
 ## When to use
 
 - A stacked bar chart over a category or time axis, with values above and below zero.
+- A line chart over a category or time axis, with gaps where values are missing.
 - A chart with thousands of bars that still needs keyboard and pointer selection.
 - Axes, a grid, reference lines, a cursor or a tooltip for a chart built with a chart-type hook.
 - A decorative placeholder chart: leave out `Chart.Selection`.
@@ -73,6 +78,39 @@ const chart = Chart.useBarChart({ data, series, index, onActivate: openPeriod })
 
 `series` is an ordered list of `{ key, value }`, where `value` reads a number from a row. Rows can be any type. Missing or non-finite values count as zero. `index` returns each row's category key; keys must be unique, because repeated keys share a band. Memoize `series`, `index` and `isBarActive`, or define them at module level: the component that calls `useBarChart` re-renders on every selection change, and a new `series` or `index` prepares the stacks again.
 
+A line chart swaps the hook and the marks:
+
+```tsx
+const chart = Chart.useLineChart({ data, series, index });
+
+<Chart.Root
+  chart={chart}
+  height={320}
+  aria-label='Active users by day'
+>
+  <Chart.Lines>
+    {lines =>
+      lines.map(line => (
+        <g key={line.key}>
+          <Chart.Line
+            line={line}
+            className='line'
+          />
+          {line.dots.map(dot => (
+            <Chart.Dot
+              key={dot.key}
+              dot={dot}
+              r={3}
+              className='dot'
+            />
+          ))}
+        </g>
+      ))
+    }
+  </Chart.Lines>
+</Chart.Root>;
+```
+
 ## Parts
 
 | Part                      | Default element | Description                                                          |
@@ -83,6 +121,9 @@ const chart = Chart.useBarChart({ data, series, index, onActivate: openPeriod })
 | `Chart.Bars`              | `<div>`         | Paints the bars on Canvas and holds an SVG for the marks above them  |
 | `Chart.Bar`               | `<g>`           | Hidden. Its computed style paints the bars                           |
 | `Chart.ProjectionOutline` | `<g>`           | Hidden. Its computed stroke outlines the projected bar               |
+| `Chart.Lines`             | `<svg>`         | Holds the lines, their dots and any `Chart.YLine`                    |
+| `Chart.Line`              | `<path>`        | The curve of one series                                              |
+| `Chart.Dot`               | `<circle>`      | A dot at one value                                                   |
 | `Chart.YAxis`             | `<svg>`         | Holds the Y tick labels in the left margin                           |
 | `Chart.YTick`             | `<text>`        | One Y tick label                                                     |
 | `Chart.XAxis`             | `<svg>`         | Holds the category labels below the plot                             |
@@ -93,9 +134,9 @@ const chart = Chart.useBarChart({ data, series, index, onActivate: openPeriod })
 
 Every part takes `className`, `ref`, `render` and the native props of its default element. `mergeProps` runs the part's props first: `className` concatenates, `style` merges, handlers chain, and yours override everything else.
 
-Every part throws outside `Chart.Root`. `Chart.Bars` also throws when the chart did not come from `Chart.useBarChart`. `Chart.Bar` and `Chart.ProjectionOutline` throw outside `Chart.Bars`, and `Chart.Cursor` and `Chart.Tooltip` throw outside `Chart.Selection`. A `Chart.YLine` inside `Chart.Bars`, such as the zero line, paints over the bars.
+Every part throws outside `Chart.Root`. `Chart.Bars` also throws when the chart did not come from `Chart.useBarChart`, and `Chart.Lines` when it did not come from `Chart.useLineChart`. `Chart.Bar` and `Chart.ProjectionOutline` throw outside `Chart.Bars`, and `Chart.Cursor` and `Chart.Tooltip` throw outside `Chart.Selection`. A `Chart.YLine` inside `Chart.Bars`, such as the zero line, paints over the bars.
 
-The namespace also holds `Chart.useBarChart` and `Chart.CanvasRenderError`.
+The namespace also holds `Chart.useBarChart`, `Chart.useLineChart` and `Chart.CanvasRenderError`.
 
 ## Props
 
@@ -162,6 +203,22 @@ A `BarSeries` is `{ key, label?, value }`, and a `BarProjection` is `{ datumInde
 The hook returns a `BarChartInstance<TDatum>`: the [chart object](#the-chart-object) with its value axis, `ActiveBar<TDatum>` as `selected` and `BarCategory` entries in `categories`. A `BarCategory` adds the sections a user can select (`sections`), which sections have values (`hasValues`) and whether the chart draws the projection there (`projected`). Its `x` and `width` are the category band.
 
 `ActiveBar` is the selected period: its `category`, `datumIndex`, `datum` and `section`, plus `hasValues` and `projected`. Name it on the tooltip: `<Chart.Tooltip<ActiveBar<Row>>>`.
+
+### `Chart.useLineChart`
+
+| Option   | Type                                       | Default    | Description                             |
+| -------- | ------------------------------------------ | ---------- | --------------------------------------- |
+| `data`   | `readonly TDatum[]`                        | (required) | The rows                                |
+| `series` | `readonly LineSeries<TDatum>[]`            | (required) | One line each: `{ key, label?, value }` |
+| `index`  | `(datum: TDatum, index: number) => string` | (required) | A unique, stable category key           |
+
+It also takes the [options every chart type takes](#options-every-chart-type-takes). Its selection is `{ category }`, and `selected` is a `ChartActive`: the `category`, `datumIndex` and `datum`.
+
+The hook returns a `LineChartInstance<TDatum>`: the [chart object](#the-chart-object) with its value axis and `lines`, one `{ key, path, dots }` per series in the order of `series`. The first category sits on the left edge of the plot and the last on the right edge. A single category is centered.
+
+- A value that is `null`, `undefined` or not finite leaves a gap. A `0` is drawn. The Y scale contains zero.
+- The curve is monotone between two values, so it never passes a peak or a valley.
+- `dots` holds the values a line needs marked: one with no neighbour on either side, which no curve reaches, the last one of a line that stops before the final category, and the one at the selected category (`active`).
 
 ## The chart object
 
@@ -248,6 +305,10 @@ const isBarActive = useCallback(
 const chart = Chart.useBarChart({ data, series, index, selection, onSelectionChange: setSelection, isBarActive });
 ```
 
+### Lines
+
+A pointer selects the nearest category anywhere in the plot, and nothing where no series has a value. Left, Right, Home and End reach every category. The status region announces the period and each series with a value, zeros included, such as `Feb, Users 20, Goal 50`, or `No values for this period`.
+
 ## Rendering from the chart object
 
 The parts are optional. Attach `rootRef` to the measured element, spread `getInteractionProps()` on the element that takes selection (pass your own handlers to it, and they run after the chart's), and render from the layout fields. Read `rootRef` into its own variable first: the React Compiler lint treats an object whose member is passed to `ref` as a ref, and then flags calls on it during render.
@@ -279,6 +340,8 @@ Painting the bars is the one thing the chart object does not do, because their c
 | ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `data-chart-interaction-mode` | `Chart.Root`      | `pending` before the first measurement, `interactive` with `Chart.Selection` and categories, otherwise `visual-only` |
 | `data-active`                 | `Chart.XTick`     | Present while the tick's period is selected. Calendar boundary labels never carry it                                 |
+| `data-active`                 | `Chart.Dot`       | Present on the dot at the selected period                                                                            |
+| `data-series`                 | `Chart.Line`      | The series key                                                                                                       |
 | `data-active-section`         | `Chart.Selection` | `positive` or `negative` on the interaction surface while a bar section is selected                                  |
 | `data-side`                   | `Chart.Tooltip`   | `left` or `right` of the selected period, or `bottom` when pinned to the top of a narrow chart                       |
 | `data-open` / `data-closed`   | `Chart.Tooltip`   | The tooltip's open state, with `data-starting-style` and `data-ending-style` during transitions                      |
@@ -289,7 +352,7 @@ The interaction surface also carries the chart type's state, such as `data-activ
 
 ## Accessibility
 
-- The chart type's marks carry `role="img"` and the `aria-label` from `Chart.Root`: for bars, the Canvas. The grid, axes, cursor, lines and projection outline are `aria-hidden`.
+- The chart type's marks carry `role="img"` and the `aria-label` from `Chart.Root`: the Canvas for bars, and the SVG for lines. The grid, axes, cursor, lines and projection outline are `aria-hidden`.
 - The interaction surface sits outside the image role, so assistive technology can reach it. It is a `button` with `onActivate`, otherwise a `group`, and takes the same `aria-label`. With `disabled` it carries `aria-disabled="true"` and leaves the tab order.
 - Visually hidden text describes the keys. A `status` region announces the selected period, named through `formatCategory`, and what the chart type adds. Pass `messages` to localize both.
 - An assistive-technology click without coordinates activates the selected period.
@@ -298,9 +361,13 @@ The interaction surface also carries the chart type's state, such as `data-activ
 
 An unstyled chart is incomplete on purpose: SVG lines without a stroke do not paint, and text without a fill is black. Pass `className` to each item part.
 
-The parts set only the inline styles that layout and behavior depend on: absolute positioning, sizes, `pointer-events`, the tooltip's fixed position and maximum width, `vector-effect` on lines, and the visually hidden announcements. No part sets a z-index. `cursor` is inherited, so a pointer cursor on `Chart.Selection` reaches the interaction surface. `Chart.Cursor` has the selected category's `width`, so it covers a band and has no width over a point.
+The parts set only the inline styles that layout and behavior depend on: absolute positioning, sizes, `pointer-events`, the tooltip's fixed position and maximum width, `vector-effect` on lines, and the visually hidden announcements. No part sets a z-index. `cursor` is inherited, so a pointer cursor on `Chart.Selection` reaches the interaction surface. `Chart.Cursor` has the selected category's `width`, so it covers a band and has no width over a point. Give it a border to draw a rule there.
 
 The primitive reads and writes no CSS variables.
+
+### `Chart.Line` and `Chart.Dot`
+
+Both are plain SVG, so style them with `stroke`, `fill` and an `r`. `Chart.Line` sets `fill: none` and nothing else. Leave room in `margin` for half the stroke and for a dot at the edges of the plot: the SVG clips at the edges of the chart.
 
 ### `Chart.Bar`
 
@@ -362,7 +429,7 @@ Other changes to the computed color do not repaint: a stylesheet added or remove
 Root does not reorder its children, so paint order is JSX order. Write the parts in this order:
 
 1. `Chart.Grid`
-2. The chart type's marks, such as `Chart.Bars`, with any `Chart.YLine` inside their SVG
+2. The chart type's marks, `Chart.Bars` or `Chart.Lines`, with any `Chart.YLine` inside their SVG
 3. `Chart.YAxis`
 4. `Chart.XAxis`
 5. `Chart.Selection`, last, so its surface receives the pointer and its cursor paints over the marks
@@ -389,8 +456,8 @@ A lost or missing 2D context throws `Chart.CanvasRenderError`, with the original
 
 ## Dependencies and bundle size
 
-The chart has no runtime dependencies beyond Mosaic's own. `internal/scales.ts` ports the tick, nice, linear and band math from d3-array and d3-scale, and `prepareStackedBars` stacks values above and below zero as d3-shape's diverging offset does. Tests compare both with d3, which stays a dev dependency for that purpose only. Every `Chart` consumer currently bundles the bar code, even one that uses only the shared parts. The published `Chart` namespace is a single object, so webpack, Rollup and esbuild cannot drop its unused members.
+The chart has no runtime dependencies beyond Mosaic's own. `internal/scales.ts` ports the tick, nice, linear and band math from d3-array and d3-scale, `lines/monotone-path.ts` ports `curveMonotoneX` from d3-shape, and `prepareStackedBars` stacks values above and below zero as d3-shape's diverging offset does. Tests compare all three with d3, which stays a dev dependency for that purpose only. Every `Chart` consumer currently bundles both chart types, even one that uses only the shared parts. The published `Chart` namespace is a single object, so webpack, Rollup and esbuild cannot drop its unused members.
 
 ## Adding a chart type
 
-A chart type lives in its own folder under `src/primitives/chart/`, as stacked bars live in `bars/`. Its hook measures with `useChartFrame`, lays out its categories, and passes a pure `SelectionModel` to `useChartInstance`, both from `chart/internal/`. Lint lets only files under `chart/` import `chart/internal/`, and keeps the shared parts at the top of `chart/` out of it. The model owns the hit test from a chart point, where the keyboard lands, how a selection resolves against the data, the announcement and the tooltip's anchor, the span of the selected marks as drawn (a point returns `left` equal to `right`). A chart with a value axis adds `scaleY` and `yTicks` to the instance, as `Chart.useBarChart` does; a chart without one, such as a donut, leaves them out. Its marks read their own layout from a module-private symbol on the instance, as `Chart.Bars` does. Its hook and parts join the `Chart` namespace in `parts.ts`. `line-chart-contract.test-d.ts` checks that a point chart and a chart without a value axis fit the contract.
+A chart type lives in its own folder under `src/primitives/chart/`, as `bars/` and `lines/` do. Its hook measures with `useChartFrame`, lays out its categories, and passes a pure `SelectionModel` to `useChartInstance`, both from `chart/internal/`. Lint lets only files under `chart/` import `chart/internal/`, and keeps the shared parts at the top of `chart/` out of it. The model owns the hit test from a chart point, where the keyboard lands, how a selection resolves against the data, the announcement and the tooltip's anchor, the span of the selected marks as drawn (a point returns `left` equal to `right`). A chart with a value axis adds `scaleY` and `yTicks` to the instance, as both do; a chart without one, such as a donut, leaves them out. Its marks read their own layout from a module-private symbol on the instance, as `Chart.Bars` does. Its hook and parts join the `Chart` namespace in `parts.ts`. `chart-contract.test-d.ts` checks that a point chart and a chart without a value axis fit the contract.

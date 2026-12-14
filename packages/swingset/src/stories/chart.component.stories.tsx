@@ -17,7 +17,7 @@ export const meta: StoryMeta = {
   group: 'Components',
   status: 'wip',
   title: 'Chart',
-  label: 'Chart',
+  label: 'Bar Chart',
   source: 'packages/mosaic/src/components/chart/index.ts',
 };
 

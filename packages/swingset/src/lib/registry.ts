@@ -184,6 +184,17 @@ import {
   meta as itemMeta,
 } from '../stories/item.stories';
 import {
+  CustomLayout as LineChartCustomLayout,
+  DarkMode as LineChartDarkMode,
+  Default as LineChartDefault,
+  Empty as LineChartEmpty,
+  GoalLine as LineChartGoalLine,
+  meta as lineChartMeta,
+  MissingValues as LineChartMissingValues,
+  MultipleSeries as LineChartMultipleSeries,
+  Sparkline as LineChartSparkline,
+} from '../stories/line-chart.stories';
+import {
   External as LinkExternal,
   ExternalWrapping as LinkExternalWrapping,
   meta as linkMeta,
@@ -846,6 +857,18 @@ const chartComponentModule: StoryModule = {
   Empty: ChartComponentEmpty,
   RenderError: ChartComponentRenderError,
   DarkMode: ChartComponentDarkMode,
+};
+
+const lineChartModule: StoryModule = {
+  meta: lineChartMeta,
+  Default: LineChartDefault,
+  MultipleSeries: LineChartMultipleSeries,
+  MissingValues: LineChartMissingValues,
+  GoalLine: LineChartGoalLine,
+  Sparkline: LineChartSparkline,
+  CustomLayout: LineChartCustomLayout,
+  Empty: LineChartEmpty,
+  DarkMode: LineChartDarkMode,
 };
 
 const bannerModule: StoryModule = {
@@ -1600,6 +1623,7 @@ export const registry: StoryModule[] = [
   linkModule,
   cardComponentModule,
   chartComponentModule,
+  lineChartModule,
   checkboxModule,
   comboboxModule,
   copyButtonModule,
