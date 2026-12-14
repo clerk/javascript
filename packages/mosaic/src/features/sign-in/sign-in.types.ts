@@ -19,7 +19,7 @@ export type SignInStatus = SignInNextStep['type'];
 export type SignInResult = {
   startingMethod: SignInMethod | null;
   methods: readonly SignInMethod[];
-  /** True when FAPI listed no first factors at all, distinct from a starting factor this slice does not draw yet. */
+  /** True when the sign-in needs a first factor and FAPI listed none. A listed factor with no screen yet keeps it false. */
   noMethods: boolean;
 } & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SignInCodeMethod, SignInMethod } from '../sign-in.types';
-import type { FirstFactorVerificationState } from '../sign-in-factor-one/sign-in-factor-one.model';
-import { initialPreparedMethodId, needsFirstFactorCode } from '../sign-in-factor-one/sign-in-factor-one.model';
+import type { SignInCodeMethod, SignInMethod } from '../../sign-in.types';
+import type { FirstFactorVerificationState } from '../sign-in-factor-one.model';
+import { initialPreparedMethodId, needsFirstFactorCode } from '../sign-in-factor-one.model';
 
 const PASSWORD: SignInMethod = { id: 'password', strategy: 'password' };
 const EMAIL_A: SignInCodeMethod = {

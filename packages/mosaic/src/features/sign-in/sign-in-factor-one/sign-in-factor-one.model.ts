@@ -1,14 +1,11 @@
-import type { AttemptFirstFactorParams } from '@clerk/shared/types';
+import type { AttemptFirstFactorParams, VerificationResource } from '@clerk/shared/types';
 
 import type { SignInFactorOneModel } from '../sign-in.model';
 import type { SignInModelScope } from '../sign-in.scope.model';
 import { saved } from '../sign-in.scope.model';
 import type { SignInCodeMethod, SignInMethod } from '../sign-in.types';
 
-export interface FirstFactorVerificationState {
-  status: string | null;
-  strategy: string | null;
-}
+export type FirstFactorVerificationState = Pick<VerificationResource, 'status' | 'strategy'>;
 
 /**
  * The starting method's id when a code is already out on arrival, matching `ui`'s `lastPreparedFactorKeyRef`
