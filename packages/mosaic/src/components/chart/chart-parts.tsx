@@ -25,7 +25,7 @@ type Styled<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
 
 /** Reserves an axis gutter beside the plot while the axis is mounted. */
 function useAxisGutter(axis: ChartAxis) {
-  const context = useRequiredContext(ChartPlotContext, 'BarChart.Plot');
+  const context = useRequiredContext(ChartPlotContext, 'Plot');
   const { registerAxis } = context;
   React.useLayoutEffect(() => registerAxis(axis), [axis, registerAxis]);
   return context;
@@ -38,7 +38,7 @@ export const ChartGrid = React.forwardRef<SVGSVGElement, ChartGridProps>(functio
   { children, xstyle, ...rest },
   ref,
 ) {
-  useRequiredContext(ChartPlotContext, 'BarChart.Plot');
+  useRequiredContext(ChartPlotContext, 'Plot');
   return (
     <Primitive.Grid
       ref={ref}
@@ -183,7 +183,7 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   { cursor = true, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useRequiredContext(ChartPlotContext, 'BarChart.Plot');
+  const { style } = useRequiredContext(ChartPlotContext, 'Plot');
   return (
     <Primitive.Selection
       {...mergeStyleProps(

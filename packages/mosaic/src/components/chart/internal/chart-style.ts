@@ -4,7 +4,7 @@ import type { ChartActive, ChartInstance } from '../../../primitives/chart';
 import type { ChartLegendItem, ChartTooltipMetric, ChartTooltipRow } from '../chart-series';
 import type { ChartFormat } from './use-chart-format';
 
-/** What a tooltip shows for the selection. Everything but `active` spreads into `BarChart.TooltipContent`. */
+/** What a tooltip shows for the selection. Everything but `active` spreads into `TooltipContent`. */
 export interface ChartTooltipData<TActive extends ChartActive = ChartActive> {
   active: TActive;
   heading: string;
@@ -17,7 +17,9 @@ export interface ChartTooltipData<TActive extends ChartActive = ChartActive> {
 export interface ChartStyle {
   /** Reflected as `data-chart` on the root. */
   type: 'bar';
-  /** `colors[i]` is the value of `--_cl-chart-series-<i>` on the root. */
+  /** The marks layer `Plot` draws without children. */
+  marks: React.ComponentType;
+  /** `colors[i]` is the value of `--_cl-chart-series-<i>` on the root, for marks styled by position. */
   colors: readonly string[];
   /** The series, then a labelled projection. */
   legend: readonly ChartLegendItem[];
@@ -31,6 +33,12 @@ export interface ChartStyle {
 /** An axis that takes room beside the plot. */
 export type ChartAxis = 'x' | 'y';
 
+/** Which axes the plot draws, so its margin leaves room only for those. */
+export type ChartAxes = Readonly<Record<ChartAxis, boolean>>;
+
+export const X_AXIS_GUTTER = 32;
+export const Y_AXIS_GUTTER = 44;
+
 export interface ChartStyleContextValue {
   chart: ChartInstance;
   style: ChartStyle;
@@ -41,7 +49,7 @@ export interface ChartStyleContextValue {
 
 export const ChartStyleContext = React.createContext<ChartStyleContextValue | null>(null);
 
-/** The chart style inside `BarChart.Plot`, which renders the headless root the drawn parts need. */
+/** The chart style inside `Plot`, which renders the headless root the drawn parts need. */
 export const ChartPlotContext = React.createContext<ChartStyleContextValue | null>(null);
 
 /**

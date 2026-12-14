@@ -52,6 +52,16 @@ export interface ChartSeries<TDatum> {
   description?: string;
 }
 
+export function assertUniqueKeys(series: readonly Readonly<{ key: string }>[]) {
+  const keys = new Set<string>();
+  for (const { key } of series) {
+    if (keys.has(key)) {
+      throw new Error(`Two chart series share the key "${key}". Give each series a unique key.`);
+    }
+    keys.add(key);
+  }
+}
+
 /** `square` mirrors a bar, `line` a line, `dashed` a projection. */
 export type ChartSwatch = 'square' | 'line' | 'dashed';
 

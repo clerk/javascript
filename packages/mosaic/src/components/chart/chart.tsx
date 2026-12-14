@@ -18,7 +18,7 @@ import {
   type ChartTooltipRow,
   resolveChartColor,
 } from './chart-series';
-import { ChartStyleContext } from './internal/chart-style';
+import { ChartStyleContext, type ChartTooltipData } from './internal/chart-style';
 
 function Swatch({ color, swatch }: Readonly<{ color: ChartColor; swatch: ChartSwatch }>) {
   return (
@@ -183,3 +183,14 @@ export const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltip
     );
   },
 );
+
+/** The tooltip body of a chart without a `tooltip` prop. */
+export function renderTooltipContent({ heading, metrics, rows }: ChartTooltipData) {
+  return (
+    <ChartTooltipContent
+      heading={heading}
+      metrics={metrics}
+      rows={rows}
+    />
+  );
+}
