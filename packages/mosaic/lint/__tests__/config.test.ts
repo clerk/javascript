@@ -26,6 +26,7 @@ describe('Mosaic rule configuration', () => {
   });
 
   test.each([
+    { rule: 'mosaic/default-context-ownership', files: ['src/**/*.{ts,tsx}'], excludeFiles: [] },
     {
       rule: 'mosaic/shared-focus-ring',
       files: ['src/**/*.styles.ts'],

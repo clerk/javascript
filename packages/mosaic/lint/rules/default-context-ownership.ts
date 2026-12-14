@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { defineRule } from '@oxlint/plugins';
-import type { ESTree } from '@oxlint/plugins';
+import type { ESTree, Scope, SourceCode } from '@oxlint/plugins';
 
 import { propertyName } from '../shared/property-name.ts';
 
@@ -59,7 +59,11 @@ export const defaultContextOwnership = defineRule({
             const name = imported.type === 'Identifier' ? imported.name : imported.value;
             if (
               source === 'react' ||
-              (name === 'useContextProps' && /(?:^|\/)primitives\/utils\/context$/.test(source))
+              (name === 'useContextProps' &&
+                source.startsWith('.') &&
+                /\/src\/primitives\/utils(?:\/context|\/index)?(?:\.tsx?)?$/.test(
+                  path.resolve(path.dirname(context.filename), source).replaceAll('\\', '/'),
+                ))
             ) {
               return name;
             }
@@ -71,14 +75,19 @@ export const defaultContextOwnership = defineRule({
 
     function checkReferences(declaration: ESTree.Node) {
       for (const variable of context.sourceCode.getDeclaredVariables(declaration)) {
-        const providers = variable.references.filter(reference => isProvider(reference.identifier));
+        const providers = variable.references.filter(reference =>
+          isProvider(reference.identifier, context.sourceCode, context.filename),
+        );
         for (const reference of variable.references) {
           const call = reference.identifier.parent;
           if (call.type !== 'CallExpression') {
             continue;
           }
           const name = importedCall(call);
-          if (name !== 'useContext' && name !== 'useContextProps') {
+          if (
+            (name !== 'useContext' && name !== 'useContextProps') ||
+            call.arguments[name === 'useContext' ? 0 : 1] !== reference.identifier
+          ) {
             continue;
           }
           if (providers.some(provider => owner(provider.identifier) === owner(call))) {
@@ -152,7 +161,7 @@ function owner(node: ESTree.Node): ESTree.Node | undefined {
   return undefined;
 }
 
-function isProvider(node: ESTree.Node): boolean {
+function isProvider(node: ESTree.Node, sourceCode: SourceCode, filename: string): boolean {
   const parent = node.parent;
   if (parent?.type === 'JSXMemberExpression') {
     if (parent.object !== node || parent.property.name !== 'Provider' || parent.parent.type !== 'JSXOpeningElement') {
@@ -177,10 +186,36 @@ function isProvider(node: ESTree.Node): boolean {
   }
   const values = parent.parent;
   const container = values?.parent;
-  return (
-    values?.type === 'ArrayExpression' &&
-    container?.type === 'JSXExpressionContainer' &&
-    container.parent.type === 'JSXAttribute' &&
-    container.parent.name.name === 'values'
-  );
+  if (
+    values?.type !== 'ArrayExpression' ||
+    container?.type !== 'JSXExpressionContainer' ||
+    container.parent.type !== 'JSXAttribute' ||
+    container.parent.name.name !== 'values'
+  ) {
+    return false;
+  }
+  const opening = container.parent.parent;
+  if (opening.type !== 'JSXOpeningElement' || opening.name.type !== 'JSXIdentifier') {
+    return false;
+  }
+  for (let scope: Scope | null = sourceCode.getScope(opening); scope; scope = scope.upper) {
+    const variable = scope.set.get(opening.name.name);
+    if (!variable) {
+      continue;
+    }
+    const definition = variable.defs[0];
+    if (definition?.node.type !== 'ImportSpecifier' || definition.parent?.type !== 'ImportDeclaration') {
+      return false;
+    }
+    const imported = definition.node.imported;
+    const source = definition.parent.source.value;
+    return (
+      (imported.type === 'Identifier' ? imported.name : imported.value) === 'Provider' &&
+      source.startsWith('.') &&
+      /\/src\/primitives\/utils(?:\/context|\/index)?(?:\.tsx?)?$/.test(
+        path.resolve(path.dirname(filename), source).replaceAll('\\', '/'),
+      )
+    );
+  }
+  return false;
 }

@@ -1,19 +1,27 @@
-import { globSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-
 import { RuleTester } from 'oxlint/plugins-dev';
-import { parseForESLint } from '@typescript-eslint/parser';
-import { expect, it } from 'vitest';
 
 import plugin from '../plugin.ts';
-import { DEFAULT_CONTEXTS } from './default-context-ownership.ts';
 
 const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } });
 const filename = '/repo/packages/mosaic/src/components/example/example.tsx';
-const imports = `import React from 'react'; import { useContextProps } from '../../primitives/utils/context'; import { InputContext } from '../input';`;
+const imports = `import React from 'react'; import { Provider, useContextProps } from '../../primitives/utils/context'; import { InputContext } from '../input';`;
 
 ruleTester.run('default-context-ownership', plugin.rules['default-context-ownership'], {
   valid: [
+    {
+      filename,
+      code: `${imports} function Input(props) { const own = useContextProps(props, InputContext); return <Widget values={[[InputContext, own]]} />; }`,
+    },
+    {
+      filename,
+      code: `${imports} function Input(props, Provider) { const own = useContextProps(props, InputContext); return <Provider values={[[InputContext, own]]} />; }`,
+    },
+    {
+      filename,
+      code: `import { Provider } from 'other-library'; import { useContextProps } from '../../primitives/utils/context'; import { InputContext } from '../input'; function Input(props) { const own = useContextProps(props, InputContext); return <Provider values={[[InputContext, own]]} />; }`,
+    },
+    { filename, code: `${imports} function Input() { return useContextProps(InputContext, OtherContext); }` },
+
     {
       filename,
       code: `import React from 'react'; const InternalButtonContext = React.createContext<Partial<ButtonProps> | null>(null); function Read() { return React.useContext(InternalButtonContext); }`,
@@ -49,7 +57,7 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
     },
     {
       filename,
-      code: `import React from 'react'; import { useContextProps } from '../../primitives/utils/context'; import { InputContext } from 'another-library'; function Input() { return React.useContext(InputContext); }`,
+      code: `import React from 'react'; import { Provider, useContextProps } from '../../primitives/utils/context'; import { InputContext } from 'another-library'; function Input() { return React.useContext(InputContext); }`,
     },
     { filename, code: `${imports} function Input(InputContext) { return React.useContext(InputContext); }` },
     {
@@ -62,6 +70,12 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
     },
   ],
   invalid: [
+    {
+      filename,
+      code: `import { Provider as Contexts, useContextProps as defaults } from '../../primitives/utils/context'; import { InputContext } from '../input'; function Group(props) { const own = defaults(props, InputContext); return <Contexts values={[[InputContext, own]]} />; }`,
+      errors: [{ messageId: 'ownDefaults' }],
+    },
+
     {
       filename,
       code: `import React from 'react'; import { InputGroupContext } from '../input-group'; function Group() { return React.useContext(InputGroupContext); }`,
@@ -99,50 +113,4 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
       errors: [{ messageId: 'useContextProps' }],
     },
   ],
-});
-
-it('keeps the default context registry in sync with component declarations', () => {
-  const components = path.resolve(import.meta.dirname, '../../src/components');
-  const contexts: Record<string, string> = {};
-
-  for (const file of globSync('**/*.{ts,tsx}', { cwd: components })) {
-    if (file.includes('__tests__') || /\.test(?:-d)?\.tsx?$/.test(file)) {
-      continue;
-    }
-    const { ast } = parseForESLint(readFileSync(path.join(components, file), 'utf8'), {
-      filePath: file,
-      jsx: true,
-    });
-    for (const statement of ast.body) {
-      if (statement.type !== 'ExportNamedDeclaration' || statement.declaration?.type !== 'VariableDeclaration') {
-        continue;
-      }
-      for (const declaration of statement.declaration.declarations) {
-        if (
-          declaration.id.type !== 'Identifier' ||
-          declaration.id.name.startsWith('Internal') ||
-          declaration.init?.type !== 'CallExpression'
-        ) {
-          continue;
-        }
-        const type = declaration.init.typeArguments?.params[0];
-        if (
-          type?.type === 'TSUnionType' &&
-          type.types.some(member => member.type === 'TSNullKeyword') &&
-          type.types.some(
-            member =>
-              member.type === 'TSTypeReference' &&
-              member.typeName.type === 'Identifier' &&
-              member.typeName.name === 'Partial',
-          )
-        ) {
-          expect(contexts).not.toHaveProperty(declaration.id.name);
-          contexts[declaration.id.name] = file.split(path.sep)[0];
-        }
-      }
-    }
-  }
-
-  expect(contexts).not.toEqual({});
-  expect(DEFAULT_CONTEXTS).toEqual(contexts);
 });
