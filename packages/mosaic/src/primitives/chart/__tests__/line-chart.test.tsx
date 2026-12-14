@@ -1,0 +1,158 @@
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { axe } from '../../test-utils/axe';
+import { Chart, type UseLineChartOptions } from '..';
+import { render, setupChart } from './fixtures';
+
+beforeEach(setupChart);
+afterEach(cleanup);
+
+type Row = { period: string; users: number | null | undefined; goal?: number | null };
+
+const series = [
+  { key: 'users', label: 'Users', value: (row: Row) => row.users },
+  { key: 'goal', label: 'Goal', value: (row: Row) => row.goal },
+];
+const index = (row: Row) => row.period;
+const periods = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
+const months = (...values: Row['users'][]): Row[] => values.map((users, i) => ({ period: periods[i] ?? '', users }));
+
+const margin = { top: 0, right: 0, bottom: 0, left: 0 };
+
+function TestLineChart(props: Omit<UseLineChartOptions<Row>, 'series' | 'index'>) {
+  const chart = Chart.useLineChart({ margin, ...props, series, index });
+  return (
+    <Chart.Root
+      chart={chart}
+      aria-label='Growth'
+    >
+      <Chart.Lines>
+        {lines =>
+          lines.map(line => (
+            <g key={line.key}>
+              <Chart.Line line={line} />
+              {line.dots.map(dot => (
+                <Chart.Dot
+                  key={dot.key}
+                  dot={dot}
+                  data-testid={`${line.key} ${dot.key}`}
+                />
+              ))}
+            </g>
+          ))
+        }
+      </Chart.Lines>
+      <Chart.Selection>
+        <Chart.Tooltip>{() => null}</Chart.Tooltip>
+      </Chart.Selection>
+    </Chart.Root>
+  );
+}
+
+const userPath = () => document.querySelector("path[data-series='users']")?.getAttribute('d') ?? '';
+const dots = () => screen.queryAllByTestId(/^users /).map(dot => dot.getAttribute('data-testid')?.slice(6));
+const surface = () => screen.getByRole('group', { name: 'Growth' });
+
+function focusAndPress(...keys: string[]) {
+  fireEvent.focus(surface());
+  keys.forEach(key => fireEvent.keyDown(surface(), { key }));
+}
+
+describe('drawing a line', () => {
+  it.each([null, undefined, NaN, Infinity])('breaks the line at %s', missing => {
+    render(<TestLineChart data={months(10, 20, missing, 30, 40)} />);
+    expect(userPath().match(/M/g)).toHaveLength(2);
+  });
+
+  it('draws through a real zero', () => {
+    render(<TestLineChart data={months(10, 20, 0, 30, 40)} />);
+    expect(userPath().match(/M/g)).toHaveLength(1);
+  });
+
+  it('spans the plot from edge to edge', () => {
+    render(<TestLineChart data={months(10, 20, 30)} />);
+    expect(userPath()).toMatch(/^M0,/);
+    expect(userPath()).toMatch(/,600,0$/);
+  });
+
+  it('marks the values no line reaches and the end of a line that stops early', () => {
+    render(<TestLineChart data={months(10, null, 20, 30, null)} />);
+    expect(dots()).toEqual(['Jan', 'Apr']);
+  });
+
+  it('marks nothing on a line that reaches the final category', () => {
+    render(<TestLineChart data={months(null, 10, 20, 30, 40)} />);
+    expect(dots()).toEqual([]);
+  });
+
+  it('centers a single value as a dot', () => {
+    render(<TestLineChart data={months(10)} />);
+    expect(userPath()).toBe('');
+    expect(screen.getByTestId('users Jan')).toHaveAttribute('cx', '300');
+  });
+});
+
+describe('selecting on a line chart', () => {
+  it('marks the selected value on each line that has one', () => {
+    render(<TestLineChart data={months(10, 20, 30)} />);
+    focusAndPress('ArrowRight');
+    expect(dots()).toEqual(['Feb']);
+    expect(screen.getByTestId('users Feb')).toHaveAttribute('data-active');
+  });
+
+  it('marks a selected line end once', () => {
+    render(<TestLineChart data={months(10, 20, null)} />);
+    focusAndPress('ArrowRight');
+    expect(dots()).toEqual(['Feb']);
+  });
+
+  it('announces each series with a value, and leaves out the rest', () => {
+    render(
+      <TestLineChart
+        data={[
+          { period: 'Jan', users: 0, goal: 50 },
+          { period: 'Feb', users: null, goal: 60 },
+        ]}
+      />,
+    );
+    focusAndPress();
+    expect(screen.getByRole('status')).toHaveTextContent('Jan, Users 0, Goal 50');
+    focusAndPress('ArrowRight');
+    expect(screen.getByRole('status')).toHaveTextContent(/^Feb, Goal 60$/);
+  });
+
+  it('selects nothing where no series has a value', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <TestLineChart
+        data={months(10, null, 30)}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    focusAndPress('ArrowRight');
+    expect(screen.getByRole('status')).toHaveTextContent('No values for this period');
+    expect(onSelectionChange).toHaveBeenLastCalledWith(null);
+  });
+});
+
+it('has no accessibility violations', async () => {
+  const { container } = render(<TestLineChart data={months(10, 20, 30)} />);
+  expect(await axe(container)).toHaveNoViolations();
+});
+
+it('throws when Chart.Lines gets a bar chart', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  function Mismatched() {
+    const chart = Chart.useBarChart({ data: months(1), series, index });
+    return (
+      <Chart.Root
+        chart={chart}
+        aria-label='Growth'
+      >
+        <Chart.Lines />
+      </Chart.Root>
+    );
+  }
+  expect(() => render(<Mismatched />)).toThrow('<Chart.Lines> needs a chart from Chart.useLineChart');
+});
