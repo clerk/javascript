@@ -5,9 +5,10 @@ import {
   BarChart,
   type BarChartHighlight,
   type BarChartProjection,
+  type BarSelection,
   type ChartSeries,
 } from '@clerk/mosaic/components/chart';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -325,6 +326,38 @@ export function CustomLayout() {
         <BarChart.Tooltip />
       </BarChart.Plot>
     </BarChart.Root>
+  );
+}
+
+function PlacedTooltip({ month, children }: { month: string; children: ReactNode }) {
+  const placed = { category: month, section: 'positive' } as const;
+  const [selection, setSelection] = useState<BarSelection>(placed);
+  return (
+    <figure style={{ margin: 0, width: 300 }}>
+      <BarChart.Root
+        aria-label={`Active agents by month, ${formatMonth(month)} selected`}
+        data={monthlyAgents}
+        index={getMonth}
+        series={agentsByMonth}
+        formatCategory={formatMonth}
+        height={220}
+        selection={selection}
+        onSelectionChange={next => setSelection(next ?? placed)}
+      >
+        <BarChart.Plot />
+      </BarChart.Root>
+      <figcaption style={{ textAlign: 'center', fontSize: 13 }}>{children}</figcaption>
+    </figure>
+  );
+}
+
+export function TooltipPlacement() {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '88px 24px', width: '100%' }}>
+      <PlacedTooltip month='2026-09-01'>Right, the first choice</PlacedTooltip>
+      <PlacedTooltip month='2026-11-01'>Left, without room on the right</PlacedTooltip>
+      <PlacedTooltip month='2026-10-01'>Above, without room on either side</PlacedTooltip>
+    </div>
   );
 }
 

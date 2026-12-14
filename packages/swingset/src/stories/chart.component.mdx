@@ -112,6 +112,17 @@ each month.
   storyModule={ChartStories}
 />
 
+### Tooltip placement
+
+The tooltip sits to the right of the selected bar, or to the left when the right has no room. When
+neither side has room, it goes above the plot, or below it without room above. `side='left'` on
+`BarChart.Tooltip` tries the left first.
+
+<Story
+  name='TooltipPlacement'
+  storyModule={ChartStories}
+/>
+
 ### Projection
 
 A projected total for one row, named by its category key, drawn as an opaque neutral fill with a
