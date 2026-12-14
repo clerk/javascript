@@ -1,7 +1,7 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { createClerkRouterFn, toNavigationHref } from '../client/utils';
+import { toNavigationHref } from '../client/utils';
 
 const BASE_URL = 'https://example.com';
 
@@ -18,45 +18,6 @@ describe('toNavigationHref', () => {
       '/sign-in?redirect_url=https%3A%2F%2Fexample.com%2Fpath#section',
     );
     expect(toNavigationHref('/complete?flag=1&state=true', BASE_URL)).toBe('/complete?flag=1&state=true');
-  });
-
-  it('returns undefined for other origins and custom schemes', () => {
-    expect(toNavigationHref('https://other.example.com/sign-in', BASE_URL)).toBeUndefined();
-    expect(toNavigationHref('myapp://callback?code=1', BASE_URL)).toBeUndefined();
-  });
-});
-
-describe('createClerkRouterFn', () => {
-  it('navigates same-origin targets with href and the given replace flag', () => {
-    const navigate = vi.fn();
-    const windowNavigate = vi.fn();
-
-    createClerkRouterFn(() => navigate, false)('/sign-in?flag=1', { windowNavigate });
-    createClerkRouterFn(() => navigate, true)('/sign-up', { windowNavigate });
-
-    expect(navigate).toHaveBeenNthCalledWith(1, { href: '/sign-in?flag=1', replace: false });
-    expect(navigate).toHaveBeenNthCalledWith(2, { href: '/sign-up', replace: true });
-    expect(windowNavigate).not.toHaveBeenCalled();
-  });
-
-  it('hands custom-scheme deep links to Clerk window navigation', () => {
-    const navigate = vi.fn();
-    const windowNavigate = vi.fn();
-
-    createClerkRouterFn(() => navigate, false)('myapp://callback?code=1', { windowNavigate });
-
-    expect(windowNavigate).toHaveBeenCalledWith('myapp://callback?code=1');
-    expect(navigate).not.toHaveBeenCalled();
-  });
-
-  it('does not navigate to another origin without Clerk window navigation', () => {
-    const navigate = vi.fn();
-    const hrefBefore = window.location.href;
-
-    expect(createClerkRouterFn(() => navigate, false)('//evil.example.com/x')).toBeUndefined();
-
-    expect(navigate).not.toHaveBeenCalled();
-    expect(window.location.href).toBe(hrefBefore);
   });
 });
 

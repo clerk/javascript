@@ -79,8 +79,7 @@ export const mergeWithPublicEnvs = (restInitState: any) => {
 };
 
 /**
- * Converts a same-origin Clerk navigation target into a relative TanStack Router `href`,
- * or returns `undefined` for any other origin (including custom-scheme deep links).
+ * Converts a Clerk navigation target into a relative TanStack Router `href`.
  *
  * Navigating with `href` lets the router parse the query string with the app's own
  * `parseSearch`, exactly as it would for a URL loaded in the address bar. Passing a
@@ -89,26 +88,7 @@ export const mergeWithPublicEnvs = (restInitState: any) => {
  * `to` is not parsed at all. Values the app's serializer does not round-trip exactly
  * (for example a 20-digit number) change the same way they would on a full page load.
  */
-export function toNavigationHref(to: string, baseUrl: string): string | undefined {
+export function toNavigationHref(to: string, baseUrl: string): string {
   const url = new URL(to, baseUrl);
-  if (url.origin !== new URL(baseUrl).origin) {
-    return undefined;
-  }
   return `${url.pathname}${url.search}${url.hash}`;
-}
-
-type ClerkRouterMetadata = { windowNavigate: (to: URL | string) => void };
-type NavigateWithHref = (options: { href: string; replace: boolean }) => unknown;
-
-export function createClerkRouterFn(
-  getNavigate: () => NavigateWithHref | undefined,
-  replace: boolean,
-): (to: string, metadata?: ClerkRouterMetadata) => unknown {
-  return (to, metadata) => {
-    const href = toNavigationHref(to, window.location.origin);
-    if (href === undefined) {
-      return metadata?.windowNavigate(to);
-    }
-    return getNavigate()?.({ href, replace });
-  };
 }
