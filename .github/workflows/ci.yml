@@ -395,6 +395,8 @@ jobs:
   mosaic-feature-tests:
     needs: [check-permissions, build-packages]
     name: Mosaic Feature Tests
+    outputs:
+      flake-artifact-id: ${{ steps.flake-report.outputs.artifact-id }}
     permissions:
       contents: read
     runs-on: 'blacksmith-8vcpu-ubuntu-2204'
@@ -431,6 +433,7 @@ jobs:
           MOSAIC_FLAKY_DIR: ${{ runner.temp }}/mosaic-flaky
 
       - name: Upload flake report
+        id: flake-report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4.6.2
         with:
@@ -452,7 +455,7 @@ jobs:
   mosaic-report-flaky:
     name: Report Mosaic flakes to Slack
     needs: mosaic-feature-tests
-    if: ${{ !cancelled() && needs.mosaic-feature-tests.result != 'skipped' }}
+    if: ${{ !cancelled() && needs.mosaic-feature-tests.outputs.flake-artifact-id != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -465,7 +468,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4.3.0
         with:
-          name: mosaic-flaky-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact-ids: ${{ needs.mosaic-feature-tests.outputs.flake-artifact-id }}
           path: ${{ runner.temp }}/mosaic-flaky
 
       - name: Read notification payload
