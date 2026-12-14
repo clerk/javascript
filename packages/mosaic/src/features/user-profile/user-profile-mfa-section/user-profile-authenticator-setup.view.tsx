@@ -38,6 +38,7 @@ export function UserProfileAuthenticatorSetupView({ secret, uri }: UserProfileAu
                   <InputGroup.Input
                     value={value}
                     readOnly
+                    xstyle={styles.mono}
                   />
                   <InputGroup.End>
                     <CopyButton
