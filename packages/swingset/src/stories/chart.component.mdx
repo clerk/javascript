@@ -1,12 +1,24 @@
 import * as ChartStories from './chart.component.stories';
+import * as LineChartStories from './line-chart.stories';
 
 # Chart
 
-The styled Mosaic chart: the parts of the headless [`Chart` primitive](/primitives/chart) with Mosaic
-styles applied, plus a legend and tooltip content. It inherits the primitive's pointer and keyboard
-selection and its announcements.
+The styled Mosaic charts, `BarChart` and `LineChart`: the parts of the headless
+[`Chart` primitive](/primitives/chart) with Mosaic styles applied, plus a legend and tooltip content.
+Both take the same rows, category key and series, and share the legend, axes, tooltip, palette and
+layout. They inherit the primitive's pointer and keyboard selection and its announcements.
 
-## Example
+## Usage
+
+The styles and palette ship in their own sheet, since Clerk's components do not render a chart. Import
+it after `styles.css`, into the same cascade layer:
+
+```css
+@import '@clerk/mosaic/styles.css' layer(components);
+@import '@clerk/mosaic/chart.css' layer(components);
+```
+
+## Bar chart
 
 Hover anywhere in a day's column, or focus the chart and use the arrow keys, to see a day's value.
 Leaving the chart closes the tooltip.
@@ -15,16 +27,6 @@ Leaving the chart closes the tooltip.
   name='Default'
   storyModule={ChartStories}
 />
-
-## Usage
-
-The chart's styles and palette ship in their own sheet, since Clerk's components do not render a
-chart. Import it after `styles.css`, into the same cascade layer:
-
-```css
-@import '@clerk/mosaic/styles.css' layer(components);
-@import '@clerk/mosaic/chart.css' layer(components);
-```
 
 `BarChart.Root` takes rows, a category key and series that each name a color. With no children it
 draws the whole chart: the legend, a grid, the bars, both axes and the tooltip. Define `series` and
@@ -114,7 +116,7 @@ each month.
 
 ### Tooltip placement
 
-The tooltip sits to the right of the selected bar, or to the left when the right has no room. When
+On both charts, the tooltip sits to the right of the selection, or to the left when the right has no room. When
 neither side has room, it goes above the plot, or below it without room above. `side='left'` on
 `BarChart.Tooltip` tries the left first.
 
@@ -203,7 +205,126 @@ when it changes.
   storyModule={ChartStories}
 />
 
+## Line chart
+
+Hover anywhere in the plot, or focus the chart and use the arrow keys, to see a day's value.
+
+<Story
+  name='Default'
+  storyModule={LineChartStories}
+/>
+
+`LineChart.Root` takes rows, a category key and series that each name a color. With no children it
+draws the whole chart: the legend, a grid, the lines, both axes and the tooltip. Define `series` and
+`index` at module level or memoize them.
+
+```tsx
+import { type ChartSeries, LineChart } from '@clerk/mosaic/components/chart';
+
+const series: ChartSeries<Day>[] = [{ key: 'users', label: 'Active users', color: 1, value: day => day.users }];
+const getDay = (day: Day) => day.date;
+
+function ActiveUsers({ days }: { days: Day[] }) {
+  return (
+    <LineChart.Root
+      aria-label='Active users by day'
+      data={days}
+      index={getDay}
+      series={series}
+    />
+  );
+}
+```
+
+Besides `data`, `index` and `series`, the chart takes `tooltip`, `formatValue`, `formatCategory`,
+`margin`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `height` and
+`renderEmptyState`. Each has the same meaning as on `BarChart.Root`.
+
+### Multiple series
+
+Each series is one line. The first series paints on top, and the legend and tooltip keep the order of
+`series`. The default layout shows the legend from two series.
+
+<Story
+  name='MultipleSeries'
+  storyModule={LineChartStories}
+/>
+
+### Missing values
+
+A value that is `null`, `undefined` or not finite leaves a gap. Here the line is the p95 latency of tool
+calls, and an hour without calls has no latency to show: a `0` would read as calls that took no time.
+A dot marks a value with no neighbour, which no line reaches, and the last value of a line that stops
+before the final period. A period where no series has a value has no tooltip. The rule still marks
+it under the pointer and the keyboard, and screen readers hear `11 AM, No values for this period`.
+
+<Story
+  name='MissingValues'
+  storyModule={LineChartStories}
+/>
+
+A count is different: a day without sign-ups had zero sign-ups. When the data leaves those rows empty,
+return the zero from the series:
+
+```tsx
+{ key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups ?? 0 }
+```
+
+### Goal line
+
+`dashed: true` dashes a series and its swatch, for a goal or an estimate beside measured values. Here
+the two later cohorts end in a dot, because their data stops before week 8.
+
+```tsx
+const cohorts: LineChartSeries<Row>[] = [
+  { key: 'november', label: 'Nov cohort', color: 1, value: row => row.november },
+  { key: 'goal', label: '40% goal', color: 'var(--cl-color-foreground-secondary)', dashed: true, value: row => row.goal },
+];
+```
+
+<Story
+  name='GoalLine'
+  storyModule={LineChartStories}
+/>
+
+### Sparkline
+
+`LineChart.Lines` alone in the plot, at any height. Without `LineChart.Tooltip` the chart takes no
+focus and reads as one labelled image.
+
+```tsx
+<LineChart.Root
+  aria-label='Active users over the last 30 days'
+  data={days}
+  index={getDay}
+  series={series}
+  height={24}
+>
+  <LineChart.Plot>
+    <LineChart.Lines />
+  </LineChart.Plot>
+</LineChart.Root>
+```
+
+<Story
+  name='Sparkline'
+  storyModule={LineChartStories}
+/>
+
+### Following the selection
+
+`onSelectionChange` reports the hovered or
+focused period, or null, so the surroundings can follow it. Here the figure above the chart shows the
+selected day, and the latest day otherwise.
+
+<Story
+  name='CustomLayout'
+  storyModule={LineChartStories}
+/>
+
 ## Parts
+
+### Bar chart parts
 
 | Part                         | Class                          | Description                                                                                                                                                                                                      |
 | ---------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -219,6 +340,22 @@ when it changes.
 | `BarChart.XAxis`             | `.cl-chart-x-axis`             | Category labels (`BarChart.XTick`, `.cl-chart-x-tick`).                                                                                                                                                          |
 | `BarChart.Tooltip`           | `.cl-chart-tooltip`            | Pointer and keyboard selection (`.cl-chart-selection`), the hover band (`.cl-chart-cursor`) and the tooltip surface. Takes `cursor`, `side`, `sideOffset`, `collisionPadding`, `collisionBoundary` and `pinned`. |
 | `BarChart.TooltipContent`    | `.cl-chart-tooltip-content`    | Heading (`.cl-chart-tooltip-heading`), metrics (`.cl-chart-tooltip-metric`), rows (`.cl-chart-tooltip-row`) and a footer (`.cl-chart-tooltip-footer`) that wraps to their width.                                 |
+
+### Line chart parts
+
+| Part                       | Class                       | Description                                                                                                                                                        |
+| -------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LineChart.Root`           | `.cl-chart`                 | A column of the legend and the plot. Reflects the state.                                                                                                           |
+| `LineChart.Plot`           | `.cl-chart-plot`            | The drawn layers. Defaults to the grid, lines, both axes and the tooltip, and owns the empty state.                                                                |
+| `LineChart.Legend`         | `.cl-chart-legend`          | The series in order. Items are `.cl-chart-legend-item`.                                                                                                            |
+| `LineChart.Grid`           | `.cl-chart-grid`            | Dotted lines (`.cl-chart-grid-line`) at the Y ticks, below the lines.                                                                                              |
+| `LineChart.YLine`          | `.cl-chart-y-line`          | A solid line at a value, such as zero.                                                                                                                             |
+| `LineChart.Lines`          | `.cl-chart-lines`           | The SVG that holds the lines, above the cursor. Defaults to a zero line and one `LineChart.Line` per series.                                                       |
+| `LineChart.Line`           | `.cl-chart-line`            | One series: its line and its dots (`.cl-chart-dot`). Takes the `line` its container passes.                                                                        |
+| `LineChart.YAxis`          | `.cl-chart-y-axis`          | Value labels (`LineChart.YTick`, `.cl-chart-y-tick`).                                                                                                              |
+| `LineChart.XAxis`          | `.cl-chart-x-axis`          | Category labels (`LineChart.XTick`, `.cl-chart-x-tick`).                                                                                                           |
+| `LineChart.Tooltip`        | `.cl-chart-tooltip`         | Pointer and keyboard selection (`.cl-chart-selection`), a rule at the selected period (`.cl-chart-cursor`) and the tooltip surface. Takes the bar tooltip's props. |
+| `LineChart.TooltipContent` | `.cl-chart-tooltip-content` | Heading, metrics, rows and a footer, as on the bar chart.                                                                                                          |
 
 ## Styling
 
@@ -242,5 +379,23 @@ and the tooltip background read `--cl-color-border`, `--cl-color-foreground-seco
 .cl-chart-grid-line {
   stroke: oklch(0.9 0 0);
   stroke-dasharray: none;
+}
+```
+
+### Line chart styling
+
+`.cl-chart` carries `data-chart="line"` and `data-state`: `ready` or `empty`. `.cl-chart-line` carries
+`data-series` with the series key, and `data-dashed` on a dashed series. The line inherits its
+`stroke`, `stroke-width` and `stroke-dasharray`. `.cl-chart-dot` carries `data-active` at the selected
+period.
+
+The cursor reads `--cl-color-border`, and the zero line reads `--cl-color-foreground-disabled`.
+
+```css
+.cl-chart-line[data-series='passkey'] {
+  stroke-width: 2.5;
+}
+.cl-chart-dot {
+  r: 5px;
 }
 ```

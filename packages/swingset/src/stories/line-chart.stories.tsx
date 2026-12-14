@@ -15,8 +15,8 @@ export { default as __source } from './line-chart.stories?raw';
 export const meta: StoryMeta = {
   group: 'Components',
   status: 'wip',
-  title: 'LineChart',
-  label: 'Line Chart',
+  title: 'Chart',
+  label: 'Chart',
   source: 'packages/mosaic/src/components/chart/index.ts',
 };
 
@@ -185,39 +185,5 @@ export function CustomLayout() {
         <LineChart.Tooltip />
       </LineChart.Plot>
     </LineChart.Root>
-  );
-}
-
-export function Empty() {
-  return (
-    <LineChart.Root
-      aria-label='Active users by day'
-      data={[]}
-      index={getDay}
-      series={usersByDay}
-    />
-  );
-}
-
-export function DarkMode() {
-  return (
-    <div
-      style={{
-        colorScheme: 'dark',
-        background: 'var(--cl-color-surface)',
-        color: 'var(--cl-color-foreground)',
-        padding: 16,
-        borderRadius: 8,
-        width: '100%',
-      }}
-    >
-      <LineChart.Root
-        aria-label='Weekly cohort retention'
-        data={retention}
-        index={getRetentionWeek}
-        series={cohorts}
-        formatValue={formatPercent}
-      />
-    </div>
   );
 }
