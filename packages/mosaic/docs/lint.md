@@ -14,6 +14,12 @@ Mosaic runs Oxlint with stricter rules than the rest of the repo. Lint with `pnp
 
 Mosaic's own rules live in `lint/rules/`, one rule per file with its test next to it (`<rule>.ts` and `<rule>.test.ts`). Oxlint loads them through `lint/plugin.ts` under the `mosaic/` prefix. To add a rule, add the file and its test, register it in `plugin.ts`, and turn it on in `oxlint.config.mjs`. Run the rule tests with `pnpm vitest run --project lint-rules` from `packages/mosaic`; `pnpm test` includes them.
 
+### Logical CSS and centering
+
+`mosaic/no-physical-properties` checks direct StyleX style objects and inline object spreads. It does not follow saved style objects, imported helpers or dynamic property names. Passing lint does not prove an RTL layout is correct.
+
+Automatic property renames stop at unknown spreads, computed keys, conflicting logical declarations and horizontal transforms. A logical 50% anchor with a horizontal transform needs a matching opposite translation under the same RTL conditions; unrecognized transforms require review. The rule does not model the CSS cascade, writing modes or arbitrary selector semantics. Prefer symmetric insets with auto margins for a centered indicator, as in `src/components/radio/radio.styles.ts`.
+
 ## When `sonarjs/cognitive-complexity` fires
 
 The limit (15) flags code worth a second look. It is not a score to game.
