@@ -12,7 +12,7 @@ import type { EmbeddedNavigationProps } from './EmbeddedNavigation.types';
 export type AuthViewMode = 'signIn' | 'signUp' | 'signInOrUp';
 
 /**
- * Email strategy that a sign-in can start on.
+ * Email strategy for sign-in and sign-up email verification.
  *
  * - `'email_code'` - A one-time code sent by email
  * - `'email_link'` - A link sent by email
@@ -60,15 +60,16 @@ export interface AuthViewProps extends EmbeddedNavigationProps {
   isDismissible?: boolean;
 
   /**
-   * Email strategy that a sign-in starts on when the instance offers both the
-   * email link and the email code.
+   * Preferred email strategy for sign-in and sign-up email verification.
    *
-   * It applies only when the sign-in would start on one of the two and the
-   * other is available for the same email address, so a passkey or password
-   * still comes first where it does today. When omitted, the starting strategy
-   * is unchanged — for sign-ins starting on an email strategy, that is the
-   * email link. This only affects sign-in and does not change sign-up email
-   * verification, which continues to start on the email link when enabled.
+   * For sign-in, it applies only when sign-in would start on an email strategy
+   * and the preferred strategy is available for the same email address. A
+   * passkey or password first factor is not replaced. When omitted, a sign-in
+   * starting on an email strategy uses the email link when both are available.
+   *
+   * For sign-up, it applies when the instance enables the preferred strategy
+   * for email verification. A verification already in progress keeps its
+   * current strategy. When omitted, sign-up uses the email link when available.
    */
   preferredEmailStrategy?: AuthViewEmailStrategy;
 

@@ -28,6 +28,16 @@ describe('Mosaic rule configuration', () => {
   test.each([
     { rule: 'mosaic/default-context-ownership', files: ['src/**/*.{ts,tsx}'], excludeFiles: [] },
     {
+      rule: 'mosaic/no-classname-clobber',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [],
+    },
+    {
+      rule: 'mosaic/stylex-create-file',
+      files: ['src/**/*'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
       rule: 'mosaic/shared-focus-ring',
       files: ['src/**/*.styles.ts'],
       excludeFiles: ['src/styles/focus-outline.styles.ts'],
