@@ -37,6 +37,7 @@ ruleTester.run('shared-focus-ring', plugin.rules['shared-focus-ring'], {
     ...[
       "outline: { default: null, ':focus-visible': '2px solid red' }",
       "outlineStyle: { ':focus': 'solid' }",
+      "outlineWidth: { ':is(:focus-visible *)': focusVars['--cl-focus-outline-width'] }",
       "outline: { ':focus-visible': 'solid 2px red' }",
       "outline: { ':focus-visible': 'solid 2px rgb(0 0 0)' }",
       "outline: { ':focus-visible': 'solid 2px rgb(0 0 0 / 0)' }",

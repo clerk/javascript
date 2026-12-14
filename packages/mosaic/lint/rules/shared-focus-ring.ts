@@ -10,7 +10,7 @@ export const sharedFocusRing = defineRule({
     schema: [],
     messages: {
       sharedRing:
-        'Compose focusOutline.visible or focusOutline.within from styles/focus-outline.styles.ts instead of drawing a focus outline. Color and offset overrides, outline resets, and forced-colors fallbacks are allowed.',
+        'Compose the appropriate focusOutline style from styles/focus-outline.styles.ts instead of drawing a focus outline. Color and offset overrides, outline resets, and forced-colors fallbacks are allowed.',
     },
   },
   createOnce(context) {

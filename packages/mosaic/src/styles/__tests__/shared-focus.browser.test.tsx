@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 
 import { Badge } from '../../components/badge';
 import { Dialog } from '../../components/dialog';
+import { Switcher } from '../../components/switcher';
 import { useToastManager } from '../../components/toast/use-toast-manager';
 import { UserProfileSolanaWalletView } from '../../features/user-profile/user-profile-web3-wallets-section/user-profile-solana-wallet.view';
 import { MosaicProvider } from '../../mosaic-provider';
@@ -80,4 +81,42 @@ it('uses the themed keyboard ring on the Solana discovery link', async () => {
   expect(link.getAttribute('rel')).toBe('noreferrer');
   expect(getComputedStyle(link).outlineWidth).toBe('4px');
   expect(getComputedStyle(link).outlineStyle).toBe('dashed');
+});
+
+it.each([false, true])('uses the themed ancestor ring on a switcher avatar (badged: %s)', async badged => {
+  document.documentElement.style.setProperty('--cl-focus-outline-width', '4px');
+  document.documentElement.style.setProperty('--cl-focus-outline-style', 'dashed');
+  render(
+    <Switcher.Trigger
+      aria-label='Open account menu'
+      shape='circle'
+      avatar={
+        badged ? (
+          <Switcher.BadgedAvatar
+            name='Acme'
+            badge={{ name: 'Alice' }}
+            size='sm'
+            focusRing
+          />
+        ) : (
+          <Switcher.Avatar
+            name='Alice'
+            shape='circle'
+            size='sm'
+            focusRing
+          />
+        )
+      }
+    />,
+  );
+  const trigger = screen.getByRole('button', { name: 'Open account menu' });
+  const descendants = Array.from(trigger.querySelectorAll('*'));
+  await userEvent.click(trigger);
+  expect(descendants.some(element => getComputedStyle(element).outlineStyle === 'dashed')).toBe(false);
+  trigger.blur();
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement).toBe(trigger);
+  const rings = descendants.filter(element => getComputedStyle(element).outlineStyle === 'dashed');
+  expect(rings).toHaveLength(1);
+  expect(getComputedStyle(rings[0]).outlineWidth).toBe('4px');
 });

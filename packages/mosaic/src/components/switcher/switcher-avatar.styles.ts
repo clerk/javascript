@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, focusVars, radiusVars, spacingVars } from '../../tokens.stylex';
+import { radiusVars, spacingVars } from '../../tokens.stylex';
 
 const step = (multiple: number) => `calc(${spacingVars['--cl-spacing']} * ${multiple})`;
 
@@ -45,13 +45,6 @@ export const styles = stylex.create({
     maskSize: `100% 100%, ${cutoutSize} ${cutoutSize}`,
     height: leadSize,
     width: leadSize,
-  },
-
-  focusRing: {
-    outlineColor: { default: null, ':is(:focus-visible *)': colorVars['--cl-color-ring'] },
-    outlineOffset: { default: null, ':is(:focus-visible *)': focusVars['--cl-focus-outline-offset'] },
-    outlineStyle: { default: null, ':is(:focus-visible *)': focusVars['--cl-focus-outline-style'] },
-    outlineWidth: { default: null, ':is(:focus-visible *)': focusVars['--cl-focus-outline-width'] },
   },
 
   ring: {
