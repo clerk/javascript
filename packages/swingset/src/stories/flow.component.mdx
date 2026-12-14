@@ -22,7 +22,7 @@ By default, `animation="scale"` fades and scales the steps while the viewport ch
 
 ### Customized
 
-With `animation="none"`, the steps still expose `[data-starting-style]` and `[data-ending-style]` for custom CSS. This example slides steps sideways, using `--cl-flow-transition-direction` to pick the side. The example clips the viewport during the slide so the outgoing step stays inside the card even when the viewport shrinks immediately.
+With `animation="none"`, the steps still expose `[data-starting-style]` and `[data-ending-style]` for custom CSS. This example slides steps sideways, using `--cl-flow-transition-direction` to pick the side. The example sets `overflow: clip` on the viewport so the outgoing step stays inside the card even when the viewport shrinks immediately.
 
 <Story
   name='Customized'
@@ -31,7 +31,7 @@ With `animation="none"`, the steps still expose `[data-starting-style]` and `[da
 
 ## Usage
 
-Keep `Card.Root` outside `Flow.Root` so the card remains stable while Flow clips and animates its step viewport.
+Keep `Card.Root` outside `Flow.Root` so the card stays mounted when the step changes. This example uses `animation="none"` to switch steps immediately.
 
 ```tsx
 import { Card } from '@clerk/mosaic/components/card';
