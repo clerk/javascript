@@ -6,8 +6,23 @@ const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 't
 const imports = `import * as stylex from '@stylexjs/stylex';
 import { mergeStyleProps, themeProps } from '../../props';`;
 
+const repeatedCopies = Array.from({ length: 26 }, (_, index) =>
+  index === 0
+    ? "const layer0 = { className: 'root' };"
+    : `const layer${index} = { ...layer${index - 1}, ...layer${index - 1} };`,
+).join('\n');
+
 ruleTester.run('no-classname-clobber', plugin.rules['no-classname-clobber'], {
   valid: [
+    `${repeatedCopies} <div {...layer25} {...layer24} />;`,
+    `${imports} const original = stylex.props(styles.root); const copy = { ...original }; <div {...original} {...copy} />;`,
+    `${imports} const original = stylex.props(styles.root); const copy = { ...original }; <div {...copy} className={copy.className} />;`,
+    `${imports} const original = stylex.props(styles.root); const copy = { ...original }; <div {...copy} className={original.className} />;`,
+    `${imports} const original = stylex.props(styles.root); const { className } = original; <div {...original} className={className} />;`,
+    `${imports} const original = stylex.props(styles.root); const { className: inherited } = original; const alias = inherited; <div {...original} className={alias + ' extra'} />;`,
+    `${imports} const original = stylex.props(styles.root); const copy = { ...original }; const { className } = copy; <div {...original} className={className} />;`,
+    `${imports} const first = { ...second }; const second = { ...first }; <div {...first} {...second} />;`,
+
     `${imports} const props = stylex.props(styles.root); <div {...props} {...props} />;`,
     `${imports} <div {...stylex[method](styles.root)} className='box' />;`,
     `import { themeProps } from 'another-package'; <div {...themeProps('box')} className='box' />;`,
@@ -41,6 +56,12 @@ ruleTester.run('no-classname-clobber', plugin.rules['no-classname-clobber'], {
     `${imports} <div {...{ className: 'box' }}><span {...stylex.props(styles.root)} /></div>;`,
   ],
   invalid: [
+    `${repeatedCopies} <div {...layer25} className='replacement' />;`,
+    `${imports} const original = stylex.props(styles.root); const copy = { className: 'replacement' }; <div {...original} {...copy} />;`,
+    `${imports} const original = stylex.props(styles.root); const other = stylex.props(styles.other); const { className } = other; <div {...original} className={className} />;`,
+    `${imports} const original = stylex.props(styles.root); const { className = 'fallback' } = other; <div {...original} className={className} />;`,
+    `${imports} const original = stylex.props(styles.root); let { className } = original; className = 'replacement'; <div {...original} className={className} />;`,
+
     `<div {...{ className: 'base', className: 'caller' }} />;`,
 
     `${imports} const sx = stylex; const props = sx.props(styles.root) satisfies Props; <div {...props} className='box' />;`,
@@ -73,5 +94,12 @@ ruleTester.run('no-classname-clobber', plugin.rules['no-classname-clobber'], {
     `${imports} const props = stylex.props(styles.root); <div {...props} className={other.className + ' extra'} />;`,
     `${imports} <div {...stylex.props(styles.root)} className={undefined} />;`,
     `import { themeProps as theme, mergeStyleProps as merge } from '../../props'; <div {...merge(theme('box'), rest)} className='box' />;`,
-  ].map(code => ({ code, errors: [{ messageId: 'mergeClasses' }] })),
+  ]
+    .map(code => ({ code, errors: [{ messageId: 'mergeClasses' }] }))
+    .concat([
+      {
+        code: `${imports} const original = stylex.props(styles.root); const copy = { ...original, className: 'replacement' }; <div {...original} {...copy} />;`,
+        errors: [{ messageId: 'mergeClasses' }, { messageId: 'mergeClasses' }],
+      },
+    ]),
 });
