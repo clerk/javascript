@@ -15,7 +15,13 @@ import {
   type ChartSeries,
   type ChartTooltipRow,
 } from '../chart-series';
-import { type ChartAxes, type ChartStyle, type ChartTooltipData, X_AXIS_GUTTER } from '../internal/chart-style';
+import {
+  type ChartAxes,
+  type ChartStyle,
+  type ChartTooltipData,
+  X_AXIS_GUTTER,
+  Y_AXIS_GUTTER,
+} from '../internal/chart-style';
 import { type ChartFormat, useChartFormat } from '../internal/use-chart-format';
 import { useChartText } from '../internal/use-chart-text';
 import { ChartLines } from './chart-lines';
@@ -51,9 +57,6 @@ export interface LineChartOptions<TDatum> extends Omit<
 const DOT_ROOM = 4;
 /** Room for the upper half of the top value label. */
 const LABEL_ROOM = 8;
-
-/** Fits a `100%` label, which the bar chart's gutter cuts off. */
-const PERCENT_GUTTER = 48;
 
 const NO_COLORS: readonly string[] = [];
 
@@ -91,7 +94,7 @@ export function useLineChart<TDatum>(
       top: axes.y ? LABEL_ROOM : DOT_ROOM,
       right: DOT_ROOM,
       bottom: axes.x ? X_AXIS_GUTTER : DOT_ROOM,
-      left: axes.y ? PERCENT_GUTTER : DOT_ROOM,
+      left: axes.y ? Y_AXIS_GUTTER : DOT_ROOM,
       ...margin,
     },
   });

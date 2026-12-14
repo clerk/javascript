@@ -39,7 +39,8 @@ export type ChartAxis = 'x' | 'y';
 export type ChartAxes = Readonly<Record<ChartAxis, boolean>>;
 
 export const X_AXIS_GUTTER = 32;
-export const Y_AXIS_GUTTER = 44;
+/** Fits a `100%` label in the macOS system font. */
+export const Y_AXIS_GUTTER = 48;
 
 export interface ChartStyleContextValue {
   chart: ChartInstance;
