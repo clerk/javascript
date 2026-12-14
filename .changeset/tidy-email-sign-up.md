@@ -2,4 +2,4 @@
 "@clerk/expo-native-components": patch
 ---
 
-Document how `preferredEmailStrategy` applies to sign-up email verification with supporting native SDK versions.
+`AuthView` uses `preferredEmailStrategy` for new sign-up email verifications when the instance enables that strategy for email verification. A verification already in progress keeps its current method.
