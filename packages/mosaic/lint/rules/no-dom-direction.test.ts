@@ -6,6 +6,12 @@ const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 't
 
 ruleTester.run('no-dom-direction', plugin.rules['no-dom-direction'], {
   valid: [
+    'type HTMLElement = { dir: string }; function read(value: HTMLElement) { return value.dir; }',
+    'type CSSStyleDeclaration = { direction: string }; function read(value: CSSStyleDeclaration) { return value.direction; }',
+    'import { useRef } from "react"; type HTMLElement = { dir: string }; const ref = useRef<HTMLElement>(null); ref.current?.dir;',
+    'import { getComputedStyle } from "../business/utils"; getComputedStyle(value).direction;',
+    'import { getComputedStyle } from "../../business/utils/dom"; getComputedStyle(value).direction;',
+
     'const direction = useContext(DirectionContext); readingDirectionKeys(direction);',
     'const state = { direction: "forward", dir: "rtl" }; void state.direction; void state.dir;',
     'function read(value: { dir: string }) { return value.dir; }',
@@ -25,7 +31,7 @@ ruleTester.run('no-dom-direction', plugin.rules['no-dom-direction'], {
     'let value = getComputedStyle(element); value = { direction: "forward" }; value.direction;',
     'const style = getComputedStyle(element); function read(style: { direction: string }) { return style.direction; }',
     'import { getComputedStyle } from "./business"; getComputedStyle().direction;',
-  ],
+  ].map(code => ({ code, filename: '/repo/packages/mosaic/src/primitives/example/example.tsx' })),
   invalid: [
     'getComputedStyle(element).direction;',
     'window.getComputedStyle(element)["direction"];',
@@ -45,5 +51,9 @@ ruleTester.run('no-dom-direction', plugin.rules['no-dom-direction'], {
     'function read(element: Element) { return element.ownerDocument.defaultView.getComputedStyle(element).direction; }',
     'function read(element: HTMLElement) { return element.style.direction; }',
     'const { dir } = document.body;',
-  ].map(code => ({ code, errors: [{ messageId: 'useContext' }] })),
+  ].map(code => ({
+    code,
+    filename: '/repo/packages/mosaic/src/primitives/example/example.tsx',
+    errors: [{ messageId: 'useContext' }],
+  })),
 });

@@ -1,3 +1,5 @@
+import { dirname, resolve } from 'node:path';
+
 import { defineRule } from '@oxlint/plugins';
 import type { ESTree, Scope } from '@oxlint/plugins';
 
@@ -16,10 +18,20 @@ export const noDomDirection = defineRule({
     },
   },
   createOnce(context) {
+    function declaredSource(annotation: ESTree.Node): Source | undefined {
+      const text = context.sourceCode.getText(annotation).replace(/^:\s*/, '');
+      const match = /^(HTML\w*Element|SVG\w*Element|Element|CSSStyleDeclaration)(?:\s*\|\s*(?:null|undefined))*$/.exec(
+        text,
+      );
+      if (!match || findVariable(context.sourceCode.getScope(annotation), match[1])?.defs.length) {
+        return undefined;
+      }
+      return match[1] === 'CSSStyleDeclaration' ? 'style' : 'element';
+    }
+
     function source(value: ESTree.Node, seen = new Set<ESTree.Node>()): Source | undefined {
       if (value.type === 'TSAsExpression') {
-        const type = context.sourceCode.getText(value.typeAnnotation);
-        if (/^(?:HTML\w*Element|SVG\w*Element|Element)(?:\s*\|\s*(?:null|undefined))*$/.test(type)) {
+        if (declaredSource(value.typeAnnotation) === 'element') {
           return 'element';
         }
       }
@@ -51,17 +63,21 @@ export const noDomDirection = defineRule({
           const imported = propertyName(definition.node.imported, definition.node.imported.type !== 'Identifier');
           const path = definition.node.parent.source.value;
           if (path === 'react' && (imported === 'useRef' || imported === 'createRef')) return 'refFactory';
-          if (imported === 'getComputedStyle' && typeof path === 'string' && /\/(?:utils\/dom|utils)$/.test(path)) {
+          if (
+            imported === 'getComputedStyle' &&
+            typeof path === 'string' &&
+            path.startsWith('.') &&
+            /\/src\/primitives\/utils\/dom(?:\.ts)?$/.test(
+              resolve(dirname(context.filename), path).replaceAll('\\', '/'),
+            )
+          ) {
             return 'computedStyle';
           }
         }
         const name = definition.name;
         if (name.type === 'Identifier' && name.typeAnnotation) {
-          const type = context.sourceCode.getText(name.typeAnnotation);
-          if (/^:\s*(?:HTML\w*Element|SVG\w*Element|Element)(?:\s*\|\s*(?:null|undefined))*$/.test(type)) {
-            return 'element';
-          }
-          if (/^:\s*CSSStyleDeclaration$/.test(type)) return 'style';
+          const typed = declaredSource(name.typeAnnotation);
+          if (typed) return typed;
         }
         if (
           definition.node.type === 'VariableDeclarator' &&
@@ -91,13 +107,7 @@ export const noDomDirection = defineRule({
         const callee = source(node.callee, new Set(seen));
         if (callee === 'computedStyle') return 'style';
         const refType = node.typeArguments?.params[0];
-        if (
-          callee === 'refFactory' &&
-          refType &&
-          /^(?:HTML\w*Element|SVG\w*Element|Element)(?:\s*\|\s*(?:null|undefined))*$/.test(
-            context.sourceCode.getText(refType),
-          )
-        ) {
+        if (callee === 'refFactory' && refType && declaredSource(refType) === 'element') {
           return 'ref';
         }
         if (node.callee.type === 'MemberExpression') {
