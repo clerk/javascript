@@ -129,7 +129,11 @@ export const noUnlocalizedJsx = defineRule({
         }
       },
       AssignmentPattern(node) {
-        if (node.parent.type === 'Property' && isCopyName(propertyName(node.parent.key, node.parent.computed))) {
+        if (
+          !skeleton &&
+          node.parent.type === 'Property' &&
+          isCopyName(propertyName(node.parent.key, node.parent.computed))
+        ) {
           check(node.right);
         }
       },

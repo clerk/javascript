@@ -280,7 +280,10 @@ describe('User profile MFA management', () => {
     serveFapi({
       environment: mfaEnvironment(),
       client: fapiClient([
-        fapiSession({ user: fapiUser({ id: 'user_1', phone_numbers: [reserved], two_factor_enabled: true }) }),
+        fapiSession({
+          id: 'sess_1',
+          user: fapiUser({ id: 'user_1', phone_numbers: [reserved], two_factor_enabled: true }),
+        }),
       ]),
     });
     await renderWithClerk(<UserProfileMfaSection />, undefined, {

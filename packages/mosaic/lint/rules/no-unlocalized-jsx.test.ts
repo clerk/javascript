@@ -17,6 +17,14 @@ ruleTester.run('no-unlocalized-jsx', plugin.rules['no-unlocalized-jsx'], {
       filename: 'account.skeleton.tsx',
       code: 'const rows = [{ label: "Sample account" }]; <VisuallyHidden>{m.loading}</VisuallyHidden>;',
     },
+    {
+      filename: 'account.skeleton.tsx',
+      code: 'const { label = "Sample account" } = fixture;',
+    },
+    {
+      filename: 'account.skeleton.tsx',
+      code: 'function Skeleton({ label: name = "Sample account" }) { return <Bone>{name}</Bone>; }',
+    },
 
     '<Panel.Title>{m.pages.account}</Panel.Title>',
     '<Input placeholder={m.placeholder} aria-label={label} />',
