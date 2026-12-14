@@ -1,4 +1,4 @@
-import type { SignInFactor, SignInStrategy } from '@clerk/shared/types';
+import type { SignInFactor, SignInStrategy } from '../../types';
 
 const makeSortingOrderMap = <T extends string>(arr: T[]): Record<T, number> =>
   arr.reduce(

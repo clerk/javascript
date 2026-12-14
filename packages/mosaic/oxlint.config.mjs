@@ -447,6 +447,11 @@ export default defineConfig({
       rules: { 'mosaic/no-classname-clobber': 'error' },
     },
     {
+      files: ['src/**/*.styles.ts'],
+      excludeFiles: ['src/styles/focus-outline.styles.ts'],
+      rules: { 'mosaic/shared-focus-ring': 'error' },
+    },
+    {
       files: ['**/*.test.{ts,tsx}', '**/test/**', '**/__tests__/**'],
       rules: {
         'react/button-has-type': 'off',
