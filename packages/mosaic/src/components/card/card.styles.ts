@@ -113,6 +113,7 @@ export const header = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     flexGrow: '1',
+    overflowWrap: 'anywhere',
     rowGap: HEADER_ROW_GAP,
     minWidth: 0,
   },
