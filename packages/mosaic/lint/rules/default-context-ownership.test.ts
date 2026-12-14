@@ -10,6 +10,15 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
   valid: [
     {
       filename,
+      code: `import type { Provider } from '../../primitives/utils/context'; import { useContextProps } from '../../primitives/utils/context'; import { InputContext } from '../input'; function Input(props) { const own = useContextProps(props, InputContext); return <Provider values={[[InputContext, own]]} />; }`,
+    },
+    {
+      filename,
+      code: `import type React from 'react'; import { InputContext } from '../input'; function Read() { return React.useContext(InputContext); }`,
+    },
+
+    {
+      filename,
       code: `${imports} function Input(props) { const own = useContextProps(props, InputContext); return <Widget values={[[InputContext, own]]} />; }`,
     },
     {
@@ -70,6 +79,12 @@ ruleTester.run('default-context-ownership', plugin.rules['default-context-owners
     },
   ],
   invalid: [
+    {
+      filename,
+      code: `import { default as R } from 'react'; import { InputContext } from '../input'; function Read() { return R.useContext(InputContext); }`,
+      errors: [{ messageId: 'useContextProps' }],
+    },
+
     {
       filename,
       code: `import { Provider as Contexts, useContextProps as defaults } from '../../primitives/utils/context'; import { InputContext } from '../input'; function Group(props) { const own = defaults(props, InputContext); return <Contexts values={[[InputContext, own]]} />; }`,

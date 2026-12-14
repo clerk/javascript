@@ -47,11 +47,23 @@ export const defaultContextOwnership = defineRule({
           continue;
         }
         for (const definition of variable.defs) {
-          if (definition.type !== 'ImportBinding' || definition.parent?.type !== 'ImportDeclaration') {
+          if (
+            definition.type !== 'ImportBinding' ||
+            definition.parent?.type !== 'ImportDeclaration' ||
+            definition.parent.importKind === 'type' ||
+            (definition.node.type === 'ImportSpecifier' && definition.node.importKind === 'type')
+          ) {
             continue;
           }
           const source = definition.parent.source.value;
-          if (callee.type === 'MemberExpression' && source === 'react' && definition.node.type !== 'ImportSpecifier') {
+          if (
+            callee.type === 'MemberExpression' &&
+            source === 'react' &&
+            (definition.node.type !== 'ImportSpecifier' ||
+              (definition.node.imported.type === 'Identifier'
+                ? definition.node.imported.name
+                : definition.node.imported.value) === 'default')
+          ) {
             return propertyName(callee.property, callee.computed);
           }
           if (callee.type === 'Identifier' && definition.node.type === 'ImportSpecifier') {
@@ -204,7 +216,12 @@ function isProvider(node: ESTree.Node, sourceCode: SourceCode, filename: string)
       continue;
     }
     const definition = variable.defs[0];
-    if (definition?.node.type !== 'ImportSpecifier' || definition.parent?.type !== 'ImportDeclaration') {
+    if (
+      definition?.node.type !== 'ImportSpecifier' ||
+      definition.node.importKind === 'type' ||
+      definition.parent?.type !== 'ImportDeclaration' ||
+      definition.parent.importKind === 'type'
+    ) {
       return false;
     }
     const imported = definition.node.imported;
