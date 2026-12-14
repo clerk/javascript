@@ -12,6 +12,7 @@ import * as DialogStories from './dialog.component.stories';
 <PropTable
   meta={DialogStories.meta}
   extra={[
+    { name: 'height', type: 'number | string', default: 'content height' },
     { name: 'role', type: "'dialog' | 'alertdialog'", default: "'dialog'" },
     { name: 'shouldCloseOnInteractOutside', type: 'boolean', default: "true (always false for 'alertdialog')" },
     { name: 'showCloseButton', type: 'boolean', default: "true for 'dialog', false for 'alertdialog'" },
@@ -22,7 +23,7 @@ import * as DialogStories from './dialog.component.stories';
   ]}
 />
 
-`variant` and `compactPlacement` belong to `Dialog.Popup`; the rest belong to `Dialog.Root`.
+`variant`, `height` and `compactPlacement` belong to `Dialog.Popup`; the rest belong to `Dialog.Root`.
 
 ## Usage
 
@@ -69,11 +70,11 @@ committing.
 
 ### Variant
 
-| Value        | Width                                       | For                                                                  |
-| ------------ | ------------------------------------------- | -------------------------------------------------------------------- |
-| `card`       | Width from its `Card`, height from content  | Everything a `Card` holds — a flow, a confirmation, a form (default) |
-| `profile`    | Width from its surface, fills the height    | Account profile and settings — a surface you navigate                |
-| `fullscreen` | Fills the viewport at every width, no inset | The same profile surface taking the whole screen                     |
+| Value        | Width                                            | For                                                                  |
+| ------------ | ------------------------------------------------ | -------------------------------------------------------------------- |
+| `card`       | Width from its `Card`, content height by default | Everything a `Card` holds — a flow, a confirmation, a form (default) |
+| `profile`    | Width from its surface, fills the height         | Account profile and settings — a surface you navigate                |
+| `fullscreen` | Fills the viewport at every width, no inset      | The same profile surface taking the whole screen                     |
 
 ### Every dialog brings its own surface
 
@@ -216,13 +217,13 @@ action as its submit.
 
 ## Parts
 
-| Part                 | Slot                  | Description                                                                               |
-| -------------------- | --------------------- | ----------------------------------------------------------------------------------------- |
-| `Dialog.Root`        | —                     | State: open/close, `role`, `modal`, `handle`.                                             |
-| `Dialog.Trigger`     | —                     | Opens the dialog; `render`, and `handle` + `payload` when detached.                       |
-| `Dialog.Popup`       | `dialog-popup`        | The box the surface sits in; `variant`, `compactPlacement`, `initialFocus`, `finalFocus`. |
-| `Dialog.Close`       | —                     | Unstyled dismiss; accepts `render`.                                                       |
-| `Dialog.CloseButton` | `dialog-close-button` | The styled corner X, for a surface that anchors its own dismiss.                          |
+| Part                 | Slot                  | Description                                                                                         |
+| -------------------- | --------------------- | --------------------------------------------------------------------------------------------------- |
+| `Dialog.Root`        | —                     | State: open/close, `role`, `modal`, `handle`.                                                       |
+| `Dialog.Trigger`     | —                     | Opens the dialog; `render`, and `handle` + `payload` when detached.                                 |
+| `Dialog.Popup`       | `dialog-popup`        | The box the surface sits in; `variant`, `height`, `compactPlacement`, `initialFocus`, `finalFocus`. |
+| `Dialog.Close`       | —                     | Unstyled dismiss; accepts `render`.                                                                 |
+| `Dialog.CloseButton` | `dialog-close-button` | The styled corner X, for a surface that anchors its own dismiss.                                    |
 
 The name, the description and the button row come from the surface — `Card.Title`,
 `Card.Description` and `Card.Footer` — not from the dialog.
@@ -251,6 +252,7 @@ State attributes:
 | `data-open` / `data-closed`                 | Trigger, Backdrop, Viewport, Popup | Open state (`closed` during the exit) |
 | `data-starting-style` / `data-ending-style` | Backdrop, Viewport, Popup          | Entering frame / exit animation       |
 | `data-variant`                              | Viewport, Track, Popup             | Resolved variant                      |
+| `data-fixed-height`                         | Popup                              | Card with a specified height          |
 | `data-nested`                               | Backdrop, Viewport, Popup          | Opened inside another overlay         |
 | `data-stacked` / `data-stack-base`          | Popup                              | On top of / beneath another dialog    |
 
@@ -258,12 +260,13 @@ State attributes:
 
 A dialog opened inside another is one of two relationships, decided by the variant beneath it:
 
-|                     | Nested                      | Stack                              |
-| ------------------- | --------------------------- | ---------------------------------- |
-| Opens over          | a `profile` or `fullscreen` | a `card`                           |
-| Its own scrim       | Yes, lighter than the base  | None — one scrim serves the stack  |
-| The surface beneath | Unchanged                   | Dims and recedes                   |
-| Attributes          | `data-nested`               | `data-stacked` / `data-stack-base` |
+|                     | Nested                             | Stack                             |
+| ------------------- | ---------------------------------- | --------------------------------- | ---------------------------- |
+| Opens over          | a `profile` or `fullscreen`        | a `card`                          |
+| Its own scrim       | Yes, lighter than the base         | None — one scrim serves the stack |
+| The surface beneath | Unchanged                          | Dims and recedes                  |
+| Attributes          | `data-fixed-height`                | Popup                             | Card with a specified height |
+| `data-nested`       | `data-stacked` / `data-stack-base` |
 
 A `profile` and a `fullscreen` never open inside another dialog — they warn in dev. A `card` is
 what opens over one.
@@ -276,6 +279,17 @@ what opens over one.
 
 <Story
   name='Nested'
+  storyModule={DialogStories}
+/>
+
+### Fixed height
+
+Set `<Dialog.Popup height='30rem'>` to keep a card the same height across steps. A number sets
+the height in pixels. The card shrinks to fit shorter screens. Below `40rem` wide, it fills
+the available height. `Card.Content` scrolls between the header and actions.
+
+<Story
+  name='FixedHeight'
   storyModule={DialogStories}
 />
 

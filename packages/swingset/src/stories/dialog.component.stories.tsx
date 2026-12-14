@@ -2,6 +2,7 @@ import { Button } from '@clerk/mosaic/components/button';
 import { Card } from '@clerk/mosaic/components/card';
 import type { DialogCompactPlacement, DialogVariant } from '@clerk/mosaic/components/dialog';
 import { Dialog } from '@clerk/mosaic/components/dialog';
+import { Flow } from '@clerk/mosaic/components/flow';
 import { Heading } from '@clerk/mosaic/components/heading';
 import { Input } from '@clerk/mosaic/components/input';
 import { Text } from '@clerk/mosaic/components/text';
@@ -537,6 +538,61 @@ export function CustomFocus() {
               placeholder='Feedback'
             />
           </Card.Content>
+        </Card.Root>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+export function FixedHeight() {
+  const [step, setStep] = React.useState('summary');
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger render={<Button />}>Review agreement</Dialog.Trigger>
+      <Dialog.Popup height='30rem'>
+        <Card.Root renderBranding={false}>
+          <Flow.Root
+            value={step}
+            state={step}
+          >
+            {() => (
+              <>
+                <Flow.Step ids={['summary']}>
+                  <Card.Header>
+                    <Card.Title>Review agreement</Card.Title>
+                  </Card.Header>
+                  <Card.Content>
+                    <Text>Read the terms of service before you continue.</Text>
+                  </Card.Content>
+                  <Card.Actions>
+                    <Button onClick={() => setStep('terms')}>Read terms</Button>
+                  </Card.Actions>
+                </Flow.Step>
+                <Flow.Step ids={['terms']}>
+                  <Card.Header>
+                    <Card.Title>Terms of service</Card.Title>
+                  </Card.Header>
+                  <Card.Content>
+                    {TERMS_CLAUSES.map(clause => (
+                      <div key={clause.heading}>
+                        <Heading size='xs'>{clause.heading}</Heading>
+                        <Text>{clause.body}</Text>
+                      </div>
+                    ))}
+                  </Card.Content>
+                  <Card.Actions>
+                    <Button
+                      variant='outline'
+                      onClick={() => setStep('summary')}
+                    >
+                      Back
+                    </Button>
+                    <Dialog.Close render={<Button />}>Accept</Dialog.Close>
+                  </Card.Actions>
+                </Flow.Step>
+              </>
+            )}
+          </Flow.Root>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

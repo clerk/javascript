@@ -5,7 +5,8 @@ import { durationVars, easingVars, space, typeScaleVars } from '../../tokens.sty
 export const styles = stylex.create({
   root: {
     position: 'relative',
-    height: 'var(--cl-flow-step-height)',
+    height: 'var(--_cl-card-flow-height, var(--cl-flow-step-height))',
+    minHeight: 'var(--_cl-card-flow-min-height, auto)',
     overflowY: { default: 'visible', ':where([data-transitioning])': 'clip' },
   },
   rootScale: {
@@ -38,6 +39,7 @@ export const styles = stylex.create({
       default: 'relative',
       ':where([data-closed])': 'absolute',
     },
+    height: 'var(--_cl-card-flow-height, auto)',
     minWidth: 0,
     width: '100%',
   },

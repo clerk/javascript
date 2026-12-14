@@ -36,6 +36,12 @@ export const root = stylex.create({
     paddingBlockStart: 'var(--_cl-card-edge)',
     maxWidth: '100%',
   },
+  fixedHeight: {
+    '--_cl-card-flow-height': '100%',
+    '--_cl-card-flow-min-height': '0px',
+    height: '100%',
+    overflowY: 'auto',
+  },
   end: {
     paddingBlockEnd: 'var(--_cl-card-edge)',
   },
@@ -218,6 +224,11 @@ export const banner = stylex.create({
 });
 
 export const content = stylex.create({
+  scroll: {
+    '--_cl-card-flow-height': 'initial',
+    '--_cl-card-flow-min-height': 'initial',
+    alignContent: 'start',
+  },
   // A grid rather than a flex column: grid ignores a child's `flex`, so a `fullWidth` button
   // keeps its height instead of collapsing to a zero basis on the block axis.
   base: {

@@ -105,7 +105,11 @@ import {
   meta as destructiveMeta,
   WithError as DestructiveWithError,
 } from '../stories/destructive.stories';
-import { Default as DialogDefault, meta as dialogComponentMeta } from '../stories/dialog.component.stories';
+import {
+  Default as DialogDefault,
+  FixedHeight as DialogFixedHeight,
+  meta as dialogComponentMeta,
+} from '../stories/dialog.component.stories';
 import { meta as dialogMeta } from '../stories/dialog.stories';
 import {
   Default as DrawerComponentDefault,
@@ -719,7 +723,11 @@ const sectionModule: StoryModule = {
   IconFrameMedia: SectionIconFrameMedia,
   Destructive: SectionDestructive,
 };
-const dialogComponentModule: StoryModule = { meta: dialogComponentMeta, Default: DialogDefault };
+const dialogComponentModule: StoryModule = {
+  meta: dialogComponentMeta,
+  Default: DialogDefault,
+  FixedHeight: DialogFixedHeight,
+};
 const drawerComponentModule: StoryModule = {
   meta: drawerComponentMeta,
   Default: DrawerComponentDefault,

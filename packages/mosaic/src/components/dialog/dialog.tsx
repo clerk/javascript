@@ -96,6 +96,7 @@ export interface DialogContextValue {
   role: DialogRole;
   /** Whether `Card.Root` renders its dismiss. From `showCloseButton` on the root. */
   showCloseButton: boolean;
+  fixedHeight: boolean;
 }
 
 export const DialogContext = React.createContext<DialogContextValue | null>(null);
@@ -141,6 +142,7 @@ export interface DialogCloseButtonProps extends MosaicComponentProps<'button'> {
 export interface DialogPopupProps extends MosaicComponentProps<'div'> {
   /** Which surface the dialog holds, and so the geometry it takes. @default 'card' */
   variant?: DialogVariant;
+  height?: number | string;
   /**
    * Where the surface sits in the compact band — a window under `40rem`. `sheet` bottom-anchors it
    * flush to the sides and bottom edge and slides it up, so the answer sits within thumb's reach;
@@ -334,11 +336,13 @@ function Viewport({
   variant,
   compactPlacement,
   stacked,
+  fixedHeight,
   children,
 }: {
   variant: DialogVariant;
   compactPlacement: DialogCompactPlacement;
   stacked: boolean;
+  fixedHeight: boolean;
   children: (swiping: boolean) => React.ReactNode;
 }) {
   const { open, setOpen, popupRef, closedBy, stackedChildCount, role } = useRequiredContext(
@@ -404,14 +408,20 @@ function Viewport({
           reset.base,
           styles.viewport,
           viewportVariants[variant],
-          viewportCompactPlacements[compactPlacement],
+          fixedHeight ? viewportVariants.profile : viewportCompactPlacements[compactPlacement],
         ),
       )}
     >
       <div
         {...mergeStyleProps(
           themeProps('dialog-track', { variant }),
-          stylex.props(reset.base, styles.track, trackVariants[variant], trackCompactPlacements[compactPlacement]),
+          stylex.props(
+            reset.base,
+            styles.track,
+            trackVariants[variant],
+            trackCompactPlacements[compactPlacement],
+            fixedHeight && styles.fixedTrack,
+          ),
         )}
         ref={trackRef}
         onPointerDown={canSwipe ? startSwipe : undefined}
@@ -478,7 +488,7 @@ function useCompactPlacementWarning(variant: DialogVariant, placement: DialogCom
  * part a consumer composes, so they stay out of the public API.
  */
 const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function DialogPopup(
-  { variant = 'card', compactPlacement: compactPlacementProp, initialFocus, finalFocus, xstyle, ...rest },
+  { variant = 'card', height, compactPlacement: compactPlacementProp, initialFocus, finalFocus, xstyle, ...rest },
   ref,
 ) {
   // The dialog this one renders inside, read before this popup publishes its own.
@@ -498,9 +508,10 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   useCompactPlacementWarning(variant, compactPlacementProp);
   useNestedVariantWarning(isNestedInDialog, variant);
 
+  const fixedHeight = variant === 'card' && height !== undefined;
   const surface = React.useMemo(
-    () => ({ labelId, descriptionId, variant, role, showCloseButton }),
-    [labelId, descriptionId, variant, role, showCloseButton],
+    () => ({ labelId, descriptionId, variant, role, showCloseButton, fixedHeight }),
+    [labelId, descriptionId, variant, role, showCloseButton, fixedHeight],
   );
   // Observed through state rather than a plain ref, because the warnings have to re-run when the
   // node arrives and a ref mutation does not re-render.
@@ -534,12 +545,13 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
         initialFocus={initialFocus}
         finalFocus={finalFocus}
         {...mergeStyleProps(
-          themeProps('dialog-popup', { variant, swiping }),
+          themeProps('dialog-popup', { variant, swiping, fixedHeight }),
           stylex.props(
             reset.base,
             styles.popup,
             variants[variant],
             compactPlacements[compactPlacement],
+            fixedHeight && styles.fixedPopup(typeof height === 'number' ? `${height}px` : height),
             // One cell per (variant, placement) that exists, selected rather than layered: StyleX
             // dedupes by PROPERTY across a `stylex.props` call, so a thin "sheet only" atom would
             // replace the centered cell's `transform` wholesale and take the desktop scale with it.
@@ -560,6 +572,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
       variant={variant}
       compactPlacement={compactPlacement}
       stacked={isNestedInDialog && host?.variant === 'card'}
+      fixedHeight={fixedHeight}
     >
       {popup}
     </Viewport>
