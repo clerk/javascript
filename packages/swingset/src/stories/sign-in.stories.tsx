@@ -228,6 +228,7 @@ export function Default() {
           applicationName={APPLICATION_NAME}
           form={code}
           isPending={code.isSubmitting}
+          canEditIdentifier={!code.isSubmitting}
           onResend={noop}
           canResend={false}
           resendRemainingSeconds={27}
