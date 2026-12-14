@@ -17,13 +17,13 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
+import { sizes as inputSizes, styles as inputStyles } from '../../styles/text-input.styles';
 import { styles as buttonStyles } from '../button/button.styles';
 import { Combobox } from '../combobox';
 import { Field } from '../field';
 import { FieldContext } from '../field/field.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
-import { sizes as inputSizes, styles as inputStyles } from '../input/input.styles';
 import { InputGroup } from '../input-group';
 import { Popover } from '../popover';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
@@ -285,6 +285,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                       stylex.props(
                         reset.base,
                         inputStyles.base,
+                        inputStyles.singleLine,
                         inputSizes.md,
                         inputStyles.ghost,
                         styles.countrySearchInput,

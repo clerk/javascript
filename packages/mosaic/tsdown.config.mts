@@ -66,6 +66,7 @@ export default defineConfig({
     'components/tabs': './src/components/tabs/index.ts',
     'components/tag-input': './src/components/tag-input/index.ts',
     'components/text': './src/components/text/index.ts',
+    'components/textarea': './src/components/textarea/index.ts',
     'components/tooltip': './src/components/tooltip/index.ts',
     'components/visually-hidden': './src/components/visually-hidden/index.ts',
     'icons/glyphs/arrow-up-right': './src/icons/glyphs/arrow-up-right.tsx',

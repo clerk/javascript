@@ -133,6 +133,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     'tag-input': dynamic(() => import('../stories/tag-input.component.mdx')),
     toast: dynamic(() => import('../stories/toast.mdx')),
     text: dynamic(() => import('../stories/text.mdx')),
+    textarea: dynamic(() => import('../stories/textarea.mdx')),
     tooltip: dynamic(() => import('../stories/tooltip.component.mdx')),
     field: dynamic(() => import('../stories/field.component.mdx')),
     flow: dynamic(() => import('../stories/flow.component.mdx')),

@@ -552,6 +552,7 @@ import {
   meta as textMeta,
   Sizes as TextSizes,
 } from '../stories/text.stories';
+import { Certificate, Default as TextareaDefault, meta as textareaMeta } from '../stories/textarea.stories';
 import { meta as toastPrimitiveMeta } from '../stories/toast.primitive.stories';
 import { Anchored as ToastAnchored, Default as ToastDefault, meta as toastMeta } from '../stories/toast.stories';
 import {
@@ -1092,6 +1093,7 @@ const tagInputComponentModule: StoryModule = {
 };
 
 const textModule: StoryModule = { meta: textMeta, Default: TextDefault, Sizes: TextSizes, Colors: TextColors };
+const textareaModule: StoryModule = { meta: textareaMeta, Default: TextareaDefault, Certificate };
 
 const tooltipComponentModule: StoryModule = {
   meta: tooltipComponentMeta,
@@ -1624,6 +1626,7 @@ export const registry: StoryModule[] = [
   tabsComponentModule,
   tagInputComponentModule,
   textModule,
+  textareaModule,
   toastModule,
   tooltipComponentModule,
   fieldModule,
