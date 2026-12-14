@@ -1,7 +1,8 @@
 import type * as Shared from '@clerk/shared/types';
 
-export type VerificationJSON = Omit<Shared.VerificationJSON, 'id' | 'error' | 'verified_at_client'> & {
+export type VerificationJSON = Omit<Shared.VerificationJSON, 'id' | 'error' | 'verified_at_client' | 'attempts'> & {
   id?: string;
+  attempts: number | null;
   error?: Shared.ClerkAPIErrorJSON;
   verified_at_client?: string;
 };

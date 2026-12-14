@@ -97,7 +97,7 @@ export function passkeyHandlers(
         verification: {
           ...verification,
           status: 'verified' as const,
-          attempts: verification.attempts + 1,
+          attempts: (verification.attempts ?? 0) + 1,
           verified_at_client: state.client.id,
           nonce: undefined,
           error: undefined,

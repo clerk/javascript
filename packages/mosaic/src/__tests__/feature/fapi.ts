@@ -458,11 +458,12 @@ export function fapiPasskeyRequestOptions(): PublicKeyCredentialRequestOptionsJS
 }
 
 export function fapiVerification(strategy: string, overrides: Partial<VerificationJSON> = {}): VerificationJSON {
+  const oauth = strategy.startsWith('oauth_');
   return {
-    object: verificationObjects[strategy] ?? 'verification',
+    object: verificationObjects[strategy] ?? (oauth ? 'verification_oauth' : 'verification'),
     status: 'unverified',
     strategy,
-    attempts: 0,
+    attempts: oauth ? null : 0,
     expire_at: farFuture,
     ...(strategy === 'passkey' ? { nonce: JSON.stringify(fapiPasskeyRequestOptions()) } : {}),
     ...overrides,

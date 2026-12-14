@@ -128,17 +128,17 @@ describe('fake FAPI backend contracts', () => {
     expect(fapi.client.sessions[0]?.user.organization_memberships).toHaveLength(1);
   });
 
-  it('serializes absent sign-up verifications as null and OAuth verification without sign-up fields', async () => {
+  it.each(['oauth_google', 'oauth_github'] as const)('serializes %s verification', async strategy => {
     serveFapi({
       environment: fapiEnvironment({
         user_settings: {
           social: {
-            oauth_google: {
+            [strategy]: {
               enabled: true,
               required: false,
               authenticatable: true,
-              strategy: 'oauth_google',
-              name: 'Google',
+              strategy,
+              name: strategy === 'oauth_google' ? 'Google' : 'GitHub',
               logo_url: null,
             },
           },
@@ -156,12 +156,12 @@ describe('fake FAPI backend contracts', () => {
       external_account: null,
     });
     const oauth = await post(`/v1/client/sign_ups/${response.id}?_method=PATCH`, {
-      strategy: 'oauth_google',
+      strategy,
       redirect_url: 'https://example.com/return',
     });
     expect(oauth.status).toBe(200);
     const external = (await oauth.json()).response.verifications.external_account;
-    expect(external).toMatchObject({ object: 'verification', strategy: 'oauth_google', status: 'unverified' });
+    expect(external).toMatchObject({ object: 'verification_oauth', strategy, status: 'unverified', attempts: null });
     expect(external).not.toHaveProperty('next_action');
     expect(external).not.toHaveProperty('supported_strategies');
   });
