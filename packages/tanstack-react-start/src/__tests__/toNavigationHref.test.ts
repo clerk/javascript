@@ -19,6 +19,12 @@ describe('toNavigationHref', () => {
     );
     expect(toNavigationHref('/complete?flag=1&state=true', BASE_URL)).toBe('/complete?flag=1&state=true');
   });
+
+  it('returns undefined for other origins and custom schemes', () => {
+    expect(toNavigationHref('https://other.example.com/sign-in', BASE_URL)).toBeUndefined();
+    expect(toNavigationHref('myapp://callback?code=1', BASE_URL)).toBeUndefined();
+    expect(toNavigationHref('com.example.app:/oauth?code=1', BASE_URL)).toBeUndefined();
+  });
 });
 
 describe('TanStack Router navigation with toNavigationHref', () => {

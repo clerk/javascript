@@ -38,6 +38,14 @@ export function ClerkProvider<TUi extends Ui = Ui>({
     ...providerProps,
   };
 
+  const navigateToClerkTarget = (to: string, replace: boolean) => {
+    const href = toNavigationHref(to, window.location.origin);
+    if (href === undefined) {
+      return;
+    }
+    return awaitableNavigateRef.current?.({ href, replace });
+  };
+
   return (
     <>
       <ScriptOnce>{`window.__clerk_init_state = ${htmlSafeJson(clerkInitialState)};`}</ScriptOnce>
@@ -45,12 +53,8 @@ export function ClerkProvider<TUi extends Ui = Ui>({
         <ReactClerkProvider
           initialState={clerkSsrState}
           sdkMetadata={SDK_METADATA}
-          routerPush={(to: string) =>
-            awaitableNavigateRef.current?.({ href: toNavigationHref(to, window.location.origin), replace: false })
-          }
-          routerReplace={(to: string) =>
-            awaitableNavigateRef.current?.({ href: toNavigationHref(to, window.location.origin), replace: true })
-          }
+          routerPush={(to: string) => navigateToClerkTarget(to, false)}
+          routerReplace={(to: string) => navigateToClerkTarget(to, true)}
           {...mergedProps}
         >
           {children}
