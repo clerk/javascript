@@ -443,6 +443,13 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ['src/**/*'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/stylex-create-file': 'error',
+      },
+    },
+    {
       files: ['src/**/*.styles.ts'],
       excludeFiles: ['src/styles/focus-outline.styles.ts'],
       rules: { 'mosaic/shared-focus-ring': 'error' },
