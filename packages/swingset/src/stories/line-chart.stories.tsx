@@ -10,6 +10,8 @@ import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
+import { formatDay, formatWeek } from './fixtures/chart-dates';
+
 export { default as __source } from './line-chart.stories?raw';
 
 export const meta: StoryMeta = {
@@ -38,6 +40,7 @@ export function Default() {
       data={dailyUsers}
       index={getDay}
       series={usersByDay}
+      formatCategory={formatDay}
     />
   );
 }
@@ -70,6 +73,7 @@ export function MultipleSeries() {
       data={weeklySignIns}
       index={getWeek}
       series={signInsByMethod}
+      formatCategory={formatWeek}
     />
   );
 }
@@ -121,14 +125,16 @@ const cohorts: LineChartSeries<RetentionRow>[] = [
   { key: 'september', label: 'Sep cohort', color: 5, value: row => row.september },
   {
     key: 'goal',
-    label: '40% goal',
+    label: 'Goal',
     color: 'var(--cl-color-foreground-secondary)',
     dashed: true,
     value: row => row.goal,
   },
 ];
 
-const getRetentionWeek = (row: RetentionRow) => `Week ${row.week}`;
+const getRetentionWeek = (row: RetentionRow) => `${row.week}`;
+const formatRetentionWeek = (week: string, place: ChartFormatPlace) =>
+  place === 'axis' ? `W${week}` : `Retention after ${week} ${week === '1' ? 'week' : 'weeks'}`;
 const formatPercent = (value: number) => `${value}%`;
 
 export function GoalLine() {
@@ -138,6 +144,7 @@ export function GoalLine() {
       data={retention}
       index={getRetentionWeek}
       series={cohorts}
+      formatCategory={formatRetentionWeek}
       formatValue={formatPercent}
     />
   );
@@ -179,6 +186,7 @@ export function CustomLayout() {
       data={dailyUsers}
       index={getDay}
       series={usersByDay}
+      formatCategory={formatDay}
       height={240}
       onSelectionChange={selection => setDay(selection?.category ?? null)}
       tooltip={({ heading }) => <LineChart.TooltipContent heading={heading} />}

@@ -12,6 +12,8 @@ import { type ReactNode, useRef, useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
+import { formatDay, formatMonth, formatWeek } from './fixtures/chart-dates';
+
 export { default as __source } from './chart.component.stories?raw';
 
 export const meta: StoryMeta = {
@@ -48,9 +50,6 @@ const agentsByMonth: ChartSeries<MonthRow>[] = [
 
 const getMonth = (row: MonthRow) => row.month;
 
-const monthName = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' });
-const formatMonth = (key: string) => monthName.format(new Date(key));
-
 export function Default() {
   return (
     <BarChart.Root
@@ -58,6 +57,7 @@ export function Default() {
       data={dailyAgents}
       index={getDay}
       series={agentsByDay}
+      formatCategory={formatDay}
     />
   );
 }
@@ -217,6 +217,7 @@ export function Stacked() {
       data={growth}
       index={getWeek}
       series={growthSeries}
+      formatCategory={formatWeek}
       projection={growthProjection}
     >
       <BarChart.Legend />
@@ -273,6 +274,7 @@ export function Highlight() {
       data={growth}
       index={getWeek}
       series={growthSeries}
+      formatCategory={formatWeek}
       highlight={highlight}
       onActivate={({ category, section }) =>
         setHighlight(current =>
@@ -299,6 +301,7 @@ export function CustomLayout() {
       data={growth}
       index={getWeek}
       series={growthSeries}
+      formatCategory={formatWeek}
       projection={growthProjection}
       tooltip={({ active, ...content }) => (
         <BarChart.TooltipContent
@@ -333,9 +336,9 @@ function PlacedTooltip({ month, children }: { month: string; children: ReactNode
   const placed = { category: month, section: 'positive' } as const;
   const [selection, setSelection] = useState<BarSelection>(placed);
   return (
-    <figure style={{ margin: 0, width: 300 }}>
+    <figure style={{ margin: 0, width: 312 }}>
       <BarChart.Root
-        aria-label={`Active agents by month, ${formatMonth(month)} selected`}
+        aria-label={`Active agents by month, ${formatMonth(month, 'axis')} selected`}
         data={monthlyAgents}
         index={getMonth}
         series={agentsByMonth}
@@ -368,6 +371,7 @@ export function Empty() {
       data={[]}
       index={getDay}
       series={agentsByDay}
+      formatCategory={formatDay}
     />
   );
 }
@@ -389,6 +393,7 @@ export function RenderError() {
         data={dailyAgents}
         index={getDay}
         series={agentsByDay}
+        formatCategory={formatDay}
       />
     </div>
   );
@@ -411,6 +416,7 @@ export function DarkMode() {
         data={growth}
         index={getWeek}
         series={growthSeries}
+        formatCategory={formatWeek}
         projection={growthProjection}
       >
         <BarChart.Legend />
