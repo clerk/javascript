@@ -18,7 +18,7 @@ import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
-import { cursorStyles, partStyles } from './chart-parts.styles';
+import { cursorStyles, partStyles, yLineStyles } from './chart-parts.styles';
 import { type ChartAxis, ChartPlotContext, type ChartType } from './internal/chart-style';
 
 type Styled<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
@@ -64,10 +64,11 @@ export const ChartYLine = React.forwardRef<SVGLineElement, ChartYLineProps>(func
   { xstyle, ...rest },
   ref,
 ) {
+  const { style } = useRequiredContext(ChartPlotContext, 'Plot');
   return (
     <Primitive.YLine
       ref={ref}
-      {...mergeStyleProps(themeProps('chart-y-line'), stylex.props(partStyles.yLine, xstyle), rest)}
+      {...mergeStyleProps(themeProps('chart-y-line'), stylex.props(yLineStyles[style.type], xstyle), rest)}
     />
   );
 });

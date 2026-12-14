@@ -114,12 +114,13 @@ export interface ChartTooltipContentProps extends Omit<MosaicElementProps<'div'>
  */
 export const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContentProps>(
   function ChartTooltipContent({ heading, trailing, metrics = [], rows = [], footer, xstyle, ...rest }, ref) {
+    const hasBody = metrics.length > 0 || rows.length > 0 || Boolean(footer);
     return (
       <div
         ref={ref}
         {...mergeStyleProps(
           themeProps('chart-tooltip-content'),
-          stylex.props(reset.base, tooltipContentStyles.root, xstyle),
+          stylex.props(reset.base, tooltipContentStyles.root, hasBody && tooltipContentStyles.withBody, xstyle),
           rest,
         )}
       >

@@ -9,10 +9,6 @@ export const partStyles = stylex.create({
     strokeLinecap: 'round',
     strokeWidth: 1,
   },
-  yLine: {
-    stroke: colorVars['--cl-color-foreground'],
-    strokeWidth: 2,
-  },
   tick: {
     fill: {
       default: colorVars['--cl-color-foreground-secondary'],
@@ -53,6 +49,19 @@ export const partStyles = stylex.create({
       ':where([data-ending-style])': easingVars['--cl-ease-exit'],
     },
     zIndex: 10,
+  },
+});
+
+/** Bars stand on their zero line. Under a line chart it stays quiet, so it does not read as a series. */
+export const yLineStyles = stylex.create({
+  bar: {
+    stroke: colorVars['--cl-color-foreground'],
+    strokeWidth: 2,
+  },
+  line: {
+    // Opaque, so the dotted grid line under it stays hidden.
+    stroke: colorVars['--cl-color-foreground-disabled'],
+    strokeWidth: 1,
   },
 });
 

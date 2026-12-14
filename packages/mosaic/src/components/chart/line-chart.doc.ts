@@ -166,7 +166,8 @@ export default {
       },
     },
     'LineChart.YLine': {
-      description: 'A solid line at a Y value, inside `LineChart.Grid` or `LineChart.Lines`.',
+      description:
+        'A thin, quiet line at a Y value, such as the zero line, inside `LineChart.Grid` or `LineChart.Lines`.',
       slot: 'cl-chart-y-line',
       props: {
         value: { type: 'number', doc: 'The value on the Y axis the line marks.' },

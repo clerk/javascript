@@ -36,10 +36,7 @@ export const ChartLines = React.forwardRef<SVGSVGElement, ChartLinesProps>(funct
       {children ??
         (lines => (
           <>
-            <ChartYLine
-              value={0}
-              xstyle={lineStyles.zeroLine}
-            />
+            <ChartYLine value={0} />
             {[...lines].reverse().map(line => (
               <ChartLine
                 key={line.key}

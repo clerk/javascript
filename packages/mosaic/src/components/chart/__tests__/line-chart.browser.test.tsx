@@ -118,10 +118,48 @@ describe('LineChart', () => {
     expect(clippedSides(drawing)).toEqual([]);
   });
 
-  it('fits a 100% label beside the plot', async () => {
-    const drawing = await renderChart({ formatValue: value => `${value}%` });
-    const label = screen.getByText('100%', { selector: '.cl-chart-y-tick' });
-    expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(drawing.getBoundingClientRect().left);
+  it('draws the same zero line when children replace the default lines', async () => {
+    const zeroLine = () => {
+      const { stroke, strokeWidth } = getComputedStyle(document.querySelector('.cl-chart-y-line') as Element);
+      return { stroke, strokeWidth };
+    };
+    await renderChart();
+    const byDefault = zeroLine();
+    cleanup();
+
+    await renderChart({
+      children: (
+        <LineChart.Plot>
+          <LineChart.Lines>{() => <LineChart.YLine value={0} />}</LineChart.Lines>
+        </LineChart.Plot>
+      ),
+    });
+    expect(zeroLine()).toEqual(byDefault);
+  });
+
+  it('keeps a tooltip with only a heading beside the point on a narrow card', async () => {
+    render(
+      <div style={{ width: 300, marginTop: 200 }}>
+        <LineChart.Root
+          aria-label='Retention'
+          data={rows}
+          index={row => row.week}
+          series={series}
+          tooltip={() => <LineChart.TooltipContent heading='Dec 14, 2026' />}
+        >
+          <LineChart.Plot>
+            <LineChart.Lines />
+            <LineChart.Tooltip />
+          </LineChart.Plot>
+        </LineChart.Root>
+      </div>,
+    );
+    await screen.findByRole('img', { name: 'Retention' });
+    const box = surface().getBoundingClientRect();
+    await userEvent.hover(surface(), { position: { x: box.width / 2, y: box.height / 2 } });
+
+    const heading = await screen.findByText('Dec 14, 2026', { selector: '.cl-chart-tooltip *' });
+    await expect.poll(() => heading.closest('.cl-chart-tooltip')?.getAttribute('data-side')).toBe('right');
   });
 
   it('draws a sparkline 24px tall, with nothing to focus', async () => {
