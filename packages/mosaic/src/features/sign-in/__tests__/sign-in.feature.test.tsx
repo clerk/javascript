@@ -266,6 +266,30 @@ describe('signing in with an email code', () => {
 
     expect(await startHeading()).toBeInTheDocument();
   });
+
+  it('sends a code to the new email when the last code screen is still leaving', async () => {
+    const otherEmail = 'grace@example.com';
+    const { user, fapi } = await renderSignIn({
+      signIn: { users: { ...EMAIL_CODE_USERS, [otherEmail]: { firstFactors: ['email_code'] } } },
+    });
+    await submitIdentifier(user);
+    await codeSent();
+    vi.spyOn(Element.prototype, 'getAnimations').mockReturnValue([new Animation()]);
+
+    await user.click(screen.getByRole('button', { name: 'Edit email address' }));
+    await startHeading();
+    expect(screen.getByRole('heading', { name: 'Check your email', hidden: true })).toBeInTheDocument();
+    await submitIdentifier(user, otherEmail);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(await screen.findByText(otherEmail)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fapi.signIn.preparations.map(({ signInId }) => signInId)).toEqual([
+        'sia_identifier_1',
+        'sia_identifier_2',
+      ]),
+    );
+  });
 });
 
 describe('signing in with an SMS code', () => {

@@ -20,6 +20,7 @@ export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
   const verification = signIn.firstFactorVerification;
 
   return {
+    signInId: signIn.id,
     identifier: signIn.identifier ?? '',
     startingMethod: result.startingMethod,
     needsCode: verification.status !== 'unverified' || verification.strategy !== result.startingMethod?.strategy,

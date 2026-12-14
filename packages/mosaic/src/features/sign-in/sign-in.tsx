@@ -111,6 +111,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       }
       factorOne={
         <SignInFactorOne
+          key={factorOne.signInId}
           {...controller.factorOne}
           factorOne={factorOne}
           applicationName={app.applicationName}

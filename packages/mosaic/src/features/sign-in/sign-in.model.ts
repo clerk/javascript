@@ -38,6 +38,7 @@ export interface SignInStartModel {
 }
 
 export interface SignInFactorOneModel {
+  signInId: string | undefined;
   identifier: string;
   startingMethod: SignInMethod | null;
   /** Whether arriving sends a code: none is out yet for the starting method, as `ui`'s code card checks. */
