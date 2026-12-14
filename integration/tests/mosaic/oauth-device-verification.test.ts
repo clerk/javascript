@@ -7,7 +7,7 @@ import { createTestUtils, testAgainstRunningApps } from '../../testUtils';
 
 type DeviceAuthorization = { device_code: string; user_code: string };
 
-testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.*'] })(
+testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })(
   'Mosaic OAuthDeviceVerification @mosaic',
   ({ app }) => {
     test.describe.configure({ mode: 'serial' });

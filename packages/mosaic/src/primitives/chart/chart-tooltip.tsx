@@ -6,9 +6,10 @@ import React from 'react';
 import { useTransition } from '../hooks/use-transition';
 import { Portal } from '../portal';
 import { type ComponentProps, type DefaultProps, Freeze, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { getWindow } from '../utils/dom';
 import { parsePlacement } from '../utils/side-offset';
-import { useChartContext, useSelectionContext } from './chart-context';
+import { ChartContext, SelectionContext } from './chart-context';
 import type { ChartActive } from './types';
 
 const PINNED_BELOW_PLOT_WIDTH = 416;
@@ -93,8 +94,8 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
     render,
     ...otherProps
   } = props;
-  const { registerTooltip, chartBoxRef } = useSelectionContext('Tooltip');
-  const { chart } = useChartContext('Tooltip');
+  const { registerTooltip, chartBoxRef } = useRequiredContext(SelectionContext, 'Chart.Selection');
+  const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
   const { plot, selected: active } = chart;
   const chartWidth = chart.size.width;
   const chartHeight = chart.size.height;

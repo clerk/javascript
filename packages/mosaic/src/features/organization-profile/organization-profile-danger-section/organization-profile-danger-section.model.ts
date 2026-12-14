@@ -2,9 +2,10 @@ import { useOrganization, useOrganizationList, useSession, useUser } from '@cler
 
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
+import { useContextProps } from '../../../primitives/utils/context';
 import { ORGANIZATION_PERMISSIONS } from '../../../utils/permissions';
 import type { OrganizationProfileOptions } from '../organization-profile.provider';
-import { useOrganizationProfileOptions } from '../organization-profile.provider';
+import { OrganizationProfileContext } from '../organization-profile.provider';
 
 const organizationListParams = {
   userMemberships: { infinite: true },
@@ -26,7 +27,7 @@ export type OrganizationProfileDangerSectionModel =
 export function useOrganizationProfileDangerSectionModel(
   options: OrganizationProfileOptions,
 ): OrganizationProfileDangerSectionModel {
-  const { afterLeaveOrganizationUrl } = useOrganizationProfileOptions(options);
+  const { afterLeaveOrganizationUrl } = useContextProps(options, OrganizationProfileContext);
   const { isLoaded, organization, membership } = useOrganization();
   const { user } = useUser();
   const { session } = useSession();

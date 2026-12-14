@@ -5,7 +5,7 @@ import type {
   ReferenceType,
   UseInteractionsReturn,
 } from '@floating-ui/react';
-import { createContext, type CSSProperties, useContext } from 'react';
+import { createContext, type CSSProperties } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 
@@ -43,14 +43,6 @@ export interface ComboboxContextValue {
 
 export const ComboboxContext = createContext<ComboboxContextValue | null>(null);
 
-export function useComboboxContext() {
-  const ctx = useContext(ComboboxContext);
-  if (!ctx) {
-    throw new Error('Combobox compound components must be used within <Combobox>');
-  }
-  return ctx;
-}
-
 export interface ComboboxItemsContextValue {
   getItemProps: UseInteractionsReturn['getItemProps'];
   handleSelect: (value: string, index: number, label: string) => void;
@@ -66,20 +58,4 @@ export interface ComboboxHighlightContextValue {
 }
 export const ComboboxHighlightContext = createContext<ComboboxHighlightContextValue | null>(null);
 
-export function useComboboxHighlightContext() {
-  const ctx = useContext(ComboboxHighlightContext);
-  if (!ctx) {
-    throw new Error('Combobox.Item must be used within <Combobox>');
-  }
-  return ctx;
-}
-
 export const ComboboxItemsContext = createContext<ComboboxItemsContextValue | null>(null);
-
-export function useComboboxItemsContext() {
-  const ctx = useContext(ComboboxItemsContext);
-  if (!ctx) {
-    throw new Error('Combobox.Item must be used within <Combobox>');
-  }
-  return ctx;
-}

@@ -34,17 +34,20 @@ describe('Mosaic Input', () => {
     expect(screen.getByRole('textbox', { name: 'Code' })).toHaveAttribute('data-size', 'sm');
   });
 
-  it('takes only size and variant from InputContext', () => {
-    const defaults = { size: 'lg' as const, name: 'email', placeholder: 'Leaked' };
+  it('takes any input prop from InputContext, with own props winning', () => {
     render(
-      <InputContext.Provider value={defaults}>
+      <InputContext.Provider value={{ name: 'email', placeholder: 'you@example.com' }}>
         <Input aria-label='Name' />
+        <Input
+          aria-label='Other'
+          placeholder='Own'
+        />
       </InputContext.Provider>,
     );
     const input = screen.getByRole('textbox', { name: 'Name' });
-    expect(input).toHaveAttribute('data-size', 'lg');
-    expect(input).not.toHaveAttribute('name');
-    expect(input).not.toHaveAttribute('placeholder');
+    expect(input).toHaveAttribute('name', 'email');
+    expect(input).toHaveAttribute('placeholder', 'you@example.com');
+    expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAttribute('placeholder', 'Own');
   });
 
   it.each(['sm', 'md', 'lg'] as const)('reflects the %s size', size => {

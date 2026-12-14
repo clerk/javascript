@@ -11,12 +11,15 @@
  * the title and description take the popup's ARIA ids, and the header carries the dismiss button.
  */
 export * as Card from './card.parts';
+export { CardContext } from './card.context';
 export type {
   CardActionsLayout,
   CardActionsProps,
   CardAlign,
   CardBannerProps,
   CardDensity,
+  CardElevation,
+  CardElevationProps,
   CardProps,
   CardSize,
 } from './card';

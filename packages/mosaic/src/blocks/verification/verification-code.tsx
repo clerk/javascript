@@ -4,7 +4,7 @@ import { useContext, useId } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
-import { CardContext } from '../../components/card/card';
+import { InternalCardContext } from '../../components/card/card.context';
 import { Field } from '../../components/field';
 import { Otp } from '../../components/otp';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
@@ -72,7 +72,7 @@ export function VerificationCode({
   };
 
   // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const card = useContext(CardContext);
+  const card = useContext(InternalCardContext);
   const primaryFirst = card?.actionsLayout === 'column';
   const primary = (
     <SubmitButton

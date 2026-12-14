@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 
+import type { AuthEmailLinkStatusValue } from '../../../blocks/auth';
 import type { ConfirmController } from '../../../blocks/confirm';
 import type { DialogFocusTarget } from '../../../components/dialog';
 import type { ReverificationController } from '../../reverification';
@@ -41,3 +42,13 @@ export type UserProfileEmailSectionModel =
     };
 
 export type ReadyEmailSectionModel = Extract<UserProfileEmailSectionModel, { status: 'ready' }>;
+
+export type UserProfileEmailLinkStatus = Extract<
+  AuthEmailLinkStatusValue,
+  'signed-in-other-tab' | 'expired' | 'failed' | 'client-mismatch'
+>;
+
+export interface UserProfileEmailLinkReturn {
+  status: UserProfileEmailLinkStatus | undefined;
+  forget: () => void;
+}

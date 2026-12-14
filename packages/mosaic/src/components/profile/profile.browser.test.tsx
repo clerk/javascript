@@ -43,7 +43,70 @@ function Controlled({ width }: { width: number }) {
   );
 }
 
+const manyPages = Array.from({ length: 30 }, (_, i) => `Page ${i + 1}`);
+
+function LongNav({ elevation }: { elevation: 'card' | 'flush' }) {
+  return (
+    <Profile.Root
+      value='Page 1'
+      elevation={elevation}
+    >
+      <Profile.Title>Settings</Profile.Title>
+      <Profile.Nav>
+        {manyPages.map(label => (
+          <Profile.NavItem
+            key={label}
+            value={label}
+          >
+            {label}
+          </Profile.NavItem>
+        ))}
+      </Profile.Nav>
+      <Profile.Content>
+        <Profile.ContentPanel value='Page 1'>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Page 1</Panel.Title>
+            </Panel.Body>
+          </Panel.Root>
+        </Profile.ContentPanel>
+      </Profile.Content>
+    </Profile.Root>
+  );
+}
+
 describe('Profile in a real browser', () => {
+  it('scrolls a navigation taller than the framed surface to reach its last page', async () => {
+    await page.viewport(1280, 900);
+    render(
+      <MosaicProvider>
+        <LongNav elevation='card' />
+      </MosaicProvider>,
+    );
+    const last = await screen.findByRole('tab', { name: 'Page 30' });
+    const nav = screen.getByRole('navigation');
+
+    last.focus();
+
+    const navRect = nav.getBoundingClientRect();
+    const lastRect = last.getBoundingClientRect();
+    expect(lastRect.bottom).toBeLessThanOrEqual(navRect.bottom);
+    expect(lastRect.top).toBeGreaterThanOrEqual(navRect.top);
+  });
+
+  it('lets a flush navigation grow with the page instead of scrolling', async () => {
+    await page.viewport(1280, 900);
+    render(
+      <MosaicProvider>
+        <LongNav elevation='flush' />
+      </MosaicProvider>,
+    );
+    const list = await screen.findByRole('tablist');
+
+    expect(getComputedStyle(list).overflowY).toBe('visible');
+    expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
+  });
+
   it('returns focus to the new page title after a keyboard pick in the select', async () => {
     await page.viewport(1024, 768);
     render(

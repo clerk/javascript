@@ -148,7 +148,9 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
 
   const baseNextMiddleware: NextMiddleware = withLogger('clerkMiddleware', logger => async (request, event) => {
     // Handles the case where `options` is a callback function to dynamically access `NextRequest`
-    const resolvedParams = typeof params === 'function' ? await params(request) : params;
+    const middlewareOptions = typeof params === 'function' ? await params(request) : params;
+    const { poppy } = middlewareOptions;
+    const resolvedParams = typeof poppy === 'object' ? { ...middlewareOptions, poppy: true } : middlewareOptions;
 
     const publishableKey = assertKey(resolvedParams.publishableKey || PUBLISHABLE_KEY, () =>
       errorThrower.throwMissingPublishableKeyError(),
@@ -206,7 +208,7 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
     return clerkMiddlewareRequestDataStorage.run(requestDataStore, async () => {
       const resolvedClerkClient = await clerkClient();
 
-      if (options.poppy) {
+      if (poppy) {
         const poppyRequestUrl = createClerkRequest(request).clerkUrl;
         if (
           poppyRequestUrl.pathname === '/.well-known/poppy.json' ||
@@ -215,15 +217,19 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
           if (request.method !== 'GET') {
             return new Response(null, { status: 405, headers: { Allow: 'GET' } });
           }
-          const metadata = await resolvedClerkClient.artifacts.getPoppyJson();
-          const headers = { 'Cache-Control': 'no-store' };
-          if (poppyRequestUrl.pathname === '/.well-known/poppy.json') {
-            return Response.json(metadata, { headers });
-          }
-          const { organization, auth } = metadata as {
+          const metadata = (await resolvedClerkClient.artifacts.getPoppyJson()) as {
             organization: { domain: string; name?: string };
             auth: { issuer: string; scopes: Record<string, unknown> };
           };
+          const headers = { 'Cache-Control': 'no-store' };
+          if (poppyRequestUrl.pathname === '/.well-known/poppy.json') {
+            if (poppy === true || !poppy.apis?.length) {
+              return Response.json(metadata, { headers });
+            }
+            const apis = new Map(poppy.apis.map(api => [api.url, api]));
+            return Response.json({ ...metadata, apis: [...apis.values()] }, { headers });
+          }
+          const { organization, auth } = metadata;
           return Response.json(
             {
               resource: `https://${organization.domain}`,

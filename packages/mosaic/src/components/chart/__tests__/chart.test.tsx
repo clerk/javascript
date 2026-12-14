@@ -47,8 +47,8 @@ describe('BarChart.Legend', () => {
 });
 
 describe('Chart parts outside their container', () => {
-  it('throws, naming the part', () => {
-    expect(() => render(<BarChart.Grid />)).toThrow('<Grid> must be used within a chart root, such as <BarChart.Root>');
+  it('throws outside a chart root, naming the plot', () => {
+    expect(() => render(<BarChart.Grid />)).toThrow('Must be rendered inside <BarChart.Plot>.');
   });
 
   it('throws for a drawn layer outside the plot', () => {
@@ -63,7 +63,7 @@ describe('Chart parts outside their container', () => {
           <BarChart.Grid />
         </BarChart.Root>,
       ),
-    ).toThrow('<Grid> must be used within <BarChart.Plot>');
+    ).toThrow('Must be rendered inside <BarChart.Plot>.');
   });
 });
 

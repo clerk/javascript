@@ -1,7 +1,10 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
+import { useMemo } from 'react';
 
+import type { CardElevationProps } from '../../components/card';
+import { CardContext } from '../../components/card';
 import { useMessages } from '../../localization';
 import { useOAuthDeviceVerificationController } from './oauth-device-verification.controller';
 import { useOAuthDeviceVerificationModel } from './oauth-device-verification.model';
@@ -9,7 +12,7 @@ import type { OAuthDeviceVerificationReadyModel } from './oauth-device-verificat
 import { OAuthDeviceVerificationView } from './oauth-device-verification.view';
 
 /** Everything `<OAuthDeviceVerification />` takes. */
-export interface OAuthDeviceVerificationProps {
+export interface OAuthDeviceVerificationProps extends CardElevationProps {
   /**
    * The element to render while Clerk loads.
    */
@@ -30,8 +33,12 @@ export interface OAuthDeviceVerificationProps {
  * <OAuthDeviceVerification />
  * ```
  */
-export function OAuthDeviceVerification({ fallback }: OAuthDeviceVerificationProps = {}): ReactElement | null {
+export function OAuthDeviceVerification({
+  fallback,
+  elevation,
+}: OAuthDeviceVerificationProps = {}): ReactElement | null {
   const model = useOAuthDeviceVerificationModel();
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
@@ -39,7 +46,11 @@ export function OAuthDeviceVerification({ fallback }: OAuthDeviceVerificationPro
   if (model.status === 'hidden') {
     return null;
   }
-  return <ReadyOAuthDeviceVerification model={model} />;
+  return (
+    <CardContext.Provider value={cardDefaults}>
+      <ReadyOAuthDeviceVerification model={model} />
+    </CardContext.Provider>
+  );
 }
 
 function ReadyOAuthDeviceVerification({ model }: { model: OAuthDeviceVerificationReadyModel }) {

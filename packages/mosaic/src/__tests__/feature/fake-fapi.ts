@@ -40,6 +40,7 @@ import {
 } from './fake-fapi/organization-security';
 import { type FakePasskeysSeed, passkeyHandlers } from './fake-fapi/passkeys';
 import { envelope, error, findSession, missing, updateUser, VERIFICATION_CODE } from './fake-fapi/shared';
+import { createSignInState, type FakeSignInSeed, type FakeSignInState, signInHandlers } from './fake-fapi/sign-in';
 import { createSignUpState, type FakeSignUpSeed, type FakeSignUpState, signUpHandlers } from './fake-fapi/sign-up';
 import {
   createVerificationState,
@@ -99,6 +100,7 @@ export interface FakeFapiState {
   enterpriseLinking: FakeEnterpriseLinking;
   ssoBypass: FakeSSOBypassState;
   mfa: FakeMfaState;
+  signIn: FakeSignInState;
   signUp: FakeSignUpState;
   activeDevices?: ActiveDeviceRecord[];
   deviceTrackingEnabled: boolean;
@@ -117,8 +119,9 @@ export interface ActiveDeviceRecord extends SessionWithActivitiesJSON {
 }
 
 export type FakeFapiSeed = Partial<
-  Omit<FakeFapiState, 'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signUp' | 'oauthDevice'>
+  Omit<FakeFapiState, 'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signIn' | 'signUp' | 'oauthDevice'>
 > & {
+  signIn?: FakeSignInSeed;
   signUp?: FakeSignUpSeed;
   verification?: FakeVerificationSeed;
   enterpriseLinking?: Partial<FakeEnterpriseLinking>;
@@ -360,7 +363,7 @@ export function verifyEmailOutOfBand(state: FakeFapiState, id: string): void {
 }
 
 export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
-  const { verification, enterpriseLinking, passkeys, ssoBypass, signUp, oauthDevice, ...rest } = seed;
+  const { verification, enterpriseLinking, passkeys, ssoBypass, signIn, signUp, oauthDevice, ...rest } = seed;
   const state: FakeFapiState = {
     environment: fapiEnvironment(),
     client: fapiClient(),
@@ -381,6 +384,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     ...rest,
     verification: createVerificationState(verification),
     ssoBypass: createSSOBypassState(ssoBypass),
+    signIn: createSignInState(signIn),
     signUp: createSignUpState(signUp),
     oauthDevice: createOAuthDeviceState(oauthDevice),
     enterpriseLinking: {
@@ -401,6 +405,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     ...organizationSecurityHandlers(state, fapiUrl),
     ...passkeyHandlers(state, fapiUrl, passkeys),
     ...mfaHandlers(state, fapiUrl),
+    ...signInHandlers(state, fapiUrl),
     ...signUpHandlers(state, fapiUrl),
     ...oauthDeviceHandlers(state, fapiUrl),
     http.get(fapiUrl('/v1/environment'), () =>
@@ -1084,7 +1089,12 @@ export function demandReverificationOnce(path: string): void {
   );
 }
 
-export function holdRequests(method: 'get' | 'post', path: string, query: Record<string, string> = {}): HeldRequests {
+export function holdRequests(
+  method: 'get' | 'post',
+  path: string,
+  query: Record<string, string> = {},
+  { once = false }: { once?: boolean } = {},
+): HeldRequests {
   const requests: Request[] = [];
   let resolveGate: (response: Response | undefined) => void = () => {};
   const gate = new Promise<Response | undefined>(resolve => {
@@ -1098,14 +1108,18 @@ export function holdRequests(method: 'get' | 'post', path: string, query: Record
   unsettledHolds.add(hold);
 
   worker.use(
-    http[method](fapiUrl(path), ({ request }) => {
-      const { searchParams } = new URL(request.url);
-      if (Object.entries(query).some(([key, value]) => searchParams.get(key) !== value)) {
-        return undefined;
-      }
-      requests.push(request.clone());
-      return gate;
-    }),
+    http[method](
+      fapiUrl(path),
+      ({ request }) => {
+        const { searchParams } = new URL(request.url);
+        if (Object.entries(query).some(([key, value]) => searchParams.get(key) !== value)) {
+          return undefined;
+        }
+        requests.push(request.clone());
+        return gate;
+      },
+      { once },
+    ),
   );
 
   return {

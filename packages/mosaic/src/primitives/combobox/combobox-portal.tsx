@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
-import { useComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../utils/context';
+import { ComboboxContext } from './combobox-context';
 
 export interface ComboboxPortalProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface ComboboxPortalProps {
 }
 
 export function ComboboxPortal(props: ComboboxPortalProps) {
-  const { mounted } = useComboboxContext();
+  const { mounted } = useRequiredContext(ComboboxContext, 'Combobox.Root');
   if (!mounted) {
     return null;
   }

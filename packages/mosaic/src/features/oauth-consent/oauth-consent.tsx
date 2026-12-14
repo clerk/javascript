@@ -1,8 +1,10 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
+import { useMemo } from 'react';
 
-import { Card } from '../../components/card';
+import type { CardElevationProps } from '../../components/card';
+import { Card, CardContext } from '../../components/card';
 import { Flow } from '../../components/flow';
 import { useErrorText, useMessages } from '../../localization';
 import { useOAuthConsentController } from './oauth-consent.controller';
@@ -13,12 +15,13 @@ import type { OAuthConsentMessages, OAuthConsentReadyModel } from './oauth-conse
 import { OAuthConsentError, OAuthConsentView } from './oauth-consent.view';
 
 /** Everything `<OAuthConsent />` takes: which OAuth request to answer, and what to show while Clerk loads. */
-export type OAuthConsentProps = OAuthConsentModelOptions & {
-  /**
-   * The element to render while Clerk loads.
-   */
-  fallback?: ReactNode;
-};
+export type OAuthConsentProps = OAuthConsentModelOptions &
+  CardElevationProps & {
+    /**
+     * The element to render while Clerk loads.
+     */
+    fallback?: ReactNode;
+  };
 
 /**
  * Asks the signed-in user whether an OAuth application may access their account. It reads the client,
@@ -44,10 +47,11 @@ export type OAuthConsentProps = OAuthConsentModelOptions & {
  * />
  * ```
  */
-export function OAuthConsent({ fallback, ...options }: OAuthConsentProps): ReactElement | null {
+export function OAuthConsent({ fallback, elevation, ...options }: OAuthConsentProps): ReactElement | null {
   const messages = useMessages('oauthConsent');
   const errorText = useErrorText();
   const model = useOAuthConsentModel(options);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
@@ -56,37 +60,39 @@ export function OAuthConsent({ fallback, ...options }: OAuthConsentProps): React
     return null;
   }
   return (
-    <Card.Root
-      align='center'
-      renderBranding={model.status !== 'error' && model.renderBranding}
-    >
-      <Flow.Root
-        value={model.status}
-        state={model}
+    <CardContext.Provider value={cardDefaults}>
+      <Card.Root
+        align='center'
+        renderBranding={model.status !== 'error' && model.renderBranding}
       >
-        {current => (
-          <>
-            <Flow.Step ids={['fetching']}>
-              <OAuthConsentSkeleton messages={messages} />
-            </Flow.Step>
-            <Flow.Step ids={['ready']}>
-              {current.status === 'ready' ? (
-                <ReadyOAuthConsent
-                  key={`${current.actionUrl} ${current.scopes.map(item => item.scope).join(' ')}`}
-                  model={current}
-                  messages={messages}
-                />
-              ) : null}
-            </Flow.Step>
-            <Flow.Step ids={['error']}>
-              {current.status === 'error' ? (
-                <OAuthConsentError message={errorText(current.error, messages.loadError)} />
-              ) : null}
-            </Flow.Step>
-          </>
-        )}
-      </Flow.Root>
-    </Card.Root>
+        <Flow.Root
+          value={model.status}
+          state={model}
+        >
+          {current => (
+            <>
+              <Flow.Step ids={['fetching']}>
+                <OAuthConsentSkeleton messages={messages} />
+              </Flow.Step>
+              <Flow.Step ids={['ready']}>
+                {current.status === 'ready' ? (
+                  <ReadyOAuthConsent
+                    key={`${current.actionUrl} ${current.scopes.map(item => item.scope).join(' ')}`}
+                    model={current}
+                    messages={messages}
+                  />
+                ) : null}
+              </Flow.Step>
+              <Flow.Step ids={['error']}>
+                {current.status === 'error' ? (
+                  <OAuthConsentError message={errorText(current.error, messages.loadError)} />
+                ) : null}
+              </Flow.Step>
+            </>
+          )}
+        </Flow.Root>
+      </Card.Root>
+    </CardContext.Provider>
   );
 }
 

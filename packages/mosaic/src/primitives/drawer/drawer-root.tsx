@@ -11,18 +11,13 @@ import {
   useInteractions,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
 import { DrawerAttrs, DrawerCssVars, registerDrawerCssVars } from './css-vars';
-import {
-  DrawerContext,
-  type DrawerContextValue,
-  type NestedDrawerCallbacks,
-  useParentDrawerContext,
-} from './drawer-context';
+import { DrawerContext, type DrawerContextValue, type NestedDrawerCallbacks } from './drawer-context';
 import type { DrawerHandle } from './drawer-handle';
 import { useDrawerDrag } from './use-drawer-drag';
 import { useKeyboardOpen } from './use-keyboard-open';
@@ -73,7 +68,7 @@ function DrawerInner(props: DrawerProps) {
     children,
   } = props;
 
-  const parent = useParentDrawerContext();
+  const parent = useContext(DrawerContext);
   const isNested = parent !== null;
   const nodeId = useFloatingNodeId();
 

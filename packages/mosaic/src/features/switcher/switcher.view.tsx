@@ -10,8 +10,7 @@ import { MiddleTruncate } from '../../components/middle-truncate';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Spinner } from '../../components/spinner';
 import { Switcher } from '../../components/switcher';
-import type { SwitcherSurface } from '../../components/switcher/switcher.context';
-import { SwitcherSurfaceProvider } from '../../components/switcher/switcher.context';
+import { type SwitcherSurface, SwitcherSurfaceContext } from '../../components/switcher/switcher.context';
 import { BadgedAvatar, RowAvatar } from '../../components/switcher/switcher-avatar';
 import { SwitcherHeader } from '../../components/switcher/switcher-header';
 import {
@@ -997,9 +996,9 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       placement={placement}
       sideOffset={sideOffset}
     >
-      <SwitcherSurfaceProvider value={surface ?? surfaceForMode(mode)}>
+      <SwitcherSurfaceContext.Provider value={surface ?? surfaceForMode(mode)}>
         <SwitcherContext.Provider value={{ ...data, layout }}>{children}</SwitcherContext.Provider>
-      </SwitcherSurfaceProvider>
+      </SwitcherSurfaceContext.Provider>
     </Switcher.Root>
   );
 }

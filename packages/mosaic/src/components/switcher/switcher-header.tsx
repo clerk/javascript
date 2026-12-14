@@ -2,11 +2,12 @@
 
 import * as stylex from '@stylexjs/stylex';
 import type { ReactElement, ReactNode } from 'react';
+import { useContext } from 'react';
 
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
-import { useSlot } from './switcher.context';
+import { SwitcherSurfaceContext } from './switcher.context';
 import { styles } from './switcher-header.styles';
 
 export interface SwitcherHeaderProps {
@@ -17,11 +18,11 @@ export interface SwitcherHeaderProps {
 }
 
 export function SwitcherHeader({ avatar, title, titleBadge, description }: SwitcherHeaderProps): ReactElement {
-  const slot = useSlot();
+  const surface = useContext(SwitcherSurfaceContext);
   const heading = (
     <div
       {...mergeStyleProps(
-        themeProps(slot('header-title')),
+        themeProps(`${surface}-header-title`),
         stylex.props(reset.base, styles.title, titleBadge ? styles.titleBadged : null, truncationStyles.singleLine),
       )}
     >
@@ -29,14 +30,17 @@ export function SwitcherHeader({ avatar, title, titleBadge, description }: Switc
     </div>
   );
   return (
-    <div {...mergeStyleProps(themeProps(slot('header')), stylex.props(reset.base, styles.root))}>
+    <div {...mergeStyleProps(themeProps(`${surface}-header`), stylex.props(reset.base, styles.root))}>
       {avatar}
-      <div {...mergeStyleProps(themeProps(slot('header-content')), stylex.props(reset.base, styles.content))}>
+      <div {...mergeStyleProps(themeProps(`${surface}-header-content`), stylex.props(reset.base, styles.content))}>
         {titleBadge ? (
           <div {...stylex.props(reset.base, styles.titleRow)}>
             {heading}
             <span
-              {...mergeStyleProps(themeProps(slot('header-title-badge')), stylex.props(reset.base, styles.titleBadge))}
+              {...mergeStyleProps(
+                themeProps(`${surface}-header-title-badge`),
+                stylex.props(reset.base, styles.titleBadge),
+              )}
             >
               {titleBadge}
             </span>
@@ -47,7 +51,7 @@ export function SwitcherHeader({ avatar, title, titleBadge, description }: Switc
         {description ? (
           <div
             {...mergeStyleProps(
-              themeProps(slot('header-description')),
+              themeProps(`${surface}-header-description`),
               stylex.props(reset.base, styles.description, truncationStyles.singleLine),
             )}
           >

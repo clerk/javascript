@@ -16,8 +16,8 @@ import {
 import { fapiClient, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { MosaicNowProvider } from '../../../../hooks/use-now';
-import { MosaicLocalizationProvider, resolveLocalization } from '../../../../localization';
+import { MosaicNowContext } from '../../../../hooks/use-now';
+import { MosaicLocalizationContext, resolveLocalization } from '../../../../localization';
 import { UserProfileSecurityPanelView } from '../../user-profile-security-panel.view';
 import { UserProfileActiveDevicesSection } from '../user-profile-active-devices-section';
 
@@ -409,14 +409,14 @@ describe('Active devices', () => {
       errors: { invalid_action_for_session: 'Cet appareil est indisponible.' },
     };
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({
           locale: 'fr-FR',
           messages,
         })}
       >
         <UserProfileActiveDevicesSection />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
 
     const user = userEvent.setup();
@@ -599,16 +599,16 @@ describe('Active devices', () => {
       { ...device('sess_other', 'active'), last_active_at: older.getTime() },
     ]);
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({
           locale: 'fr-FR',
           messages: { userProfile: { activeDevices: { lastSeen: 'Vu {date}', deviceName: '{browser} sur {device}' } } },
         })}
       >
-        <MosaicNowProvider value={now}>
+        <MosaicNowContext.Provider value={now}>
           <UserProfileActiveDevicesSection />
-        </MosaicNowProvider>
-      </MosaicLocalizationProvider>,
+        </MosaicNowContext.Provider>
+      </MosaicLocalizationContext.Provider>,
     );
 
     expect(await screen.findByText(/Vu hier/)).toBeInTheDocument();
@@ -788,8 +788,8 @@ describe('Active devices', () => {
 describe('Change language while viewing device details', () => {
   function section(locale: string) {
     return (
-      <MosaicNowProvider value={new Date(2025, 5, 15, 12)}>
-        <MosaicLocalizationProvider
+      <MosaicNowContext.Provider value={new Date(2025, 5, 15, 12)}>
+        <MosaicLocalizationContext.Provider
           value={resolveLocalization({
             locale,
             messages:
@@ -807,8 +807,8 @@ describe('Change language while viewing device details', () => {
           })}
         >
           <UserProfileActiveDevicesSection />
-        </MosaicLocalizationProvider>
-      </MosaicNowProvider>
+        </MosaicLocalizationContext.Provider>
+      </MosaicNowContext.Provider>
     );
   }
 
@@ -887,7 +887,7 @@ describe('Sign out an unavailable device', () => {
   ])('shows the catalog message in %s', async (locale, expectedMessage) => {
     serveDevices([device('sess_current', 'active'), device('sess_other', 'active', { device_type: 'Phone' })]);
     const view = await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({
           locale,
           messages: {
@@ -897,7 +897,7 @@ describe('Sign out an unavailable device', () => {
         })}
       >
         <UserProfileActiveDevicesSection />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     const user = userEvent.setup();
     await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on Phone' }));

@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import type { FakeUser } from '../../testUtils';
+import type { FakeUser, FakeUserWithEmail } from '../../testUtils';
 import { createTestUtils, testAgainstRunningApps } from '../../testUtils';
 
 testAgainstRunningApps({ withPattern: ['react.vite.withEmailCodes'] })('@clerk/react/preview @mosaic', ({ app }) => {
   test.describe.configure({ mode: 'serial' });
 
   let fakeUser: FakeUser;
+  let newUser: FakeUserWithEmail | undefined;
 
   test.beforeAll(async () => {
     const u = await createTestUtils({ app });
@@ -16,6 +17,7 @@ testAgainstRunningApps({ withPattern: ['react.vite.withEmailCodes'] })('@clerk/r
 
   test.afterAll(async () => {
     await fakeUser.deleteIfExists();
+    await newUser?.deleteIfExists();
     await app.teardown();
   });
 
@@ -38,5 +40,25 @@ testAgainstRunningApps({ withPattern: ['react.vite.withEmailCodes'] })('@clerk/r
     await trigger.click();
     await expect(page.getByRole('dialog', { name: 'Account' })).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test('signs a new user up with SignUp and leaves the URL alone', async ({ page, context }) => {
+    const u = await createTestUtils({ app, page, context });
+    newUser = u.services.users.createFakeUser(test, { withEmail: true }) as FakeUserWithEmail;
+    await u.page.goToRelative('/preview-sign-up');
+
+    await page.getByRole('textbox', { name: 'Email address' }).fill(newUser.email);
+    await page
+      .locator('input')
+      .and(page.getByLabel('Password', { exact: true }))
+      .fill(newUser.password);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+
+    await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/preview-sign-up');
+    await page.getByRole('textbox', { name: 'Verification code' }).click();
+    await page.keyboard.type('424242');
+
+    await u.po.expect.toBeSignedIn();
   });
 });

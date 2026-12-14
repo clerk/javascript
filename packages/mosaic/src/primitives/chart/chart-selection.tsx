@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { hasArea, SelectionContext, type SelectionContextValue, useChartContext } from './chart-context';
+import { useRequiredContext } from '../utils/context';
+import { ChartContext, hasArea, SelectionContext, type SelectionContextValue } from './chart-context';
 import type { ChartInstance } from './types';
 
 const VISUALLY_HIDDEN_STYLE: React.CSSProperties = {
@@ -45,7 +46,7 @@ function KeyboardInstructions({
 
 export const ChartSelection = React.forwardRef<HTMLDivElement, ChartSelectionProps>(
   function ChartSelection(props, ref) {
-    const { chart, ariaLabel, registerInteraction } = useChartContext('Selection');
+    const { chart, ariaLabel, registerInteraction } = useRequiredContext(ChartContext, 'Chart.Root');
     React.useLayoutEffect(registerInteraction, [registerInteraction]);
     if (!hasArea(chart.size) || chart.categories.length === 0) {
       return null;

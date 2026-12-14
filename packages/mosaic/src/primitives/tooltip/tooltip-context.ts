@@ -5,7 +5,7 @@ import type {
   ReferenceType,
   UseInteractionsReturn,
 } from '@floating-ui/react';
-import { createContext, type CSSProperties, useContext } from 'react';
+import { createContext, type CSSProperties } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 
@@ -24,11 +24,3 @@ export interface TooltipContextValue {
 }
 
 export const TooltipContext = createContext<TooltipContextValue | null>(null);
-
-export function useTooltipContext() {
-  const ctx = useContext(TooltipContext);
-  if (!ctx) {
-    throw new Error('Tooltip compound components must be used within <Tooltip.Root>');
-  }
-  return ctx;
-}

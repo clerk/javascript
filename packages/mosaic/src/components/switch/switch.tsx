@@ -9,7 +9,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
-import { useCheckedInput, useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
+import { FieldContext, useCheckedInput, useOptionalFieldControlProps } from '../field/field.context';
 import { switchInputMarker } from './switch.markers.stylex';
 import { sizes, styles } from './switch.styles';
 
@@ -37,7 +37,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function M
   },
   ref,
 ) {
-  const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
+  const horizontalField = React.useContext(FieldContext)?.orientation === 'horizontal';
   const checkedInput = useCheckedInput({ checked: checkedProp, defaultChecked, onChange });
   const fieldProps = useOptionalFieldControlProps({
     id,

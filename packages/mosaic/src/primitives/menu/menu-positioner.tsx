@@ -4,8 +4,9 @@ import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, isHoverOpen, isKeyboardOpen, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
-import { useMenuContext } from './menu-context';
+import { MenuContext } from './menu-context';
 
 export type MenuPositionerProps = ComponentProps<'div'>;
 
@@ -24,7 +25,7 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
       isNested,
       returnFocusRef,
       setActiveIndex,
-    } = useMenuContext();
+    } = useRequiredContext(MenuContext, 'Menu.Root');
 
     const side = parsePlacement(placement).side;
 

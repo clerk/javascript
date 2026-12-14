@@ -1,4 +1,5 @@
 export { Button } from './button';
+export { ButtonContext } from './button.context';
 export type { ButtonProps } from './button';
 export { SubmitButton } from './submit-button';
 export type { SubmitButtonProps } from './submit-button';

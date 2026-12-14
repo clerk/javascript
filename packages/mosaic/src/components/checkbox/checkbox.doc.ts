@@ -66,4 +66,9 @@ export default {
     },
   ],
   related: ['Field', 'useForm'],
+  exports: {
+    CheckboxContext: {
+      description: 'Sets default props for every `Checkbox` inside it. A prop set on the checkbox wins.',
+    },
+  },
 } satisfies ComponentDoc<{ Checkbox: CheckboxProps }>;

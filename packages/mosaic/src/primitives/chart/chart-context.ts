@@ -1,4 +1,4 @@
-import { createContext, type RefObject, useContext } from 'react';
+import { createContext, type RefObject } from 'react';
 
 import type { CartesianChartInstance, ChartInstance, ChartSize } from './types';
 
@@ -11,25 +11,15 @@ export interface ChartContextValue {
 
 export const ChartContext = createContext<ChartContextValue | null>(null);
 
-export function useChartContext(part: string) {
-  const context = useContext(ChartContext);
-  if (!context) {
-    throw new Error(`<Chart.${part}> must be used within <Chart.Root>`);
-  }
-  return context;
-}
-
 function hasValueAxis(chart: ChartInstance): chart is CartesianChartInstance {
   return 'scaleY' in chart;
 }
 
 /** The chart of a part that draws against the value axis, such as `Chart.YAxis`. */
-export function useCartesianChart(part: string) {
-  const { chart } = useChartContext(part);
+export function assertCartesianChart(chart: ChartInstance, part: string): asserts chart is CartesianChartInstance {
   if (!hasValueAxis(chart)) {
     throw new Error(`<Chart.${part}> needs a chart with a value axis, such as one from Chart.useBarChart`);
   }
-  return chart;
 }
 
 export function hasArea(size: ChartSize) {
@@ -44,11 +34,3 @@ export interface SelectionContextValue {
 }
 
 export const SelectionContext = createContext<SelectionContextValue | null>(null);
-
-export function useSelectionContext(part: string) {
-  const context = useContext(SelectionContext);
-  if (!context) {
-    throw new Error(`<Chart.${part}> must be used within <Chart.Selection>`);
-  }
-  return context;
-}

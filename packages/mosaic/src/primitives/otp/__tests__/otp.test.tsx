@@ -158,7 +158,7 @@ describe('Otp', () => {
   });
 
   it('throws when a part is used outside the root', () => {
-    expect(() => render(<Otp.Input />)).toThrow('Otp compound components must be used within <Otp.Root>');
+    expect(() => render(<Otp.Input />)).toThrow('Must be rendered inside <Otp.Root>.');
   });
 
   it('has no axe violations at rest', async () => {

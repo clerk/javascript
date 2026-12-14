@@ -20,7 +20,7 @@ import { reset } from '../../styles/reset.styles';
 import { styles as buttonStyles } from '../button/button.styles';
 import { Combobox } from '../combobox';
 import { Field } from '../field';
-import { useOptionalFieldContext } from '../field/field.context';
+import { FieldContext } from '../field/field.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
 import { sizes as inputSizes, styles as inputStyles } from '../input/input.styles';
@@ -107,7 +107,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
 ) {
   const inputDefaults = React.useContext(InputContext);
   const size = sizeProp ?? inputDefaults?.size ?? 'md';
-  const field = useOptionalFieldContext();
+  const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);
   const invalid = ariaInvalid === true || ariaInvalid === 'true';

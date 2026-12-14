@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useChartContext } from './chart-context';
+import { useRequiredContext } from '../utils/context';
+import { ChartContext } from './chart-context';
 import type { XTick } from './types';
 
 export type ChartXTickProps = ComponentProps<'text'> & {
@@ -13,7 +14,7 @@ export type ChartXTickProps = ComponentProps<'text'> & {
 
 export const ChartXTick = React.forwardRef<SVGTextElement, ChartXTickProps>(function ChartXTick(props, ref) {
   const { tick, render, ...otherProps } = props;
-  const { chart } = useChartContext('XTick');
+  const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
   const activeCategory = chart.selected?.category ?? null;
 
   const ownProps = {

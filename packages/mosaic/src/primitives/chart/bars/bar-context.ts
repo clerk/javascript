@@ -1,6 +1,5 @@
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
-import { ChartContext } from '../chart-context';
 import type { CartesianChartInstance, ChartInstance } from '../types';
 import type { BarStyleElement } from './bar-canvas';
 import type { BarGeometry, PreparedStackedBars, StackedBarLayout } from './bar-layout';
@@ -29,16 +28,10 @@ function isBarChart(chart: ChartInstance): chart is BarChartInstance {
   return BAR_LAYOUT in chart;
 }
 
-export function useBarChartContext(part: string) {
-  const context = useContext(ChartContext);
-  if (!context) {
-    throw new Error(`<Chart.${part}> must be used within <Chart.Root>`);
-  }
-  const { chart, ariaLabel } = context;
+export function assertBarChart(chart: ChartInstance, part: string): asserts chart is BarChartInstance {
   if (!isBarChart(chart)) {
     throw new Error(`<Chart.${part}> needs a chart from Chart.useBarChart`);
   }
-  return { chart, layout: chart[BAR_LAYOUT], ariaLabel };
 }
 
 export interface BarsContextValue {
@@ -47,11 +40,3 @@ export interface BarsContextValue {
 }
 
 export const BarsContext = createContext<BarsContextValue | null>(null);
-
-export function useBarsContext(part: string) {
-  const context = useContext(BarsContext);
-  if (!context) {
-    throw new Error(`<Chart.${part}> must be used within <Chart.Bars>`);
-  }
-  return context;
-}

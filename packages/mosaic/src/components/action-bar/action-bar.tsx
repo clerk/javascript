@@ -17,7 +17,7 @@ import React from 'react';
 
 import { X } from '../../icons/glyphs/x';
 import {
-  CompositeItemsProvider,
+  CompositeItemsContext,
   useAnimationsFinished,
   useComposite,
   useCompositeItem,
@@ -238,7 +238,7 @@ const Root = React.forwardRef<HTMLDivElement, ActionBarRootProps>(function Actio
                   onKeyDown={guardPortalledKeys}
                   {...stylex.props(styles.items)}
                 >
-                  <CompositeItemsProvider value={items}>{heldChildren}</CompositeItemsProvider>
+                  <CompositeItemsContext.Provider value={items}>{heldChildren}</CompositeItemsContext.Provider>
                 </div>
               </Bar>
             </div>

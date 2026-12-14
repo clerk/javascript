@@ -18,7 +18,6 @@ import { Button } from '../button';
 import { Icon } from '../icon';
 import { Input, InputContext, type InputVariant } from '../input';
 import { InputGroup, type InputGroupRootProps } from '../input-group';
-import { useOptionalInputGroupContext } from '../input-group/input-group.context';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
 import { styles, trigger } from './combobox.styles';
 
@@ -111,10 +110,9 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   { size: sizeProp, variant: variantProp, render, xstyle, ...rest },
   ref,
 ) {
-  const inputGroup = useOptionalInputGroupContext();
   const inputDefaults = React.useContext(InputContext);
-  const variant = variantProp ?? inputDefaults?.variant ?? (inputGroup ? 'ghost' : 'default');
-  const size = sizeProp ?? inputGroup?.size ?? inputDefaults?.size ?? 'md';
+  const variant = variantProp ?? inputDefaults?.variant ?? 'default';
+  const size = sizeProp ?? inputDefaults?.size ?? 'md';
 
   return (
     <HeadlessCombobox.Input

@@ -117,6 +117,11 @@ export default {
     },
   ],
   related: ['Item', 'Field', 'Select', 'Checkbox'],
+  exports: {
+    RadioContext: {
+      description: 'Sets default props for every `Radio.Item` inside it. A prop set on the item wins.',
+    },
+  },
 } satisfies ComponentDoc<{
   'Radio.Group': RadioGroupProps;
   'Radio.Item': RadioItemProps;

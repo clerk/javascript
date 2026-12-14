@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useImageCropperContext } from './image-cropper-context';
+import { useRequiredContext } from '../utils/context';
+import { ImageCropperContext } from './image-cropper-context';
 
 export type ImageCropperAreaProps = ComponentProps<'div'>;
 
 export const ImageCropperArea = React.forwardRef<HTMLDivElement, ImageCropperAreaProps>(
   function ImageCropperArea(props, ref) {
     const { render, ...otherProps } = props;
-    const { area } = useImageCropperContext();
+    const { area } = useRequiredContext(ImageCropperContext, 'ImageCropper.Root');
 
     return useRender({
       defaultTagName: 'div',

@@ -1,22 +1,25 @@
 import React from 'react';
 
 import { ToastProvider } from './components/toast/toast';
+import { createOrganizationModal } from './features/create-organization/create-organization.modal';
+import { inviteMembersModal } from './features/invite-members/invite-members.modal';
 import { organizationProfileModal } from './features/organization-profile/organization-profile.modal';
 import { profileModal } from './features/profile/profile.modal';
 import type { MosaicProfile } from './features/profile-pages/use-mosaic-profile';
-import { MosaicProfileProvider } from './features/profile-pages/use-mosaic-profile';
+import { MosaicProfileContext } from './features/profile-pages/use-mosaic-profile';
 import { userProfileModal } from './features/user-profile/user-profile.modal';
 import type { MosaicExperimental } from './hooks/use-mosaic-experimental';
-import { MosaicExperimentalProvider } from './hooks/use-mosaic-experimental';
-import { MosaicNowProvider } from './hooks/use-now';
+import { MosaicExperimentalContext } from './hooks/use-mosaic-experimental';
+import { MosaicNowContext } from './hooks/use-now';
 import type { MosaicIconOverrides } from './icons/overrides';
-import { MosaicIconsProvider } from './icons/overrides';
+import { MosaicIconsContext } from './icons/overrides';
 import type { MosaicLocalization } from './localization';
-import { MosaicLocalizationProvider, resolveLocalization } from './localization';
+import { MosaicLocalizationContext, resolveLocalization } from './localization';
 import type { ModalSurfaces } from './modals/modal.types';
 import { ModalHost } from './modals/modal-host';
 import type { TextDirection } from './primitives/direction-provider';
 import { DirectionProvider } from './primitives/direction-provider';
+import { Provider } from './primitives/utils/context';
 import { OwnerRegistryProvider } from './routing/owner-registry';
 import type { RoutingOptions } from './routing/router-adapter';
 import { RoutingConfigProvider } from './routing/router-adapter';
@@ -58,34 +61,45 @@ export function MosaicProvider({
   const localizationValue = React.useMemo(() => resolveLocalization(localization), [localization]);
   const [now] = React.useState(() => new Date());
   const newProfiles = experimental?.newProfiles;
-  const experimentalValue = React.useMemo(() => ({ newProfiles }), [newProfiles]);
+  const newCreateOrganization = experimental?.newCreateOrganization;
+  const newInviteMembers = experimental?.newInviteMembers;
+  const experimentalValue = React.useMemo(
+    () => ({ newProfiles, newCreateOrganization, newInviteMembers }),
+    [newProfiles, newCreateOrganization, newInviteMembers],
+  );
 
   return (
     <DirectionProvider direction={direction}>
-      <MosaicIconsProvider value={iconsValue}>
-        <MosaicLocalizationProvider value={localizationValue}>
-          <MosaicNowProvider value={now}>
-            <MosaicExperimentalProvider value={experimentalValue}>
-              <MosaicProfileProvider value={profile}>
-                <ToastProvider>
-                  <RoutingConfigProvider
-                    adapter={routing?.adapter}
-                    keyPrefix={routing?.keyPrefix}
-                    modals={routing?.modals}
-                  >
-                    <OwnerRegistryProvider>
-                      <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>
-                    </OwnerRegistryProvider>
-                  </RoutingConfigProvider>
-                </ToastProvider>
-              </MosaicProfileProvider>
-            </MosaicExperimentalProvider>
-          </MosaicNowProvider>
-        </MosaicLocalizationProvider>
-      </MosaicIconsProvider>
+      <Provider
+        values={[
+          [MosaicIconsContext, iconsValue],
+          [MosaicLocalizationContext, localizationValue],
+          [MosaicNowContext, now],
+          [MosaicExperimentalContext, experimentalValue],
+          [MosaicProfileContext, profile],
+        ]}
+      >
+        <ToastProvider>
+          <RoutingConfigProvider
+            adapter={routing?.adapter}
+            keyPrefix={routing?.keyPrefix}
+            modals={routing?.modals}
+          >
+            <OwnerRegistryProvider>
+              <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>
+            </OwnerRegistryProvider>
+          </RoutingConfigProvider>
+        </ToastProvider>
+      </Provider>
     </DirectionProvider>
   );
 }
 
 const defaultProfile: MosaicProfile = {};
-const modalSurfaces: ModalSurfaces = [profileModal, userProfileModal, organizationProfileModal];
+const modalSurfaces: ModalSurfaces = [
+  profileModal,
+  userProfileModal,
+  organizationProfileModal,
+  createOrganizationModal,
+  inviteMembersModal,
+];

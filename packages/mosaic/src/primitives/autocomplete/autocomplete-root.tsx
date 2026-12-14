@@ -17,10 +17,12 @@ import {
   useListNavigation,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
+import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import {
   AutocompleteContext,
@@ -103,6 +105,7 @@ function AutocompleteInner(props: AutocompleteProps) {
     placement,
   } = useFloating<HTMLInputElement>({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,
@@ -248,13 +251,15 @@ function AutocompleteInner(props: AutocompleteProps) {
 
   return (
     <FloatingNode id={nodeId}>
-      <AutocompleteContext.Provider value={contextValue}>
-        <AutocompleteOptionsContext.Provider value={optionsContextValue}>
-          <AutocompleteHighlightContext.Provider value={highlightContextValue}>
-            {children}
-          </AutocompleteHighlightContext.Provider>
-        </AutocompleteOptionsContext.Provider>
-      </AutocompleteContext.Provider>
+      <Provider
+        values={[
+          [AutocompleteContext, contextValue],
+          [AutocompleteOptionsContext, optionsContextValue],
+          [AutocompleteHighlightContext, highlightContextValue],
+        ]}
+      >
+        {children}
+      </Provider>
     </FloatingNode>
   );
 }

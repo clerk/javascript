@@ -1,7 +1,7 @@
 'use client';
 
 import type { UseInteractionsReturn } from '@floating-ui/react';
-import { createContext, type PointerEventHandler, useContext } from 'react';
+import { createContext, type PointerEventHandler } from 'react';
 
 import type { DialogContextValue } from '../dialog/dialog-context';
 
@@ -63,16 +63,3 @@ export interface DrawerContextValue extends Omit<
 }
 
 export const DrawerContext = createContext<DrawerContextValue | null>(null);
-
-export function useDrawerContext(): DrawerContextValue {
-  const ctx = useContext(DrawerContext);
-  if (!ctx) {
-    throw new Error('Drawer compound components must be used within <Drawer.Root>');
-  }
-  return ctx;
-}
-
-/** Reads the parent drawer context without throwing — `null` when not nested. */
-export function useParentDrawerContext(): DrawerContextValue | null {
-  return useContext(DrawerContext);
-}
