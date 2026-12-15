@@ -72,9 +72,9 @@ export const cursorStyles = stylex.create({
     backgroundColor: colorVars['--cl-color-neutral-alpha-200'],
   },
   line: {
-    borderLeftColor: colorVars['--cl-color-border'],
-    borderLeftStyle: 'solid',
-    borderLeftWidth: 1,
-    marginLeft: '-0.5px',
+    marginInline: '-0.5px',
+    borderInlineStartColor: colorVars['--cl-color-border'],
+    borderInlineStartStyle: 'solid',
+    borderInlineStartWidth: 1,
   },
 });
