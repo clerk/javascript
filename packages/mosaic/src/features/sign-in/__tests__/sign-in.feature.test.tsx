@@ -156,8 +156,6 @@ describe('a sign-in that needs a step with no screen yet', () => {
   });
 
   it.todo('opens the passkey screen when the sign-in lists a passkey');
-
-  it.todo('goes to the new-device check when the password needs one');
 });
 
 describe('signing in with an email code', () => {

@@ -17,6 +17,7 @@ describe('signInArrival', () => {
     ['leaves factor-two signed in with no sign-in', 'active', false, 'factorTwo', 'identifier', 'leave'],
     ['leaves factor-two signed in with a first factor pending', 'active', false, 'factorTwo', 'first_factor', 'leave'],
     ['leaves factor-two signed in with a finished sign-in', 'active', false, 'factorTwo', 'complete', 'leave'],
+    ['leaves the new-device check signed in with no sign-in', 'active', false, 'clientTrust', 'identifier', 'leave'],
     [
       'visits factor-two signed in with a second factor pending',
       'active',
@@ -26,12 +27,12 @@ describe('signInArrival', () => {
       'visit',
     ],
     [
-      'leaves factor-two signed in with the new-device check pending',
+      'visits factor-two signed in with the new-device check pending',
       'active',
       false,
       'factorTwo',
       'client_trust',
-      'leave',
+      'visit',
     ],
     ['visits factor-two signed out with no sign-in', 'none', false, 'factorTwo', 'identifier', 'visit'],
     ['visits factor-two while its session is activating', 'activating', false, 'factorTwo', 'complete', 'visit'],

@@ -7,6 +7,7 @@ import type {
   SignInMethod,
   SignInOverlay,
   SignInScreen,
+  SignInStatus,
 } from '../sign-in.types';
 import type { FactorVerificationState } from '../sign-in.utils';
 import {
@@ -15,6 +16,7 @@ import {
   methodLabel,
   needsCodeSent,
   otherMethods,
+  showsNewDeviceNotice,
   signInScreen,
   startingFactorTwoMethod,
 } from '../sign-in.utils';
@@ -168,9 +170,10 @@ describe('signInScreen', () => {
     ['shows the second-factor list over a card', TOTP, ['methods'], 'factorTwoMethods'],
     ['shows help over the second-factor list', TOTP, ['methods', 'help'], 'factorTwoHelp'],
     ['shows loading when a finished sign-in has no second factor to draw', null, [], 'loading'],
-  ])('%s', (_name, method, overlay, expected) => {
+  ])('%s, on factor-two and on the new-device check', (_name, method, overlay, expected) => {
     const factorOne = { method: PASSWORD, overlay: ['methods'] as const };
     expect(signInScreen('factorTwo', factorOne, { method, overlay }, false)).toBe(expected);
+    expect(signInScreen('clientTrust', factorOne, { method, overlay }, false)).toBe(expected);
   });
 });
 
@@ -182,6 +185,25 @@ describe('startingFactorTwoMethod', () => {
     ['has none when the sign-in lists none it draws', [], null],
   ])('%s', (_name, methods, expected) => {
     expect(startingFactorTwoMethod(methods)).toBe(expected);
+  });
+});
+
+describe('showsNewDeviceNotice', () => {
+  it.each<[string, SignInStatus, 'new' | 'known' | undefined, boolean, boolean]>([
+    ['shows on the new-device check', 'client_trust', 'new', false, true],
+    ['shows on the new-device check whatever second factors the instance has', 'client_trust', 'new', true, true],
+    [
+      'shows on a second factor from a new client when the instance has none of its own',
+      'second_factor',
+      'new',
+      false,
+      true,
+    ],
+    ['hides on a second factor the instance has of its own', 'second_factor', 'new', true, false],
+    ['hides on a second factor from a known client', 'second_factor', 'known', false, false],
+    ['hides on a second factor with no client trust state', 'second_factor', undefined, false, false],
+  ])('%s', (_name, status, clientTrustState, hasSecondFactorAttribute, expected) => {
+    expect(showsNewDeviceNotice(status, clientTrustState, hasSecondFactorAttribute)).toBe(expected);
   });
 });
 

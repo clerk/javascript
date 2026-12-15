@@ -1,4 +1,4 @@
-import type { VerificationResource } from '@clerk/shared/types';
+import type { ClientTrustState, VerificationResource } from '@clerk/shared/types';
 
 import type { MosaicMessages } from '../../localization';
 import { fill } from '../../localization';
@@ -10,6 +10,7 @@ import type {
   SignInMethod,
   SignInOverlay,
   SignInScreen,
+  SignInStatus,
 } from './sign-in.types';
 
 export type FactorVerificationState = Pick<VerificationResource, 'status' | 'strategy'>;
@@ -75,6 +76,18 @@ export function startingFactorTwoMethod(methods: readonly SignInFactorTwoMethod[
   );
 }
 
+/**
+ * Whether a second-factor card says the sign-in comes from a new device. The new-device check always does. Factor-two
+ * does when Clerk has not seen the client and the instance has no second factor of its own, as `ui`'s code form checks.
+ */
+export function showsNewDeviceNotice(
+  status: SignInStatus,
+  clientTrustState: ClientTrustState | undefined,
+  hasSecondFactorAttribute: boolean,
+): boolean {
+  return status === 'client_trust' || (clientTrustState === 'new' && !hasSecondFactorAttribute);
+}
+
 const FACTOR_TWO_OVERLAY = {
   methods: 'factorTwoMethods',
   help: 'factorTwoHelp',
@@ -123,6 +136,7 @@ export function signInScreen(
     case 'factorOne':
       return factorOneScreen(factorOne, noMethods);
     case 'factorTwo':
+    case 'clientTrust':
       return factorTwoScreen(factorTwo);
   }
 }

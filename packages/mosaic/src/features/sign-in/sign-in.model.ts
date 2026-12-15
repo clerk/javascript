@@ -34,6 +34,7 @@ import type {
   SignInIdentifierField,
   SignInMethod,
   SignInResult,
+  SignInStatus,
 } from './sign-in.types';
 import { startingFactorTwoMethod } from './sign-in.utils';
 import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
@@ -73,12 +74,14 @@ export interface SignInFactorOneModel {
   supportEmail: string;
 }
 
-/** The second factor, on `factor-two`. */
+/** The second factor, on `factor-two` and on the new-device check. */
 export interface SignInFactorTwoModel {
   signInId: string | undefined;
   startingMethod: SignInFactorTwoMethod | null;
   /** Drawn second-factor methods, in legacy's alternative-methods order. */
   methods: readonly SignInFactorTwoMethod[];
+  /** Whether the code card says the sign-in comes from a new device. */
+  showsNewDeviceNotice: boolean;
   /** The starting method's id when a code is already out on arrival. */
   initialPreparedMethodId: string | null;
   /** Whether opening `method` needs a code sent, given the method id this mount last prepared. */
@@ -129,23 +132,24 @@ function toMethod(factor: SignInFactor): SignInMethod | null {
   return factor.strategy === 'email_code' || factor.strategy === 'phone_code' ? toCodeMethod(factor) : null;
 }
 
-function toFactorTwoMethod(factor: SignInSecondFactor): SignInFactorTwoMethod | null {
+/** The new-device check draws a code sent by email or SMS only, as `ui`'s `SignInClientTrust` does. */
+function toFactorTwoMethod(factor: SignInSecondFactor, status: SignInStatus): SignInFactorTwoMethod | null {
   switch (factor.strategy) {
     case 'email_code':
     case 'phone_code':
       return toCodeMethod(factor);
     case 'totp':
     case 'backup_code':
-      return { id: factor.strategy, strategy: factor.strategy };
+      return status === 'client_trust' ? null : { id: factor.strategy, strategy: factor.strategy };
     case 'email_link':
     case 'passkey':
       return null;
   }
 }
 
-function toFactorTwo(signIn: SignInFutureResource): SignInResult['factorTwo'] {
+function toFactorTwo(signIn: SignInFutureResource, status: SignInStatus): SignInResult['factorTwo'] {
   const toMethods = (factors: readonly SignInSecondFactor[]) =>
-    factors.flatMap(factor => toFactorTwoMethod(factor) ?? []);
+    factors.flatMap(factor => toFactorTwoMethod(factor, status) ?? []);
   return {
     startingMethod: startingFactorTwoMethod(toMethods(signIn.supportedSecondFactors)),
     methods: toMethods([...signIn.supportedSecondFactors].sort(backupCodePrefFactorComparator)),
@@ -162,7 +166,7 @@ function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrate
     .flatMap(factor => toMethod(factor) ?? []);
   const step = getSignInNextStep(signIn);
   const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
-  const factors = { startingMethod, methods, noMethods, factorTwo: toFactorTwo(signIn) };
+  const factors = { startingMethod, methods, noMethods, factorTwo: toFactorTwo(signIn, step.type) };
   if (step.type !== 'complete') {
     return { status: step.type, ...factors };
   }

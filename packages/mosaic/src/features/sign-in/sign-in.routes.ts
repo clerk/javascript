@@ -6,6 +6,7 @@ export const signInRoutes = {
   start: '',
   factorOne: 'factor-one',
   factorTwo: 'factor-two',
+  clientTrust: 'client-trust',
 } as const;
 
 export type SignInRoute = RouteName<typeof signInRoutes>;
@@ -15,7 +16,7 @@ const STATUS_NEXT = {
   first_factor: 'factorOne',
   identifier: 'stay',
   second_factor: 'factorTwo',
-  client_trust: 'stay',
+  client_trust: 'clientTrust',
   new_password: 'stay',
   protect: 'stay',
   transfer: 'stay',
@@ -24,7 +25,7 @@ const STATUS_NEXT = {
 
 /**
  * Whether the sign-in has something `route` draws: a first factor or none at all for factor-one, and a second factor
- * for factor-two.
+ * for factor-two and the new-device check.
  */
 function hasScreen(route: SignInRoute, result: SignInResult): boolean {
   switch (route) {
@@ -33,6 +34,7 @@ function hasScreen(route: SignInRoute, result: SignInResult): boolean {
     case 'factorOne':
       return Boolean(result.startingMethod) || result.noMethods;
     case 'factorTwo':
+    case 'clientTrust':
       return Boolean(result.factorTwo.startingMethod);
   }
 }
@@ -50,9 +52,9 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
 
 /**
  * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws or with no
- * first factors at all, and stays for any later status, as `ui`'s does. Factor-two needs a sign-in waiting on a second
- * factor the screen draws. A complete sign-in lists no factors, and keeps its route while its session activates or
- * after activating fails.
+ * first factors at all, and stays for any later status, as `ui`'s does. Factor-two and the new-device check each need
+ * the sign-in to be waiting on them, and a sign-in waiting on the other one moves there. A complete sign-in lists no
+ * factors, and keeps its route while its session activates or after activating fails.
  */
 export function correctRoute(
   route: SignInRoute,
@@ -65,5 +67,6 @@ export function correctRoute(
   if (route === 'factorOne') {
     return result.status !== 'identifier' && hasScreen('factorOne', result) ? 'factorOne' : 'start';
   }
-  return result.status === 'second_factor' && hasScreen('factorTwo', result) ? 'factorTwo' : 'start';
+  const next = STATUS_NEXT[result.status];
+  return (next === 'factorTwo' || next === 'clientTrust') && hasScreen(next, result) ? next : 'start';
 }

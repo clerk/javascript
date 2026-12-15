@@ -17,6 +17,8 @@ export const SECOND_FACTOR_SEND = '/v1/client/sign_ins/:id/prepare_second_factor
 export const SECOND_FACTOR_ATTEMPT = '/v1/client/sign_ins/:id/attempt_second_factor';
 /** A user with no password, who signs in with a code sent to their email, as on an instance with email codes. */
 export const EMAIL_CODE_USERS = { [EMAIL]: { firstFactors: ['email_code'] as const } };
+export const NEW_DEVICE_NOTICE =
+  'You’re signing in from a new device. We’re asking for verification to keep your account secure.';
 
 export const sessionOf = (id: string, emailAddress: string) =>
   fapiSession({
