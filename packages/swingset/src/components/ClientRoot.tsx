@@ -65,23 +65,23 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
           />
           <AppSidebar onSearchOpen={() => setSearchOpen(true)} />
           <SidebarInset>
-            <header className='bg-background sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b px-4'>
+            <header className='bg-background sticky top-0 z-10 flex min-h-12 shrink-0 items-center gap-2 border-b px-2 py-1 sm:px-4'>
               <SidebarTrigger className='-ml-1' />
               <Separator
                 orientation='vertical'
-                className='data-vertical:h-4 data-vertical:self-auto mr-2'
+                className='data-vertical:h-4 data-vertical:self-auto mr-2 hidden sm:block'
               />
               {crumbs.length > 0 && (
-                <Breadcrumb>
-                  <BreadcrumbList>
+                <Breadcrumb className='hidden min-w-0 sm:block'>
+                  <BreadcrumbList className='flex-nowrap'>
                     {crumbs.map((crumb, i) => (
                       <React.Fragment key={crumb}>
-                        {i > 0 && <BreadcrumbSeparator className='hidden md:block' />}
-                        <BreadcrumbItem className={i < crumbs.length - 1 ? 'hidden md:block' : undefined}>
+                        {i > 0 && <BreadcrumbSeparator className='hidden lg:block' />}
+                        <BreadcrumbItem className={i < crumbs.length - 1 ? 'hidden lg:block' : 'min-w-0'}>
                           {i < crumbs.length - 1 ? (
                             <BreadcrumbLink href='#'>{crumb}</BreadcrumbLink>
                           ) : (
-                            <BreadcrumbPage>{crumb}</BreadcrumbPage>
+                            <BreadcrumbPage className='truncate'>{crumb}</BreadcrumbPage>
                           )}
                         </BreadcrumbItem>
                       </React.Fragment>
@@ -89,7 +89,7 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
                   </BreadcrumbList>
                 </Breadcrumb>
               )}
-              <div className='ml-auto flex items-center gap-4'>
+              <div className='ml-auto grid grid-flow-col grid-rows-2 items-center gap-x-4 gap-y-1 sm:flex'>
                 <ChaosToggle />
                 <DirectionToggle />
                 <ThemeStyleToggle />
