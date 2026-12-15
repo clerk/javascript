@@ -82,6 +82,9 @@ export const signInMessages = {
     copyTraceId: 'Copy reference',
     traceIdCopied: 'Copied',
   },
+  passwordPwned: {
+    title: 'Password compromised',
+  },
   passwordCompromised: {
     title: 'Password compromised',
   },

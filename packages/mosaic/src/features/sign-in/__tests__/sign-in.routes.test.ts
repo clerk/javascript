@@ -175,11 +175,11 @@ describe('correctRoute', () => {
       'start',
     ],
     [
-      'moves the new password form to factor-two when the sign-in waits on that',
+      'keeps the new password form for a second factor, so the reset moves on by itself',
       'resetPassword',
       'none',
       resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
-      'factorTwo',
+      'resetPassword',
     ],
     [
       'moves factor-two to the new password form when the sign-in waits on that',

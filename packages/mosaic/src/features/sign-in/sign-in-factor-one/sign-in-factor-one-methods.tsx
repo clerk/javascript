@@ -29,6 +29,7 @@ function listMessages(
     case 'forgotPassword':
       return { title: m.forgotPassword.title };
     case 'passwordPwned':
+      return { title: m.passwordPwned.title };
     case 'passwordCompromised':
       return { title: m.passwordCompromised.title };
   }
