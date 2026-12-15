@@ -41,7 +41,7 @@ export const styles = stylex.create({
   viewport: {
     '--_cl-scroll-area-fade-end': { default: null, ':has([data-sticky="end"])': '0px' },
     '--_cl-scroll-area-fade-start': { default: null, ':has([data-sticky="start"])': '0px' },
-    containerType: { default: null, ':has(.cl-table-empty)': 'inline-size' },
+    containerType: { default: null, ':has([data-mosaic-table-empty])': 'inline-size' },
     overscrollBehaviorX: 'none',
   },
   table: {

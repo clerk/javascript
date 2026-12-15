@@ -213,31 +213,6 @@ describe('detectStructuralClerkCss', () => {
     });
   });
 
-  describe('Mosaic stylesheet rules', () => {
-    test('does not flag the built-in table empty state rule', () => {
-      mockStyleSheets([createMockStyleSheet([createMockStyleRule('.x15fausp:has(.cl-table-empty)')])]);
-
-      expect(detectStructuralClerkCss()).toHaveLength(0);
-    });
-
-    test('still flags app-authored structural CSS in the same stylesheet', () => {
-      mockStyleSheets([
-        createMockStyleSheet([
-          createMockStyleRule('.x15fausp:has(.cl-table-empty)'),
-          createMockStyleRule('.app:has(.cl-table-empty)'),
-          createMockStyleRule('.xyz:has(.cl-table-empty)'),
-          createMockStyleRule('.cl-card > div'),
-        ]),
-      ]);
-
-      expect(detectStructuralClerkCss().map(hit => hit.selector)).toEqual([
-        '.app:has(.cl-table-empty)',
-        '.xyz:has(.cl-table-empty)',
-        '.cl-card > div',
-      ]);
-    });
-  });
-
   describe('should handle CORS-blocked stylesheets gracefully', () => {
     test('skips stylesheets that throw on cssRules access', () => {
       const blockedSheet = {

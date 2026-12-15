@@ -379,6 +379,7 @@ describe('Mosaic Table', () => {
     const cell = screen.getByRole('cell');
     expect(cell).toHaveAttribute('colspan', '2');
     expect(within(cell).getByText('No results')).toHaveClass('cl-table-empty');
+    expect(within(cell).getByText('No results')).toHaveAttribute('data-mosaic-table-empty', '');
   });
 
   it('expands tree rows from a button named by its label and the row header', async () => {

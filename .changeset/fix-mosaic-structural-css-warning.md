@@ -1,5 +1,5 @@
 ---
-'@clerk/ui': patch
+'@clerk/mosaic': patch
 ---
 
-Avoid a development warning about pinning `@clerk/ui` when Mosaic's built-in table styling uses a structural CSS selector.
+Avoid a development warning about pinning `@clerk/ui` when using Mosaic's table styles.

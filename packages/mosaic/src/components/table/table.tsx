@@ -257,7 +257,10 @@ function BodyImpl<Item>(
       renderEmptyState={
         renderEmptyState
           ? () => (
-              <div {...mergeStyleProps(themeProps('table-empty'), stylex.props(reset.base, styles.empty))}>
+              <div
+                data-mosaic-table-empty=''
+                {...mergeStyleProps(themeProps('table-empty'), stylex.props(reset.base, styles.empty))}
+              >
                 {renderEmptyState()}
               </div>
             )
