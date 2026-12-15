@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { Menu } from '../menu';
-import { axe } from '../test-utils/axe';
-import { Table, type TableRootProps, type TableRowProps, type TableSort } from './index';
+import { DirectionProvider } from '../../direction-provider';
+import { Menu } from '../../menu';
+import { axe } from '../../test-utils/axe';
+import { Table, type TableRootProps, type TableRowProps, type TableSort } from '../index';
 
 afterEach(() => cleanup());
 
@@ -719,26 +720,60 @@ describe('Table', () => {
       expect(screen.queryByText('Alpha two')).not.toBeInTheDocument();
     });
 
-    it('flips the arrow keys in a right-to-left table', async () => {
+    it.each(['ltr', 'rtl', undefined] as const)(
+      'uses provider direction %s for expansion and navigation despite conflicting DOM direction',
+      async direction => {
+        const user = userEvent.setup();
+        const content = (
+          <LogsTable
+            items={LOGS}
+            tree
+            dir={direction === 'rtl' ? 'ltr' : 'rtl'}
+            style={{ direction: direction === 'rtl' ? 'ltr' : 'rtl' }}
+          />
+        );
+        render(direction ? <DirectionProvider direction={direction}>{content}</DirectionProvider> : content);
+        const forward = direction === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}';
+        const backward = direction === 'rtl' ? '{ArrowRight}' : '{ArrowLeft}';
+
+        await tabIntoTable(user);
+        await user.keyboard(forward);
+        expect(row('Alpha')).toHaveAttribute('aria-expanded', 'true');
+        expect(row('Alpha')).toHaveFocus();
+        await user.keyboard(forward);
+        expect(firstCell('Alpha')).toHaveFocus();
+        await user.keyboard(forward);
+        expect(screen.getByRole('button', { name: 'Copy Alpha' })).toHaveFocus();
+        await user.keyboard(backward + backward + '{ArrowDown}');
+        expect(row('Alpha one')).toHaveFocus();
+        await user.keyboard(backward);
+        expect(row('Alpha')).toHaveFocus();
+        await user.keyboard(backward);
+        expect(row('Alpha')).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByText('Alpha one')).not.toBeInTheDocument();
+      },
+    );
+
+    it('updates navigation and expansion when provider direction changes', async () => {
       const user = userEvent.setup();
-      render(
-        <div dir='rtl'>
+      const content = (direction: 'ltr' | 'rtl') => (
+        <DirectionProvider direction={direction}>
           <LogsTable
             items={LOGS}
             tree
           />
-        </div>,
+        </DirectionProvider>
       );
-      screen.getByRole('treegrid').style.direction = 'rtl';
-
+      const { rerender } = render(content('ltr'));
       await tabIntoTable(user);
+      rerender(content('rtl'));
       await user.keyboard('{ArrowLeft}');
       expect(row('Alpha')).toHaveAttribute('aria-expanded', 'true');
-
       await user.keyboard('{ArrowLeft}');
       expect(firstCell('Alpha')).toHaveFocus();
-      await user.keyboard('{ArrowLeft}');
-      expect(screen.getByRole('button', { name: 'Copy Alpha' })).toHaveFocus();
+      rerender(content('ltr'));
+      await user.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(row('Alpha')).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('starts from defaultExpanded and reports changes', async () => {
