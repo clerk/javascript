@@ -24,7 +24,11 @@ describe('UserVerificationFactorOne', () => {
 
   it('renders the component for with strategy:password', async () => {
     const { wrapper, fixtures } = await createFixtures(f => {
-      f.withUser({ email_addresses: ['email@test.com'], username: 'clerkuser' });
+      f.withUser({
+        identifier: 'email@test.com',
+        email_addresses: ['primary@test.com', 'email@test.com'],
+        username: 'clerkuser',
+      });
     });
     fixtures.session?.startVerification.mockResolvedValue({
       status: 'needs_first_factor',
