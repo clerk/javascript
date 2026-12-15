@@ -550,14 +550,15 @@ export function useSignUpController(
     isHiddenNow.current = isHidden;
   }, [isHidden]);
 
+  const lastRoute = useRef(correctedRoute);
   const entersEnterpriseSso =
     correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections' && !shownEmailLinkStatus;
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
-    if (entersEnterpriseSso) {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction, but not when the browser's Back opens an old step. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
+    if (entersEnterpriseSso && lastRoute.current === route) {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
     }
-  }, [entersEnterpriseSso, sendActivity]);
+  }, [entersEnterpriseSso, route, sendActivity]);
   useRouteGuard({ route, go }, correctedRoute);
   const heardArrival = useRef(arrival);
   useEffect(() => {
@@ -592,7 +593,7 @@ export function useSignUpController(
         return;
       case 'enterprise_connections':
         sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-        moveTo('enterpriseConnections', origin, { replace: !allowedRoute(route, attempt.step) });
+        moveTo('enterpriseConnections', origin, { replace: !allowedRoute(landingRoute(route), attempt.step) });
         return;
       case 'start':
       case 'fields':
@@ -646,7 +647,6 @@ export function useSignUpController(
   });
   // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
   // start ends a phone channel such as WhatsApp picked there.
-  const lastRoute = useRef(correctedRoute);
   useEffect(() => {
     const left = lastRoute.current;
     lastRoute.current = correctedRoute;

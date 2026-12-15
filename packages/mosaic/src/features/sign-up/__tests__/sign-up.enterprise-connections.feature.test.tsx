@@ -11,11 +11,13 @@ import { useVirtualWrite } from '../../../routing/owner-registry';
 import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
 import { SignUp, type SignUpProps } from '../sign-up';
 import {
+  codeSent,
   continueButton,
   EMAIL,
   emailField,
   environment,
   linkBack,
+  OTHER_EMAIL,
   passProtectCheck,
   PASSWORD,
   passwordField,
@@ -385,6 +387,55 @@ describe('a Protect check before the chooser under path routing', () => {
     await chooser();
 
     expect(choosers()).toBe(1);
+  });
+});
+
+describe("the browser's Back on a sign-up that needs enterprise SSO", () => {
+  async function pressBrowserBack() {
+    const popped = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    window.history.back();
+    await act(() => popped);
+  }
+
+  it('does not send the user to the identity provider again when it opens an old step', async () => {
+    visitWithQuery('/sign-up');
+    const { fapi, leave, user } = await submitEnterpriseEmail(
+      { enterpriseDomains: ['acme.test'], oauth: { enterprise_sso: { emailAddress: OTHER_EMAIL } } },
+      undefined,
+      PATH_ROUTING,
+    );
+    await codeSent();
+    await user.click(screen.getByRole('button', { name: /Edit/ }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+    await user.clear(emailField());
+    await user.type(emailField(), OTHER_EMAIL);
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
+
+    await pressBrowserBack();
+
+    expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(starts(fapi)).toHaveLength(1);
+  });
+
+  it('returns to the form from the chooser shown after an unfinished return from the identity provider', async () => {
+    visitWithQuery('/identity-provider');
+    window.history.pushState(null, '', '/sign-up/sso-callback');
+    serveFapi({
+      environment: environment(),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      signUp: severalConnections,
+    });
+    await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+    expect(await chooser()).toBeInTheDocument();
+
+    await pressBrowserBack();
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up');
   });
 });
 
