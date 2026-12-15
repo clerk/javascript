@@ -134,3 +134,26 @@ describe('opening /sign-in/reset-password with nothing pending', () => {
     expect(screen.queryByRole('heading')).toBeNull();
   });
 });
+
+describe('the legacy link to the new password form', () => {
+  it('opens the form from <signInUrl>#/reset-password, which the OAuth callback builds with no resetPasswordUrl', async () => {
+    const { user, fapi, unmount } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword(user);
+
+    await reload(unmount, '/sign-in#/reset-password');
+
+    expect(await newPasswordHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(URL));
+    expect(window.location.hash).toBe('');
+    expect(fapi.signIn.creations).toHaveLength(1);
+  });
+
+  it('shows start from the link when no new password is pending', async () => {
+    visit('/sign-in#/reset-password');
+    await renderSignIn({}, PATH_ROUTING);
+
+    expect(await startHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+    expect(window.location.hash).toBe('');
+  });
+});
