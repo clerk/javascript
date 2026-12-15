@@ -11,6 +11,7 @@ import type {
   EmailCodeFactor,
   PhoneCodeFactor,
   PreferredSignInStrategy,
+  ResetPasswordCodeFactor,
   SignedInSessionResource,
   SignInFactor,
   SignInFutureResource,
@@ -30,13 +31,15 @@ import { signInRedirects } from './sign-in.redirects';
 import type { SignInModelScope } from './sign-in.scope.model';
 import type {
   SignInCodeMethod,
+  SignInFactorOneCodeMethod,
   SignInFactorTwoMethod,
   SignInIdentifierField,
   SignInMethod,
+  SignInResetMethod,
   SignInResult,
   SignInStatus,
 } from './sign-in.types';
-import { isCodeMethod, showsNewDeviceNotice, startingFactorTwoMethod } from './sign-in.utils';
+import { isCodeMethod, isResetMethod, showsNewDeviceNotice, startingFactorTwoMethod } from './sign-in.utils';
 import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
 import { signInFactorTwo } from './sign-in-factor-two/sign-in-factor-two.model';
 import { signInStart } from './sign-in-start/sign-in-start.model';
@@ -62,12 +65,14 @@ export interface SignInFactorOneModel {
   methods: readonly SignInMethod[];
   /** True when the sign-in needs a first factor and FAPI listed none. */
   noMethods: boolean;
+  /** The reset code the forgot-password list offers. */
+  resetMethod: SignInResetMethod | null;
   /** The starting method's id when its code is already out on arrival and no other method could hold it. */
   initialPreparedMethodId: string | null;
   /** Whether opening `method` needs a code sent, given the method whose code the sign-in holds. */
-  needsCode: (method: SignInCodeMethod, preparedMethodId: string | null) => boolean;
+  needsCode: (method: SignInFactorOneCodeMethod, preparedMethodId: string | null) => boolean;
   /** Sends a code for the method from the sign-in the identifier started. */
-  send: (method: SignInCodeMethod) => Promise<void>;
+  send: (method: SignInFactorOneCodeMethod) => Promise<void>;
   /** Checks the password or code against the sign-in the identifier started. A sign-in already complete is returned as it is. */
   verify: (method: SignInMethod, value: string) => Promise<SignInResult>;
   /** The instance's support email, which Get help and no-methods open the mail client to. */
@@ -127,11 +132,32 @@ function toCodeMethod(factor: EmailCodeFactor | PhoneCodeFactor): SignInCodeMeth
       };
 }
 
+function toResetMethod(factor: ResetPasswordCodeFactor): SignInResetMethod {
+  return factor.strategy === 'reset_password_email_code'
+    ? {
+        id: `reset_password_email_code:${factor.emailAddressId}`,
+        strategy: 'reset_password_email_code',
+        emailAddressId: factor.emailAddressId,
+        identifier: factor.safeIdentifier,
+      }
+    : {
+        id: `reset_password_phone_code:${factor.phoneNumberId}`,
+        strategy: 'reset_password_phone_code',
+        phoneNumberId: factor.phoneNumberId,
+        identifier: factor.safeIdentifier,
+      };
+}
+
 function toMethod(factor: SignInFactor): SignInMethod | null {
   if (factor.strategy === 'password') {
     return { id: 'password', strategy: 'password' };
   }
-  return factor.strategy === 'email_code' || factor.strategy === 'phone_code' ? toCodeMethod(factor) : null;
+  if (factor.strategy === 'email_code' || factor.strategy === 'phone_code') {
+    return toCodeMethod(factor);
+  }
+  return factor.strategy === 'reset_password_email_code' || factor.strategy === 'reset_password_phone_code'
+    ? toResetMethod(factor)
+    : null;
 }
 
 function toFactorTwoMethod(factor: SignInSecondFactor): SignInFactorTwoMethod | null {
@@ -175,13 +201,16 @@ function toResult(
   const methods = rawFactors
     .filter(factor => toMethod(factor) !== null)
     .sort(allStrategiesButtonsComparator)
-    .flatMap(factor => toMethod(factor) ?? []);
+    .flatMap(factor => toMethod(factor) ?? [])
+    .filter(method => !isResetMethod(method));
+  const resetMethod = rawFactors.flatMap(factor => toMethod(factor) ?? []).find(isResetMethod) ?? null;
   const step = getSignInNextStep(signIn);
   const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
   const factors = {
     startingMethod,
     methods,
     noMethods,
+    resetMethod,
     factorTwo: toFactorTwo(signIn, step.type, hasSecondFactorAttribute),
   };
   if (step.type !== 'complete') {

@@ -28,6 +28,7 @@ export function SignInView(props: SignInViewProps) {
           password,
           code,
           methods,
+          forgotPassword,
           help,
           noMethods,
           factorTwoCode,
@@ -41,6 +42,9 @@ export function SignInView(props: SignInViewProps) {
             <Flow.Step ids={['code']}>{code}</Flow.Step>
             <Flow.Step ids={['methods']}>
               <SignInFactorOneMethodsView {...methods} />
+            </Flow.Step>
+            <Flow.Step ids={['forgotPassword']}>
+              <SignInFactorOneMethodsView {...forgotPassword} />
             </Flow.Step>
             <Flow.Step ids={['help']}>
               <SignInFactorOneHelpView {...help} />

@@ -15,6 +15,7 @@ export function useSignInFactorOnePasswordController({
   onEditIdentifier,
   onUseAnotherMethod,
   onShowHelp,
+  onForgotPassword,
 }: SignInFactorOneScreen): SignInFactorOnePasswordViewProps {
   const form = useForm<SignInFactorOnePasswordValues, SignInResult>({
     initialValues: { password: '' },
@@ -33,5 +34,6 @@ export function useSignInFactorOnePasswordController({
     onEditIdentifier,
     onUseAnotherMethod,
     onShowHelp,
+    onForgotPassword,
   };
 }

@@ -9,6 +9,8 @@ import type {
   SignInFactorTwoMethod,
   SignInMethod,
   SignInOverlay,
+  SignInPasswordOverlay,
+  SignInResetMethod,
   SignInScreen,
   SignInStatus,
 } from './sign-in.types';
@@ -18,6 +20,11 @@ export type FactorVerificationState = Pick<VerificationResource, 'status' | 'str
 /** Whether the method's card has a code sent to an email address or a phone number. */
 export function isCodeMethod(method: SignInMethod | SignInFactorTwoMethod): method is SignInCodeMethod {
   return method.strategy === 'email_code' || method.strategy === 'phone_code';
+}
+
+/** Whether the method is a reset code, which the method lists never show. */
+export function isResetMethod(method: SignInMethod | SignInFactorTwoMethod): method is SignInResetMethod {
+  return method.strategy === 'reset_password_email_code' || method.strategy === 'reset_password_phone_code';
 }
 
 /**
@@ -47,7 +54,7 @@ export function initialPreparedMethodId(
  * second email address still sends) and its verification is still pending or verified, as `ui`'s code form checks.
  */
 export function needsCodeSent(
-  method: SignInCodeMethod,
+  method: Pick<SignInMethod, 'id' | 'strategy'>,
   verification: FactorVerificationState,
   preparedMethodId: string | null,
 ): boolean {
@@ -93,12 +100,14 @@ const FACTOR_TWO_OVERLAY = {
   help: 'factorTwoHelp',
 } as const satisfies Record<SignInOverlay, SignInScreen>;
 
-interface FactorScreenState<Method> {
+interface FactorScreenState<Method, Overlay = SignInOverlay> {
   method: Method | null;
-  overlay: readonly SignInOverlay[];
+  overlay: readonly Overlay[];
 }
 
-function factorOneScreen({ method, overlay }: FactorScreenState<SignInMethod>, noMethods: boolean): SignInScreen {
+type FactorOneScreenState = FactorScreenState<SignInMethod, SignInOverlay | SignInPasswordOverlay>;
+
+function factorOneScreen({ method, overlay }: FactorOneScreenState, noMethods: boolean): SignInScreen {
   const top = overlay.at(-1);
   if (top) {
     return top;
@@ -126,7 +135,7 @@ function factorTwoScreen({ method, overlay }: FactorScreenState<SignInFactorTwoM
  */
 export function signInScreen(
   route: SignInRoute,
-  factorOne: FactorScreenState<SignInMethod>,
+  factorOne: FactorOneScreenState,
   factorTwo: FactorScreenState<SignInFactorTwoMethod>,
   noMethods: boolean,
 ): SignInScreen {
@@ -150,6 +159,9 @@ export function methodLabel(method: SignInMethod, m: MosaicMessages['signIn']): 
       return fill(m.alternativeMethods.emailCode, { identifier: method.identifier });
     case 'phone_code':
       return fill(m.alternativeMethods.phoneCode, { identifier: formatPhoneIdentifier(method.identifier) });
+    case 'reset_password_email_code':
+    case 'reset_password_phone_code':
+      return m.forgotPassword.resetPassword;
   }
 }
 

@@ -1,8 +1,8 @@
 import { useSignInCodeController } from '../sign-in.code.controller';
-import type { SignInCodeMethod, SignInFactorOneCodeViewProps, SignInFactorOneScreen } from '../sign-in.types';
+import type { SignInFactorOneCodeMethod, SignInFactorOneCodeViewProps, SignInFactorOneScreen } from '../sign-in.types';
 
 export interface SignInFactorOneCodeScreen extends SignInFactorOneScreen {
-  method: SignInCodeMethod;
+  method: SignInFactorOneCodeMethod;
 }
 
 export function useSignInFactorOneCodeController({

@@ -1,9 +1,9 @@
-import type { AttemptFirstFactorParams } from '@clerk/shared/types';
+import type { AttemptFirstFactorParams, PrepareFirstFactorParams } from '@clerk/shared/types';
 
 import type { SignInFactorOneModel } from '../sign-in.model';
 import type { SignInModelScope } from '../sign-in.scope.model';
 import { saved } from '../sign-in.scope.model';
-import type { SignInMethod } from '../sign-in.types';
+import type { SignInFactorOneCodeMethod, SignInMethod } from '../sign-in.types';
 import type { FactorVerificationState } from '../sign-in.utils';
 import { initialPreparedMethodId, needsCodeSent } from '../sign-in.utils';
 
@@ -13,7 +13,20 @@ function attemptParams(method: SignInMethod, value: string): AttemptFirstFactorP
       return { strategy: 'password', password: value };
     case 'email_code':
     case 'phone_code':
+    case 'reset_password_email_code':
+    case 'reset_password_phone_code':
       return { strategy: method.strategy, code: value };
+  }
+}
+
+function prepareParams(method: SignInFactorOneCodeMethod): PrepareFirstFactorParams {
+  switch (method.strategy) {
+    case 'email_code':
+    case 'reset_password_email_code':
+      return { strategy: method.strategy, emailAddressId: method.emailAddressId };
+    case 'phone_code':
+    case 'reset_password_phone_code':
+      return { strategy: method.strategy, phoneNumberId: method.phoneNumberId };
   }
 }
 
@@ -30,14 +43,11 @@ export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
     startingMethod: result.startingMethod,
     methods: result.methods,
     noMethods: result.noMethods,
+    resetMethod: result.resetMethod,
     initialPreparedMethodId: initialPreparedMethodId(result.startingMethod, result.methods, verification),
     needsCode: (method, preparedMethodId) => needsCodeSent(method, verification, preparedMethodId),
     send: async method => {
-      await clerk.client.signIn.prepareFirstFactor(
-        method.strategy === 'email_code'
-          ? { strategy: 'email_code', emailAddressId: method.emailAddressId }
-          : { strategy: 'phone_code', phoneNumberId: method.phoneNumberId },
-      );
+      await clerk.client.signIn.prepareFirstFactor(prepareParams(method));
     },
     verify: (method, value) =>
       result.status === 'complete'

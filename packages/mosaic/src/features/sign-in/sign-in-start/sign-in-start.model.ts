@@ -49,6 +49,7 @@ export function signInStart(scope: SignInModelScope): SignInStartModel {
               startingMethod: null,
               methods: [],
               noMethods: false,
+              resetMethod: null,
               factorTwo: { startingMethod: null, methods: [], showsNewDeviceNotice: false },
             };
           }

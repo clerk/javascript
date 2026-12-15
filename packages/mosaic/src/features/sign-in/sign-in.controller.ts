@@ -18,7 +18,7 @@ import type { SignInReadyModel } from './sign-in.model';
 import type { signInRoutes } from './sign-in.routes';
 import { correctRoute, nextFor } from './sign-in.routes';
 import type {
-  SignInCodeMethod,
+  SignInFactorOneCodeMethod,
   SignInFactorOneFlow,
   SignInFactorOneHelpViewProps,
   SignInFactorOneMethodsViewProps,
@@ -27,24 +27,29 @@ import type {
   SignInFactorTwoMethodsViewProps,
   SignInMethod,
   SignInOverlay,
+  SignInPasswordOverlay,
+  SignInResetMethod,
   SignInResult,
   SignInScreen,
   SignInScreenFlow,
 } from './sign-in.types';
-import { isCodeMethod, otherMethods, signInScreen } from './sign-in.utils';
+import { isResetMethod, otherMethods, signInScreen } from './sign-in.utils';
 
 /** A factor's card method and the methods listed with it, the code it last sent, and the screens open over the card. */
-interface FactorState<Method> {
+interface FactorState<Method, Overlay extends string = SignInOverlay> {
   method: Method | null;
   methods: readonly Method[];
   /** The method whose code the sign-in holds. Null while a send is out, since FAPI keeps only the last code sent. */
   preparedMethodId: string | null;
   /** The send that decides `preparedMethodId`. A send that finishes after a later one started, or after a new sign-in, is stale. */
   lastSendId: number | null;
-  overlay: readonly SignInOverlay[];
+  overlay: readonly Overlay[];
 }
 
-type FactorOneState = FactorState<SignInMethod>;
+type FactorOneOverlay = SignInOverlay | SignInPasswordOverlay;
+
+/** Factor-one's state also holds the lists for a password the user cannot use, which open over the password card. */
+type FactorOneState = FactorState<SignInMethod, FactorOneOverlay>;
 
 // This state and the `factorTwo` step serve `factor-two` and `client-trust` both, where `docs/features.md` gives each
 // screen its own part. A sign-in never waits on both, and the new-device check draws factor-two's code card.
@@ -84,6 +89,8 @@ type FlowEvent =
       showsNewDeviceNotice: boolean;
     }
   | { type: 'SHOW_METHODS'; step: FactorStep }
+  | { type: 'SHOW_FORGOT_PASSWORD' }
+  | { type: 'RESET_PASSWORD'; method: SignInResetMethod }
   | { type: 'SHOW_HELP'; step: FactorStep }
   | { type: 'SELECT_METHOD'; step: FactorStep; id: string }
   | { type: 'BACK'; step: FactorStep }
@@ -113,7 +120,17 @@ function currentFactor(context: FlowContext, step: FactorStep): FactorOneState |
   return step === 'factorOne' ? currentFactorOne(context) : currentFactorTwo(context);
 }
 
-type FactorChange = <Method extends { id: string }>(factor: FactorState<Method>) => Partial<FactorState<Method>>;
+type FactorChange = <Method extends { id: string }, Overlay extends string>(
+  factor: FactorState<Method, Overlay>,
+) => Partial<FactorState<Method, Overlay | SignInOverlay>>;
+
+const LIST_OVERLAYS: ReadonlySet<FactorOneOverlay> = new Set(['methods', 'forgotPassword']);
+
+/** Whether the screen on top lists methods to choose from. */
+function isList(overlay: readonly FactorOneOverlay[]): boolean {
+  const top = overlay.at(-1);
+  return top !== undefined && LIST_OVERLAYS.has(top);
+}
 
 function changeFactor(
   context: FlowContext,
@@ -188,22 +205,38 @@ const factorEvents = {
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
 /**
- * Opening the methods list and picking a method. `failed` takes neither: its sign-in is complete, so a picked code
- * method would prepare on an empty sign-in, and the card only retries the session. `finishing` keeps them so the card's
- * link stays in place, disabled, while the session activates.
+ * Opening the methods list or the forgot-password list and picking from it. `failed` takes none of these: its sign-in
+ * is complete, so a picked code method or reset code would prepare on an empty sign-in, and the card only retries the
+ * session. `finishing` keeps them so the card's link stays in place, disabled, while the session activates. A reset
+ * code card offers no other method, as `ui`'s forgot-password card does not.
  */
 const methodEvents = {
   SHOW_METHODS: {
     guard: (context, event) => {
       const { overlay, methods, method } = currentFactor(context, event.step);
-      return overlay.length === 0 && otherMethods(methods, method).length > 0;
+      const isResetCard = method !== null && isResetMethod(method);
+      return overlay.length === 0 && !isResetCard && otherMethods<{ id: string }>(methods, method).length > 0;
     },
     actions: flow.assign((context, event) => changeFactor(context, event.step, () => ({ overlay: ['methods'] }), 1)),
+  },
+  SHOW_FORGOT_PASSWORD: {
+    guard: context => currentFactorOne(context).overlay.length === 0,
+    actions: flow.assign(context => ({
+      factorOne: { ...currentFactorOne(context), overlay: ['forgotPassword'] },
+      direction: 1 as const,
+    })),
+  },
+  RESET_PASSWORD: {
+    guard: context => currentFactorOne(context).overlay.at(-1) === 'forgotPassword',
+    actions: flow.assign((context, event) => ({
+      factorOne: { ...currentFactorOne(context), method: event.method, overlay: [] },
+      direction: 1 as const,
+    })),
   },
   SELECT_METHOD: {
     guard: (context, event) => {
       const { overlay, methods } = currentFactor(context, event.step);
-      return overlay.at(-1) === 'methods' && methods.some(method => method.id === event.id);
+      return isList(overlay) && methods.some(method => method.id === event.id);
     },
     actions: flow.assign((context, event) =>
       changeFactor(
@@ -308,8 +341,9 @@ type SignInController =
       start: SignInScreenFlow;
       factorOne: SignInFactorOneFlow;
       /** The code card's method, when the card is a code card. */
-      codeMethod: SignInCodeMethod | null;
+      codeMethod: SignInFactorOneCodeMethod | null;
       methods: SignInFactorOneMethodsViewProps;
+      forgotPassword: SignInFactorOneMethodsViewProps;
       help: SignInFactorOneHelpViewProps;
       noMethods: SignInFactorOneHelpViewProps;
       factorTwo: SignInFactorTwoFlow;
@@ -429,6 +463,12 @@ export function useSignInController(
   });
   const one = actionsFor('factorOne');
   const two = actionsFor('factorTwo');
+  const { resetMethod } = model.factorOne;
+  const onForgotPassword =
+    resetMethod && actor.can({ type: 'SHOW_FORGOT_PASSWORD' })
+      ? () => send({ type: 'SHOW_FORGOT_PASSWORD' })
+      : one.onUseAnotherMethod;
+  const factorOneOthers = otherMethods(factorOne.methods, factorOne.method);
 
   return {
     status: 'ready',
@@ -441,12 +481,22 @@ export function useSignInController(
       onEditIdentifier,
       onUseAnotherMethod: one.onUseAnotherMethod,
       onShowHelp: one.onUseAnotherMethod ? undefined : one.onShowHelp,
+      onForgotPassword,
       preparedMethodId: factorOne.preparedMethodId,
       sendCode: codeSender('factorOne', model.factorOne.send),
     },
-    codeMethod: factorOne.method && isCodeMethod(factorOne.method) ? factorOne.method : null,
+    codeMethod: factorOne.method?.strategy === 'password' ? null : factorOne.method,
     methods: {
-      methods: otherMethods(factorOne.methods, factorOne.method),
+      list: 'methods',
+      methods: factorOneOthers,
+      onSelectMethod: one.onSelectMethod,
+      onShowHelp: one.onShowHelp,
+      onBack: one.onBack,
+    },
+    forgotPassword: {
+      list: 'forgotPassword',
+      methods: factorOneOthers,
+      onResetPassword: resetMethod ? () => send({ type: 'RESET_PASSWORD', method: resetMethod }) : undefined,
       onSelectMethod: one.onSelectMethod,
       onShowHelp: one.onShowHelp,
       onBack: one.onBack,
