@@ -51,12 +51,7 @@ function methodFormatForPageUrl(pageUrl) {
 }
 import { toFileSlug } from './slug.mjs';
 import { isInlineModifierWithoutStandalonePage } from './standalone-page-tag.mjs';
-import {
-  collectUnionArms,
-  markOptionalUnlessRequiredInEveryArm,
-  propertyReflectionTypeIsNever,
-  unwrapOptional,
-} from './type-utils.mjs';
+import { unwrapOptional } from './type-utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -775,6 +770,14 @@ function appendSignatureOnlyReturns(declComment, sigComment) {
 }
 
 /**
+ * @param {import('typedoc').DeclarationReflection} prop
+ */
+function propertyReflectionTypeIsNever(prop) {
+  const ty = unwrapOptional(prop.type, { deep: true });
+  return ty?.type === 'intrinsic' && ty.name === 'never';
+}
+
+/**
  * Union discriminators often use `otherProp?: never`. Prefer the branch with a documentable type.
  *
  * @param {import('typedoc').DeclarationReflection} existing
@@ -952,13 +955,10 @@ function resolveDeclarationWithObjectMembers(t, project) {
   }
   if (t.type === 'union') {
     const u = /** @type {import('typedoc').UnionType} */ (t);
-    const { arms, requirednessArms } = collectUnionArms(
-      u,
-      inner => resolveDeclarationWithObjectMembers(inner, project),
-      name => (project ? lookupInterfaceOrTypeAliasByName(project, name) : undefined),
+    return mergePropertyArms(
+      u.types.map(inner => resolveDeclarationWithObjectMembers(inner, project)),
+      { skipNever: true, pickBetter: true },
     );
-    const merged = mergePropertyArms(arms, { skipNever: true, pickBetter: true });
-    return merged && markOptionalUnlessRequiredInEveryArm(merged, requirednessArms);
   }
   return undefined;
 }
