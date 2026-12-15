@@ -175,11 +175,25 @@ describe('correctRoute', () => {
       'start',
     ],
     [
-      'keeps the new password form for a second factor, so the reset moves on by itself',
+      'keeps the new password form for a second factor after a reset code, so the reset moves on by itself',
+      'resetPassword',
+      'none',
+      resultOf('second_factor', PASSWORD, { secondFactor: TOTP, isResettingPassword: true }),
+      'resetPassword',
+    ],
+    [
+      'moves the new password form to factor-two for a second factor after a password',
       'resetPassword',
       'none',
       resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
+      'factorTwo',
+    ],
+    [
+      'moves the new password form to the new-device check when the sign-in waits on it',
       'resetPassword',
+      'none',
+      resultOf('client_trust', PASSWORD, { secondFactor: EMAIL_CODE }),
+      'clientTrust',
     ],
     [
       'moves factor-two to the new password form when the sign-in waits on that',
