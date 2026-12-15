@@ -16,7 +16,16 @@ describe('signInArrival', () => {
     ['visits factor-one signed in, in multi-session mode', 'active', false, 'factorOne', 'first_factor', 'visit'],
     ['leaves factor-two signed in with no sign-in', 'active', false, 'factorTwo', 'identifier', 'leave'],
     ['leaves factor-two signed in with a first factor pending', 'active', false, 'factorTwo', 'first_factor', 'leave'],
-    ['leaves factor-two signed in with a finished sign-in', 'active', false, 'factorTwo', 'complete', 'leave'],
+    ['visits factor-two signed in with a finished sign-in', 'active', false, 'factorTwo', 'complete', 'visit'],
+    [
+      'visits the new-device check signed in with a finished sign-in',
+      'active',
+      false,
+      'clientTrust',
+      'complete',
+      'visit',
+    ],
+    ['visits factor-two signed in with a new password pending', 'active', false, 'factorTwo', 'new_password', 'visit'],
     ['leaves the new-device check signed in with no sign-in', 'active', false, 'clientTrust', 'identifier', 'leave'],
     [
       'visits factor-two signed in with a second factor pending',

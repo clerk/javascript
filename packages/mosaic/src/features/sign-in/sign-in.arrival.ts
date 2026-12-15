@@ -13,8 +13,9 @@ export interface SignInArrivalFacts {
 export interface SignInArrival {
   /**
    * `leave` sends a visitor who is signed in away without showing the flow: on a single-session instance, and on any
-   * instance when they land on factor-two or the new-device check with neither pending, as `ui`'s `SignInFactorTwo`
-   * sends them on.
+   * instance when they land on factor-two or the new-device check with a sign-in that has not passed its first factor,
+   * as `ui`'s `SignInFactorTwo` sends them on. A finished sign-in is no reason to leave: its session's activation
+   * navigates.
    */
   intent: 'visit' | 'leave';
   sessionOnArrival: AuthSessionPhase['type'];
@@ -31,13 +32,12 @@ export function signInArrival({ session, isSingleSession, route, status }: SignI
     isTaskLoaded: true,
     isSignedOutOnly: true,
   });
-  const isPastSecondFactor =
+  const isBeforeSecondFactor =
     session.type === 'active' &&
     (route === 'factorTwo' || route === 'clientTrust') &&
-    status !== 'second_factor' &&
-    status !== 'client_trust';
+    (status === 'identifier' || status === 'first_factor');
   return {
-    intent: override.type === 'leave' || isPastSecondFactor ? 'leave' : 'visit',
+    intent: override.type === 'leave' || isBeforeSecondFactor ? 'leave' : 'visit',
     sessionOnArrival: session.type,
   };
 }
