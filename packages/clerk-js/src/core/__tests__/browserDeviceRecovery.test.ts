@@ -1841,7 +1841,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     expect(currentClient.id).toBe('client_u_fresh');
   });
 
-  type RouteContext = { url: URL; init?: RequestInit; body: string; call: number };
+  type RouteContext = { url: URL; body: string; call: number };
   type Route = (ctx: RouteContext) => Response | Promise<Response>;
 
   function serve(routes: Record<string, Route>): string[] {
@@ -1853,8 +1853,11 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
       if (!routes[key]) {
         throw new Error(`Unexpected ${key}`);
       }
+      if (url.searchParams.has(DEVICE_BINDING_QUERY_PARAM)) {
+        assertSimpleCorsFetch(url, init);
+      }
       const body = typeof init?.body === 'string' ? init.body : '';
-      return routes[key]({ url, init, body, call: calls.filter(c => c === key).length });
+      return routes[key]({ url, body, call: calls.filter(c => c === key).length });
     }) as unknown as typeof fetch;
     return calls;
   }
@@ -2346,8 +2349,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
             }),
           });
         },
-        [DISCOVER]: async ({ url, init, body }) => {
-          assertSimpleCorsFetch(url, init);
+        [DISCOVER]: async ({ url, body }) => {
           const isEnrolled = enrolled.has((await jktOf(url))!);
           const form = new URLSearchParams(body);
           if (form.has('ticket')) {
@@ -2368,8 +2370,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
             ...(pendingState ? { ticket: 'ticket_for_a' } : {}),
           })();
         },
-        [tokensOf('sess_shared')]: async ({ url, init }) => {
-          assertSimpleCorsFetch(url, init);
+        [tokensOf('sess_shared')]: async ({ url }) => {
           const { payload, jkt } = await verifyEs384Proof(url.searchParams.get(DEVICE_BINDING_QUERY_PARAM)!);
           expect(enrolled.has(jkt)).toBe(true);
           if (payload.nonce !== nonce) {
@@ -2378,8 +2379,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
           credentialFresh = true;
           return token();
         },
-        [KEYS]: async ({ url, init, body }) => {
-          assertSimpleCorsFetch(url, init);
+        [KEYS]: async ({ url, body }) => {
           expect(body).toBe('code=code_for_b');
           const jkt = (await jktOf(url))!;
           enrolled.add(jkt);
@@ -2618,6 +2618,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
       const { clerk, calls, unauthenticated } = await loadClerk({
         routes: {
           'POST /client/sessions/sess_base/touch': () => makeErrorResponse('device_binding_proof_replayed'),
+          [tokensOf('sess_base')]: token,
         },
       });
       await expect(touch(clerk)).rejects.toMatchObject({ errors: [{ code: 'device_binding_proof_replayed' }] });
