@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AuthSessionPhase } from '../../auth-flow/auth-flow.types';
+import type { SignInArrival } from '../sign-in.arrival';
 import { signInArrival } from '../sign-in.arrival';
 import type { SignInRoute } from '../sign-in.routes';
 import type { SignInStatus } from '../sign-in.types';
@@ -65,7 +66,86 @@ describe('signInArrival', () => {
     ],
   ])('%s', (_name, session, isSingleSession, route, status, intent) => {
     expect(
-      signInArrival({ session: { type: session } as AuthSessionPhase<never>, isSingleSession, route, status }),
-    ).toEqual({ intent, sessionOnArrival: session });
+      signInArrival({
+        session: { type: session } as AuthSessionPhase<never>,
+        isSingleSession,
+        route,
+        status,
+        hasReturnError: false,
+        isSetActiveRunning: false,
+      }),
+    ).toEqual({ intent, route, sessionOnArrival: session });
+  });
+
+  it.each<[string, Session, boolean, SignInRoute, SignInStatus, boolean, SignInArrival['intent']]>([
+    ['settles a return on sso-callback', 'none', true, 'ssoCallback', 'second_factor', false, 'return'],
+    ['settles a return with nothing to settle', 'none', true, 'ssoCallback', 'identifier', false, 'return'],
+    ['settles a return on start when the provider left an error', 'none', true, 'start', 'identifier', true, 'return'],
+    ['settles a new account on start', 'none', true, 'start', 'transfer', true, 'return'],
+    [
+      'settles a return signed in, in multi-session mode',
+      'active',
+      false,
+      'ssoCallback',
+      'identifier',
+      false,
+      'return',
+    ],
+    ['visits start with no error', 'none', true, 'start', 'identifier', false, 'visit'],
+    ['visits factor-one with an error left on the sign-in', 'none', true, 'factorOne', 'first_factor', true, 'visit'],
+    [
+      'does not settle a return again while its session is activating',
+      'activating',
+      true,
+      'ssoCallback',
+      'complete',
+      false,
+      'visit',
+    ],
+    [
+      'leaves sso-callback signed in, in single-session mode',
+      'active',
+      true,
+      'ssoCallback',
+      'identifier',
+      false,
+      'leave',
+    ],
+    [
+      'leaves start with an error signed in, in single-session mode',
+      'active',
+      true,
+      'start',
+      'identifier',
+      true,
+      'leave',
+    ],
+  ])('%s', (_name, session, isSingleSession, route, status, hasReturnError, intent) => {
+    expect(
+      signInArrival({
+        session: { type: session } as AuthSessionPhase<never>,
+        isSingleSession,
+        route,
+        status,
+        hasReturnError,
+        isSetActiveRunning: false,
+      }),
+    ).toEqual({ intent, route, sessionOnArrival: session });
+  });
+
+  it.each<[string, SignInRoute, boolean]>([
+    ['sso-callback', 'ssoCallback', false],
+    ['start with an error', 'start', true],
+  ])('does not settle a return on %s while setActive is running', (_name, route, hasReturnError) => {
+    expect(
+      signInArrival({
+        session: { type: 'none' },
+        isSingleSession: true,
+        route,
+        status: 'complete',
+        hasReturnError,
+        isSetActiveRunning: true,
+      }),
+    ).toEqual({ intent: 'visit', route, sessionOnArrival: 'none' });
   });
 });

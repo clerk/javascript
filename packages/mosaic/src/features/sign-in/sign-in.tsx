@@ -11,6 +11,7 @@ import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRoutes } from './sign-in.routes';
+import type { SignInProviderProps } from './sign-in.scope.model';
 import { isCodeMethod } from './sign-in.utils';
 import { SignInView } from './sign-in.view';
 import { SignInFactorOneCode } from './sign-in-factor-one/sign-in-factor-one-code';
@@ -23,7 +24,7 @@ import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
 
-export interface SignInProps extends SignInRedirectProps {
+export interface SignInProps extends SignInRedirectProps, SignInProviderProps {
   /**
    * Where the sign-in keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
    * routing aren't supported yet.
@@ -56,6 +57,9 @@ function RoutedSignIn({
   routing,
   path = '/sign-in',
   fallback = null,
+  oidcPrompt,
+  transferable,
+  unsafeMetadata,
   ...redirects
 }: SignInProps & { routing: SignInRouting }): ReactElement {
   const router = useRouterScope(signInRoutes, { routing, path, root: 'start' });
@@ -66,6 +70,7 @@ function RoutedSignIn({
         fallback={fallback}
         redirects={redirects}
         routing={{ routing, path }}
+        provider={{ oidcPrompt, transferable, unsafeMetadata }}
       />
     </MosaicRoutingScope>
   );
@@ -76,13 +81,15 @@ function SignInContent({
   fallback,
   redirects,
   routing,
+  provider,
 }: {
   router: SignInRouter;
   fallback: ReactNode;
   redirects: SignInRedirectProps;
   routing: { routing: SignInRouting; path: string };
+  provider: SignInProviderProps;
 }): ReactElement {
-  const model = useSignInModel({ redirects, routing });
+  const model = useSignInModel({ redirects, routing, provider });
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
