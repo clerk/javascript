@@ -70,7 +70,6 @@ function SignUpProtectCheckInternal({
     reload: () => signUp.reload(),
     submitProtectCheck: params => signUp.submitProtectCheck(params),
     // An expired challenge is replaced only by starting over, so retrying it returns to the start.
-    // This can't use `navigateToFlowStart`: inside a non-index route it resolves to the current path.
     onRestart: () => navigate(startPath),
     // Routes on the resolved resource. `completeSignUpFlow` handles the `complete` case (via
     // `handleComplete`) as well as routing to the next missing-field / verification / chained-

@@ -633,7 +633,6 @@ describe('SignUpProtectCheck', () => {
     });
 
     it('starts over on the first retry when the check expired while its script was still running', async () => {
-      // The script fails with its own error code here, not `protect_check_timed_out`.
       const { wrapper, fixtures } = await createFixtures(f => {
         f.startSignUpWithProtectCheck({ expiresAt: Date.now() + 60_000 });
       });
@@ -664,8 +663,6 @@ describe('SignUpProtectCheck', () => {
         window.history.replaceState({}, '', initialUrl);
       });
 
-      // These use the real router. The router mock takes whatever paths a test gives it, so it can't
-      // show whether "Try again" actually leaves the card.
       const retryAt = async (path: string, basePath: string, routes: React.ReactNode) => {
         const { wrapper, fixtures, props } = await expiredFixture();
         props.setProps({ routing: 'path', path: basePath } as any);
