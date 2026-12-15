@@ -70,7 +70,10 @@ interface SignInCodeController {
   resendRemainingSeconds?: number;
 }
 
-/** A code card of either factor: sends the code when the card needs one, counts down to Resend and checks what is typed. */
+/**
+ * A code card of either factor. It sends the code when the card needs one, counts down to Resend and checks what is
+ * typed.
+ */
 export function useSignInCodeController({
   needsCode,
   send,
