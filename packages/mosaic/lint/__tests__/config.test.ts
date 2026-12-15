@@ -27,6 +27,26 @@ describe('Mosaic rule configuration', () => {
 
   test.each([
     {
+      rule: 'mosaic/no-dom-direction',
+      files: ['src/primitives/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+    },
+    {
+      rule: 'mosaic/no-classname-clobber',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [],
+    },
+    {
+      rule: 'mosaic/stylex-create-file',
+      files: ['src/**/*'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
+      rule: 'mosaic/shared-focus-ring',
+      files: ['src/**/*.styles.ts'],
+      excludeFiles: ['src/styles/focus-outline.styles.ts'],
+    },
+    {
       rule: 'mosaic/no-model-react-state',
       files: ['src/**/*.model.{ts,tsx}'],
       excludeFiles: [],
@@ -43,6 +63,11 @@ describe('Mosaic rule configuration', () => {
     },
     {
       rule: 'mosaic/no-raw-invoke',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
+      rule: 'mosaic/xstyle-last',
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
     },
@@ -65,6 +90,17 @@ describe('Mosaic rule configuration', () => {
     expect(override.files).toEqual(['src/**/*']);
     expect(override.excludeFiles).toEqual([...testFiles, 'src/**/*.test-d.ts']);
     expect(ruleOptions(override, 'boundaries/dependencies')[0]).toBe('error');
+  });
+
+  test('enables physical CSS checks throughout Mosaic production source', () => {
+    const rule = 'mosaic/no-physical-properties';
+    const matching = overrides.filter(override => rule in override.rules);
+    expect(matching).toHaveLength(1);
+    expect(matching[0].files).toEqual(['src/**/*.{ts,tsx}']);
+    expect(matching[0].excludeFiles).toEqual([...testFiles, 'src/**/*.test-d.{ts,tsx}']);
+    expect(matching[0].rules[rule]).toBe('error');
+    expect(rules[rule]).toBeUndefined();
+    expect(rules['custom-rules/no-physical-css-properties']).toBeUndefined();
   });
 
   test('keeps type-aware checks and StyleX checks enabled in production source files', () => {

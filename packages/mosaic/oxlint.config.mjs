@@ -443,6 +443,22 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ['src/**/*.{ts,tsx}'],
+      rules: { 'mosaic/no-classname-clobber': 'error' },
+    },
+    {
+      files: ['src/**/*'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/stylex-create-file': 'error',
+      },
+    },
+    {
+      files: ['src/**/*.styles.ts'],
+      excludeFiles: ['src/styles/focus-outline.styles.ts'],
+      rules: { 'mosaic/shared-focus-ring': 'error' },
+    },
+    {
       files: ['**/*.test.{ts,tsx}', '**/test/**', '**/__tests__/**'],
       rules: {
         'react/button-has-type': 'off',
@@ -572,6 +588,13 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/no-physical-properties': 'error',
+      },
+    },
+    {
       files: ['src/**/*.styles.ts'],
       rules: {
         'eslint-compat/no-restricted-syntax': [
@@ -606,6 +629,11 @@ export default defineConfig({
           },
         ],
       },
+    },
+    {
+      files: ['src/primitives/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: { 'mosaic/no-dom-direction': 'error' },
     },
     {
       files: ['src/primitives/**/*'],
@@ -644,6 +672,7 @@ export default defineConfig({
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
       rules: {
         'mosaic/no-raw-invoke': 'error',
+        'mosaic/xstyle-last': 'error',
       },
     },
     {

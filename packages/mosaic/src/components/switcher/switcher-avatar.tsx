@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { useContext } from 'react';
 
 import { mergeStyleProps, themeProps } from '../../props';
+import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { initials } from '../../utils/initials';
 import type { AvatarProps } from '../avatar';
@@ -36,7 +37,7 @@ export function RowAvatar({
       aria-hidden
       size={size}
       shape={shape}
-      xstyle={[focusRing && styles.focusRing, xstyle]}
+      xstyle={[focusRing && focusOutline.ancestorVisible, xstyle]}
     >
       {imageUrl ? (
         <Avatar.Image
@@ -82,7 +83,9 @@ export function BadgedAvatar({
         size='fit'
         xstyle={[styles.lead, leads[shape]]}
       />
-      {focusRing ? <span {...stylex.props(reset.base, styles.focusRing, styles.ring, rings[shape])} /> : null}
+      {focusRing ? (
+        <span {...stylex.props(reset.base, focusOutline.ancestorVisible, styles.ring, rings[shape])} />
+      ) : null}
       <span {...mergeStyleProps(themeProps(`${surface}-avatar-badge`), stylex.props(reset.base, styles.badge))}>
         <RowAvatar
           name={badge.name}

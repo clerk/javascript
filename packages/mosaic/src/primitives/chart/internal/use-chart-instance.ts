@@ -19,6 +19,7 @@ import type {
   XTicksOptions,
 } from '../types';
 import {
+  type CategoryHit,
   DEFAULT_CHART_MESSAGES,
   getKeyboardAnnouncement,
   getKeyboardInstructions,
@@ -80,8 +81,9 @@ export function useChartFrame(margin: Partial<ChartMargin> | undefined): ChartFr
 
 /** Coalesces pointer moves into at most one selection update per frame. */
 function useFramePointerUpdates<TSelection>(layout: unknown) {
-  const applyRef = React.useRef<(selection: TSelection | null) => void>(() => {});
-  const pendingRef = React.useRef<TSelection | null | undefined>(undefined);
+  type Hit = CategoryHit<TSelection> | null;
+  const applyRef = React.useRef<(hit: Hit) => void>(() => {});
+  const pendingRef = React.useRef<Hit | undefined>(undefined);
   const frameRef = React.useRef<number | null>(null);
   const cancel = React.useCallback(() => {
     pendingRef.current = undefined;
@@ -93,8 +95,8 @@ function useFramePointerUpdates<TSelection>(layout: unknown) {
   // A new layout invalidates a pending hit test.
   React.useLayoutEffect(() => cancel, [cancel, layout]);
 
-  const schedule = (selection: TSelection | null, apply: (selection: TSelection | null) => void) => {
-    pendingRef.current = selection;
+  const schedule = (hit: Hit, apply: (hit: Hit) => void) => {
+    pendingRef.current = hit;
     applyRef.current = apply;
     if (frameRef.current !== null) {
       return;
@@ -108,7 +110,7 @@ function useFramePointerUpdates<TSelection>(layout: unknown) {
       }
     });
   };
-  const pending = () => pendingRef.current ?? null;
+  const pending = () => pendingRef.current?.selection ?? null;
   return { schedule, cancel, pending };
 }
 
@@ -255,7 +257,7 @@ export function useChartInstance<
 
   const currentSelection = valid?.selection ?? null;
 
-  const pointerSelection = (clientX: number, clientY: number) => {
+  const pointerHit = (clientX: number, clientY: number) => {
     const bounds = rootElementRef.current?.getBoundingClientRect();
     if (!bounds || bounds.width <= 0 || bounds.height <= 0) {
       return null;
@@ -271,8 +273,7 @@ export function useChartInstance<
     const category = categories[Math.max(0, Math.min(categories.length - 1, target))];
     return dispatch({
       type: 'keyboard',
-      category: category?.key,
-      selection: category ? model.land(category, move, from) : null,
+      hit: category ? { category: category.key, selection: model.land(category, move, from) } : null,
     });
   };
 
@@ -303,7 +304,7 @@ export function useChartInstance<
         return;
       }
       pointerUpdates.cancel();
-      dispatch({ type: 'pointer', selection: pointerSelection(event.clientX, event.clientY) });
+      dispatch({ type: 'pointer', hit: pointerHit(event.clientX, event.clientY) });
     },
     onPointerLeave: event => {
       if (event.pointerType !== 'touch') {
@@ -314,9 +315,7 @@ export function useChartInstance<
       dispatch({ type: 'clear' });
     },
     onPointerMove: event => {
-      pointerUpdates.schedule(pointerSelection(event.clientX, event.clientY), next =>
-        dispatch({ type: 'pointer', selection: next }),
-      );
+      pointerUpdates.schedule(pointerHit(event.clientX, event.clientY), hit => dispatch({ type: 'pointer', hit }));
     },
     onFocus: () => {
       selectKeyboardIndex(keyboardIndex(), undefined, null);
@@ -330,7 +329,7 @@ export function useChartInstance<
         activateKeyboardSelection(event);
         return;
       }
-      activate(pointerSelection(event.clientX, event.clientY), event);
+      activate(pointerHit(event.clientX, event.clientY)?.selection ?? null, event);
     },
     onKeyDown: event => {
       const intent = getKeyIntent(event.key, keyboardIndex(), categories.length - 1, !!onActivate);
@@ -369,6 +368,7 @@ export function useChartInstance<
     categories,
     xTicks,
     selected,
+    currentCategory: valid && currentCategory ? currentCategory : null,
     tooltipAnchor,
     announcement,
     keyboardInstructions,
