@@ -41,6 +41,8 @@ interface VerificationCodeProps {
   onComplete?: (value: string) => void;
   onSubmit: () => void;
   onCancel?: () => void;
+  /** A way out of the flow the code belongs to, drawn beside the secondary action. */
+  exit?: { label: string; onClick: () => void };
   focusRef?: Ref<HTMLElement>;
 }
 
@@ -58,6 +60,7 @@ export function VerificationCode({
   onComplete,
   onSubmit,
   onCancel,
+  exit,
   focusRef,
 }: VerificationCodeProps) {
   const formId = useId();
@@ -93,6 +96,17 @@ export function VerificationCode({
       onClick={onCancel}
     >
       {messages.secondaryActionLabel}
+    </Button>
+  ) : null;
+  const leave = exit ? (
+    <Button
+      type='button'
+      variant='outline'
+      color='neutral'
+      disabled={isPending}
+      onClick={exit.onClick}
+    >
+      {exit.label}
     </Button>
   ) : null;
 
@@ -157,8 +171,9 @@ export function VerificationCode({
         </Form>
       </Card.Content>
       <Card.Actions>
-        {primaryFirst ? primary : cancel}
-        {primaryFirst ? cancel : primary}
+        {primaryFirst ? primary : leave}
+        {cancel}
+        {primaryFirst ? leave : primary}
       </Card.Actions>
     </>
   );
