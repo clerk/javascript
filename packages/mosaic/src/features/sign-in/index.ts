@@ -8,7 +8,7 @@ export { SignInStartView } from './sign-in-start/sign-in-start';
 export { SignInView } from './sign-in.view';
 export type {
   SignInCodeMethod,
-  SignInFactorOneCodeValues,
+  SignInCodeValues,
   SignInFactorOneCodeViewProps,
   SignInFactorOneHelpViewProps,
   SignInFactorOneMethodsViewProps,

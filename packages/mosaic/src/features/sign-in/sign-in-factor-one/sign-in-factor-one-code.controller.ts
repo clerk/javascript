@@ -1,66 +1,9 @@
-import { useForm } from '../../../components/form';
-import { useResendSeconds } from '../../../hooks/use-resend-seconds';
-import type { ErrorDescription } from '../../../localization';
-import { useErrorText } from '../../../localization';
-import { setup } from '../../../machine/setup';
-import type { ErrorInvokeEvent } from '../../../machine/types';
-import { useMachine } from '../../../machine/use-machine';
-import { toLocalizableError } from '../../../utils/errors';
-import { CODE_RESEND_SECONDS, isResendUnlocked, resendUnlockTime } from '../../../utils/verification';
-import type {
-  SignInCodeMethod,
-  SignInFactorOneCodeValues,
-  SignInFactorOneCodeViewProps,
-  SignInFactorOneScreen,
-  SignInResult,
-} from '../sign-in.types';
+import { useSignInCodeController } from '../sign-in.code.controller';
+import type { SignInCodeMethod, SignInFactorOneCodeViewProps, SignInFactorOneScreen } from '../sign-in.types';
 
 export interface SignInFactorOneCodeScreen extends SignInFactorOneScreen {
   method: SignInCodeMethod;
 }
-
-interface CodeContext {
-  needsCode: boolean;
-  send: () => Promise<void>;
-  resendAvailableAt: number | undefined;
-  error: ErrorDescription | undefined;
-}
-
-type CodeEvent = { type: 'RESEND' };
-
-const code = setup<CodeContext, CodeEvent>();
-
-const codeMachine = code.createMachine({
-  id: 'signInFactorOneCode',
-  initial: context => (context.needsCode ? 'sending' : 'sent'),
-  context: {
-    needsCode: true,
-    send: () => Promise.resolve(),
-    resendAvailableAt: undefined,
-    error: undefined,
-  },
-  states: {
-    sending: {
-      invoke: code.fromPromise(context => context.send(), {
-        onDone: { target: 'sent' },
-        onError: {
-          target: 'sent',
-          actions: code.assign<ErrorInvokeEvent>((_, event) => ({ error: toLocalizableError(event.error) })),
-        },
-      }),
-    },
-    sent: {
-      entry: code.assign(() => ({ resendAvailableAt: resendUnlockTime(CODE_RESEND_SECONDS) })),
-      on: {
-        RESEND: {
-          target: 'sending',
-          guard: context => isResendUnlocked(context.resendAvailableAt),
-          actions: code.assign(() => ({ error: undefined })),
-        },
-      },
-    },
-  },
-});
 
 export function useSignInFactorOneCodeController({
   factorOne,
@@ -75,40 +18,28 @@ export function useSignInFactorOneCodeController({
   onEditIdentifier,
   onUseAnotherMethod,
 }: SignInFactorOneCodeScreen): SignInFactorOneCodeViewProps {
-  const errorText = useErrorText();
-  const [snapshot, send] = useMachine(codeMachine, {
-    context: {
-      needsCode: factorOne.needsCode(method, preparedMethodId),
-      send: async () => {
-        await sendCode?.(method);
-      },
+  const code = useSignInCodeController({
+    isPending,
+    globalErrorMessage,
+    onSubmit,
+    onNext,
+    needsCode: factorOne.needsCode(method, preparedMethodId),
+    send: async () => {
+      await sendCode?.(method);
     },
+    verify: value => factorOne.verify(method, value),
   });
-  const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
-  const form = useForm<SignInFactorOneCodeValues, SignInResult>({
-    initialValues: { code: '' },
-    onSubmit: ({ code: value }) => {
-      onSubmit();
-      return factorOne.verify(method, value);
-    },
-    onSuccess: onNext,
-  });
-  const sendError = snapshot.context.error;
-  const isBusy = form.isSubmitting || isPending;
 
   return {
     method,
     applicationName,
-    form,
-    isPending: isBusy,
-    canEditIdentifier: !isBusy && snapshot.value !== 'sending',
-    globalErrorMessage: form.error ?? (sendError && errorText(sendError)) ?? globalErrorMessage,
-    onResend: () => {
-      form.reset();
-      send({ type: 'RESEND' });
-    },
-    canResend: sendCode !== undefined && snapshot.value === 'sent' && resendSeconds === 0 && !isBusy,
-    resendRemainingSeconds: resendSeconds || undefined,
+    form: code.form,
+    isPending: code.isPending,
+    canEditIdentifier: !code.isPending && !code.isSending,
+    globalErrorMessage: code.globalErrorMessage,
+    onResend: code.onResend,
+    canResend: sendCode !== undefined && code.canResend,
+    resendRemainingSeconds: code.resendRemainingSeconds,
     onEditIdentifier,
     onUseAnotherMethod,
   };
