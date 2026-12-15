@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Field } from '../field';
-import { Radio } from '.';
-import { RadioContext } from './radio.context';
+import { Field } from '../../field';
+import { Radio } from '..';
+import { RadioContext } from '../radio.context';
 
 const atoms = stylex.create({
   spaced: { marginTop: '8px' },
