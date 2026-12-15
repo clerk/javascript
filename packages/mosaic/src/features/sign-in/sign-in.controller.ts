@@ -164,7 +164,6 @@ const REJECTION_ERROR = {
   compromised: 'form_password_compromised__sign_in',
 } as const satisfies Record<SignInPasswordRejection, string>;
 
-/** Whether the screen on top lists methods to choose from. */
 function isList(overlay: readonly FactorOneOverlay[]): boolean {
   const top = overlay.at(-1);
   return top !== undefined && LIST_OVERLAYS.has(top);
