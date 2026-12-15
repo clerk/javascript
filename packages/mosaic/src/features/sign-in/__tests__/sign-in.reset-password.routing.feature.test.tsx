@@ -9,7 +9,9 @@ import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn, type SignInProps } from '../sign-in';
 import {
   ACTIVATION,
+  confirmPasswordField,
   EMAIL,
+  newPasswordField,
   newPasswordHeading,
   openForgotPassword,
   PASSWORD,
@@ -71,7 +73,7 @@ describe('the new password form in path routing', () => {
     expect(window.location.pathname).toBe(URL);
   });
 
-  it('moves to /sign-in/factor-two after a reset that needs a second factor, and browser Back returns to the form', async () => {
+  it('moves to /sign-in/factor-two after a reset that needs a second factor, and browser Back returns to an empty form', async () => {
     const { user } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
     await resetToNewPassword(user);
 
@@ -82,6 +84,8 @@ describe('the new password form in path routing', () => {
 
     await waitFor(() => expect(window.location.pathname).toBe(URL));
     expect(await newPasswordHeading()).toBeInTheDocument();
+    expect(newPasswordField()).toHaveValue('');
+    expect(confirmPasswordField()).toHaveValue('');
   });
 
   it('shows the form again after a reload with a new password pending', async () => {
