@@ -8,6 +8,7 @@ import type { SignInProps } from '../sign-in';
 import {
   ACTIVATION,
   backupCodeHeading,
+  CODE_ATTEMPT,
   confirmPasswordField,
   continueButton,
   EMAIL,
@@ -64,7 +65,7 @@ async function passwordCard(user: FakeSignInUser, seed: FakeFapiSeed = {}, props
 
 function cardText(heading: string) {
   const card = screen.getByRole('heading', { name: heading }).closest('.cl-card-root') as HTMLElement;
-  return [...card.querySelectorAll('button, .cl-separator')].map(element => element.textContent);
+  return [...card.querySelectorAll('button, [role="separator"]')].map(element => element.textContent);
 }
 
 describe('opening forgot password from the password card', () => {
@@ -170,6 +171,22 @@ describe('getting a reset code', () => {
     expect(fapi.signIn.attempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'reset_password_email_code' }]);
   });
 
+  it('shows a lockout above the reset code card and keeps it', async () => {
+    const { user, navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await openForgotPassword(user);
+    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    await resetCodeHeading();
+    const attempt = holdRequests('post', CODE_ATTEMPT, {}, { once: true });
+
+    await enterResetCode(user);
+    await waitFor(() => expect(attempt.requests).toHaveLength(1));
+    attempt.fail('user_locked', 'Your account is locked.');
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your account is locked.'));
+    expect(screen.getByRole('heading', { name: 'Reset password' })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('never starts on a reset code: start stays as it was and no code is sent', async () => {
     const { user, fapi, navigate } = await renderSignIn({
       environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
@@ -258,6 +275,17 @@ describe('setting a new password', () => {
     expect(fapi.signIn.passwordResets).toEqual([
       { signInId: SIGN_IN_ID, password: RESET_PASSWORD, signOutOfOtherSessions: 'false' },
     ]);
+  });
+
+  it('checks the new password while it is typed', async () => {
+    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword(user);
+
+    await user.type(newPasswordField(), 'abc');
+
+    await waitFor(() =>
+      expect(newPasswordField()).toHaveAccessibleDescription('Your password must contain 8 or more characters.'),
+    );
   });
 
   it('keeps Reset Password disabled until the passwords match, and says when they do not', async () => {
