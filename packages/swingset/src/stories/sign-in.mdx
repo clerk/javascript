@@ -2,7 +2,7 @@ import * as Stories from './sign-in.stories';
 
 # SignIn
 
-The sign-in view with an identifier, first-factor methods, switching between methods, help, and a second factor or a new-device check. In the example, Continue on the first screen opens the password screen after a short pending state, Use another method switches between password, email code, and SMS code, and the edit button beside the identifier goes back.
+The sign-in view with an identifier, social providers, first-factor methods, switching between methods, help, and a second factor or a new-device check. In the example, Continue on the first screen opens the password screen after a short pending state, Use another method switches between password, email code, and SMS code, and the edit button beside the identifier goes back.
 
 ## Example
 
@@ -35,6 +35,9 @@ import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk
       identifierField='email'
       form={startForm}
       isPending={false}
+      isDisabled={false}
+      providers={providers}
+      onSelectProvider={onSelectProvider}
       onSignUp={onSignUp}
     />
   }
@@ -49,13 +52,35 @@ import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk
     />
   }
   code={null}
-  methods={{ list: 'methods', methods, onSelectMethod, onShowHelp, onBack }}
-  forgotPassword={{ list: 'forgotPassword', methods, onResetPassword, onSelectMethod, onShowHelp, onBack }}
+  methods={{
+    list: 'methods',
+    methods,
+    providers,
+    isDisabled: false,
+    onSelectProvider,
+    onSelectMethod,
+    onShowHelp,
+    onBack,
+  }}
+  forgotPassword={{
+    list: 'forgotPassword',
+    methods,
+    onResetPassword,
+    providers,
+    isDisabled: false,
+    onSelectProvider,
+    onSelectMethod,
+    onShowHelp,
+    onBack,
+  }}
   passwordPwned={{
     list: 'passwordPwned',
     methods,
     onResetPassword,
     globalErrorMessage: pwnedMessage,
+    providers,
+    isDisabled: false,
+    onSelectProvider,
     onSelectMethod,
     onShowHelp,
   }}
@@ -63,6 +88,9 @@ import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk
     list: 'passwordCompromised',
     methods,
     globalErrorMessage: compromisedMessage,
+    providers,
+    isDisabled: false,
+    onSelectProvider,
     onSelectMethod,
     onShowHelp,
   }}
@@ -131,6 +159,33 @@ Each section below is one screen view, and each example is one state it draws.
 
 <Story
   name='StartPending'
+  storyModule={Stories}
+/>
+
+#### Social providers
+
+The instance's social providers sit above the form.
+
+<Story
+  name='StartSocial'
+  storyModule={Stories}
+/>
+
+#### Social provider pending
+
+While a provider's redirect starts, its button shows progress and the other controls are inert.
+
+<Story
+  name='StartSocialPending'
+  storyModule={Stories}
+/>
+
+#### Social provider error
+
+An error a provider's return left shows in the banner.
+
+<Story
+  name='StartSocialReturnError'
   storyModule={Stories}
 />
 
@@ -228,6 +283,20 @@ Factor one opens on the method the sign-in starts on: a password, or a code sent
   storyModule={Stories}
 />
 
+#### Use another method with social providers
+
+<Story
+  name='FactorOneAlternativeMethodsSocial'
+  storyModule={Stories}
+/>
+
+#### Social provider pending on the list
+
+<Story
+  name='FactorOneAlternativeMethodsSocialPending'
+  storyModule={Stories}
+/>
+
 The help and no-methods screens link to support email with a Back button.
 
 #### Get help
@@ -257,6 +326,15 @@ The forgot-password list is `SignInFactorOneMethodsView` with `list='forgotPassw
 
 <Story
   name='FactorOneForgotPassword'
+  storyModule={Stories}
+/>
+
+#### With social providers
+
+The social providers sit under the divider, above the other methods. The lists for a breached or compromised password draw them in the same place.
+
+<Story
+  name='FactorOneForgotPasswordSocial'
   storyModule={Stories}
 />
 
@@ -487,7 +565,7 @@ A sign-in from a device Clerk has not seen asks for a code sent by email or SMS.
 
 ### Loading
 
-The flow shows loading when it mounts on a second-factor route with a finished sign-in, until the session's activation navigates.
+The flow shows loading when it mounts on a second-factor route with a finished sign-in, until the session's activation navigates, and on `sso-callback` while a provider's return is settled.
 
 #### Loading
 

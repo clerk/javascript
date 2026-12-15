@@ -1,4 +1,5 @@
 import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
+import type { AuthProvider } from '@clerk/mosaic/blocks/auth';
 import type { FlowDirection } from '@clerk/mosaic/components/flow';
 import type { UseFormResult } from '@clerk/mosaic/components/form';
 import { useForm } from '@clerk/mosaic/components/form';
@@ -70,6 +71,10 @@ const PHONE_CODE: SignInCodeMethod = {
   identifier: '+15555550100',
 };
 const ALL_METHODS: readonly SignInMethod[] = [EMAIL_CODE, PHONE_CODE, PASSWORD_METHOD];
+const PROVIDERS: readonly AuthProvider[] = [
+  { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
+  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
+];
 const MASKED_PHONE_CODE: SignInCodeMethod = { ...PHONE_CODE, identifier: '+*********00' };
 const SECOND_FACTORS: readonly SignInFactorTwoMethod[] = [
   { id: 'totp', strategy: 'totp' },
@@ -90,7 +95,13 @@ function withFieldError<Values extends object>(
     : form;
 }
 
+const NO_PROVIDERS: Pick<SignInStartViewProps, 'providers' | 'isDisabled' | 'onSelectProvider'> = {
+  providers: [],
+  isDisabled: false,
+  onSelectProvider: noop,
+};
 const IDLE_METHODS: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
   list: 'methods',
   methods: ALL_METHODS,
   onSelectMethod: noop,
@@ -99,6 +110,7 @@ const IDLE_METHODS: SignInFactorOneMethodsViewProps = {
 };
 const PASSWORD_LIST_METHODS: readonly SignInMethod[] = [EMAIL_CODE, PHONE_CODE];
 const IDLE_FORGOT_PASSWORD: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
   list: 'forgotPassword',
   methods: PASSWORD_LIST_METHODS,
   onResetPassword: noop,
@@ -107,6 +119,7 @@ const IDLE_FORGOT_PASSWORD: SignInFactorOneMethodsViewProps = {
   onBack: noop,
 };
 const IDLE_PASSWORD_PWNED: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
   list: 'passwordPwned',
   methods: PASSWORD_LIST_METHODS,
   onResetPassword: noop,
@@ -116,6 +129,7 @@ const IDLE_PASSWORD_PWNED: SignInFactorOneMethodsViewProps = {
   onShowHelp: noop,
 };
 const IDLE_PASSWORD_COMPROMISED: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
   list: 'passwordCompromised',
   methods: PASSWORD_LIST_METHODS,
   globalErrorMessage:
@@ -172,6 +186,7 @@ function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form
           form={withFieldError(form, 'identifier', error)}
           isPending={false}
           onSignUp={noop}
+          {...NO_PROVIDERS}
           {...overrides}
         />
       }
@@ -364,7 +379,10 @@ export function Default() {
           identifierField='email'
           form={start}
           isPending={start.isSubmitting}
+          isDisabled={start.isSubmitting}
           onSignUp={noop}
+          providers={PROVIDERS}
+          onSelectProvider={noop}
         />
       }
       password={
@@ -391,6 +409,8 @@ export function Default() {
         />
       }
       methods={{
+        ...NO_PROVIDERS,
+        providers: PROVIDERS,
         list: 'methods',
         methods: methods.filter(candidate => candidate.id !== method.id),
         onSelectMethod: id => {
@@ -439,7 +459,35 @@ export function StartError() {
 }
 
 export function StartPending() {
-  return <Start isPending />;
+  return (
+    <Start
+      isPending
+      isDisabled
+    />
+  );
+}
+
+export function StartSocial() {
+  return <Start providers={PROVIDERS} />;
+}
+
+export function StartSocialPending() {
+  return (
+    <Start
+      providers={PROVIDERS}
+      pendingProviderId='oauth_google'
+      isDisabled
+    />
+  );
+}
+
+export function StartSocialReturnError() {
+  return (
+    <Start
+      providers={PROVIDERS}
+      globalErrorMessage='You did not grant access to your account.'
+    />
+  );
 }
 
 export function FactorOnePassword() {
@@ -503,6 +551,24 @@ export function FactorOneCodePending() {
 
 export function FactorOneAlternativeMethods() {
   return <Surface screen='methods' />;
+}
+
+export function FactorOneAlternativeMethodsSocial() {
+  return (
+    <Surface
+      screen='methods'
+      methods={{ ...IDLE_METHODS, providers: PROVIDERS }}
+    />
+  );
+}
+
+export function FactorOneAlternativeMethodsSocialPending() {
+  return (
+    <Surface
+      screen='methods'
+      methods={{ ...IDLE_METHODS, providers: PROVIDERS, pendingProviderId: 'oauth_google', isDisabled: true }}
+    />
+  );
 }
 
 export function FactorOneHelp() {
@@ -569,6 +635,15 @@ export function FactorOnePasswordForgot() {
 
 export function FactorOneForgotPassword() {
   return <Surface screen='forgotPassword' />;
+}
+
+export function FactorOneForgotPasswordSocial() {
+  return (
+    <Surface
+      screen='forgotPassword'
+      forgotPassword={{ ...IDLE_FORGOT_PASSWORD, providers: PROVIDERS }}
+    />
+  );
 }
 
 export function FactorOneForgotPasswordOnly() {
