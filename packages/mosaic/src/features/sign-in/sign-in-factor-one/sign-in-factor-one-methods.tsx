@@ -8,6 +8,7 @@ import type { MosaicMessages } from '../../../localization';
 import { useMessages } from '../../../localization';
 import type { SignInFactorOneMethodsViewProps, SignInMethod } from '../sign-in.types';
 import { methodLabel } from '../sign-in.utils';
+import { SignInProviders } from '../sign-in-providers';
 
 const METHOD_ICON = {
   password: SecurityLockSquare,
@@ -36,6 +37,10 @@ export function SignInFactorOneMethodsView({
   methods,
   onResetPassword,
   globalErrorMessage,
+  providers,
+  pendingProviderId,
+  isDisabled,
+  onSelectProvider,
   onSelectMethod,
   onShowHelp,
   onBack,
@@ -64,7 +69,18 @@ export function SignInFactorOneMethodsView({
         label: methodLabel(method, m),
         icon: METHOD_ICON[method.strategy],
       }))}
+      before={
+        providers.length > 0 ? (
+          <SignInProviders
+            providers={providers}
+            pendingProviderId={pendingProviderId}
+            isDisabled={isDisabled}
+            onSelectProvider={onSelectProvider}
+          />
+        ) : null
+      }
       globalErrorMessage={globalErrorMessage}
+      disabled={isDisabled}
       onSelect={onSelectMethod}
       onHelp={onShowHelp}
       onBack={onBack}

@@ -132,7 +132,8 @@ function factorTwoScreen({ method, overlay }: FactorScreenState<SignInFactorTwoM
 
 /**
  * The screen sign-in shows. On a factor's route that is the top overlay, else the card for the factor's method. With
- * no method, factor-one shows no-methods or the password card, and factor-two shows loading, as `ui`'s does.
+ * no method, factor-one shows no-methods or the password card, and factor-two shows loading, as `ui`'s does. A
+ * provider's return shows loading.
  */
 export function signInScreen(
   route: SignInRoute,
@@ -150,6 +151,8 @@ export function signInScreen(
       return factorTwoScreen(factorTwo);
     case 'resetPassword':
       return 'resetPassword';
+    case 'ssoCallback':
+      return 'loading';
   }
 }
 

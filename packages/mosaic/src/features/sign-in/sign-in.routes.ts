@@ -8,6 +8,7 @@ export const signInRoutes = {
   factorTwo: 'factor-two',
   clientTrust: 'client-trust',
   resetPassword: 'reset-password',
+  ssoCallback: 'sso-callback',
 } as const;
 
 export type SignInRoute = RouteName<typeof signInRoutes>;
@@ -34,7 +35,14 @@ function hasScreen(route: SignInRoute, result: SignInResult): boolean {
     case 'factorTwo':
     case 'clientTrust':
       return Boolean(result.factorTwo.startingMethod);
+    case 'ssoCallback':
+      return false;
   }
+}
+
+function screenRouteFor(result: SignInResult): SignInRoute {
+  const next = STATUS_NEXT[result.status];
+  return next !== 'finish' && next !== 'stay' && hasScreen(next, result) ? next : 'start';
 }
 
 const NO_OVERRIDE: AuthSessionOverride<never> = { type: 'none' };
@@ -64,14 +72,21 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
  * password form each need the sign-in to be waiting on them, and a sign-in waiting on another of them moves there. The
  * new password form also stays for a second factor while a reset code's reset is under way, so the reset's own move is
  * the only one and browser Back from factor-two shows the form again. A complete sign-in lists no factors, and keeps
- * its route while its session activates or after activating fails.
+ * its route while its session activates or after activating fails. A provider's return is held while it is settled,
+ * then moves to the route for the sign-in's status, or to start when the status has no screen.
  */
 export function correctRoute(
   route: SignInRoute,
   override: AuthSessionOverride<never>,
   result: SignInResult,
 ): SignInRoute {
-  if (override.type !== 'none' || route === 'start' || result.status === 'complete') {
+  if (override.type !== 'none' || route === 'start') {
+    return route;
+  }
+  if (route === 'ssoCallback') {
+    return screenRouteFor(result);
+  }
+  if (result.status === 'complete') {
     return route;
   }
   if (route === 'factorOne' && result.status === 'new_password') {
