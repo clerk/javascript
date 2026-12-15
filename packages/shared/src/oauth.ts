@@ -8,6 +8,11 @@ export const OAUTH_PROVIDERS: OAuthProviderData[] = [
     docsUrl: 'https://developers.openai.com/siwc/website',
   },
   {
+    provider: 'claude',
+    strategy: 'oauth_claude',
+    name: 'Claude',
+  },
+  {
     provider: 'google',
     strategy: 'oauth_google',
     name: 'Google',
