@@ -493,17 +493,12 @@ function useCodeSends(send: (event: FlowEvent) => void, canSend: boolean): CodeS
       : undefined;
 }
 
-/**
- * The states that decide what shows whatever the session is. A redirect that is starting and a return being settled
- * keep the route and the screen while the sign-in changes under them.
- */
 const STATE_OVERRIDE: Partial<Record<FlowState, AuthSessionOverride<never>>> = {
   leaving: { type: 'leave' },
   redirecting: { type: 'hold' },
   completingReturn: { type: 'hold' },
 };
 
-/** Decides the arrival again when the route becomes a provider's return after the mount, as a link lands it. */
 function useArrival(route: SignInRoute, decide: () => SignInArrival): SignInArrival {
   const [arrival, setArrival] = useState(decide);
   if (route === 'ssoCallback' && arrival.route !== route) {
