@@ -149,6 +149,11 @@ export type LastAuthenticationStrategy =
 
 export type ClientTrustState = 'new' | 'known' | 'pending';
 
+export interface ClientDeviceBindingJSON {
+  key: 'enrolled' | 'unknown' | 'none';
+  frontend_api_key: boolean;
+}
+
 export interface ClientJSON extends ClerkResourceJSON {
   object: 'client';
   id: string;
@@ -159,6 +164,7 @@ export interface ClientJSON extends ClerkResourceJSON {
   last_active_session_id: string | null;
   last_authentication_strategy: LastAuthenticationStrategy | null;
   cookie_expires_at: number | null;
+  device_binding?: ClientDeviceBindingJSON;
   created_at: number;
   updated_at: number;
 }

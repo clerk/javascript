@@ -1,3 +1,6 @@
+import type { ClientResource } from '@clerk/shared/types';
+
+import type { BrowserDeviceEnrollmentController } from './browserDeviceEnrollment';
 import {
   type FapiClient,
   type FapiFetchAttempt,
@@ -13,6 +16,7 @@ export const DEVICE_BINDING_DB_NAME = '__clerk_device_binding';
 export const DEVICE_BINDING_STORE_NAME = 'keys';
 export const DEVICE_BINDING_LOCK_PREFIX = '__clerk_device_binding:';
 export const DEVICE_BINDING_NONCE_STORAGE_PREFIX = '__clerk_device_binding_nonce:';
+export const DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX = '__clerk_device_binding_enrollment:';
 
 const DEVICE_BINDING_DB_VERSION = 1;
 const ECDSA_KEY_GEN_PARAMS: EcKeyGenParams = { name: 'ECDSA', namedCurve: 'P-384' };
@@ -64,6 +68,8 @@ export type BrowserDeviceBindingOptions = {
   frontendApi: string;
   isEnabled: () => boolean;
   now?: () => number;
+  navigate?: (url: URL) => void;
+  onEnrolled?: () => void;
 };
 
 type MemoryNonceEntry = {
@@ -311,6 +317,19 @@ async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): Promise
   return withInProcessLock(lockName, fn);
 }
 
+async function readExistingKey(frontendApi: string): Promise<BrowserDeviceKeyRecord | null> {
+  const subtle = getSubtleCrypto();
+  const idb = getIndexedDB();
+  if (!subtle || typeof subtle.sign !== 'function' || !idb || typeof idb.open !== 'function') {
+    return null;
+  }
+  try {
+    return await readKeyRecord(idb, frontendApi);
+  } catch {
+    return null;
+  }
+}
+
 async function loadOrCreateKey(frontendApi: string, now: () => number): Promise<BrowserDeviceSignerSettledState> {
   const subtle = getSubtleCrypto();
   if (!subtle || typeof subtle.generateKey !== 'function' || typeof subtle.sign !== 'function') {
@@ -519,18 +538,42 @@ function extractNonceFromResponse(response: FapiResponse<unknown> | undefined): 
 
 export class BrowserDeviceBindingSigner {
   #state: BrowserDeviceSignerState = { status: 'uninitialized' };
+  #existingKeyPromise: Promise<BrowserDeviceKeyRecord | null> | null = null;
+  nativeObserved = false;
+  onClientUpdate: (client: ClientResource | null | undefined) => void = () => {};
   readonly #frontendApi: string;
   readonly #nonceStore: ReturnType<typeof createBrowserDeviceNonceStore>;
-  readonly #now: () => number;
+  readonly now: () => number;
 
   constructor(frontendApi: string, options?: { now?: () => number }) {
     this.#frontendApi = frontendApi;
     this.#nonceStore = createBrowserDeviceNonceStore(frontendApi);
-    this.#now = options?.now ?? Date.now;
+    this.now = options?.now ?? Date.now;
   }
 
   get state(): BrowserDeviceSignerState {
     return this.#state;
+  }
+
+  loadExistingKey(): Promise<BrowserDeviceKeyRecord | null> {
+    const s = this.#state;
+    if (s.status !== 'uninitialized') {
+      return s.status === 'ready'
+        ? Promise.resolve(s.key)
+        : s.status === 'loading'
+          ? s.promise.then(r => (r.status === 'ready' ? r.key : null))
+          : Promise.resolve(null);
+    }
+    return (this.#existingKeyPromise ??= readExistingKey(this.#frontendApi)
+      .then(key => {
+        if (key) {
+          this.#state = { status: 'ready', key };
+        }
+        return key;
+      })
+      .finally(() => {
+        this.#existingKeyPromise = null;
+      }));
   }
 
   ensureKey(): Promise<BrowserDeviceSignerSettledState> {
@@ -541,7 +584,14 @@ export class BrowserDeviceBindingSigner {
       return this.#state.promise;
     }
 
-    const promise = loadOrCreateKey(this.#frontendApi, this.#now)
+    const pendingExisting = this.#existingKeyPromise;
+    const promise = (
+      pendingExisting
+        ? pendingExisting.then(existing =>
+            existing ? ({ status: 'ready', key: existing } as const) : loadOrCreateKey(this.#frontendApi, this.now),
+          )
+        : loadOrCreateKey(this.#frontendApi, this.now)
+    )
       .catch((): BrowserDeviceSignerSettledState => ({ status: 'cannot_prove', reason: 'storage_unavailable' }))
       .then(settled => {
         this.#state = settled;
@@ -559,6 +609,10 @@ export class BrowserDeviceBindingSigner {
     this.#nonceStore.write(nonce);
   }
 
+  signProof(key: BrowserDeviceKeyRecord, method: 'GET' | 'POST', url: URL): Promise<string> {
+    return signBrowserDeviceProof(key, { method, url, timeMs: this.now() });
+  }
+
   async prepareAttachment(method: 'GET' | 'POST', url: URL): Promise<BrowserDeviceProofAttachment> {
     const settled = await this.ensureKey();
     if (settled.status === 'cannot_prove') {
@@ -569,7 +623,7 @@ export class BrowserDeviceBindingSigner {
       method,
       url,
       nonce: this.#nonceStore.read(),
-      timeMs: this.#now(),
+      timeMs: this.now(),
     };
 
     try {
@@ -602,7 +656,11 @@ export function attachBrowserDeviceBinding(
   const browserSignedRequests = new WeakSet<FapiRequestInit>();
 
   registerPostBeforeFetch(fapiClient, async (attempt, request) => {
-    if (!options.isEnabled() || isNativeDeviceBindingAttempt(attempt)) {
+    if (isNativeDeviceBindingAttempt(attempt)) {
+      signer.nativeObserved = true;
+      return;
+    }
+    if (!options.isEnabled()) {
       return;
     }
     browserSignedRequests.add(request);
@@ -627,5 +685,82 @@ export function attachBrowserDeviceBinding(
     }
   });
 
+  if (options.navigate) {
+    const navigate = options.navigate;
+    let enrollmentPromise: Promise<BrowserDeviceEnrollmentController> | null = null;
+    const runEnrollment = (fn: (controller: BrowserDeviceEnrollmentController) => Promise<void>) => {
+      void (enrollmentPromise ??= import('./browserDeviceEnrollment').then(
+        ({ createBrowserDeviceEnrollmentController }) =>
+          createBrowserDeviceEnrollmentController(fapiClient, signer, {
+            frontendApi: options.frontendApi,
+            isEnabled: options.isEnabled,
+            now: options.now,
+            navigate,
+            onEnrolled: options.onEnrolled,
+          }),
+      ))
+        .then(fn)
+        .catch(() => {});
+    };
+
+    const callbackHref = captureDeviceBindingCallback();
+    if (callbackHref) {
+      if (callbackHref.includes('__clerk_key_ticket=')) {
+        void signer.loadExistingKey().then(existingKey => {
+          if (existingKey) {
+            runEnrollment(c => c.start(callbackHref));
+          }
+        });
+      } else {
+        runEnrollment(c => c.start(callbackHref));
+      }
+    }
+
+    signer.onClientUpdate = client => {
+      if (!options.isEnabled() || !client) {
+        return;
+      }
+      const binding = client.deviceBinding;
+      if (binding) {
+        if (binding.key === 'unknown' && client.signedInSessions.length > 0) {
+          runEnrollment(c => c.onClientUpdate(client));
+        }
+        return;
+      }
+      try {
+        if (globalThis.sessionStorage?.getItem(`${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${options.frontendApi}`)) {
+          runEnrollment(c => c.onClientUpdate(client));
+        }
+      } catch {
+        return;
+      }
+    };
+  }
+
   return signer;
+}
+
+function captureDeviceBindingCallback(): string | null {
+  try {
+    const href = typeof window !== 'undefined' ? window.location?.href : '';
+    if (!href.includes('__clerk_key_')) {
+      return null;
+    }
+    const url = new URL(href);
+    const prev = `${url.search}${url.hash}`;
+    url.hash = url.hash
+      .replace(/(?:^#|&)__clerk_key_ticket=[^&]*/g, m => (m[0] === '#' ? '#' : ''))
+      .replace(/^#&/, '#')
+      .replace(/^#$/, '');
+    url.searchParams.delete('__clerk_key_state');
+    url.searchParams.delete('__clerk_key_code');
+    url.searchParams.delete('__clerk_key_error');
+    if (`${url.search}${url.hash}` === prev) {
+      return null;
+    }
+    window.history?.replaceState?.(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    return href;
+  } catch {
+    return null;
+  }
 }

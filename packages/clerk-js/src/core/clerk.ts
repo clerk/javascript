@@ -298,7 +298,7 @@ export class Clerk implements ClerkInterface {
   #touchThrottledUntil = 0;
   #publicEventBus = createClerkEventBus();
   #moduleManager = new ModuleManager();
-  #browserDeviceBindingAttached = false;
+  #onBrowserDeviceClientUpdate: ((client: ClientResource) => void) | null = null;
 
   /**
    * Cross-bundle handle to the ModuleManager. clerk-js is loaded standalone
@@ -3398,14 +3398,24 @@ export class Clerk implements ClerkInterface {
   };
 
   #syncBrowserDeviceBinding = (): void => {
-    if (this.#browserDeviceBindingAttached || !this.#isBrowserDeviceBindingEnabled()) {
+    if (this.#onBrowserDeviceClientUpdate || !this.#isBrowserDeviceBindingEnabled()) {
       return;
     }
-    this.#browserDeviceBindingAttached = true;
-    attachBrowserDeviceBinding(this.#fapiClient, {
+    const signer = attachBrowserDeviceBinding(this.#fapiClient, {
       frontendApi: this.frontendApi,
       isEnabled: this.#isBrowserDeviceBindingEnabled,
+      navigate: url => windowNavigate(url, { allowedProtocols: ['https:'] }),
+      onEnrolled: () => {
+        void Client.getOrCreateInstance()
+          .fetch()
+          .then(res => this.updateClient(res))
+          .catch(noop);
+      },
     });
+    this.#onBrowserDeviceClientUpdate = client => signer.onClientUpdate(client);
+    if (this.client) {
+      signer.onClientUpdate(this.client);
+    }
   };
 
   public updateEnvironment(environment: EnvironmentResource): asserts this is { environment: EnvironmentResource } {
@@ -3480,6 +3490,8 @@ export class Clerk implements ClerkInterface {
     if (!options?.__internal_dangerouslySkipEmit) {
       this.#emit();
     }
+
+    this.#onBrowserDeviceClientUpdate?.(newClient);
   };
 
   get __internal_environment(): EnvironmentResource | null | undefined {

@@ -675,4 +675,33 @@ describe('Client Singleton', () => {
       updated_at: expect.any(Number),
     });
   });
+
+  it('parses device_binding and persists it in __internal_toSnapshot()', () => {
+    // @ts-expect-error We cannot mess with the singleton when tests are running in parallel
+    const enrolled = new Client({
+      id: 'client_db_1',
+      sessions: [],
+      device_binding: { key: 'enrolled', frontend_api_key: false },
+    } as unknown as ClientJSONSnapshot);
+    expect(enrolled.deviceBinding).toEqual({ key: 'enrolled', frontend_api_key: false });
+    expect(enrolled.__internal_toSnapshot().device_binding).toEqual({ key: 'enrolled', frontend_api_key: false });
+
+    // @ts-expect-error We cannot mess with the singleton when tests are running in parallel
+    const unknown = new Client({
+      id: 'client_db_2',
+      sessions: [],
+      device_binding: { key: 'unknown', frontend_api_key: true },
+    } as unknown as ClientJSONSnapshot);
+    expect(unknown.deviceBinding).toEqual({ key: 'unknown', frontend_api_key: true });
+    expect(unknown.__internal_toSnapshot().device_binding).toEqual({ key: 'unknown', frontend_api_key: true });
+
+    // @ts-expect-error We cannot mess with the singleton when tests are running in parallel
+    const invalid = new Client({
+      id: 'client_db_3',
+      sessions: [],
+      device_binding: { key: 'invalid', frontend_api_key: 'yes' },
+    } as unknown as ClientJSONSnapshot);
+    expect(invalid.deviceBinding).toBeNull();
+    expect(invalid.__internal_toSnapshot().device_binding).toBeUndefined();
+  });
 });

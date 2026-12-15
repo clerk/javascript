@@ -1,0 +1,1527 @@
+import { createHash } from 'node:crypto';
+
+import type { ClientJSON, ClientResource, EnvironmentJSON } from '@clerk/shared/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { debugLogger } from '@/utils/debug';
+
+import {
+  __internal_resetBrowserDeviceBindingStorage,
+  attachBrowserDeviceBinding,
+  BrowserDeviceBindingSigner,
+  DEVICE_BINDING_DB_NAME,
+  DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX,
+  DEVICE_BINDING_QUERY_PARAM,
+  DEVICE_BINDING_STORE_NAME,
+} from '../browserDeviceBinding';
+import {
+  computeBrowserDeviceKeyJkt,
+  createBrowserDeviceEnrollmentController,
+  DEVICE_BINDING_APPROVE_PATH,
+  DEVICE_BINDING_DISCOVER_PATH,
+  DEVICE_BINDING_KEYS_PATH,
+  DEVICE_BINDING_LINK_PATH,
+  discoverBrowserDeviceBinding,
+} from '../browserDeviceEnrollment';
+import { Clerk } from '../clerk';
+import { createFapiClient } from '../fapiClient';
+import { Client } from '../resources/Client';
+
+const FRONTEND_API = 'clerk.example.com';
+const PUBLISHABLE_KEY = 'pk_live_Y2xlcmsuZXhhbXBsZS5jb20k';
+
+function createFakeIndexedDB() {
+  const databases = new Map<string, Map<string, Map<IDBValidKey, unknown>>>();
+
+  const factory: IDBFactory = {
+    open(name: string, version?: number) {
+      const request: Record<string, any> = {
+        result: undefined,
+        error: null,
+        onupgradeneeded: null,
+        onsuccess: null,
+        onerror: null,
+        onblocked: null,
+      };
+      queueMicrotask(() => {
+        const isNew = !databases.has(name);
+        if (isNew) {
+          databases.set(name, new Map());
+        }
+        const stores = databases.get(name)!;
+        const db: Record<string, any> = {
+          name,
+          version: version ?? 1,
+          objectStoreNames: { contains: (s: string) => stores.has(s) },
+          createObjectStore: (s: string) => {
+            if (!stores.has(s)) {
+              stores.set(s, new Map());
+            }
+            return {};
+          },
+          close: vi.fn(),
+          onversionchange: null,
+          transaction: (storeName: string) => {
+            const storeMap = stores.get(storeName);
+            const tx: Record<string, any> = {
+              error: null,
+              oncomplete: null,
+              onerror: null,
+              onabort: null,
+              objectStore: () => ({
+                get: (key: IDBValidKey) => {
+                  const getReq: Record<string, any> = {
+                    result: undefined,
+                    error: null,
+                    onsuccess: null,
+                    onerror: null,
+                  };
+                  queueMicrotask(() => {
+                    getReq.result = storeMap?.get(key);
+                    getReq.onsuccess?.(new Event('success'));
+                    tx.oncomplete?.(new Event('complete'));
+                  });
+                  return getReq;
+                },
+                add: (value: unknown, key: IDBValidKey) => {
+                  const addReq: Record<string, any> = {
+                    result: undefined,
+                    error: null,
+                    onsuccess: null,
+                    onerror: null,
+                  };
+                  queueMicrotask(() => {
+                    if (storeMap?.has(key)) {
+                      const err = new DOMException('Key already exists', 'ConstraintError');
+                      addReq.error = err;
+                      const ev = new Event('error', { cancelable: true });
+                      addReq.onerror?.(ev);
+                      if (ev.defaultPrevented) {
+                        tx.oncomplete?.(new Event('complete'));
+                      } else {
+                        tx.error = err;
+                        tx.onerror?.(ev);
+                        tx.onabort?.(new Event('abort'));
+                      }
+                      return;
+                    }
+                    storeMap?.set(key, value);
+                    addReq.result = key;
+                    addReq.onsuccess?.(new Event('success'));
+                    tx.oncomplete?.(new Event('complete'));
+                  });
+                  return addReq;
+                },
+              }),
+            };
+            return tx;
+          },
+        };
+        request.result = db;
+        if (isNew) {
+          request.onupgradeneeded?.(new Event('upgradeneeded'));
+        }
+        request.onsuccess?.(new Event('success'));
+      });
+      return request as unknown as IDBOpenDBRequest;
+    },
+    deleteDatabase: vi.fn() as any,
+    cmp: vi.fn() as any,
+    databases: vi.fn() as any,
+  };
+
+  return {
+    factory,
+    getRecord(dbName: string, storeName: string, key: IDBValidKey) {
+      return databases.get(dbName)?.get(storeName)?.get(key);
+    },
+    setRecord(dbName: string, storeName: string, key: IDBValidKey, value: unknown) {
+      if (!databases.has(dbName)) {
+        databases.set(dbName, new Map());
+      }
+      const db = databases.get(dbName)!;
+      if (!db.has(storeName)) {
+        db.set(storeName, new Map());
+      }
+      db.get(storeName)!.set(key, value);
+    },
+  };
+}
+
+function createFakeStorage(options: { failGet?: boolean; failSet?: boolean } = {}): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear: () => map.clear(),
+    getItem: (key: string) => {
+      if (options.failGet) {
+        throw new DOMException('Blocked', 'SecurityError');
+      }
+      return map.get(key) ?? null;
+    },
+    key: (i: number) => [...map.keys()][i] ?? null,
+    removeItem: (key: string) => {
+      map.delete(key);
+    },
+    setItem: (key: string, value: string) => {
+      if (options.failSet) {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      }
+      map.set(key, value);
+    },
+  };
+}
+
+function setWindowUrl(href: string, state: unknown = { appKey: 'keep' }) {
+  const parsed = new URL(href);
+  const locationObj = {
+    href: parsed.href,
+    origin: parsed.origin,
+    protocol: parsed.protocol,
+    host: parsed.host,
+    hostname: parsed.hostname,
+    port: parsed.port,
+    pathname: parsed.pathname,
+    search: parsed.search,
+    hash: parsed.hash,
+  };
+  let currentState = state;
+  const replaceState = vi.fn((nextState: unknown, _title: string, nextUrl?: string | URL | null) => {
+    currentState = nextState;
+    if (nextUrl) {
+      const updated = new URL(String(nextUrl), locationObj.origin);
+      locationObj.href = updated.href;
+      locationObj.pathname = updated.pathname;
+      locationObj.search = updated.search;
+      locationObj.hash = updated.hash;
+    }
+  });
+  const pushState = vi.fn();
+
+  Object.defineProperty(window, 'location', { value: locationObj, configurable: true, writable: true });
+  Object.defineProperty(window, 'history', {
+    value: {
+      get state() {
+        return currentState;
+      },
+      replaceState,
+      pushState,
+    },
+    configurable: true,
+    writable: true,
+  });
+
+  return { locationObj, replaceState, pushState, getState: () => currentState };
+}
+
+function base64UrlToUint8Array(segment: string): Uint8Array {
+  const padded = segment.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (segment.length % 4)) % 4);
+  const buf = Buffer.from(padded, 'base64');
+  return new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+}
+
+function decodeBase64UrlJson<T = Record<string, any>>(segment: string): T {
+  return JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(segment))) as T;
+}
+
+async function verifyEs384Proof(proof: string, expectedMethod: 'GET' | 'POST', expectedHtu: string) {
+  const parts = proof.split('.');
+  expect(parts).toHaveLength(3);
+  const [headerB64, payloadB64, sigB64] = parts;
+  const header = decodeBase64UrlJson<{ typ: string; alg: string; jwk: JsonWebKey }>(headerB64);
+  const payload = decodeBase64UrlJson<{
+    jti: string;
+    htm: string;
+    htu: string;
+    iat: number;
+    ath?: string;
+    clerk_sl?: string;
+  }>(payloadB64);
+  expect(header.typ).toBe('dpop+jwt');
+  expect(header.alg).toBe('ES384');
+  expect(header.jwk.kty).toBe('EC');
+  expect(header.jwk.crv).toBe('P-384');
+  expect('d' in header.jwk).toBe(false);
+  expect(payload.htm).toBe(expectedMethod);
+  expect(payload.htu).toBe(expectedHtu);
+  expect(payload.ath).toBeUndefined();
+  expect(payload.clerk_sl).toBeUndefined();
+
+  const publicKey = await globalThis.crypto.subtle.importKey(
+    'jwk',
+    header.jwk,
+    { name: 'ECDSA', namedCurve: 'P-384' },
+    false,
+    ['verify'],
+  );
+  const sigBytes = base64UrlToUint8Array(sigB64);
+  const verified = await globalThis.crypto.subtle.verify(
+    { name: 'ECDSA', hash: 'SHA-384' },
+    publicKey,
+    sigBytes as BufferSource,
+    new TextEncoder().encode(`${headerB64}.${payloadB64}`),
+  );
+  expect(verified).toBe(true);
+
+  const canonical = JSON.stringify({ crv: header.jwk.crv, kty: header.jwk.kty, x: header.jwk.x, y: header.jwk.y });
+  const jkt = createHash('sha256').update(canonical).digest('base64url');
+  return { header, payload, jkt };
+}
+
+function makeClient(options: {
+  id?: string;
+  deviceBinding?: { key: 'enrolled' | 'unknown' | 'none'; frontend_api_key: boolean } | null;
+  signedIn?: boolean;
+}): ClientResource {
+  const sessions =
+    options.signedIn === false
+      ? []
+      : [{ id: 'sess_active_1', status: 'active' } as unknown as ClientResource['signedInSessions'][number]];
+  return {
+    id: options.id ?? 'client_1',
+    deviceBinding: options.deviceBinding ?? null,
+    sessions,
+    signedInSessions: sessions,
+  } as unknown as ClientResource;
+}
+
+function toUrl(input: RequestInfo | URL): URL {
+  if (input instanceof URL) {
+    return new URL(input.href);
+  }
+  return new URL(typeof input === 'string' ? input : input.url);
+}
+
+function makeJsonResponse(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: status === 200 ? 'OK' : 'Error',
+    headers: new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' }),
+    json: () => Promise.resolve(body),
+    text: () => Promise.resolve(JSON.stringify(body)),
+  } as unknown as Response;
+}
+
+async function flushMicrotasks(rounds = 8) {
+  for (let i = 0; i < rounds; i++) {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+
+describe('browserDeviceEnrollment (BR-JS-3)', () => {
+  const originalFetch = globalThis.fetch;
+  const originalIndexedDB = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+  const originalSessionStorage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalLocation = Object.getOwnPropertyDescriptor(window, 'location');
+  const originalHistory = Object.getOwnPropertyDescriptor(window, 'history');
+
+  let fakeIdb: ReturnType<typeof createFakeIndexedDB>;
+  let fakeSessionStorage: Storage;
+  let fakeLocalStorage: Storage;
+
+  beforeEach(() => {
+    __internal_resetBrowserDeviceBindingStorage();
+    Client.clearInstance();
+    fakeIdb = createFakeIndexedDB();
+    fakeSessionStorage = createFakeStorage();
+    fakeLocalStorage = createFakeStorage();
+    Object.defineProperty(globalThis, 'indexedDB', { value: fakeIdb.factory, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: fakeSessionStorage,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: fakeLocalStorage,
+      configurable: true,
+      writable: true,
+    });
+    document.cookie = '__clerk_key_relink=; max-age=0';
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    globalThis.fetch = originalFetch;
+    if (originalIndexedDB) {
+      Object.defineProperty(globalThis, 'indexedDB', originalIndexedDB);
+    }
+    if (originalSessionStorage) {
+      Object.defineProperty(globalThis, 'sessionStorage', originalSessionStorage);
+    }
+    if (originalLocalStorage) {
+      Object.defineProperty(globalThis, 'localStorage', originalLocalStorage);
+    }
+    if (originalLocation) {
+      Object.defineProperty(window, 'location', originalLocation);
+    }
+    if (originalHistory) {
+      Object.defineProperty(window, 'history', originalHistory);
+    }
+    document.cookie = '__clerk_key_relink=; max-age=0';
+  });
+
+  it('computes RFC 7638 SHA-256 base64url jkt matching canonical JSON order', async () => {
+    const signer = new BrowserDeviceBindingSigner(FRONTEND_API);
+    const settled = await signer.ensureKey();
+    expect(settled.status).toBe('ready');
+    if (settled.status !== 'ready') {
+      return;
+    }
+
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const expected = createHash('sha256')
+      .update(
+        JSON.stringify({
+          crv: 'P-384',
+          kty: 'EC',
+          x: settled.key.publicJwk.x,
+          y: settled.key.publicJwk.y,
+        }),
+      )
+      .digest('base64url');
+    expect(jkt).toBe(expected);
+    expect(jkt).toHaveLength(43);
+  });
+
+  it('performs zero navigation, zero discovery, zero history mutation, and zero iframe/popup after enrolled fetch sign-in even when frontend_api_key is false and relink cookie is present', async () => {
+    const nav = setWindowUrl('https://app.example.com/workspace?filter=open#draft', { formDraft: 'hello' });
+    document.cookie = '__clerk_key_relink=1';
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const createElementSpy = vi.spyOn(document, 'createElement');
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const clerk = new Clerk(PUBLISHABLE_KEY, {
+      allowedRedirectOrigins: ['https://app.example.com', 'https://admin.example.com'],
+    });
+    const navigateSpy = vi.spyOn(clerk, '__internal_windowNavigate');
+
+    await clerk.__internal_setEnvironment({
+      web_device_binding: 'enforce',
+    } as unknown as EnvironmentJSON);
+
+    const enrolledClient = Client.getOrCreateInstance({
+      object: 'client',
+      id: 'client_enrolled_1',
+      sessions: [
+        {
+          object: 'session',
+          id: 'sess_1',
+          status: 'active',
+          expire_at: Date.now() + 60_000,
+          abandon_at: Date.now() + 60_000,
+          created_at: Date.now(),
+          updated_at: Date.now(),
+          last_active_at: Date.now(),
+        },
+      ],
+      sign_in: null,
+      sign_up: null,
+      last_active_session_id: 'sess_1',
+      last_authentication_strategy: 'password',
+      cookie_expires_at: Date.now() + 86_400_000,
+      device_binding: { key: 'enrolled', frontend_api_key: false },
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    } as unknown as ClientJSON);
+
+    clerk.updateClient(enrolledClient);
+    await flushMicrotasks();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(nav.replaceState).not.toHaveBeenCalled();
+    expect(nav.pushState).not.toHaveBeenCalled();
+    expect(nav.locationObj.href).toBe('https://app.example.com/workspace?filter=open#draft');
+    expect(nav.getState()).toEqual({ formDraft: 'hello' });
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(createElementSpy.mock.calls.some(([tag]) => String(tag).toLowerCase() === 'iframe')).toBe(false);
+    expect(fakeSessionStorage.length).toBe(0);
+  });
+
+  it('does nothing for device_binding.key=none, unbound clients, or signed-out bound clients, and clears stale state on new unbound identity HTTP 200', async () => {
+    setWindowUrl('https://admin.example.com/app');
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const navigate = vi.fn();
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+    });
+    await signer.ensureKey();
+
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'stale_state_1234567890',
+        origin: 'https://admin.example.com',
+        jkt: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        returnUrl: 'https://admin.example.com/app',
+        clientId: 'client_old',
+        phase: 'awaiting_sponsor',
+        sponsorAttempted: true,
+        approvalAttempted: false,
+        createdAt: 1000,
+        expiresAt: 121000,
+      }),
+    );
+
+    const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+    });
+
+    await controller.onClientUpdate(
+      makeClient({ id: 'client_old', deviceBinding: { key: 'none', frontend_api_key: false } }),
+    );
+    await controller.onClientUpdate(
+      makeClient({ id: 'client_old', deviceBinding: { key: 'unknown', frontend_api_key: false }, signedIn: false }),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    await controller.onClientUpdate(makeClient({ id: 'client_new_unbound', deviceBinding: null, signedIn: false }));
+    expect(fakeSessionStorage.getItem(storageKey)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('executes the bounded B -> A -> FAPI /link -> B -> FAPI /approve -> B -> POST /keys lazy sponsorship flow with real ES384 proofs and restores original URL/state', async () => {
+    const idbA = createFakeIndexedDB();
+    const idbB = createFakeIndexedDB();
+    const tabStorageB = createFakeStorage();
+    let nowMs = 1_797_292_800_000;
+
+    Object.defineProperty(globalThis, 'indexedDB', { value: idbA.factory, configurable: true, writable: true });
+    const seedSignerA = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+    const settledA = await seedSignerA.ensureKey();
+    expect(settledA.status).toBe('ready');
+    if (settledA.status !== 'ready') {
+      return;
+    }
+    const jktA = await computeBrowserDeviceKeyJkt(settledA.key.publicJwk);
+    expect(idbA.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API)).toBeDefined();
+
+    Object.defineProperty(globalThis, 'indexedDB', { value: idbB.factory, configurable: true, writable: true });
+    const seedSignerB = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+    const settledB = await seedSignerB.ensureKey();
+    expect(settledB.status).toBe('ready');
+    if (settledB.status !== 'ready') {
+      return;
+    }
+    const jktB = await computeBrowserDeviceKeyJkt(settledB.key.publicJwk);
+    expect(jktB).not.toBe(jktA);
+
+    const syntheticTicket = 'ticket_256bit_synthetic_value_0123456789abcdef';
+    const syntheticCode = '4f8a2c91-0e3b-4d7a-9b1f-2c5e8a3d6f01';
+    let capturedState = '';
+    const seenRequests: Array<{ url: URL; init: RequestInit }> = [];
+
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = toUrl(input);
+      seenRequests.push({ url, init });
+      const headers = new Headers(init.headers);
+      expect(headers.has('authorization')).toBe(false);
+      expect(headers.has('dpop')).toBe(false);
+      expect(headers.get('content-type')).toBe('application/x-www-form-urlencoded');
+      expect(init.credentials).toBe('include');
+      expect(init.redirect).toBe('manual');
+      expect(init.cache).toBe('no-store');
+
+      const proof = url.searchParams.get(DEVICE_BINDING_QUERY_PARAM);
+      expect(proof).toBeTruthy();
+      const verified = await verifyEs384Proof(proof!, 'POST', `${url.origin}${url.pathname}`);
+      const bodyParams = new URLSearchParams(typeof init.body === 'string' ? init.body : '');
+
+      if (url.pathname === `/v1${DEVICE_BINDING_DISCOVER_PATH}`) {
+        if (verified.jkt === jktB && [...bodyParams.keys()].length === 0) {
+          return makeJsonResponse({
+            object: 'device_binding_discovery',
+            action: 'sponsor',
+            sponsor_origin: 'https://app.example.com',
+          });
+        }
+        if (verified.jkt === jktB && bodyParams.has('__clerk_key_state')) {
+          expect([...bodyParams.keys()]).toEqual(['__clerk_key_state']);
+          capturedState = bodyParams.get('__clerk_key_state')!;
+          expect(capturedState.length).toBeGreaterThanOrEqual(22);
+          return makeJsonResponse({
+            object: 'device_binding_discovery',
+            action: 'sponsor',
+            sponsor_origin: 'https://app.example.com',
+            ticket: syntheticTicket,
+          });
+        }
+        if (verified.jkt === jktA && bodyParams.get('ticket') === syntheticTicket) {
+          expect([...bodyParams.keys()]).toEqual(['ticket']);
+          return makeJsonResponse({
+            object: 'device_binding_discovery',
+            action: 'link',
+            redirect_url: `https://admin.example.com/?__clerk_key_state=${encodeURIComponent(capturedState)}`,
+          });
+        }
+      }
+
+      if (url.pathname === `/v1${DEVICE_BINDING_KEYS_PATH}`) {
+        expect(verified.jkt).toBe(jktB);
+        expect([...bodyParams.keys()]).toEqual(['code']);
+        expect(bodyParams.get('code')).toBe(syntheticCode);
+        return makeJsonResponse({
+          object: 'device_binding_key',
+          jkt: jktB,
+          origin: 'https://admin.example.com',
+          enrolled: true,
+        });
+      }
+
+      return makeJsonResponse({ errors: [{ code: 'unexpected' }] }, 400);
+    }) as unknown as typeof fetch;
+
+    Object.defineProperty(globalThis, 'indexedDB', { value: idbB.factory, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', { value: tabStorageB, configurable: true, writable: true });
+    setWindowUrl('https://admin.example.com/settings?tab=billing#section', { route: 'settings' });
+
+    const navB1 = vi.fn();
+    const fapiB1 = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signerB1 = attachBrowserDeviceBinding(fapiB1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const controllerB1 = createBrowserDeviceEnrollmentController(fapiB1, signerB1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: navB1,
+    });
+
+    await controllerB1.onClientUpdate(
+      makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    expect(navB1).toHaveBeenCalledTimes(1);
+    const sponsorNavUrl = navB1.mock.calls[0][0] as URL;
+    expect(sponsorNavUrl.href).toBe(`https://app.example.com/#__clerk_key_ticket=${syntheticTicket}`);
+    expect(sponsorNavUrl.href).not.toContain('settings');
+
+    Object.defineProperty(globalThis, 'indexedDB', { value: idbA.factory, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: createFakeStorage(),
+      configurable: true,
+      writable: true,
+    });
+    const locA = setWindowUrl(`${sponsorNavUrl.href}`, { appAState: true });
+    const navA = vi.fn();
+    const fapiA = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signerA = attachBrowserDeviceBinding(fapiA, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const controllerA = createBrowserDeviceEnrollmentController(fapiA, signerA, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: navA,
+    });
+
+    await controllerA.start();
+    expect(locA.locationObj.href).toBe('https://app.example.com/');
+    expect(locA.getState()).toEqual({ appAState: true });
+    expect(navA).toHaveBeenCalledTimes(1);
+    const linkNavUrl = navA.mock.calls[0][0] as URL;
+    expect(linkNavUrl.origin).toBe(`https://${FRONTEND_API}`);
+    expect(linkNavUrl.pathname).toBe(`/v1${DEVICE_BINDING_LINK_PATH}`);
+    expect(linkNavUrl.searchParams.get('redirect_url')).toBe(
+      `https://admin.example.com/?__clerk_key_state=${capturedState}`,
+    );
+    const linkProof = linkNavUrl.searchParams.get(DEVICE_BINDING_QUERY_PARAM)!;
+    const verifiedLink = await verifyEs384Proof(
+      linkProof,
+      'GET',
+      `https://${FRONTEND_API}/v1${DEVICE_BINDING_LINK_PATH}`,
+    );
+    expect(verifiedLink.jkt).toBe(jktA);
+
+    nowMs += 5_000;
+    Object.defineProperty(globalThis, 'indexedDB', { value: idbB.factory, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', { value: tabStorageB, configurable: true, writable: true });
+    const locB2 = setWindowUrl(`https://admin.example.com/?__clerk_key_state=${encodeURIComponent(capturedState)}`, {
+      preserved: 2,
+    });
+    const navB2 = vi.fn();
+    const fapiB2 = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signerB2 = attachBrowserDeviceBinding(fapiB2, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const controllerB2 = createBrowserDeviceEnrollmentController(fapiB2, signerB2, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: navB2,
+    });
+
+    await controllerB2.start();
+    expect(locB2.locationObj.search).toBe('');
+    expect(navB2).toHaveBeenCalledTimes(1);
+    const approveNavUrl = navB2.mock.calls[0][0] as URL;
+    expect(approveNavUrl.origin).toBe(`https://${FRONTEND_API}`);
+    expect(approveNavUrl.pathname).toBe(`/v1${DEVICE_BINDING_APPROVE_PATH}`);
+    expect(approveNavUrl.searchParams.get('jkt')).toBe(jktB);
+    expect(approveNavUrl.searchParams.get('redirect_url')).toBe('https://admin.example.com/settings');
+    expect(approveNavUrl.searchParams.get('__clerk_key_state')).toBe(capturedState);
+    expect(approveNavUrl.searchParams.has(DEVICE_BINDING_QUERY_PARAM)).toBe(false);
+
+    nowMs += 5_000;
+    const locB3 = setWindowUrl(
+      `https://admin.example.com/settings?__clerk_key_code=${encodeURIComponent(syntheticCode)}&__clerk_key_state=${encodeURIComponent(capturedState)}`,
+      { restoredState: true },
+    );
+    const onEnrolled = vi.fn();
+    const navB3 = vi.fn();
+    const fapiB3 = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signerB3 = attachBrowserDeviceBinding(fapiB3, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const controllerB3 = createBrowserDeviceEnrollmentController(fapiB3, signerB3, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: navB3,
+      onEnrolled,
+    });
+
+    await controllerB3.start();
+    expect(onEnrolled).toHaveBeenCalledTimes(1);
+    expect(navB3).not.toHaveBeenCalled();
+    expect(locB3.locationObj.href).toBe('https://admin.example.com/settings?tab=billing#section');
+    expect(locB3.getState()).toEqual({ restoredState: true });
+    expect(seenRequests).toHaveLength(4);
+  });
+
+  it('uses direct /approve without sponsorship when discovery returns action=approve (and supports proxyUrl)', async () => {
+    const proxyUrl = 'https://app.example.com/__clerk';
+    setWindowUrl('https://admin.example.com/dashboard?view=all#top', { keep: 'yes' });
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      proxyUrl,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const settled = await signer.ensureKey();
+    expect(settled.status).toBe('ready');
+    if (settled.status !== 'ready') {
+      return;
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      expect(url.origin).toBe('https://app.example.com');
+      expect(url.pathname).toBe(`/__clerk/v1${DEVICE_BINDING_DISCOVER_PATH}`);
+      await verifyEs384Proof(
+        url.searchParams.get(DEVICE_BINDING_QUERY_PARAM)!,
+        'POST',
+        `https://app.example.com/__clerk/v1${DEVICE_BINDING_DISCOVER_PATH}`,
+      );
+      return makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' });
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const navigate = vi.fn();
+    const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+    });
+
+    await controller.onClientUpdate(
+      makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: true } }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    const approveUrl = navigate.mock.calls[0][0] as URL;
+    expect(approveUrl.origin).toBe('https://app.example.com');
+    expect(approveUrl.pathname).toBe(`/__clerk/v1${DEVICE_BINDING_APPROVE_PATH}`);
+    expect(approveUrl.searchParams.get('jkt')).toBe(jkt);
+    expect(approveUrl.searchParams.get('redirect_url')).toBe('https://admin.example.com/dashboard');
+    expect(approveUrl.searchParams.get('__clerk_key_state')).toBeTruthy();
+  });
+
+  it('provides reusable signed discovery helper for BR-JS-4 no-SID recovery without navigating or generating a substitute key', async () => {
+    const loc = setWindowUrl('https://app.example.com/inbox?page=2#unread');
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = toUrl(input);
+      expect(url.pathname).toBe(`/v1${DEVICE_BINDING_DISCOVER_PATH}`);
+      expect(init.body).toBe('');
+      expect(init.credentials).toBe('include');
+      expect(init.redirect).toBe('manual');
+      expect(init.cache).toBe('no-store');
+      await verifyEs384Proof(url.searchParams.get(DEVICE_BINDING_QUERY_PARAM)!, 'POST', `${url.origin}${url.pathname}`);
+      return makeJsonResponse({
+        object: 'device_binding_discovery',
+        action: 'resume',
+        session_id: 'sess_recovered_42',
+      });
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const missing = await discoverBrowserDeviceBinding(fapiClient, signer, {
+      requireExistingKey: true,
+      isEnabled: () => true,
+    });
+    expect(missing).toEqual({ ok: false, result: { action: 'unavailable' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fakeIdb.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API)).toBeUndefined();
+
+    await signer.ensureKey();
+    const res = await discoverBrowserDeviceBinding(fapiClient, signer, {
+      requireExistingKey: true,
+      isEnabled: () => true,
+    });
+    expect(res).toEqual({
+      ok: true,
+      status: 200,
+      result: { action: 'resume', sessionId: 'sess_recovered_42' },
+    });
+    expect(loc.replaceState).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce(
+      makeJsonResponse({
+        object: 'device_binding_discovery',
+        action: 'approve',
+        session_id: 'should_not_leak',
+      }),
+    );
+    const mixed = await discoverBrowserDeviceBinding(fapiClient, signer, { requireExistingKey: true });
+    expect(mixed.result).toEqual({ action: 'unavailable' });
+
+    fetchMock.mockResolvedValueOnce(
+      makeJsonResponse({ errors: [{ code: 'service_unavailable', message: 'down' }] }, 503),
+    );
+    const outage = await discoverBrowserDeviceBinding(fapiClient, signer, { requireExistingKey: true });
+    expect(outage).toEqual({
+      ok: false,
+      status: 503,
+      errorCode: 'service_unavailable',
+      result: { action: 'unavailable' },
+    });
+  });
+
+  it('handles 303 unproven approval return and relink marker by stripping params, restoring URL/state, and stopping without loops or reset', async () => {
+    const nowMs = 1_797_292_800_000;
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+
+    const stateToken = 'state_token_128bit_minimum_length_abc';
+    fakeSessionStorage.setItem(
+      `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`,
+      JSON.stringify({
+        state: stateToken,
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/settings?keep=1#frag',
+        clientId: 'client_1',
+        phase: 'awaiting_approval',
+        sponsorAttempted: true,
+        approvalAttempted: true,
+        createdAt: nowMs - 5_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+
+    document.cookie = '__clerk_key_relink=1';
+    const loc = setWindowUrl(
+      `https://admin.example.com/settings?keep=1&__clerk_key_error=unproven&__clerk_key_state=${stateToken}#frag`,
+      { tabCtx: 7 },
+    );
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const navigate = vi.fn();
+
+    const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+
+    await controller.start();
+    expect(loc.locationObj.href).toBe('https://admin.example.com/settings?keep=1#frag');
+    expect(loc.getState()).toEqual({ tabCtx: 7 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    await controller.onClientUpdate(
+      makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('strips #__clerk_key_ticket synchronously on attach and prevents concurrent ensureKey from creating a substitute key when A has no key', async () => {
+    const loc = setWindowUrl('https://app.example.com/home?keep=1#__clerk_key_ticket=sync_ticket_123&part=2', { s: 1 });
+    const fetchMock = vi.fn(() => Promise.resolve(makeJsonResponse({ response: {} })));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const navigate = vi.fn();
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+    });
+
+    expect(loc.locationObj.href).toBe('https://app.example.com/home?keep=1#part=2');
+    expect(loc.getState()).toEqual({ s: 1 });
+
+    const existingPromise = signer.loadExistingKey();
+    const ensurePromise = signer.ensureKey();
+    expect(await existingPromise).toBeNull();
+    expect((await ensurePromise).status).toBe('ready');
+
+    await flushMicrotasks();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('handles duplicate tab 403 device_binding_enrollment_invalid and key-loss unavailable discovery without loops or reset', async () => {
+    const nowMs = 1_797_292_800_000;
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    const navigate = vi.fn();
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'dup_tab_state_1234567890',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/tab2?x=1',
+        clientId: 'client_dup_tab',
+        phase: 'awaiting_approval',
+        sponsorAttempted: false,
+        approvalAttempted: true,
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    const locTab2 = setWindowUrl(
+      'https://admin.example.com/tab2?__clerk_key_code=already_consumed_code&__clerk_key_state=dup_tab_state_1234567890',
+    );
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        makeJsonResponse(
+          { errors: [{ code: 'device_binding_enrollment_invalid', message: 'Code already used' }] },
+          403,
+        ),
+      ),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const cTab2 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cTab2.start();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('failed');
+    expect(locTab2.locationObj.href).toBe('https://admin.example.com/tab2?x=1');
+    expect(navigate).not.toHaveBeenCalled();
+
+    fakeSessionStorage.clear();
+    setWindowUrl('https://app.example.com/dashboard');
+    fetchMock.mockResolvedValueOnce(makeJsonResponse({ object: 'device_binding_discovery', action: 'unavailable' }));
+    const cKeyLoss = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cKeyLoss.onClientUpdate(
+      makeClient({ id: 'client_key_loss', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    await cKeyLoss.onClientUpdate(
+      makeClient({ id: 'client_key_loss', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid sponsor_origin and link redirect_url targets and never redirects to a URL in the fragment', async () => {
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    await signer.ensureKey();
+
+    const badSponsors = [
+      'http://app.example.com',
+      'javascript:alert(1)',
+      'https://evil.com',
+      'https://notexample.com',
+      'https://admin.example.com',
+      'https://user:pass@app.example.com',
+      'https://app.example.com:8443',
+      'https://app.example.com/path',
+    ];
+
+    for (const sponsorOrigin of badSponsors) {
+      fakeSessionStorage.clear();
+      setWindowUrl('https://admin.example.com/page');
+      globalThis.fetch = vi.fn(() =>
+        Promise.resolve(
+          makeJsonResponse({ object: 'device_binding_discovery', action: 'sponsor', sponsor_origin: sponsorOrigin }),
+        ),
+      ) as unknown as typeof fetch;
+      const navigate = vi.fn();
+      const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        navigate,
+      });
+      await controller.onClientUpdate(
+        makeClient({ id: `client_${sponsorOrigin}`, deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+      );
+      expect(navigate).not.toHaveBeenCalled();
+    }
+
+    const badLinkRedirects = [
+      'http://admin.example.com/?__clerk_key_state=abc',
+      'javascript:alert(1)',
+      'https://evil.com/?__clerk_key_state=abc',
+      'https://app.example.com/?__clerk_key_state=abc',
+      'https://admin.example.com/nested?__clerk_key_state=abc',
+      'https://admin.example.com/?__clerk_key_state=abc#extra',
+      'https://admin.example.com/?__clerk_key_state=abc&extra=1',
+      'https://admin.example.com/?other=1',
+    ];
+
+    for (const redirectUrl of badLinkRedirects) {
+      setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123&redirect_url=https://evil.com/');
+      globalThis.fetch = vi.fn(() =>
+        Promise.resolve(
+          makeJsonResponse({ object: 'device_binding_discovery', action: 'link', redirect_url: redirectUrl }),
+        ),
+      ) as unknown as typeof fetch;
+      const navigate = vi.fn();
+      const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        navigate,
+      });
+      await controller.start();
+      expect(navigate).not.toHaveBeenCalled();
+    }
+  });
+
+  it('stops cleanly on interrupted trips, expired deadlines, state mismatch, duplicate delivery, storage failure, missing key, and capacity limit', async () => {
+    const nowMs = 1_797_292_800_000;
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    const navigate = vi.fn();
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const validStored = JSON.stringify({
+      state: 'legit_state_token_123456',
+      origin: 'https://admin.example.com',
+      jkt,
+      returnUrl: 'https://admin.example.com/home',
+      clientId: 'client_1',
+      phase: 'awaiting_approval',
+      sponsorAttempted: false,
+      approvalAttempted: true,
+      createdAt: nowMs - 1_000,
+      expiresAt: nowMs + 60_000,
+    });
+    fakeSessionStorage.setItem(storageKey, validStored);
+    const mismatchLoc = setWindowUrl(
+      'https://admin.example.com/home?keep=yes&__clerk_key_code=evil_code&__clerk_key_state=wrong_state#stay',
+      { untampered: true },
+    );
+    const cMismatch = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cMismatch.start();
+    expect(mismatchLoc.locationObj.href).toBe('https://admin.example.com/home?keep=yes#stay');
+    expect(mismatchLoc.getState()).toEqual({ untampered: true });
+    expect(fakeSessionStorage.getItem(storageKey)).toBe(validStored);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    setWindowUrl('https://admin.example.com/home');
+    await cMismatch.onClientUpdate(
+      makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('failed');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'expired_state_token_12345',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/home',
+        phase: 'awaiting_approval',
+        sponsorAttempted: false,
+        approvalAttempted: true,
+        createdAt: nowMs - 200_000,
+        expiresAt: nowMs - 1,
+      }),
+    );
+    setWindowUrl('https://admin.example.com/home?__clerk_key_code=code_1&__clerk_key_state=expired_state_token_12345');
+    const cExpired = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cExpired.start();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'dup_state_token_12345678',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/home',
+        phase: 'completed',
+        sponsorAttempted: false,
+        approvalAttempted: true,
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    setWindowUrl('https://admin.example.com/home?__clerk_key_code=code_dup&__clerk_key_state=dup_state_token_12345678');
+    const cDup = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cDup.start();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('completed');
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'cap_state_token_12345678',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/home?ok=1',
+        phase: 'awaiting_approval',
+        sponsorAttempted: false,
+        approvalAttempted: true,
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    const capLoc = setWindowUrl(
+      'https://admin.example.com/home?__clerk_key_code=code_cap&__clerk_key_state=cap_state_token_12345678',
+    );
+    fetchMock.mockResolvedValueOnce(
+      makeJsonResponse({ errors: [{ code: 'device_binding_key_limit', message: 'Key limit reached' }] }, 400),
+    );
+    const cCap = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cCap.start();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('failed');
+    expect(capLoc.locationObj.href).toBe('https://admin.example.com/home?ok=1');
+
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: createFakeStorage({ failSet: true }),
+      configurable: true,
+      writable: true,
+    });
+    setWindowUrl('https://admin.example.com/home');
+    fetchMock.mockResolvedValueOnce(makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' }));
+    const cStorageFail = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cStorageFail.onClientUpdate(
+      makeClient({ id: 'client_storage_fail', deviceBinding: { key: 'unknown', frontend_api_key: true } }),
+    );
+    expect(navigate).not.toHaveBeenCalled();
+
+    const emptyIdbA = createFakeIndexedDB();
+    Object.defineProperty(globalThis, 'indexedDB', { value: emptyIdbA.factory, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: createFakeStorage(),
+      configurable: true,
+      writable: true,
+    });
+    const missingKeyLoc = setWindowUrl(
+      'https://app.example.com/?stay=1#__clerk_key_ticket=ticket_missing_key&frag=keep',
+    );
+    const fetchMissing = vi.fn();
+    globalThis.fetch = fetchMissing as unknown as typeof fetch;
+    const fapiMissing = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signerMissing = attachBrowserDeviceBinding(fapiMissing, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const cMissing = createBrowserDeviceEnrollmentController(fapiMissing, signerMissing, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+    });
+    await cMissing.start();
+    expect(missingKeyLoc.locationObj.href).toBe('https://app.example.com/?stay=1#frag=keep');
+    expect(emptyIdbA.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API)).toBeUndefined();
+    expect(fetchMissing).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('redacts ticket, state, code, error, and proof from fetch errors and logs', async () => {
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    await signer.ensureKey();
+
+    const errorSpy = vi.spyOn(debugLogger, 'error').mockImplementation(() => {});
+    const secretTicket = 'super_secret_ticket_987654321';
+    const secretState = 'super_secret_state_123456789';
+    let capturedProof = '';
+
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      capturedProof = url.searchParams.get(DEVICE_BINDING_QUERY_PARAM) ?? '';
+      return Promise.reject(
+        new TypeError(
+          `network down url=${url.href}&__clerk_key_state=${secretState}&__clerk_key_error=unproven ticket=${secretTicket}`,
+        ),
+      );
+    }) as unknown as typeof fetch;
+
+    const res = await discoverBrowserDeviceBinding(fapiClient, signer, {
+      ticket: secretTicket,
+      requireExistingKey: true,
+    });
+    expect(res).toEqual({ ok: false, result: { action: 'unavailable' } });
+    expect(capturedProof.length).toBeGreaterThan(20);
+
+    const logged = JSON.stringify(errorSpy.mock.calls);
+    expect(logged).not.toContain(capturedProof);
+    expect(logged).not.toContain(secretTicket);
+    expect(logged).not.toContain(secretState);
+    expect(logged).not.toContain('unproven');
+
+    errorSpy.mockClear();
+    const secretCode = 'super_secret_approval_code_456789';
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    fakeSessionStorage.setItem(
+      `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`,
+      JSON.stringify({
+        state: secretState,
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/page',
+        phase: 'awaiting_approval',
+        sponsorAttempted: false,
+        approvalAttempted: true,
+        createdAt: Date.now() - 1_000,
+        expiresAt: Date.now() + 60_000,
+      }),
+    );
+    setWindowUrl(`https://admin.example.com/page?__clerk_key_code=${secretCode}&__clerk_key_state=${secretState}`);
+    let keysProof = '';
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      keysProof = url.searchParams.get(DEVICE_BINDING_QUERY_PARAM) ?? '';
+      return Promise.reject(new TypeError(`keys fetch failed url=${url.href} code=${secretCode}`));
+    }) as unknown as typeof fetch;
+
+    const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: vi.fn(),
+    });
+    await controller.start();
+    const keysLogged = JSON.stringify(errorSpy.mock.calls);
+    expect(keysProof.length).toBeGreaterThan(20);
+    expect(keysLogged).not.toContain(keysProof);
+    expect(keysLogged).not.toContain(secretCode);
+    expect(keysLogged).not.toContain(secretState);
+  });
+
+  it('rejects replaced key mid-trip and cross-origin tampered returnUrl in sessionStorage', async () => {
+    const nowMs = 1_797_292_800_000;
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+    });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    const navigate = vi.fn();
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'replaced_key_state_123456',
+        origin: 'https://admin.example.com',
+        jkt: 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz',
+        returnUrl: 'https://admin.example.com/app',
+        phase: 'awaiting_sponsor',
+        sponsorAttempted: true,
+        approvalAttempted: false,
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    setWindowUrl('https://admin.example.com/?__clerk_key_state=replaced_key_state_123456');
+    const c1 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await c1.start();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('failed');
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'tampered_return_state_1234',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://evil.com/steal',
+        phase: 'awaiting_sponsor',
+        sponsorAttempted: true,
+        approvalAttempted: false,
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    const tamperedLoc = setWindowUrl('https://admin.example.com/?__clerk_key_state=tampered_return_state_1234');
+    const c2 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await c2.start();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(tamperedLoc.locationObj.origin).toBe('https://admin.example.com');
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('failed');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('preserves disabled, standardBrowser=false, and native paths with zero URL mutation, storage touch, or enrollment calls', async () => {
+    const disabledLoc = setWindowUrl(
+      'https://admin.example.com/?__clerk_key_state=abc&__clerk_key_code=def#__clerk_key_ticket=ghi',
+    );
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const clerkOff = new Clerk(PUBLISHABLE_KEY);
+    await clerkOff.__internal_setEnvironment({ web_device_binding: 'off' } as unknown as EnvironmentJSON);
+    clerkOff.updateClient(
+      Client.getOrCreateInstance({
+        object: 'client',
+        id: 'client_off',
+        sessions: [{ object: 'session', id: 'sess_1', status: 'active' }],
+        sign_in: null,
+        sign_up: null,
+        last_active_session_id: 'sess_1',
+        last_authentication_strategy: null,
+        cookie_expires_at: null,
+        device_binding: { key: 'unknown', frontend_api_key: false },
+        created_at: Date.now(),
+        updated_at: Date.now(),
+      } as unknown as ClientJSON),
+    );
+    await flushMicrotasks();
+    expect(disabledLoc.replaceState).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fakeSessionStorage.length).toBe(0);
+
+    const nonStdFetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse({ object: 'environment', web_device_binding: 'enforce' }));
+      }
+      return Promise.resolve(
+        makeJsonResponse({
+          response: {
+            object: 'client',
+            id: 'client_nonstd',
+            sessions: [{ object: 'session', id: 'sess_1', status: 'active' }],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: 'sess_1',
+            last_authentication_strategy: null,
+            cookie_expires_at: null,
+            device_binding: { key: 'unknown', frontend_api_key: false },
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          },
+        }),
+      );
+    });
+    globalThis.fetch = nonStdFetch as unknown as typeof fetch;
+    const clerkNonStd = new Clerk(PUBLISHABLE_KEY);
+    await clerkNonStd.load({ standardBrowser: false });
+    await flushMicrotasks();
+    expect(disabledLoc.replaceState).not.toHaveBeenCalled();
+    expect(nonStdFetch.mock.calls.some(([u]) => String(u).includes('/device_binding/'))).toBe(false);
+    expect(fakeSessionStorage.length).toBe(0);
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    setWindowUrl('https://admin.example.com/');
+    const fapiNative = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    fapiNative.onBeforeFetch(attempt => {
+      attempt.headers.set('DPoP', 'native-es256-proof');
+    });
+    const navigate = vi.fn();
+    const nativeSigner = attachBrowserDeviceBinding(fapiNative, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+    });
+    fetchMock.mockResolvedValueOnce(makeJsonResponse({ response: {} }));
+    await fapiNative.request({ method: 'GET', path: '/client' });
+    expect(nativeSigner.nativeObserved).toBe(true);
+
+    const nativeController = createBrowserDeviceEnrollmentController(fapiNative, nativeSigner, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+    });
+    await nativeController.onClientUpdate(
+      makeClient({ id: 'client_native', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    const nativeDiscover = await discoverBrowserDeviceBinding(fapiNative, nativeSigner, { isEnabled: () => true });
+    expect(nativeDiscover).toEqual({ ok: false, result: { action: 'unavailable' } });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

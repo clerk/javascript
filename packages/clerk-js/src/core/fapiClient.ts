@@ -156,10 +156,10 @@ export function registerPostBeforeFetch(client: FapiClient, callback: FapiFetchC
 
 function redactProofFromString(value: string, proofs: ReadonlySet<string>): string {
   let result = value
-    .replace(/\?__clerk_dpop=[^&\s#'")\]}>]*&/g, '?')
-    .replace(/[?&]__clerk_dpop=[^&\s#'")\]}>]*/g, '')
-    .replace(/__clerk_dpop=[^&\s#'")\]}>]*/g, '[REDACTED]')
-    .replace(/__clerk_dpop%3D[A-Za-z0-9._~-]*/gi, '[REDACTED]');
+    .replace(/\?(?:__clerk_dpop|__clerk_key_\w+)=[^&\s#'")\]}>]*&/g, '?')
+    .replace(/[?&#](?:__clerk_dpop|__clerk_key_\w+)=[^&\s#'")\]}>]*/g, '')
+    .replace(/(?:__clerk_dpop|__clerk_key_\w+)=[^&\s#'")\]}>]*/g, '[REDACTED]')
+    .replace(/(?:__clerk_dpop|__clerk_key_\w+)%3D[A-Za-z0-9._~%-]*/gi, '[REDACTED]');
   for (const proof of proofs) {
     if (proof && result.includes(proof)) {
       result = result.split(proof).join('[REDACTED]');
@@ -223,6 +223,14 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     const proof = fetchAttempt.url.searchParams.get(DEVICE_BINDING_PROOF_PARAM);
     if (proof) {
       attemptProofs.add(proof);
+    }
+    if (requestInit.path?.startsWith('/client/device_binding/') && typeof fetchOpts.body === 'string') {
+      for (const [, secret] of new URLSearchParams(fetchOpts.body)) {
+        if (secret) {
+          attemptProofs.add(secret);
+          attemptProofs.add(encodeURIComponent(secret));
+        }
+      }
     }
     const response = await fetch(fetchAttempt.url, { ...fetchOpts, headers });
     return { fetchAttempt, response };
