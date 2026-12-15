@@ -6,6 +6,7 @@ import { formatPhoneIdentifier } from '../auth-flow/auth-flow.utils';
 import type { SignInRoute } from './sign-in.routes';
 import type {
   SignInCodeMethod,
+  SignInFactorOneCodeMethod,
   SignInFactorTwoMethod,
   SignInMethod,
   SignInOverlay,
@@ -25,10 +26,6 @@ export function isCodeMethod(method: SignInMethod | SignInFactorTwoMethod): meth
 /** Whether the method is a reset code, which the method lists never show. */
 export function isResetStrategy(strategy: string | null): strategy is SignInResetMethod['strategy'] {
   return strategy === 'reset_password_email_code' || strategy === 'reset_password_phone_code';
-}
-
-export function isResetMethod(method: SignInMethod | SignInFactorTwoMethod): method is SignInResetMethod {
-  return isResetStrategy(method.strategy);
 }
 
 /**
@@ -58,7 +55,7 @@ export function initialPreparedMethodId(
  * second email address still sends) and its verification is still pending or verified, as `ui`'s code form checks.
  */
 export function needsCodeSent(
-  method: Pick<SignInMethod, 'id' | 'strategy'>,
+  method: SignInFactorOneCodeMethod,
   verification: FactorVerificationState,
   preparedMethodId: string | null,
 ): boolean {
@@ -69,7 +66,7 @@ export function needsCodeSent(
 /** The methods the list offers: every drawn method but the card's. */
 export function otherMethods<Method extends { id: string }>(
   methods: readonly Method[],
-  method: Method | null,
+  method: { id: string } | null,
 ): readonly Method[] {
   return methods.filter(candidate => candidate.id !== method?.id);
 }
@@ -109,7 +106,7 @@ interface FactorScreenState<Method, Overlay = SignInOverlay> {
   overlay: readonly Overlay[];
 }
 
-type FactorOneScreenState = FactorScreenState<SignInMethod, SignInOverlay | SignInPasswordOverlay>;
+type FactorOneScreenState = FactorScreenState<SignInMethod | SignInResetMethod, SignInOverlay | SignInPasswordOverlay>;
 
 function factorOneScreen({ method, overlay }: FactorOneScreenState, noMethods: boolean): SignInScreen {
   const top = overlay.at(-1);
@@ -165,9 +162,6 @@ export function methodLabel(method: SignInMethod, m: MosaicMessages['signIn']): 
       return fill(m.alternativeMethods.emailCode, { identifier: method.identifier });
     case 'phone_code':
       return fill(m.alternativeMethods.phoneCode, { identifier: formatPhoneIdentifier(method.identifier) });
-    case 'reset_password_email_code':
-    case 'reset_password_phone_code':
-      return m.forgotPassword.resetPassword;
   }
 }
 

@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { type FakeFapiSeed, holdRequests } from '../../../__tests__/feature/fake-fapi';
 import { BACKUP_CODE, type FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
+import { fapiEnvironment } from '../../../__tests__/feature/fapi';
 import type { SignInProps } from '../sign-in';
 import {
   ACTIVATION,
@@ -167,6 +168,22 @@ describe('getting a reset code', () => {
     expect(resetCodeField()).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('heading', { name: 'Reset password' })).toBeInTheDocument();
     expect(fapi.signIn.attempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'reset_password_email_code' }]);
+  });
+
+  it('never starts on a reset code: start stays as it was and no code is sent', async () => {
+    const { user, fapi, navigate } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'reset_password_email_code'] } } },
+    });
+
+    await submitIdentifier(user);
+    await waitFor(() => expect(fapi.signIn.creations).toHaveLength(1));
+
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Reset password' })).toBeNull();
+    expect(fapi.signIn.preparations).toEqual([]);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('leaves for start from the reset code card with the identity edit', async () => {
