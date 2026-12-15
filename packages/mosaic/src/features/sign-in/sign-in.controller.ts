@@ -36,11 +36,11 @@ import type {
   SignInScreen,
   SignInScreenFlow,
 } from './sign-in.types';
-import { isResetMethod, otherMethods, signInScreen } from './sign-in.utils';
+import { isResetStrategy, otherMethods, signInScreen } from './sign-in.utils';
 
 /** A factor's card method and the methods listed with it, the code it last sent, and the screens open over the card. */
-interface FactorState<Method, Overlay extends string = SignInOverlay> {
-  method: Method | null;
+interface FactorState<Method, Overlay extends string = SignInOverlay, CardMethod = Method> {
+  method: CardMethod | null;
   methods: readonly Method[];
   /** The method whose code the sign-in holds. Null while a send is out, since FAPI keeps only the last code sent. */
   preparedMethodId: string | null;
@@ -52,7 +52,7 @@ interface FactorState<Method, Overlay extends string = SignInOverlay> {
 type FactorOneOverlay = SignInOverlay | SignInPasswordOverlay;
 
 /** Factor-one's state also holds the lists for a password the user cannot use, which open over the password card. */
-type FactorOneState = FactorState<SignInMethod, FactorOneOverlay>;
+type FactorOneState = FactorState<SignInMethod, FactorOneOverlay, SignInMethod | SignInResetMethod>;
 
 // This state and the `factorTwo` step serve `factor-two` and `client-trust` both, where `docs/features.md` gives each
 // screen its own part. A sign-in never waits on both, and the new-device check draws factor-two's code card.
@@ -142,9 +142,9 @@ function currentFactor(context: FlowContext, step: FactorStep): FactorOneState |
   return step === 'factorOne' ? currentFactorOne(context) : currentFactorTwo(context);
 }
 
-type FactorChange = <Method extends { id: string }, Overlay extends string>(
-  factor: FactorState<Method, Overlay>,
-) => Partial<FactorState<Method, Overlay | SignInOverlay>>;
+type FactorChange = <CardMethod extends { id: string }, Method extends CardMethod, Overlay extends string>(
+  factor: FactorState<Method, Overlay, CardMethod>,
+) => Partial<FactorState<Method, Overlay | SignInOverlay, CardMethod>>;
 
 const LIST_OVERLAYS: ReadonlySet<FactorOneOverlay> = new Set([
   'methods',
@@ -251,7 +251,7 @@ const methodEvents = {
   SHOW_METHODS: {
     guard: (context, event) => {
       const { overlay, methods, method } = currentFactor(context, event.step);
-      const isResetCard = method !== null && isResetMethod(method);
+      const isResetCard = method !== null && isResetStrategy(method.strategy);
       return overlay.length === 0 && !isResetCard && otherMethods<{ id: string }>(methods, method).length > 0;
     },
     actions: flow.assign((context, event) => changeFactor(context, event.step, () => ({ overlay: ['methods'] }), 1)),

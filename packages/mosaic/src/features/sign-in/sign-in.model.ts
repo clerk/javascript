@@ -48,13 +48,7 @@ import type {
   SignInResult,
   SignInStatus,
 } from './sign-in.types';
-import {
-  isCodeMethod,
-  isResetMethod,
-  isResetStrategy,
-  showsNewDeviceNotice,
-  startingFactorTwoMethod,
-} from './sign-in.utils';
+import { isCodeMethod, isResetStrategy, showsNewDeviceNotice, startingFactorTwoMethod } from './sign-in.utils';
 import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
 import { signInFactorTwo } from './sign-in-factor-two/sign-in-factor-two.model';
 import { signInResetPassword } from './sign-in-reset-password/sign-in-reset-password.model';
@@ -187,12 +181,11 @@ function toMethod(factor: SignInFactor): SignInMethod | null {
   if (factor.strategy === 'password') {
     return { id: 'password', strategy: 'password' };
   }
-  if (factor.strategy === 'email_code' || factor.strategy === 'phone_code') {
-    return toCodeMethod(factor);
-  }
-  return factor.strategy === 'reset_password_email_code' || factor.strategy === 'reset_password_phone_code'
-    ? toResetMethod(factor)
-    : null;
+  return factor.strategy === 'email_code' || factor.strategy === 'phone_code' ? toCodeMethod(factor) : null;
+}
+
+function isResetFactor(factor: SignInFactor): factor is ResetPasswordCodeFactor {
+  return isResetStrategy(factor.strategy);
 }
 
 function toFactorTwoMethod(factor: SignInSecondFactor): SignInFactorTwoMethod | null {
@@ -236,9 +229,9 @@ function toResult(
   const methods = rawFactors
     .filter(factor => toMethod(factor) !== null)
     .sort(allStrategiesButtonsComparator)
-    .flatMap(factor => toMethod(factor) ?? [])
-    .filter(method => !isResetMethod(method));
-  const resetMethod = rawFactors.flatMap(factor => toMethod(factor) ?? []).find(isResetMethod) ?? null;
+    .flatMap(factor => toMethod(factor) ?? []);
+  const resetFactor = rawFactors.find(isResetFactor);
+  const resetMethod = resetFactor ? toResetMethod(resetFactor) : null;
   const step = getSignInNextStep(signIn);
   const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
   const { status, strategy } = signIn.firstFactorVerification;

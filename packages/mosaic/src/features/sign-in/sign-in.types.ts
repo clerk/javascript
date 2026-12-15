@@ -7,24 +7,21 @@ import type { FieldFeedback, UseFormResult } from '../../components/form';
 import type { SignInFactorOneModel, SignInFactorTwoModel, SignInResetPasswordModel } from './sign-in.model';
 import type { SignInRoute } from './sign-in.routes';
 
-/**
- * A first factor factor-one draws, with its identity, what its screen shows and what its requests send. A reset code
- * opens from the forgot-password list and is never in a method list.
- */
+/** A first factor factor-one draws, with its identity, what its screen shows and what its requests send. */
 export type SignInMethod =
   | { id: string; strategy: 'password' }
   | { id: string; strategy: 'email_code'; emailAddressId: string; identifier: string }
-  | { id: string; strategy: 'phone_code'; phoneNumberId: string; identifier: string }
-  | { id: string; strategy: 'reset_password_email_code'; emailAddressId: string; identifier: string }
-  | { id: string; strategy: 'reset_password_phone_code'; phoneNumberId: string; identifier: string };
+  | { id: string; strategy: 'phone_code'; phoneNumberId: string; identifier: string };
 
 export type SignInCodeMethod = Extract<SignInMethod, { strategy: 'email_code' | 'phone_code' }>;
 
-/** A code that lets the user set a new password. */
-export type SignInResetMethod = Extract<
-  SignInMethod,
-  { strategy: 'reset_password_email_code' | 'reset_password_phone_code' }
->;
+/**
+ * A code that lets the user set a new password. Only the lists for a forgotten or breached password open it, so it is
+ * never a starting method or in a method list.
+ */
+export type SignInResetMethod =
+  | { id: string; strategy: 'reset_password_email_code'; emailAddressId: string; identifier: string }
+  | { id: string; strategy: 'reset_password_phone_code'; phoneNumberId: string; identifier: string };
 
 /** The first factors whose card takes a code sent to an email address or a phone number. */
 export type SignInFactorOneCodeMethod = SignInCodeMethod | SignInResetMethod;

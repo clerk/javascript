@@ -2,7 +2,6 @@ import type { VerificationMethodPickerMessages } from '../../../blocks/verificat
 import { VerificationMethodPicker } from '../../../blocks/verification';
 import type { IconComponent } from '../../../icons/glyph';
 import { Envelope } from '../../../icons/glyphs/envelope';
-import { Lock } from '../../../icons/glyphs/lock';
 import { SecurityLockSquare } from '../../../icons/glyphs/security-lock-square';
 import { SecurityPhone } from '../../../icons/glyphs/security-phone';
 import type { MosaicMessages } from '../../../localization';
@@ -14,8 +13,6 @@ const METHOD_ICON = {
   password: SecurityLockSquare,
   email_code: Envelope,
   phone_code: SecurityPhone,
-  reset_password_email_code: Lock,
-  reset_password_phone_code: Lock,
 } as const satisfies Record<SignInMethod['strategy'], IconComponent>;
 
 /** The list's heading, as `ui`'s `AlternativeMethods` titles each mode. Only Use another method has a description. */
