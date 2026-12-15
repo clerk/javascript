@@ -225,12 +225,14 @@ describe('detectStructuralClerkCss', () => {
         createMockStyleSheet([
           createMockStyleRule('.x15fausp:has(.cl-table-empty)'),
           createMockStyleRule('.app:has(.cl-table-empty)'),
+          createMockStyleRule('.xyz:has(.cl-table-empty)'),
           createMockStyleRule('.cl-card > div'),
         ]),
       ]);
 
       expect(detectStructuralClerkCss().map(hit => hit.selector)).toEqual([
         '.app:has(.cl-table-empty)',
+        '.xyz:has(.cl-table-empty)',
         '.cl-card > div',
       ]);
     });
