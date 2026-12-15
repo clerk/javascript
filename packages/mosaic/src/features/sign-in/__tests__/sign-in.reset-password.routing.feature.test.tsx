@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
@@ -23,6 +23,7 @@ import {
   startHeading,
   submitIdentifier,
   submitNewPassword,
+  totpHeading,
   visit,
 } from './sign-in.fixtures';
 
@@ -64,6 +65,19 @@ describe('the new password form in path routing', () => {
     activation.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(window.location.pathname).toBe(URL);
+  });
+
+  it('moves to /sign-in/factor-two after a reset that needs a second factor, and browser Back returns to the form', async () => {
+    const { user } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
+    await resetToNewPassword(user);
+
+    await submitNewPassword(user);
+    await totpHeading();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in/factor-two'));
+    act(() => window.history.back());
+
+    await waitFor(() => expect(window.location.pathname).toBe(URL));
+    expect(await newPasswordHeading()).toBeInTheDocument();
   });
 
   it('shows the form again after a reload with a new password pending', async () => {
