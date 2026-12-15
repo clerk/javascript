@@ -16,6 +16,6 @@ export interface UserProfilePasskey {
 }
 
 export interface UserProfilePasskeysSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if the user can't use passkeys. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, if passkeys are turned off for your app, or if the user's enterprise connection doesn't allow adding sign-in methods. */
   fallback?: ReactNode;
 }
