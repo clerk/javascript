@@ -5,24 +5,29 @@ import './types/appearance';
 // instead of bundling its own copy, reducing overall bundle size.
 import '@clerk/ui/register';
 
-import { setClerkJSLoadingErrorPackageName } from '@clerk/shared/loadClerkJsScript';
-
-import { setErrorThrowerOptions } from './errors/errorThrower';
-
-export * from './components';
-export * from './contexts';
-
-export * from './hooks';
-export { getToken } from '@clerk/shared/getToken';
-export type {
-  BrowserClerk,
-  BrowserClerkConstructor,
-  ClerkProp,
-  HeadlessBrowserClerk,
-  HeadlessBrowserClerkConstructor,
-  IsomorphicClerkOptions,
-} from '@clerk/shared/types';
-export type { ClerkProviderProps } from './types';
-
-setErrorThrowerOptions({ packageName: PACKAGE_NAME });
-setClerkJSLoadingErrorPackageName(PACKAGE_NAME);
+export * from './index.shared';
+export {
+  APIKeys,
+  CreateOrganization,
+  GoogleOneTap,
+  OAuthConsent,
+  OAuthDeviceVerification,
+  OrganizationList,
+  OrganizationProfile,
+  OrganizationSwitcher,
+  PricingTable,
+  SignIn,
+  SignUp,
+  TaskChooseOrganization,
+  TaskResetPassword,
+  TaskSetupMFA,
+  UserAvatar,
+  UserButton,
+  UserProfile,
+  Waitlist,
+} from './components/uiComponents';
+export { InviteMembersButton } from './components/InviteMembersButton';
+export { SignInButton } from './components/SignInButton';
+export { SignInWithMetamaskButton } from './components/SignInWithMetamaskButton';
+export { SignOutButton } from './components/SignOutButton';
+export { SignUpButton } from './components/SignUpButton';
