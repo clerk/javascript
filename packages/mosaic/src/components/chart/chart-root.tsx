@@ -12,7 +12,6 @@ import { reset } from '../../styles/reset.styles';
 import { Banner } from '../banner';
 import { Button } from '../button';
 import { EmptyState } from '../empty-state';
-import { ChartBars } from './bars/chart-bars';
 import { ChartLegend } from './chart';
 import { ChartGrid, ChartTooltip, ChartXAxis, ChartYAxis } from './chart-parts';
 import { rootStyles } from './chart-root.styles';
@@ -44,7 +43,7 @@ export interface ChartFrameProps extends Omit<MosaicElementProps<'div'>, 'aria-l
   /** Called when the Canvas fails to paint, before the built-in retry appears. */
   onRenderError?: (error: Error) => void;
   /**
-   * The layout: `BarChart.Legend`, `BarChart.Plot` and anything beside them. Default: the legend when
+   * The layout: `Legend`, `Plot` and anything beside them. Default: the legend when
    * there are two entries or more, then the plot
    */
   children?: React.ReactNode;
@@ -143,7 +142,7 @@ export function ChartFrame({
 }
 
 export interface ChartPlotProps extends MosaicElementProps<'div'> {
-  /** The layers drawn on the plot, in paint order. Default: grid, bars, both axes and the tooltip */
+  /** The layers drawn on the plot, in paint order. Default: grid, marks, both axes and the tooltip */
   children?: React.ReactNode;
 }
 
@@ -156,9 +155,10 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
   { children, xstyle, ...rest },
   ref,
 ) {
-  const context = useRequiredContext(ChartStyleContext, 'BarChart.Root');
+  const context = useRequiredContext(ChartStyleContext, 'Root');
   const { chart, ariaLabel, style } = context;
-  const plotState = useRequiredContext(PlotStateContext, 'BarChart.Root');
+  const Marks = style.marks;
+  const plotState = useRequiredContext(PlotStateContext, 'Root');
   const messages = useMessages('chart');
   const { renderError, attempt, fail, retry, renderEmptyState } = plotState;
 
@@ -196,7 +196,7 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
               {children ?? (
                 <>
                   <ChartGrid />
-                  <ChartBars />
+                  <Marks />
                   <ChartYAxis />
                   <ChartXAxis />
                   <ChartTooltip />

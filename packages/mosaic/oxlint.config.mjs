@@ -588,6 +588,13 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/no-physical-properties': 'error',
+      },
+    },
+    {
       files: ['src/**/*.styles.ts'],
       rules: {
         'eslint-compat/no-restricted-syntax': [
@@ -676,6 +683,7 @@ export default defineConfig({
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
       rules: {
         'mosaic/no-raw-invoke': 'error',
+        'mosaic/xstyle-last': 'error',
       },
     },
     {
