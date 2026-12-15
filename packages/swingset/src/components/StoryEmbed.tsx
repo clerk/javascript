@@ -65,7 +65,7 @@ export function StoryEmbed({ name, storyModule, showCode = true, composition }: 
     <div className='not-prose border-border bg-background my-4 overflow-hidden rounded-lg border'>
       <div
         className={cn(
-          'flex min-h-20 items-center justify-center p-2.5 sm:p-6',
+          'justify-center-safe flex min-h-20 items-center overflow-x-auto p-2.5 sm:p-6',
           fillsFrame(storyModule) && '[&>*]:w-full',
         )}
       >

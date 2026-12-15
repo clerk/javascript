@@ -1,6 +1,6 @@
 {
   "name": "@clerk/chrome-extension",
-  "version": "3.1.123",
+  "version": "3.1.124",
   "description": "Clerk SDK for Chrome extensions",
   "keywords": [
     "auth",

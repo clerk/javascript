@@ -2,22 +2,12 @@
 
 import React from 'react';
 
-import { ChartTooltipContent } from '../chart';
+import { renderTooltipContent } from '../chart';
 import { ChartFrame, type ChartFrameProps } from '../chart-root';
-import { type ChartTooltipData, useAxisGutters } from '../internal/chart-style';
+import { useAxisGutters } from '../internal/chart-style';
 import { type BarChartOptions, useBarChart } from './use-bar-chart';
 
 export type BarChartRootProps<TDatum> = ChartFrameProps & BarChartOptions<TDatum>;
-
-function renderTooltipContent({ heading, metrics, rows }: ChartTooltipData) {
-  return (
-    <ChartTooltipContent
-      heading={heading}
-      metrics={metrics}
-      rows={rows}
-    />
-  );
-}
 
 /**
  * A stacked bar chart. Without children it draws the legend, a grid, the bars, both axes and a

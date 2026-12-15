@@ -1,5 +1,11 @@
 # @clerk/expo-native-components
 
+## 1.1.4
+
+### Patch Changes
+
+- `AuthView` uses `preferredEmailStrategy` for new sign-up email verifications when the instance enables that strategy for email verification. A verification already in progress keeps its current method. ([#11137](https://github.com/clerk/javascript/pull/11137)) by [@swolfand](https://github.com/swolfand)
+
 ## 1.1.3
 
 ### Patch Changes

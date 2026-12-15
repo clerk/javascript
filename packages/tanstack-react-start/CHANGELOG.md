@@ -1,5 +1,16 @@
 # @clerk/tanstack-react-start
 
+## 1.7.33
+
+### Patch Changes
+
+- Fix query parameters in Clerk redirects being JSON-quoted by TanStack Router. A redirect to `/dashboard?tab=1` previously arrived as `?tab=%221%22`; it now arrives as `?tab=1`. Clerk redirects are parsed by your router's `parseSearch` the same way as a URL loaded in the address bar, so routes with `validateSearch` receive the same values on a Clerk redirect as on a full page load (for example the number `1` rather than the string `"1"`). A route whose `validateSearch` turns such a value back into a string is still quoted by TanStack Router's default search serializer, as on any in-app navigation. ([#11293](https://github.com/clerk/javascript/pull/11293)) by [@brkalow](https://github.com/brkalow)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`cf2d54a`](https://github.com/clerk/javascript/commit/cf2d54a823919d88d14760d7699d215a91283548), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+  - @clerk/backend@3.39.1
+  - @clerk/react@6.22.2
+
 ## 1.7.32
 
 ### Patch Changes

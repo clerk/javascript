@@ -20,6 +20,7 @@ export const styles = stylex.create({
     gap: space['6'],
     alignItems: 'center',
     display: 'flex',
+    flexWrap: 'wrap',
   },
   text: {
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
@@ -27,7 +28,8 @@ export const styles = stylex.create({
     fontVariantNumeric: 'tabular-nums',
     fontWeight: fontWeightVars['--cl-font-medium'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
-    whiteSpace: 'nowrap',
+    overflowWrap: 'anywhere',
+    minWidth: 0,
   },
   label: {
     color: colorVars['--cl-color-foreground-secondary'],

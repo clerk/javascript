@@ -54,6 +54,8 @@ Split `stylex.create` by concern into small named objects and compose them in on
 stylex.props(styles.base, variants[variant], sizes[size], isIconOnly && styles.iconOnly, xstyle);
 ```
 
+`mosaic/xstyle-last` checks caller overrides traced to the first parameter, including direct aliases and literal arrays. Review precedence through helper results, conditional expressions and stored arrays manually; the rule does not trace those flows. It reports without reordering expressions, which could change their evaluation order.
+
 Do not put everything in one object, and do not go the other way into one object per property. Do not branch a variant inside a style (`variant === 'primary' ? a : b`); a repeated ternary is a missing variant map. A helper that assembles a slot may return an array of atoms for the caller to spread.
 
 ### Multiplying axes: flatten, don't plumb vars

@@ -12,18 +12,17 @@ export const ChartCursor = React.forwardRef<HTMLDivElement, ChartCursorProps>(fu
   const { render, ...otherProps } = props;
   useRequiredContext(SelectionContext, 'Chart.Selection');
   const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
-  const { plot, selected } = chart;
-  const selectedCategory = selected ? chart.categories[selected.datumIndex] : undefined;
+  const { plot, currentCategory } = chart;
 
   const ownProps = {
     'aria-hidden': 'true',
-    style: selectedCategory
+    style: currentCategory
       ? {
           position: 'absolute',
           top: 0,
           bottom: 0,
-          left: selectedCategory.x - plot.x,
-          width: selectedCategory.width,
+          left: currentCategory.x - plot.x,
+          width: currentCategory.width,
           pointerEvents: 'none',
         }
       : undefined,
@@ -33,7 +32,7 @@ export const ChartCursor = React.forwardRef<HTMLDivElement, ChartCursorProps>(fu
     defaultTagName: 'div',
     render,
     ref,
-    enabled: !!selectedCategory,
+    enabled: !!currentCategory,
     props: mergeProps<'div'>(ownProps, otherProps),
   });
 });

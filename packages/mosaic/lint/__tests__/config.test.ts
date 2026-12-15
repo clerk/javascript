@@ -28,6 +28,11 @@ describe('Mosaic rule configuration', () => {
   test.each([
     { rule: 'mosaic/default-context-ownership', files: ['src/**/*.{ts,tsx}'], excludeFiles: [] },
     {
+      rule: 'mosaic/no-dom-direction',
+      files: ['src/primitives/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+    },
+    {
       rule: 'mosaic/no-classname-clobber',
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: [],
@@ -63,6 +68,11 @@ describe('Mosaic rule configuration', () => {
       excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
     },
     {
+      rule: 'mosaic/xstyle-last',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
       rule: 'mosaic/no-render-clock',
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: ['src/hooks/use-now.ts', 'src/mosaic-provider.tsx', ...testFiles, 'src/**/*.test-d.{ts,tsx}'],
@@ -81,6 +91,17 @@ describe('Mosaic rule configuration', () => {
     expect(override.files).toEqual(['src/**/*']);
     expect(override.excludeFiles).toEqual([...testFiles, 'src/**/*.test-d.ts']);
     expect(ruleOptions(override, 'boundaries/dependencies')[0]).toBe('error');
+  });
+
+  test('enables physical CSS checks throughout Mosaic production source', () => {
+    const rule = 'mosaic/no-physical-properties';
+    const matching = overrides.filter(override => rule in override.rules);
+    expect(matching).toHaveLength(1);
+    expect(matching[0].files).toEqual(['src/**/*.{ts,tsx}']);
+    expect(matching[0].excludeFiles).toEqual([...testFiles, 'src/**/*.test-d.{ts,tsx}']);
+    expect(matching[0].rules[rule]).toBe('error');
+    expect(rules[rule]).toBeUndefined();
+    expect(rules['custom-rules/no-physical-css-properties']).toBeUndefined();
   });
 
   test('keeps type-aware checks and StyleX checks enabled in production source files', () => {

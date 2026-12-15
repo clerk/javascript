@@ -8,7 +8,7 @@ import { isClient } from '../utils';
 import { ClerkOptionsProvider } from './OptionsContext';
 import type { TanstackStartClerkProviderProps } from './types';
 import { useAwaitableNavigate } from './useAwaitableNavigate';
-import { mergeWithPublicEnvs, parseUrlForNavigation, pickFromClerkInitState } from './utils';
+import { mergeWithPublicEnvs, pickFromClerkInitState, toNavigationHref } from './utils';
 
 const SDK_METADATA = {
   name: PACKAGE_NAME,
@@ -38,6 +38,14 @@ export function ClerkProvider<TUi extends Ui = Ui>({
     ...providerProps,
   };
 
+  const navigateToClerkTarget = (to: string, replace: boolean) => {
+    const href = toNavigationHref(to, window.location.origin);
+    if (href === undefined) {
+      return;
+    }
+    return awaitableNavigateRef.current?.({ href, replace });
+  };
+
   return (
     <>
       <ScriptOnce>{`window.__clerk_init_state = ${htmlSafeJson(clerkInitialState)};`}</ScriptOnce>
@@ -45,24 +53,8 @@ export function ClerkProvider<TUi extends Ui = Ui>({
         <ReactClerkProvider
           initialState={clerkSsrState}
           sdkMetadata={SDK_METADATA}
-          routerPush={(to: string) => {
-            const { search, hash, ...rest } = parseUrlForNavigation(to, window.location.origin);
-            return awaitableNavigateRef.current?.({
-              ...rest,
-              search: search as any,
-              hash,
-              replace: false,
-            });
-          }}
-          routerReplace={(to: string) => {
-            const { search, hash, ...rest } = parseUrlForNavigation(to, window.location.origin);
-            return awaitableNavigateRef.current?.({
-              ...rest,
-              search: search as any,
-              hash,
-              replace: true,
-            });
-          }}
+          routerPush={(to: string) => navigateToClerkTarget(to, false)}
+          routerReplace={(to: string) => navigateToClerkTarget(to, true)}
           {...mergedProps}
         >
           {children}
