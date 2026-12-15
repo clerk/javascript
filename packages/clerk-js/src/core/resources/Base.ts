@@ -12,6 +12,7 @@ import type {
 
 import { debugLogger } from '@/utils/debug';
 
+import { handledBrowserDevice401 } from '../browserDeviceBinding';
 import { clerkMissingFapiClientInResources } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient, FapiRequestInit, FapiResponse, FapiResponseJSON, HTTPMethod } from '../fapiClient';
@@ -167,13 +168,15 @@ export abstract class BaseResource {
       const message = errors[0]?.long_message;
       const code = errors[0]?.code;
 
+      const isBrowserDevice401 = status === 401 && handledBrowserDevice401(fapiResponse, code);
+
       // Handle 401 errors based on the specific error code:
       // - dev_browser_unauthenticated: reset the dev browser token
       // - requires_captcha: ignored here, handled by the captcha challenge flow
       // - all other 401s: refresh client/session via handleUnauthenticated
       if (status === 401 && code === 'dev_browser_unauthenticated') {
         await BaseResource.clerk.__internal_handleUnauthenticatedDevBrowser();
-      } else if (status === 401 && code !== 'requires_captcha') {
+      } else if (status === 401 && code !== 'requires_captcha' && !isBrowserDevice401) {
         await BaseResource.clerk.handleUnauthenticated();
       }
 
@@ -190,7 +193,11 @@ export abstract class BaseResource {
         }
       }
 
-      throw new ClerkAPIResponseError(message || statusText, apiResponseOptions);
+      const apiError = new ClerkAPIResponseError(message || statusText, apiResponseOptions);
+      if (isBrowserDevice401) {
+        handledBrowserDevice401(apiError, '', true);
+      }
+      throw apiError;
     }
 
     return null;

@@ -1076,7 +1076,7 @@ describe('browserDeviceBinding', () => {
       expect(decodeProof(secondProof).payload.nonce).toBe(NONCE_1);
     });
 
-    it('ignores nonces on 401 responses (BR-JS-4 owns 401 handling)', async () => {
+    it('stores meta.nonce on 401 device_binding_nonce_required and retries once with a fresh proof', async () => {
       globalThis.fetch = vi
         .fn()
         .mockResolvedValueOnce(
@@ -1094,14 +1094,20 @@ describe('browserDeviceBinding', () => {
         isEnabled: () => true,
       });
 
-      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
-      expect(globalThis.localStorage.getItem(STORAGE_KEY)).toBeNull();
+      const response = await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      expect(response.status).toBe(200);
+      expect(globalThis.localStorage.getItem(STORAGE_KEY)).toBe(NONCE_1);
+      expect(globalThis.fetch).toHaveBeenCalledTimes(2);
 
-      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      const firstProof = ((globalThis.fetch as Mock).mock.calls[0][0] as URL).searchParams.get(
+        DEVICE_BINDING_QUERY_PARAM,
+      )!;
       const secondProof = ((globalThis.fetch as Mock).mock.calls[1][0] as URL).searchParams.get(
         DEVICE_BINDING_QUERY_PARAM,
       )!;
-      expect('nonce' in decodeProof(secondProof).payload).toBe(false);
+      expect('nonce' in decodeProof(firstProof).payload).toBe(false);
+      expect(decodeProof(secondProof).payload.nonce).toBe(NONCE_1);
+      expect(decodeProof(secondProof).payload.jti).not.toBe(decodeProof(firstProof).payload.jti);
     });
   });
 

@@ -15,6 +15,7 @@ import { noop } from '@clerk/shared/utils';
 
 import { debugLogger } from '@/utils/debug';
 
+import { handledBrowserDevice401 } from '../browserDeviceBinding';
 import { clerkMissingDevBrowser } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient } from '../fapiClient';
@@ -71,7 +72,7 @@ export class AuthCookieService {
   private constructor(
     private clerk: Clerk,
     fapiClient: FapiClient,
-    cookieSuffix: string,
+    public readonly cookieSuffix: string,
     private instanceType: InstanceType,
     private clerkEventBus: ReturnType<typeof createClerkEventBus>,
   ) {
@@ -285,7 +286,7 @@ export class AuthCookieService {
       return;
     }
 
-    if (isUnauthenticatedError(e)) {
+    if (isUnauthenticatedError(e) && !handledBrowserDevice401(e)) {
       void this.clerk.handleUnauthenticated().catch(noop);
       return;
     }

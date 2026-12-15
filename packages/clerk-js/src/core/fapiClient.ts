@@ -152,15 +152,24 @@ const DEVICE_BINDING_SECRET_BODY_FIELDS = new Set([
   '__clerk_dpop',
 ]);
 
-const postBeforeFetchRegistrars = new WeakMap<FapiClient, (callback: FapiFetchCallback) => void>();
+const internalFetchHooks = new WeakMap<FapiClient, [FapiFetchCallback[], FapiFetchResponseCallback[]]>();
 
-// Runs after regular onBeforeFetch hooks so browser signing sees headers/params added by native hooks regardless of registration order.
-export function registerPostBeforeFetch(client: FapiClient, callback: FapiFetchCallback): void {
-  const register = postBeforeFetchRegistrars.get(client);
-  if (register) {
-    register(callback);
+export function registerPostBeforeFetch(
+  client: FapiClient,
+  callback: FapiFetchCallback,
+  onResponse?: FapiFetchResponseCallback,
+): void {
+  const hooks = internalFetchHooks.get(client);
+  if (hooks) {
+    hooks[0].push(callback);
+    if (onResponse) {
+      hooks[1].push(onResponse);
+    }
   } else {
     client.onBeforeFetch(callback);
+    if (onResponse) {
+      client.onFetchResponse(onResponse);
+    }
   }
 }
 
@@ -183,6 +192,7 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
   const onBeforeFetchCallbacks: Array<FapiFetchCallback> = [];
   const postBeforeFetchCallbacks: Array<FapiFetchCallback> = [];
   const onFetchResponseCallbacks: Array<FapiFetchResponseCallback> = [];
+  const postFetchResponseCallbacks: Array<FapiFetchResponseCallback> = [];
 
   function onBeforeRequest(callback: FapiRequestCallback<unknown>) {
     onBeforeRequestCallbacks.push(callback);
@@ -224,9 +234,14 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     return { fetchAttempt, response };
   }
 
-  async function wantsRefetch(fetchAttempt: FapiFetchAttempt, response: Response, requestInit: FapiRequestInit) {
+  async function wantsRefetch(
+    callbacks: Array<FapiFetchResponseCallback>,
+    fetchAttempt: FapiFetchAttempt,
+    response: Response,
+    requestInit: FapiRequestInit,
+  ) {
     let refetch = false;
-    for (const callback of onFetchResponseCallbacks) {
+    for (const callback of callbacks) {
       refetch = (await callback(fetchAttempt, response, requestInit)) || refetch;
     }
     return refetch;
@@ -264,19 +279,31 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
       }
     }
     if (
-      onBeforeFetchCallbacks.length === 0 &&
-      postBeforeFetchCallbacks.length === 0 &&
-      onFetchResponseCallbacks.length === 0
+      !(
+        onBeforeFetchCallbacks.length ||
+        postBeforeFetchCallbacks.length ||
+        onFetchResponseCallbacks.length ||
+        postFetchResponseCallbacks.length
+      )
     ) {
       return () => fetch(url, fetchOpts);
     }
     let attempt = 0;
     return async () => {
-      const first = await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs);
-      if (!(await wantsRefetch(first.fetchAttempt, first.response, requestInit))) {
-        return first.response;
+      let cur = await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs);
+      if (await wantsRefetch(onFetchResponseCallbacks, cur.fetchAttempt, cur.response, requestInit)) {
+        cur = await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs);
       }
-      return (await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs)).response;
+      for (
+        let i = 0;
+        i < 2 &&
+        postFetchResponseCallbacks.length &&
+        (await wantsRefetch(postFetchResponseCallbacks, cur.fetchAttempt, cur.response, requestInit));
+        i++
+      ) {
+        cur = await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs);
+      }
+      return cur.response;
     };
   }
 
@@ -525,8 +552,6 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     onFetchResponse,
     request,
   };
-  postBeforeFetchRegistrars.set(client, callback => {
-    postBeforeFetchCallbacks.push(callback);
-  });
+  internalFetchHooks.set(client, [postBeforeFetchCallbacks, postFetchResponseCallbacks]);
   return client;
 }

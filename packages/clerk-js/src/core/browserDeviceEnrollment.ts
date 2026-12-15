@@ -1,25 +1,41 @@
+import { createCookieHandler } from '@clerk/shared/cookie';
 import type { ClientJSON, ClientResource } from '@clerk/shared/types';
 
+import { getCookieDomain } from './auth/getCookieDomain';
 import type { BrowserDeviceBindingSigner, BrowserDevicePublicJwk } from './browserDeviceBinding';
 import { callbackName, TICKET_PARAM } from './browserDeviceCallback';
-import type { FapiClient } from './fapiClient';
+import type { FapiClient, FapiFetchAttempt, FapiRequestInit } from './fapiClient';
 
 const DEVICE_BINDING_PATH_BASE = '/client/device_binding/';
 export const DEVICE_BINDING_DISCOVER_PATH = `${DEVICE_BINDING_PATH_BASE}discover`;
 export const DEVICE_BINDING_APPROVE_PATH = `${DEVICE_BINDING_PATH_BASE}approve`;
 export const DEVICE_BINDING_KEYS_PATH = `${DEVICE_BINDING_PATH_BASE}keys`;
+export const DEVICE_BINDING_RESET_PATH = `${DEVICE_BINDING_PATH_BASE}reset`;
 
 const STORAGE_PREFIX = '__clerk_device_binding_enrollment:';
+const KEY_RELINK_COOKIE = '__clerk_key_relink';
 const KEY_PARAM_PREFIX = '__clerk_key_';
 const STATE_PARAM = `${KEY_PARAM_PREFIX}state`;
 const CODE_PARAM = `${KEY_PARAM_PREFIX}code`;
 const ERROR_PARAM = `${KEY_PARAM_PREFIX}error`;
+const CODE_CREDENTIAL_INVALID = 'device_binding_credential_invalid';
+const CODE_NONCE_REQUIRED = 'device_binding_nonce_required';
+const CODE_PROOF_INVALID = 'device_binding_proof_invalid';
+const CODE_KEY_MISMATCH = 'device_binding_key_mismatch';
+const RETRY_NONCE = 1;
+const RETRY_SKEW = 2;
+const RETRY_CREDENTIAL = 4;
+const RETRY_RESET = 8;
+const SKEW_RETRY_THRESHOLD_SEC = 5;
 const ENROLLMENT_STATE_TTL_MS = 120_000;
 const MAX_RETURN_PATH_BYTES = 2048;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const IPV4_RE = /^\d+(?:\.\d+){3}$/;
 const INVALID_PATH_RE = /\/\/|%(?:2f|5c)|%(?![\da-f]{2})/i;
 const PHASES = /^(?:awaiting_(?:sponsor|approval)|redeeming|completed|failed)$/;
+const BASE_TOKENS_PATH_RE = /^\/client\/sessions\/[^/]+\/tokens\/?$/;
+const SESSION_PATH_RE = /^\/client\/sessions\/([^/]+)(?:\/|$)/;
+const INTERNAL_RECOVERY = Symbol();
 
 export type BrowserDeviceDiscoveryResult =
   | { readonly action: 'resume'; readonly sessionId: string }
@@ -69,17 +85,24 @@ export type BrowserDeviceEnrollmentOptions = {
   isEnabled: () => boolean;
   isEnrollmentEnabled?: () => boolean;
   now?: () => number;
-  navigate: (url: URL, options?: { replace?: boolean }) => void;
+  navigate?: (url: URL, options?: { replace?: boolean }) => void;
   onEnrolled?: () => void;
   applyClient?: (data: ClientJSON) => void;
   getClient?: () => ClientResource | null | undefined;
-  getHomeUrl?: () => string | undefined;
+  getSessionId?: () => string | undefined;
+  getCookieSuffix?: () => string | undefined;
+  setNonce?: (nonce?: string) => void;
+  attemptSigned?: WeakMap<FapiFetchAttempt, readonly [number, number]>;
+  isCallback?: boolean;
+  takeCallback?: () => string | null;
   deadline?: () => number;
 };
 
 export type BrowserDeviceEnrollmentController = {
   start: (initialHref?: string | null) => Promise<void>;
   onClientUpdate: (client: ClientResource | null | undefined) => Promise<void>;
+  handleFetch401: (attempt: FapiFetchAttempt, response: Response, request: FapiRequestInit) => Promise<boolean>;
+  clearRelink: () => void;
 };
 
 const UNAVAILABLE: BrowserDeviceDiscoveryResult = { action: 'unavailable' };
@@ -154,15 +177,64 @@ function extractDeviceBindingCallback(href: string) {
   ] as const;
 }
 
-function postDeviceBinding(fapiClient: FapiClient, path: string, body: Record<string, string>) {
-  return fapiClient.request<unknown>({
+function postDeviceBinding(fapiClient: FapiClient, path: string, body?: Record<string, string>, internal = false) {
+  const init: FapiRequestInit & { [INTERNAL_RECOVERY]?: boolean } = {
     method: 'POST',
     path,
-    body: body as unknown as BodyInit,
+    ...(body !== undefined ? { body: body as unknown as BodyInit } : {}),
     credentials: 'include',
     redirect: 'manual',
     cache: 'no-store',
-  });
+    ...(internal ? { [INTERNAL_RECOVERY]: true } : {}),
+  };
+  return fapiClient.request<unknown>(init, { fetchMaxTries: 1 });
+}
+
+type ParsedFapiError = {
+  readonly code: string;
+  readonly meta?: Record<string, unknown>;
+};
+
+async function parseFapiError(response: Response): Promise<ParsedFapiError | null> {
+  try {
+    const body = (await (typeof response.clone === 'function' ? response.clone() : response).json()) as {
+      errors?: unknown;
+    } | null;
+    const first = Array.isArray(body?.errors) ? (body.errors[0] as Record<string, unknown> | undefined) : undefined;
+    if (!first || typeof first.code !== 'string' || !first.code) {
+      return null;
+    }
+    const meta = first.meta && typeof first.meta === 'object' ? (first.meta as Record<string, unknown>) : undefined;
+    return { code: first.code, meta };
+  } catch {
+    return null;
+  }
+}
+
+export function clearKeyRelinkCookies(cookieSuffix?: string): void {
+  const raw = tryOr(() => document.cookie, '');
+  if (!raw) {
+    return;
+  }
+  const present = new Set(
+    raw
+      .split(';')
+      .map(part => part.split('=', 1)[0]?.trim())
+      .filter(Boolean),
+  );
+  const names = cookieSuffix ? [`${KEY_RELINK_COOKIE}_${cookieSuffix}`, KEY_RELINK_COOKIE] : [KEY_RELINK_COOKIE];
+  const matching = names.filter(name => present.has(name));
+  if (!matching.length) {
+    return;
+  }
+  const domain = tryOr(() => getCookieDomain(undefined, undefined, { sameSite: 'Lax', secure: true }), '');
+  for (const name of matching) {
+    const handler = createCookieHandler(name);
+    tryOr(() => handler.remove({ path: '/' }), undefined);
+    if (domain) {
+      tryOr(() => handler.remove({ domain, path: '/' }), undefined);
+    }
+  }
 }
 
 function unwrapFapiObject(payload: unknown): Record<string, unknown> | null {
@@ -423,10 +495,16 @@ export function createBrowserDeviceEnrollmentController(
     discoverBrowserDeviceBinding(fapiClient, signer, { requireExistingKey: true, isEnabled, ...p });
   const attempted = new Set<string>();
   const classifiedClients = new Set<string>();
+  const unprovenKeys = new Set<string>();
+  const resetKeys = new Set<string>();
+  const requestRetryMask = new WeakMap<FapiRequestInit, number>();
   let latestClient: ClientResource | null | undefined;
   let started = false;
   let inFlight = false;
   let suppressAutoEnrollment = false;
+  let renewalPromise: Promise<'renewed' | 'reset' | 'stopped'> | null = null;
+  let mismatchPromise: Promise<'renewed' | 'reset' | 'stopped'> | null = null;
+  let resetPromise: Promise<'reset' | 'stopped'> | null = null;
 
   const isActive = () => isEnabled() && !signer.nativeObserved;
   const isEnforced = () =>
@@ -527,8 +605,9 @@ export function createBrowserDeviceEnrollmentController(
     );
   };
 
-  const stillValidForStored = (stored: BrowserDeviceEnrollmentTabState): boolean => {
-    if (!isEnforced() || !getCurrentClient()) {
+  const stillValidForStored = (stored: BrowserDeviceEnrollmentTabState, allowNullClient = false): boolean => {
+    const cur = getCurrentClient();
+    if (!isActive() || (!allowNullClient && !cur)) {
       return false;
     }
     if (isStoredClientMismatch(stored)) {
@@ -536,6 +615,17 @@ export function createBrowserDeviceEnrollmentController(
       return false;
     }
     return true;
+  };
+
+  const isSameBoundIdentity = (startClientId: string): boolean => {
+    const cur = getCurrentClient();
+    if (!cur) {
+      return true;
+    }
+    if (!cur.deviceBinding) {
+      return false;
+    }
+    return !startClientId || !cur.id || cur.id === startClientId;
   };
 
   const refreshClient = (canApply: () => boolean, signal?: AbortSignal) => {
@@ -560,7 +650,7 @@ export function createBrowserDeviceEnrollmentController(
   };
 
   async function handleSponsorTicket(ticket: string): Promise<void> {
-    if (!SAFE_TOKEN_RE.test(ticket) || !isEnforced() || !isTopLevelDocument()) {
+    if (!navigate || !SAFE_TOKEN_RE.test(ticket) || !isActive() || !isTopLevelDocument()) {
       return;
     }
     const currentUrl = getCurrentUrl();
@@ -596,14 +686,15 @@ export function createBrowserDeviceEnrollmentController(
     stateParam: string | null,
     codeParam: string | null,
     errorParam: string | null,
-  ): Promise<void> {
-    if (!stateParam || !SAFE_TOKEN_RE.test(stateParam) || !isEnforced()) {
-      return;
+    allowNullClient = false,
+  ): Promise<boolean> {
+    if (!stateParam || !SAFE_TOKEN_RE.test(stateParam) || !isActive()) {
+      return false;
     }
     const currentUrl = getCurrentUrl();
     const stored = readState();
-    if (!currentUrl || !stored || stored.state !== stateParam || !stillValidForStored(stored)) {
-      return;
+    if (!currentUrl || !stored || stored.state !== stateParam || !stillValidForStored(stored, allowNullClient)) {
+      return false;
     }
     if (
       stored.phase !== expectedPhase ||
@@ -613,24 +704,28 @@ export function createBrowserDeviceEnrollmentController(
       !codeParam ||
       !SAFE_TOKEN_RE.test(codeParam)
     ) {
+      if (errorParam === 'unproven' && stored.phase === 'awaiting_approval') {
+        unprovenKeys.add(`${stored.clientId || ''}:${stored.jkt}`);
+        unprovenKeys.add(`:${stored.jkt}`);
+      }
       finishAndRestore(stored, 'failed', stored.phase === expectedPhase);
-      return;
+      return false;
     }
     const jkt = await loadMatchingJkt(stored.jkt);
-    if (!stillValidForStored(stored) || !isLiveState(stored)) {
-      return;
+    if (!stillValidForStored(stored, allowNullClient) || !isLiveState(stored)) {
+      return false;
     }
     if (now() > stored.expiresAt || !jkt) {
       finishAndRestore(stored);
-      return;
+      return false;
     }
     if (getCurrentClient()?.deviceBinding?.key === 'enrolled') {
       finishAndRestore(stored, 'completed');
-      return;
+      return true;
     }
     const redeeming: BrowserDeviceEnrollmentTabState = { ...stored, phase: 'redeeming' };
     if (!writeState(redeeming)) {
-      return;
+      return false;
     }
 
     let enrolled = false;
@@ -646,21 +741,23 @@ export function createBrowserDeviceEnrollmentController(
       enrolled = false;
     }
 
-    if (!stillValidForStored(stored) || !isLiveState(redeeming)) {
-      return;
+    if (!stillValidForStored(stored, allowNullClient) || !isLiveState(redeeming)) {
+      return false;
     }
     const ok = enrolled && now() <= redeeming.expiresAt;
     finishAndRestore(stored, ok ? 'completed' : 'failed');
     if (ok) {
-      const before = getCurrentClient();
-      const id = stored.clientId ?? (before?.id || '');
-      const hadSessions = Boolean(before?.signedInSessions.length);
-      if (options.onEnrolled) {
-        void options.onEnrolled();
-      } else if (!signer.handoffNavigating) {
-        void refreshClient(() => isActive() && hasBoundClient(id, '!enrolled', hadSessions));
+      clearKeyRelinkCookies(options.getCookieSuffix?.());
+      if (!allowNullClient) {
+        const before = getCurrentClient();
+        const id = stored.clientId ?? (before?.id || '');
+        const hadSessions = Boolean(before?.signedInSessions.length);
+        void (options.onEnrolled
+          ? options.onEnrolled()
+          : refreshClient(() => isActive() && hasBoundClient(id, '!enrolled', hadSessions)));
       }
     }
+    return ok;
   }
 
   async function start(initialHref?: string | null): Promise<void> {
@@ -745,21 +842,31 @@ export function createBrowserDeviceEnrollmentController(
       return;
     }
 
+    const startClientId = client.id || '';
+    await tryStartEnrollment(
+      startClientId,
+      () => isActive() && !suppressAutoEnrollment && hasBoundClient(startClientId, 'unknown'),
+    );
+  }
+
+  async function tryStartEnrollment(
+    startClientId: string,
+    stillEligible: () => boolean,
+    precomputed?: Extract<BrowserDeviceDiscoveryResult, { action: 'approve' | 'sponsor' }>,
+  ): Promise<void> {
+    if (!navigate || !isActive() || suppressAutoEnrollment || inFlight || (precomputed && options.isCallback)) {
+      return;
+    }
     const currentUrl = getCurrentUrl();
     const fapiUrl = getFapiUrl(DEVICE_BINDING_DISCOVER_PATH);
     if (!currentUrl || currentUrl.protocol !== 'https:' || !fapiUrl) {
       return;
     }
-
-    const startClientId = client.id || '';
-    const stillEligible = () => isEnforced() && !suppressAutoEnrollment && hasBoundClient(startClientId, 'unknown');
-
     const jkt = await loadMatchingJkt();
     if (!jkt || !stillEligible()) {
       return;
     }
-
-    const attemptKey = `${client.id}:${jkt}`;
+    const attemptKey = `${startClientId}:${jkt}`;
     if (attempted.has(attemptKey)) {
       return;
     }
@@ -770,7 +877,7 @@ export function createBrowserDeviceEnrollmentController(
       stored &&
       stored.origin === currentUrl.origin &&
       stored.jkt === jkt &&
-      (!stored.clientId || !client.id || stored.clientId === client.id)
+      (!stored.clientId || !startClientId || stored.clientId === startClientId)
     ) {
       if (stored.phase === 'awaiting_sponsor' || stored.phase === 'awaiting_approval') {
         setPhase(stored);
@@ -783,14 +890,18 @@ export function createBrowserDeviceEnrollmentController(
 
     inFlight = true;
     try {
-      const initial = await discover({ isEnabled: isEnforced });
-      if (
-        !stillEligible() ||
-        !initial.ok ||
-        (initial.result.action !== 'approve' && initial.result.action !== 'sponsor') ||
-        readState() !== null
-      ) {
-        return;
+      let actionResult = precomputed;
+      if (!actionResult) {
+        const initial = await discover();
+        if (
+          !stillEligible() ||
+          !initial.ok ||
+          (initial.result.action !== 'approve' && initial.result.action !== 'sponsor') ||
+          readState() !== null
+        ) {
+          return;
+        }
+        actionResult = initial.result;
       }
 
       const liveUrl = getCurrentUrl();
@@ -802,8 +913,11 @@ export function createBrowserDeviceEnrollmentController(
       const extractedReturn = extractDeviceBindingCallback(liveUrl.href);
       const returnUrl = extractedReturn ? extractedReturn[1] : liveUrl.href;
       const ts = now();
-      const isApprove = initial.result.action === 'approve';
-      if (!isApprove && !validateSponsorOrigin(initial.result.sponsorOrigin, fapiUrl, frontendApi, liveUrl)) {
+      const isApprove = actionResult.action === 'approve';
+      if (
+        actionResult.action === 'sponsor' &&
+        !validateSponsorOrigin(actionResult.sponsorOrigin, fapiUrl, frontendApi, liveUrl)
+      ) {
         return;
       }
       const tabState: BrowserDeviceEnrollmentTabState = {
@@ -811,7 +925,7 @@ export function createBrowserDeviceEnrollmentController(
         origin: liveUrl.origin,
         jkt,
         returnUrl,
-        ...(client.id ? { clientId: client.id } : {}),
+        ...(startClientId ? { clientId: startClientId } : {}),
         hasHistoryState: true,
         ...(liveHistory !== undefined ? { historyState: liveHistory } : {}),
         phase: isApprove ? 'awaiting_approval' : 'awaiting_sponsor',
@@ -890,5 +1004,350 @@ export function createBrowserDeviceEnrollmentController(
     }
   }
 
-  return { start, onClientUpdate };
+  const resolveKnownSessionId = (request: FapiRequestInit, attempt: FapiFetchAttempt): string | undefined => {
+    const cur = getCurrentClient();
+    const pathMatch = request.path?.match(SESSION_PATH_RE)?.[1];
+    const candidates = [
+      options.getSessionId?.(),
+      cur?.lastActiveSessionId ?? undefined,
+      cur?.signedInSessions?.[0]?.id,
+      request.sessionId,
+      attempt.url.searchParams.get('_clerk_session_id') ?? undefined,
+      pathMatch ? safeDecode(pathMatch, false) : undefined,
+    ];
+    for (const sid of candidates) {
+      if (isStr(sid) && !/[/?#]/.test(sid)) {
+        return sid;
+      }
+    }
+    return undefined;
+  };
+
+  async function renewWithSessionId(sid: string): Promise<'renewed' | 'key_mismatch' | 'stale_session' | 'failed'> {
+    try {
+      const res = await postDeviceBinding(fapiClient, `/client/sessions/${encodeURIComponent(sid)}/tokens`, {}, true);
+      if (!isActive()) {
+        return 'failed';
+      }
+      if (res.ok && res.status === 200) {
+        signer.renewalGen += 1;
+        clearKeyRelinkCookies(options.getCookieSuffix?.());
+        return 'renewed';
+      }
+      const code = res.payload?.errors?.[0]?.code;
+      if (res.status === 401 && code === CODE_KEY_MISMATCH) {
+        return 'key_mismatch';
+      }
+      if (res.status === 404 || res.status === 400 || (res.status === 401 && !code?.startsWith('device_binding_'))) {
+        return 'stale_session';
+      }
+      return 'failed';
+    } catch {
+      return 'failed';
+    }
+  }
+
+  function resetAndRestart(startClientId: string, jkt: string, isClientGet: boolean): Promise<'reset' | 'stopped'> {
+    if (resetPromise) {
+      return resetPromise;
+    }
+    const run = (async (): Promise<'reset' | 'stopped'> => {
+      const resetKey = `${startClientId}:${jkt}`;
+      if (
+        !isActive() ||
+        signer.state.status !== 'ready' ||
+        !isSameBoundIdentity(startClientId) ||
+        resetKeys.has(resetKey)
+      ) {
+        return 'stopped';
+      }
+      resetKeys.add(resetKey);
+      let ok = false;
+      try {
+        const res = await postDeviceBinding(fapiClient, DEVICE_BINDING_RESET_PATH, undefined, true);
+        const data = res.ok && res.status === 200 ? unwrapFapiObject(res.payload) : null;
+        ok = data?.object === 'device_binding_reset' && data.reset === true;
+      } catch {
+        ok = false;
+      }
+      if (!ok || !isActive()) {
+        return 'stopped';
+      }
+      options.setNonce?.();
+      removeState();
+      clearKeyRelinkCookies(options.getCookieSuffix?.());
+      if (!isClientGet && options.applyClient) {
+        const apply = options.applyClient;
+        const refreshInit: FapiRequestInit & { [INTERNAL_RECOVERY]?: boolean } = {
+          method: 'GET',
+          path: '/client',
+          [INTERNAL_RECOVERY]: true,
+        };
+        await fapiClient
+          .request<ClientJSON>(refreshInit, { fetchMaxTries: 1 })
+          .then(res => {
+            const raw = res.ok && isActive() ? (res.payload?.response ?? res.payload) : null;
+            const data = raw && typeof raw === 'object' ? (raw as ClientJSON) : null;
+            if (data && !data.device_binding) {
+              apply(data);
+            }
+          })
+          .catch(() => {});
+      }
+      return 'reset';
+    })().finally(() => {
+      resetPromise = null;
+    });
+    resetPromise = run;
+    return run;
+  }
+
+  function handleKeyMismatch(startClientId: string, isClientGet: boolean): Promise<'renewed' | 'reset' | 'stopped'> {
+    if (mismatchPromise) {
+      return mismatchPromise;
+    }
+    const run = (async (): Promise<'renewed' | 'reset' | 'stopped'> => {
+      if (!isActive() || signer.state.status !== 'ready' || !isSameBoundIdentity(startClientId)) {
+        return 'stopped';
+      }
+      const jkt = await loadMatchingJkt();
+      if (!jkt || !isActive() || !isSameBoundIdentity(startClientId)) {
+        return 'stopped';
+      }
+      if (resetKeys.has(`${startClientId}:${jkt}`)) {
+        return 'stopped';
+      }
+      const disc = await discover({ requireExistingKey: true });
+      if (!disc.ok || !isActive() || !isSameBoundIdentity(startClientId)) {
+        return 'stopped';
+      }
+      if (disc.result.action === 'resume') {
+        const renewed = await renewWithSessionId(disc.result.sessionId);
+        return renewed === 'renewed' && isSameBoundIdentity(startClientId) ? 'renewed' : 'stopped';
+      }
+      if (disc.result.action === 'sponsor') {
+        await tryStartEnrollment(
+          startClientId,
+          () => isActive() && !suppressAutoEnrollment && isSameBoundIdentity(startClientId),
+          disc.result,
+        );
+        return 'stopped';
+      }
+      if (disc.result.action === 'approve') {
+        const wasUnproven = unprovenKeys.has(`${startClientId}:${jkt}`) || unprovenKeys.has(`:${jkt}`);
+        if (!wasUnproven) {
+          await tryStartEnrollment(
+            startClientId,
+            () => isActive() && !suppressAutoEnrollment && isSameBoundIdentity(startClientId),
+            disc.result,
+          );
+          return 'stopped';
+        }
+      }
+      return resetAndRestart(startClientId, jkt, isClientGet);
+    })().finally(() => {
+      mismatchPromise = null;
+    });
+    mismatchPromise = run;
+    return run;
+  }
+
+  function renewCredential(
+    request: FapiRequestInit,
+    attempt: FapiFetchAttempt,
+  ): Promise<'renewed' | 'reset' | 'stopped'> {
+    const signed = options.attemptSigned?.get(attempt);
+    if (signed && signed[1] < signer.renewalGen) {
+      return Promise.resolve('renewed');
+    }
+    if (renewalPromise) {
+      return renewalPromise;
+    }
+    const run = (async (): Promise<'renewed' | 'reset' | 'stopped'> => {
+      if (!isActive() || signer.state.status !== 'ready') {
+        return 'stopped';
+      }
+      const startClient = getCurrentClient();
+      if (startClient && !startClient.deviceBinding) {
+        return 'stopped';
+      }
+      const startClientId = startClient?.id || '';
+      const isClientGet = request.path === '/client' && attempt.method === 'GET';
+
+      if (isClientGet && options.takeCallback) {
+        const cbHref = options.takeCallback();
+        if (cbHref) {
+          const extracted = extractDeviceBindingCallback(cbHref);
+          if (extracted && extracted[2] === null) {
+            started = true;
+            suppressAutoEnrollment = true;
+            inFlight = true;
+            try {
+              const redeemed = await handleCodeRedemption(
+                extracted[3] ? 'awaiting_sponsor' : 'awaiting_approval',
+                extracted[4],
+                extracted[5],
+                extracted[6],
+                true,
+              );
+              return redeemed ? 'renewed' : 'stopped';
+            } finally {
+              inFlight = false;
+            }
+          }
+        }
+      }
+
+      let failedSid: string | undefined;
+      const sid = resolveKnownSessionId(request, attempt);
+      if (sid) {
+        const r = await renewWithSessionId(sid);
+        if (!isActive() || !isSameBoundIdentity(startClientId)) {
+          return 'stopped';
+        }
+        if (r === 'renewed') {
+          return 'renewed';
+        }
+        if (r === 'key_mismatch') {
+          return handleKeyMismatch(startClientId, isClientGet);
+        }
+        if (r === 'failed') {
+          return 'stopped';
+        }
+        failedSid = sid;
+      }
+
+      const disc = await discover({ requireExistingKey: true });
+      if (!disc.ok || !isActive() || !isSameBoundIdentity(startClientId)) {
+        return 'stopped';
+      }
+      if (disc.result.action === 'resume') {
+        if (disc.result.sessionId === failedSid) {
+          return 'stopped';
+        }
+        const r = await renewWithSessionId(disc.result.sessionId);
+        if (!isActive() || !isSameBoundIdentity(startClientId)) {
+          return 'stopped';
+        }
+        if (r === 'renewed') {
+          return 'renewed';
+        }
+        if (r === 'key_mismatch') {
+          return handleKeyMismatch(startClientId, isClientGet);
+        }
+        return 'stopped';
+      }
+      if (disc.result.action === 'sponsor' || disc.result.action === 'approve') {
+        await tryStartEnrollment(
+          startClientId,
+          () => isActive() && !suppressAutoEnrollment && isSameBoundIdentity(startClientId),
+          disc.result,
+        );
+        return 'stopped';
+      }
+      return 'stopped';
+    })().finally(() => {
+      renewalPromise = null;
+    });
+    renewalPromise = run;
+    return run;
+  }
+
+  async function handleFetch401(
+    attempt: FapiFetchAttempt,
+    response: Response,
+    request: FapiRequestInit,
+  ): Promise<boolean> {
+    if (response.status !== 401 || !isActive()) {
+      return false;
+    }
+    const err = await parseFapiError(response);
+    if (!err || !err.code.startsWith('device_binding_')) {
+      return false;
+    }
+    const used = requestRetryMask.get(request) ?? 0;
+    const isInternal = Boolean((request as Record<symbol, unknown>)[INTERNAL_RECOVERY]);
+
+    if (err.code === CODE_NONCE_REQUIRED) {
+      const nonce = err.meta?.nonce;
+      if (used & RETRY_NONCE || signer.state.status !== 'ready' || !isStr(nonce)) {
+        return false;
+      }
+      options.setNonce?.(nonce);
+      requestRetryMask.set(request, used | RETRY_NONCE);
+      return true;
+    }
+
+    if (err.code === CODE_PROOF_INVALID) {
+      const serverTime = err.meta?.server_time;
+      if (
+        used & RETRY_SKEW ||
+        signer.state.status !== 'ready' ||
+        typeof serverTime !== 'number' ||
+        !Number.isSafeInteger(serverTime) ||
+        serverTime <= 0
+      ) {
+        return false;
+      }
+      const signed = options.attemptSigned?.get(attempt);
+      const signedSec = signed ? signed[0] : Math.floor((signer.now() + signer.clockOffsetMs) / 1000);
+      if (Math.abs(serverTime - signedSec) < SKEW_RETRY_THRESHOLD_SEC) {
+        return false;
+      }
+      signer.clockOffsetMs = serverTime * 1000 - signer.now();
+      requestRetryMask.set(request, used | RETRY_SKEW);
+      return true;
+    }
+
+    const path = request.path || '';
+    if (err.code === CODE_CREDENTIAL_INVALID) {
+      if (
+        isInternal ||
+        used & RETRY_CREDENTIAL ||
+        signer.state.status !== 'ready' ||
+        path.startsWith(DEVICE_BINDING_PATH_BASE) ||
+        BASE_TOKENS_PATH_RE.test(path)
+      ) {
+        return false;
+      }
+      requestRetryMask.set(request, used | RETRY_CREDENTIAL);
+      const outcome = await renewCredential(request, attempt);
+      if (outcome === 'renewed') {
+        return true;
+      }
+      if (outcome === 'reset' && path === '/client' && attempt.method === 'GET' && !(used & RETRY_RESET)) {
+        requestRetryMask.set(request, used | RETRY_CREDENTIAL | RETRY_RESET);
+        return true;
+      }
+      return false;
+    }
+
+    if (err.code === CODE_KEY_MISMATCH) {
+      if (isInternal || signer.state.status !== 'ready' || path.startsWith(DEVICE_BINDING_PATH_BASE)) {
+        return false;
+      }
+      const isClientGet = path === '/client' && attempt.method === 'GET';
+      const outcome = await handleKeyMismatch(getCurrentClient()?.id || '', isClientGet);
+      if (outcome === 'renewed' && !(used & RETRY_CREDENTIAL)) {
+        requestRetryMask.set(request, used | RETRY_CREDENTIAL);
+        return true;
+      }
+      if (outcome === 'reset' && isClientGet && !(used & RETRY_RESET)) {
+        requestRetryMask.set(request, used | RETRY_RESET);
+        return true;
+      }
+      return false;
+    }
+
+    return false;
+  }
+
+  function clearRelink(): void {
+    if (!isActive()) {
+      return;
+    }
+    clearKeyRelinkCookies(options.getCookieSuffix?.());
+  }
+
+  return { start, onClientUpdate, handleFetch401, clearRelink };
 }
