@@ -43,6 +43,7 @@ import type {
   SignInFactorTwoMethod,
   SignInIdentifierField,
   SignInMethod,
+  SignInPasswordOutcome,
   SignInResetMethod,
   SignInResult,
   SignInStatus,
@@ -88,8 +89,13 @@ export interface SignInFactorOneModel {
   needsCode: (method: SignInFactorOneCodeMethod, preparedMethodId: string | null) => boolean;
   /** Sends a code for the method from the sign-in the identifier started. */
   send: (method: SignInFactorOneCodeMethod) => Promise<void>;
-  /** Checks the password or code against the sign-in the identifier started. A sign-in already complete is returned as it is. */
-  verify: (method: SignInMethod, value: string) => Promise<SignInResult>;
+  /** Checks the code against the sign-in the identifier started. A sign-in already complete is returned as it is. */
+  verify: (method: SignInFactorOneCodeMethod, code: string) => Promise<SignInResult>;
+  /**
+   * Checks the password against the sign-in the identifier started. A password FAPI refuses as found in a breach or
+   * compromised is a rejection, not an error. A sign-in already complete is returned as it is.
+   */
+  verifyPassword: (password: string) => Promise<SignInPasswordOutcome>;
   /** The instance's support email, which Get help and no-methods open the mail client to. */
   supportEmail: string;
 }
