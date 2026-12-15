@@ -60,7 +60,9 @@ export default defineConfig((overrideOptions: Options) => {
   return {
     entry: {
       index: 'src/index.ts',
+      'index.native': 'src/index.native.ts',
       internal: 'src/internal.ts',
+      'internal.native': 'src/internal.native.ts',
       errors: 'src/errors.ts',
       experimental: 'src/experimental.ts',
       legacy: 'src/legacy.ts',
