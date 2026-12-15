@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { signInMessages } from '../sign-in.messages';
-import type { SignInCodeMethod, SignInMethod, SignInOverlay, SignInScreen } from '../sign-in.types';
+import type {
+  SignInCodeMethod,
+  SignInFactorTwoMethod,
+  SignInMethod,
+  SignInOverlay,
+  SignInScreen,
+} from '../sign-in.types';
 import type { FactorVerificationState } from '../sign-in.utils';
-import { initialPreparedMethodId, methodLabel, needsCodeSent, otherMethods, signInScreen } from '../sign-in.utils';
+import {
+  factorTwoMethodLabel,
+  initialPreparedMethodId,
+  methodLabel,
+  needsCodeSent,
+  otherMethods,
+  signInScreen,
+  startingFactorTwoMethod,
+} from '../sign-in.utils';
 
 const PASSWORD: SignInMethod = { id: 'password', strategy: 'password' };
 const EMAIL_A: SignInCodeMethod = {
@@ -25,6 +39,9 @@ const PHONE: SignInCodeMethod = {
   identifier: '+15555550100',
 };
 
+const TOTP: SignInFactorTwoMethod = { id: 'totp', strategy: 'totp' };
+const BACKUP_CODE: SignInFactorTwoMethod = { id: 'backup_code', strategy: 'backup_code' };
+
 describe('initialPreparedMethodId', () => {
   it('returns null when a second email address could hold the code', () => {
     expect(
@@ -32,7 +49,7 @@ describe('initialPreparedMethodId', () => {
     ).toBeNull();
   });
 
-  it.each<[string, SignInMethod | null, FactorVerificationState, string | null]>([
+  it.each<[string, SignInMethod | SignInFactorTwoMethod | null, FactorVerificationState, string | null]>([
     [
       'returns the starting code id when an unverified code is already out',
       EMAIL_A,
@@ -50,6 +67,12 @@ describe('initialPreparedMethodId', () => {
       'returns null when the starting method is password',
       PASSWORD,
       { status: 'unverified', strategy: 'email_code' },
+      null,
+    ],
+    [
+      'returns null when the starting method is an authenticator app',
+      TOTP,
+      { status: 'unverified', strategy: 'totp' },
       null,
     ],
     ['returns null when there is no starting method', null, { status: 'unverified', strategy: 'email_code' }, null],
@@ -117,6 +140,8 @@ describe('needsCodeSent', () => {
 });
 
 describe('signInScreen', () => {
+  const NO_FACTOR_TWO = { method: null, overlay: [] };
+
   it.each<[string, SignInMethod | null, readonly SignInOverlay[], boolean, SignInScreen]>([
     ['shows the password card for password', PASSWORD, [], false, 'password'],
     ['shows the code card for a code method', PHONE, [], false, 'code'],
@@ -126,11 +151,37 @@ describe('signInScreen', () => {
     ['shows no-methods when the sign-in has no first factor', null, [], true, 'noMethods'],
     ['falls back to the password card when no method has a screen yet', null, [], false, 'password'],
   ])('%s', (_name, method, overlay, noMethods, expected) => {
-    expect(signInScreen('factorOne', method, overlay, noMethods)).toBe(expected);
+    expect(signInScreen('factorOne', { method, overlay }, NO_FACTOR_TWO, noMethods)).toBe(expected);
   });
 
-  it('shows start on the start route whatever factor-one holds', () => {
-    expect(signInScreen('start', EMAIL_A, ['methods'], false)).toBe('start');
+  it('shows start on the start route whatever the factors hold', () => {
+    const factorOne = { method: EMAIL_A, overlay: ['methods'] as const };
+    const factorTwo = { method: TOTP, overlay: ['help'] as const };
+    expect(signInScreen('start', factorOne, factorTwo, false)).toBe('start');
+  });
+
+  it.each<[string, SignInFactorTwoMethod | null, readonly SignInOverlay[], SignInScreen]>([
+    ['shows the code card for an authenticator app', TOTP, [], 'factorTwoCode'],
+    ['shows the code card for an SMS code', PHONE, [], 'factorTwoCode'],
+    ['shows the code card for an email code', EMAIL_A, [], 'factorTwoCode'],
+    ['shows the backup code card for a backup code', BACKUP_CODE, [], 'factorTwoBackupCode'],
+    ['shows the second-factor list over a card', TOTP, ['methods'], 'factorTwoMethods'],
+    ['shows help over the second-factor list', TOTP, ['methods', 'help'], 'factorTwoHelp'],
+    ['shows loading when a finished sign-in has no second factor to draw', null, [], 'loading'],
+  ])('%s', (_name, method, overlay, expected) => {
+    const factorOne = { method: PASSWORD, overlay: ['methods'] as const };
+    expect(signInScreen('factorTwo', factorOne, { method, overlay }, false)).toBe(expected);
+  });
+});
+
+describe('startingFactorTwoMethod', () => {
+  it.each<[string, readonly SignInFactorTwoMethod[], SignInFactorTwoMethod | null]>([
+    ['prefers the authenticator app', [BACKUP_CODE, PHONE, TOTP], TOTP],
+    ['then an SMS code', [BACKUP_CODE, EMAIL_A, PHONE], PHONE],
+    ['then the first one listed', [EMAIL_A, BACKUP_CODE], EMAIL_A],
+    ['has none when the sign-in lists none it draws', [], null],
+  ])('%s', (_name, methods, expected) => {
+    expect(startingFactorTwoMethod(methods)).toBe(expected);
   });
 });
 
@@ -151,5 +202,16 @@ describe('methodLabel', () => {
     [PHONE, 'Send SMS code to +1 (555) 555-0100'],
   ])('labels %o', (method, expected) => {
     expect(methodLabel(method, signInMessages)).toBe(expected);
+  });
+});
+
+describe('factorTwoMethodLabel', () => {
+  it.each<[SignInFactorTwoMethod, string]>([
+    [TOTP, 'Use your authenticator app'],
+    [BACKUP_CODE, 'Use a backup code'],
+    [EMAIL_A, 'Email code to ada@example.com'],
+    [PHONE, 'Send SMS code to +1 (555) 555-0100'],
+  ])('labels %o', (method, expected) => {
+    expect(factorTwoMethodLabel(method, signInMessages)).toBe(expected);
   });
 });

@@ -43,7 +43,14 @@ export function signInStart(scope: SignInModelScope): SignInStartModel {
             if (!sessionId) {
               throw cause;
             }
-            return { status: 'complete', sessionId, startingMethod: null, methods: [], noMethods: false };
+            return {
+              status: 'complete',
+              sessionId,
+              startingMethod: null,
+              methods: [],
+              noMethods: false,
+              factorTwo: { startingMethod: null, methods: [] },
+            };
           }
         },
         'identifier',

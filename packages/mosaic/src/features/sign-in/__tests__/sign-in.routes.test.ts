@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AuthSessionOverride } from '../../auth-flow/auth-flow.types';
+import type { SignInRoute } from '../sign-in.routes';
 import { correctRoute, nextFor } from '../sign-in.routes';
-import type { SignInResult } from '../sign-in.types';
+import type { SignInFactorTwoMethod, SignInResult } from '../sign-in.types';
 
 const PASSWORD = { id: 'password', strategy: 'password' } as const;
 const EMAIL_CODE = {
@@ -11,21 +12,29 @@ const EMAIL_CODE = {
   emailAddressId: 'idn_1',
   identifier: 'ada@example.com',
 } as const;
+const TOTP = { id: 'totp', strategy: 'totp' } as const;
 const STAY = { type: 'stay' } as const;
 
 const resultOf = (
   status: SignInResult['status'],
   startingMethod: SignInResult['startingMethod'],
-  { noMethods = false, sessionId = 'sess_1' }: { noMethods?: boolean; sessionId?: string } = {},
+  {
+    noMethods = false,
+    sessionId = 'sess_1',
+    secondFactor = null,
+  }: { noMethods?: boolean; sessionId?: string; secondFactor?: SignInFactorTwoMethod | null } = {},
 ): SignInResult => {
-  const methods = startingMethod ? [startingMethod] : [];
-  return status === 'complete'
-    ? { status, sessionId, startingMethod, methods, noMethods }
-    : { status, startingMethod, methods, noMethods };
+  const factors = {
+    startingMethod,
+    methods: startingMethod ? [startingMethod] : [],
+    noMethods,
+    factorTwo: { startingMethod: secondFactor, methods: secondFactor ? [secondFactor] : [] },
+  };
+  return status === 'complete' ? { status, sessionId, ...factors } : { status, ...factors };
 };
 
 describe('nextFor', () => {
-  it.each<[string, SignInResult, 'start' | 'factorOne', ReturnType<typeof nextFor>]>([
+  it.each<[string, SignInResult, SignInRoute, ReturnType<typeof nextFor>]>([
     [
       'moves to factor-one for a password',
       resultOf('first_factor', PASSWORD),
@@ -54,8 +63,32 @@ describe('nextFor', () => {
     ],
     ['finishes from start too', resultOf('complete', null), 'start', { type: 'finish', sessionId: 'sess_1' }],
     ['stays for an identifier', resultOf('identifier', null, { noMethods: true }), 'start', STAY],
-    ['stays for a second factor', resultOf('second_factor', PASSWORD), 'factorOne', STAY],
+    [
+      'moves to factor-two for a second factor',
+      resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
+      'factorOne',
+      { type: 'route', route: 'factorTwo' },
+    ],
+    [
+      'moves to factor-two from start too',
+      resultOf('second_factor', null, { secondFactor: TOTP }),
+      'start',
+      { type: 'route', route: 'factorTwo' },
+    ],
+    ['stays for a second factor with no screen', resultOf('second_factor', PASSWORD), 'factorOne', STAY],
     ['stays for the new-device check', resultOf('client_trust', PASSWORD), 'factorOne', STAY],
+    [
+      'stays on factor-two for a second factor',
+      resultOf('second_factor', null, { secondFactor: TOTP }),
+      'factorTwo',
+      STAY,
+    ],
+    [
+      'finishes a complete sign-in from factor-two',
+      resultOf('complete', null),
+      'factorTwo',
+      { type: 'finish', sessionId: 'sess_1' },
+    ],
     ['stays for a new password', resultOf('new_password', null), 'start', STAY],
     ['stays for a Protect check', resultOf('protect', null), 'start', STAY],
     ['stays for a transfer', resultOf('transfer', null), 'start', STAY],
@@ -66,7 +99,7 @@ describe('nextFor', () => {
 });
 
 describe('correctRoute', () => {
-  it.each<[string, 'start' | 'factorOne', AuthSessionOverride<never>['type'], SignInResult, 'start' | 'factorOne']>([
+  it.each<[string, SignInRoute, AuthSessionOverride<never>['type'], SignInResult, SignInRoute]>([
     ['always shows start', 'start', 'none', resultOf('first_factor', PASSWORD), 'start'],
     [
       'sends factor-one with no sign-in to start',
@@ -86,11 +119,40 @@ describe('correctRoute', () => {
     ],
     ['sends factor-one with no method it draws to start', 'factorOne', 'none', resultOf('first_factor', null), 'start'],
     [
-      'keeps factor-one for a status with no screen',
+      'keeps factor-one for a later status',
       'factorOne',
       'none',
-      resultOf('second_factor', PASSWORD),
+      resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
       'factorOne',
+    ],
+    [
+      'shows factor-two for a second factor',
+      'factorTwo',
+      'none',
+      resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
+      'factorTwo',
+    ],
+    ['sends factor-two with no sign-in to start', 'factorTwo', 'none', resultOf('identifier', null), 'start'],
+    [
+      'sends factor-two to start while the sign-in still needs its first factor',
+      'factorTwo',
+      'none',
+      resultOf('first_factor', PASSWORD),
+      'start',
+    ],
+    [
+      'sends factor-two with no second factor it draws to start',
+      'factorTwo',
+      'none',
+      resultOf('second_factor', PASSWORD),
+      'start',
+    ],
+    [
+      'keeps factor-two after an activation that failed',
+      'factorTwo',
+      'none',
+      resultOf('complete', null, { sessionId: 's' }),
+      'factorTwo',
     ],
     [
       'keeps factor-one after an activation that failed',
