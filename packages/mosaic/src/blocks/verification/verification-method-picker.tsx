@@ -1,5 +1,5 @@
 import { useMergeRefs } from '@floating-ui/react';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
@@ -38,9 +38,11 @@ interface VerificationMethodPickerLead {
 interface VerificationMethodPickerProps {
   messages: VerificationMethodPickerMessages;
   lead?: VerificationMethodPickerLead;
+  before?: ReactNode;
   methods: readonly VerificationMethod[];
   globalErrorMessage?: string;
   pendingMethodId?: string;
+  disabled?: boolean;
   onSelect: (methodId: string) => void;
   onHelp: () => void;
   onBack?: () => void;
@@ -50,16 +52,18 @@ interface VerificationMethodPickerProps {
 export function VerificationMethodPicker({
   messages,
   lead,
+  before,
   methods,
   globalErrorMessage,
   pendingMethodId,
+  disabled = false,
   onSelect,
   onHelp,
   onBack,
   focusRef,
 }: VerificationMethodPickerProps) {
   const firstRef = useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLElement>()]);
-  const isDisabled = Boolean(pendingMethodId);
+  const isDisabled = disabled || Boolean(pendingMethodId);
 
   return (
     <>
@@ -85,9 +89,10 @@ export function VerificationMethodPicker({
             >
               {lead.label}
             </Button>
-            {methods.length > 0 ? <Separator>{lead.dividerLabel}</Separator> : null}
+            {methods.length > 0 || before ? <Separator>{lead.dividerLabel}</Separator> : null}
           </>
         ) : null}
+        {before}
         <Item.Group>
           {methods.map((method, index) => {
             const isPending = pendingMethodId === method.id;
@@ -153,7 +158,7 @@ export function VerificationMethodPicker({
             variant='link'
             disabled={isDisabled}
             onClick={() => {
-              if (!pendingMethodId) {
+              if (!isDisabled) {
                 onHelp();
               }
             }}
