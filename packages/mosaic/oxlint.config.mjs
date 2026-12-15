@@ -660,6 +660,7 @@ export default defineConfig({
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
       rules: {
         'mosaic/no-raw-invoke': 'error',
+        'mosaic/xstyle-last': 'error',
       },
     },
     {
