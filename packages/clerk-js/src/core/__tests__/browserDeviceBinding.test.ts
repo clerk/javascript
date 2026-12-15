@@ -757,6 +757,8 @@ describe('browserDeviceBinding', () => {
             url?: URL;
             rawUrl?: string;
           };
+          Object.defineProperty(err, 'cause', { value: inner, enumerable: true });
+          Object.assign(err, { originalError: inner });
           err.url = fetchUrl;
           err.rawUrl = fetchUrl.toString();
           return Promise.reject(err);
@@ -816,6 +818,26 @@ describe('browserDeviceBinding', () => {
       } finally {
         debugModule.__internal_resetDebugLogger();
       }
+    });
+
+    it('leaves unsigned network errors untouched without reading extra properties', async () => {
+      const client = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => 'sess_1',
+      });
+      attachBrowserDeviceBinding(client, { frontendApi: FRONTEND_API, isEnabled: () => false });
+      const error = new TypeError('connection lost');
+      const get = vi.fn(() => {
+        throw new Error('unexpected property read');
+      });
+      Object.defineProperty(error, 'details', { enumerable: true, get });
+      const log = vi.spyOn(debugLogger, 'error').mockImplementation(() => {});
+      globalThis.fetch = vi.fn().mockRejectedValue(error);
+
+      await expect(client.request({ path: '/client/sign_ins', method: 'POST' })).rejects.toThrow(/connection lost/);
+      expect(get).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledWith('network error', expect.objectContaining({ error }), 'fapiClient');
     });
 
     it('preserves unrelated onBeforeFetch hook errors while redacting URL-bearing fetch errors', async () => {

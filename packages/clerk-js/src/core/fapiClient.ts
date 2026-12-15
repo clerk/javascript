@@ -168,93 +168,17 @@ function redactProofFromString(value: string, proofs: ReadonlySet<string>): stri
   return result;
 }
 
-function sanitizeFetchError(error: unknown, proofs: ReadonlySet<string>, seen = new WeakSet<object>()): unknown {
-  if (typeof error === 'string') {
-    return redactProofFromString(error, proofs);
-  }
-  if (!error || typeof error !== 'object') {
+function sanitizeFetchError(error: unknown, proofs: ReadonlySet<string>): unknown {
+  if (!proofs.size) {
     return error;
   }
-  if (error instanceof URL) {
-    if (error.searchParams.has(DEVICE_BINDING_PROOF_PARAM)) {
-      const clone = new URL(error);
-      clone.searchParams.delete(DEVICE_BINDING_PROOF_PARAM);
-      return clone;
-    }
-    const raw = error.toString();
-    const redacted = redactProofFromString(raw, proofs);
-    return redacted === raw ? error : new URL(redacted);
+
+  try {
+    const message = error instanceof Error ? error.message : String(error);
+    return new Error(redactProofFromString(message, proofs));
+  } catch {
+    return new Error('Failed to fetch');
   }
-  if (seen.has(error)) {
-    return error;
-  }
-  seen.add(error);
-
-  if (error instanceof Error) {
-    const nextMessage = redactProofFromString(error.message, proofs);
-    const nextStack = typeof error.stack === 'string' ? redactProofFromString(error.stack, proofs) : error.stack;
-    const rawString = String(error);
-    const nextString = redactProofFromString(rawString, proofs);
-    const hasCause = 'cause' in error;
-    const rawCause = hasCause ? (error as Error & { cause?: unknown }).cause : undefined;
-    const nextCause = hasCause ? sanitizeFetchError(rawCause, proofs, seen) : undefined;
-
-    let changed =
-      nextMessage !== error.message ||
-      nextStack !== error.stack ||
-      nextString !== rawString ||
-      (hasCause && nextCause !== rawCause);
-
-    const extraEntries: Array<[string, unknown]> = [];
-    for (const [k, v] of Object.entries(error)) {
-      const sanitizedVal = sanitizeFetchError(v, proofs, seen);
-      if (sanitizedVal !== v) {
-        changed = true;
-      }
-      extraEntries.push([k, sanitizedVal]);
-    }
-
-    if (!changed) {
-      return error;
-    }
-
-    const message = nextMessage !== error.message ? nextMessage : nextString !== rawString ? nextString : nextMessage;
-    const sanitized = new Error(message);
-    sanitized.name = error.name;
-    if (typeof nextStack === 'string') {
-      sanitized.stack = nextStack;
-    }
-    if (hasCause) {
-      (sanitized as Error & { cause?: unknown }).cause = nextCause;
-    }
-    for (const [k, v] of extraEntries) {
-      (sanitized as unknown as Record<string, unknown>)[k] = v;
-    }
-    return sanitized;
-  }
-
-  if (Array.isArray(error)) {
-    let changed = false;
-    const next = error.map(item => {
-      const sanitizedItem = sanitizeFetchError(item, proofs, seen);
-      if (sanitizedItem !== item) {
-        changed = true;
-      }
-      return sanitizedItem;
-    });
-    return changed ? next : error;
-  }
-
-  let changed = false;
-  const next: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(error)) {
-    const sanitizedVal = sanitizeFetchError(v, proofs, seen);
-    if (sanitizedVal !== v) {
-      changed = true;
-    }
-    next[k] = sanitizedVal;
-  }
-  return changed ? next : error;
 }
 
 export function createFapiClient(options: FapiClientOptions): FapiClient {
