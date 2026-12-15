@@ -140,10 +140,128 @@ function isMergeableBody(body: unknown): body is Record<string, unknown> | undef
   return prototype === Object.prototype || prototype === null;
 }
 
+const DEVICE_BINDING_PROOF_PARAM = '__clerk_dpop';
+
+const postBeforeFetchRegistrars = new WeakMap<FapiClient, (callback: FapiFetchCallback) => void>();
+
+// Runs after regular onBeforeFetch hooks so browser signing sees headers/params added by native hooks regardless of registration order.
+export function registerPostBeforeFetch(client: FapiClient, callback: FapiFetchCallback): void {
+  const register = postBeforeFetchRegistrars.get(client);
+  if (register) {
+    register(callback);
+  } else {
+    client.onBeforeFetch(callback);
+  }
+}
+
+function redactProofFromString(value: string, proofs: ReadonlySet<string>): string {
+  let result = value
+    .replace(/\?__clerk_dpop=[^&\s#'")\]}>]*&/g, '?')
+    .replace(/[?&]__clerk_dpop=[^&\s#'")\]}>]*/g, '')
+    .replace(/__clerk_dpop=[^&\s#'")\]}>]*/g, '[REDACTED]')
+    .replace(/__clerk_dpop%3D[A-Za-z0-9._~-]*/gi, '[REDACTED]');
+  for (const proof of proofs) {
+    if (proof && result.includes(proof)) {
+      result = result.split(proof).join('[REDACTED]');
+    }
+  }
+  return result;
+}
+
+function sanitizeFetchError(error: unknown, proofs: ReadonlySet<string>, seen = new WeakSet<object>()): unknown {
+  if (typeof error === 'string') {
+    return redactProofFromString(error, proofs);
+  }
+  if (!error || typeof error !== 'object') {
+    return error;
+  }
+  if (error instanceof URL) {
+    if (error.searchParams.has(DEVICE_BINDING_PROOF_PARAM)) {
+      const clone = new URL(error);
+      clone.searchParams.delete(DEVICE_BINDING_PROOF_PARAM);
+      return clone;
+    }
+    const raw = error.toString();
+    const redacted = redactProofFromString(raw, proofs);
+    return redacted === raw ? error : new URL(redacted);
+  }
+  if (seen.has(error)) {
+    return error;
+  }
+  seen.add(error);
+
+  if (error instanceof Error) {
+    const nextMessage = redactProofFromString(error.message, proofs);
+    const nextStack = typeof error.stack === 'string' ? redactProofFromString(error.stack, proofs) : error.stack;
+    const rawString = String(error);
+    const nextString = redactProofFromString(rawString, proofs);
+    const hasCause = 'cause' in error;
+    const rawCause = hasCause ? (error as Error & { cause?: unknown }).cause : undefined;
+    const nextCause = hasCause ? sanitizeFetchError(rawCause, proofs, seen) : undefined;
+
+    let changed =
+      nextMessage !== error.message ||
+      nextStack !== error.stack ||
+      nextString !== rawString ||
+      (hasCause && nextCause !== rawCause);
+
+    const extraEntries: Array<[string, unknown]> = [];
+    for (const [k, v] of Object.entries(error)) {
+      const sanitizedVal = sanitizeFetchError(v, proofs, seen);
+      if (sanitizedVal !== v) {
+        changed = true;
+      }
+      extraEntries.push([k, sanitizedVal]);
+    }
+
+    if (!changed) {
+      return error;
+    }
+
+    const message = nextMessage !== error.message ? nextMessage : nextString !== rawString ? nextString : nextMessage;
+    const sanitized = new Error(message);
+    sanitized.name = error.name;
+    if (typeof nextStack === 'string') {
+      sanitized.stack = nextStack;
+    }
+    if (hasCause) {
+      (sanitized as Error & { cause?: unknown }).cause = nextCause;
+    }
+    for (const [k, v] of extraEntries) {
+      (sanitized as unknown as Record<string, unknown>)[k] = v;
+    }
+    return sanitized;
+  }
+
+  if (Array.isArray(error)) {
+    let changed = false;
+    const next = error.map(item => {
+      const sanitizedItem = sanitizeFetchError(item, proofs, seen);
+      if (sanitizedItem !== item) {
+        changed = true;
+      }
+      return sanitizedItem;
+    });
+    return changed ? next : error;
+  }
+
+  let changed = false;
+  const next: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(error)) {
+    const sanitizedVal = sanitizeFetchError(v, proofs, seen);
+    if (sanitizedVal !== v) {
+      changed = true;
+    }
+    next[k] = sanitizedVal;
+  }
+  return changed ? next : error;
+}
+
 export function createFapiClient(options: FapiClientOptions): FapiClient {
   const onBeforeRequestCallbacks: Array<FapiRequestCallback<unknown>> = [];
   const onAfterResponseCallbacks: Array<FapiRequestCallback<unknown>> = [];
   const onBeforeFetchCallbacks: Array<FapiFetchCallback> = [];
+  const postBeforeFetchCallbacks: Array<FapiFetchCallback> = [];
   const onFetchResponseCallbacks: Array<FapiFetchResponseCallback> = [];
 
   function onBeforeRequest(callback: FapiRequestCallback<unknown>) {
@@ -162,12 +280,25 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     onFetchResponseCallbacks.push(callback);
   }
 
-  async function fetchOnce(url: URL, fetchOpts: FapiRequestInit, requestInit: FapiRequestInit, attempt: number) {
+  async function fetchOnce(
+    url: URL,
+    fetchOpts: FapiRequestInit,
+    requestInit: FapiRequestInit,
+    attempt: number,
+    attemptProofs: Set<string>,
+  ) {
     const headers = new Headers(fetchOpts.headers);
     const method = fetchOpts.method === 'GET' ? 'GET' : 'POST';
     const fetchAttempt: FapiFetchAttempt = { url: new URL(url), method, headers, attempt };
     for (const callback of onBeforeFetchCallbacks) {
       await callback(fetchAttempt, requestInit);
+    }
+    for (const callback of postBeforeFetchCallbacks) {
+      await callback(fetchAttempt, requestInit);
+    }
+    const proof = fetchAttempt.url.searchParams.get(DEVICE_BINDING_PROOF_PARAM);
+    if (proof) {
+      attemptProofs.add(proof);
     }
     const response = await fetch(fetchAttempt.url, { ...fetchOpts, headers });
     return { fetchAttempt, response };
@@ -181,17 +312,26 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     return refetch;
   }
 
-  function createAttemptFetcher(url: URL, fetchOpts: FapiRequestInit, requestInit: FapiRequestInit) {
-    if (onBeforeFetchCallbacks.length === 0 && onFetchResponseCallbacks.length === 0) {
+  function createAttemptFetcher(
+    url: URL,
+    fetchOpts: FapiRequestInit,
+    requestInit: FapiRequestInit,
+    attemptProofs: Set<string>,
+  ) {
+    if (
+      onBeforeFetchCallbacks.length === 0 &&
+      postBeforeFetchCallbacks.length === 0 &&
+      onFetchResponseCallbacks.length === 0
+    ) {
       return () => fetch(url, fetchOpts);
     }
     let attempt = 0;
     return async () => {
-      const first = await fetchOnce(url, fetchOpts, requestInit, attempt++);
+      const first = await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs);
       if (!(await wantsRefetch(first.fetchAttempt, first.response, requestInit))) {
         return first.response;
       }
-      return (await fetchOnce(url, fetchOpts, requestInit, attempt++)).response;
+      return (await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs)).response;
     };
   }
 
@@ -368,11 +508,12 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
       credentials: requestInit.credentials || 'include',
     };
 
+    const attemptProofs = new Set<string>();
     try {
       if (beforeRequestCallbacksResult) {
         const maxTries = requestOptions?.fetchMaxTries ?? (isBrowserOnline() ? 4 : 11);
         // TODO @userland-errors:
-        response = await retry(createAttemptFetcher(url, fetchOpts, requestInit), {
+        response = await retry(createAttemptFetcher(url, fetchOpts, requestInit, attemptProofs), {
           // This retry handles only network errors, not 4xx or 5xx responses,
           // so we want to try once immediately to handle simple network blips.
           // Since fapiClient is responsible for the network layer only,
@@ -396,9 +537,10 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
         response = new Response('{}', requestInit); // Mock an empty json response
       }
     } catch (e) {
-      const urlStr = url.toString();
-      debugLogger.error('network error', { error: e, url: urlStr, method }, 'fapiClient');
-      clerkNetworkError(urlStr, e);
+      const sanitizedError = sanitizeFetchError(e, attemptProofs);
+      const urlStr = redactProofFromString(url.toString(), attemptProofs);
+      debugLogger.error('network error', { error: sanitizedError, url: urlStr, method }, 'fapiClient');
+      clerkNetworkError(urlStr, sanitizedError as Error);
     }
 
     // 204 No Content responses do not have a body so we should not try to parse it.
@@ -429,7 +571,7 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     return fapiResponse;
   }
 
-  return {
+  const client: FapiClient = {
     buildEmailAddress,
     buildUrl,
     onAfterResponse,
@@ -438,4 +580,8 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     onFetchResponse,
     request,
   };
+  postBeforeFetchRegistrars.set(client, callback => {
+    postBeforeFetchCallbacks.push(callback);
+  });
+  return client;
 }

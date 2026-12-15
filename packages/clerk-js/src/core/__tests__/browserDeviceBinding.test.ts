@@ -135,6 +135,49 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
                   });
                   return putReq;
                 },
+                add: (value: unknown, key: IDBValidKey) => {
+                  const addReq: Record<string, any> = {
+                    result: undefined,
+                    error: null,
+                    onsuccess: null,
+                    onerror: null,
+                  };
+                  queueMicrotask(() => {
+                    if (behavior.failWrite) {
+                      addReq.error = behavior.failWrite;
+                      tx.error = behavior.failWrite;
+                      const errEvent = new Event('error', { cancelable: true });
+                      addReq.onerror?.(errEvent);
+                      if (!errEvent.defaultPrevented) {
+                        tx.onerror?.(errEvent);
+                        tx.onabort?.(new Event('abort'));
+                      }
+                      return;
+                    }
+                    if (storeMap?.has(key)) {
+                      const constraintError = new DOMException(
+                        'Key already exists in the object store.',
+                        'ConstraintError',
+                      );
+                      addReq.error = constraintError;
+                      const errEvent = new Event('error', { cancelable: true });
+                      addReq.onerror?.(errEvent);
+                      if (errEvent.defaultPrevented) {
+                        tx.oncomplete?.(new Event('complete'));
+                      } else {
+                        tx.error = constraintError;
+                        tx.onerror?.(errEvent);
+                        tx.onabort?.(new Event('abort'));
+                      }
+                      return;
+                    }
+                    storeMap?.set(key, value);
+                    addReq.result = key;
+                    addReq.onsuccess?.(new Event('success'));
+                    tx.oncomplete?.(new Event('complete'));
+                  });
+                  return addReq;
+                },
               }),
             };
             return tx;
@@ -244,6 +287,39 @@ async function verifyProofSignature(jwt: string, publicJwk: JsonWebKey): Promise
     signature as BufferSource,
     new TextEncoder().encode(signingInput),
   );
+}
+
+function deepSerializeForLeakCheck(value: unknown, seen = new WeakSet<object>()): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return String(value);
+  }
+  if (value instanceof URL) {
+    return value.toString();
+  }
+  if (seen.has(value)) {
+    return '[Circular]';
+  }
+  seen.add(value);
+  if (value instanceof Error) {
+    const parts = [
+      value.name,
+      value.message,
+      value.stack ?? '',
+      String(value),
+      'cause' in value ? deepSerializeForLeakCheck((value as Error & { cause?: unknown }).cause, seen) : '',
+      ...Object.entries(value).map(([k, v]) => `${k}:${deepSerializeForLeakCheck(v, seen)}`),
+    ];
+    return parts.join(' ');
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => deepSerializeForLeakCheck(item, seen)).join(' ');
+  }
+  return Object.entries(value)
+    .map(([k, v]) => `${k}:${deepSerializeForLeakCheck(v, seen)}`)
+    .join(' ');
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -392,6 +468,76 @@ describe('browserDeviceBinding', () => {
       }
       expect(generateKeySpy).toHaveBeenCalledTimes(1);
       expect(stateA.key.publicJwk).toEqual(stateB.key.publicJwk);
+    });
+
+    it('converges to one key across two independent module instances racing without navigator.locks', async () => {
+      Object.defineProperty(globalThis.navigator, 'locks', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+      installFakeIdb({ openDelayMs: 5 });
+
+      vi.resetModules();
+      const tabAModule = await import('../browserDeviceBinding');
+      vi.resetModules();
+      const tabBModule = await import('../browserDeviceBinding');
+
+      const signerA = new tabAModule.BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1_797_292_800_000 });
+      const signerB = new tabBModule.BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1_797_292_801_000 });
+      const [stateA, stateB] = await Promise.all([signerA.ensureKey(), signerB.ensureKey()]);
+
+      expect(stateA.status).toBe('ready');
+      expect(stateB.status).toBe('ready');
+      if (stateA.status !== 'ready' || stateB.status !== 'ready') {
+        throw new Error('expected ready');
+      }
+
+      const stored = fakeIdb.getRecord(
+        DEVICE_BINDING_DB_NAME,
+        DEVICE_BINDING_STORE_NAME,
+        FRONTEND_API,
+      ) as BrowserDeviceKeyRecord;
+      expect(stateA.key.publicJwk).toEqual(stateB.key.publicJwk);
+      expect(stateA.key.createdAt).toBe(stateB.key.createdAt);
+      expect(stateA.key.publicJwk).toEqual(stored.publicJwk);
+      expect(stateA.key.createdAt).toBe(stored.createdAt);
+    });
+
+    it('converges to one key across two independent module instances when navigator.locks rejects', async () => {
+      Object.defineProperty(globalThis.navigator, 'locks', {
+        configurable: true,
+        writable: true,
+        value: {
+          request: vi.fn().mockRejectedValue(new DOMException('Opaque origin', 'SecurityError')),
+          query: vi.fn(),
+        },
+      });
+      installFakeIdb({ openDelayMs: 5 });
+
+      vi.resetModules();
+      const tabAModule = await import('../browserDeviceBinding');
+      vi.resetModules();
+      const tabBModule = await import('../browserDeviceBinding');
+
+      const signerA = new tabAModule.BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1_797_292_800_000 });
+      const signerB = new tabBModule.BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1_797_292_802_000 });
+      const [stateA, stateB] = await Promise.all([signerA.ensureKey(), signerB.ensureKey()]);
+
+      expect(stateA.status).toBe('ready');
+      expect(stateB.status).toBe('ready');
+      if (stateA.status !== 'ready' || stateB.status !== 'ready') {
+        throw new Error('expected ready');
+      }
+
+      const stored = fakeIdb.getRecord(
+        DEVICE_BINDING_DB_NAME,
+        DEVICE_BINDING_STORE_NAME,
+        FRONTEND_API,
+      ) as BrowserDeviceKeyRecord;
+      expect(stateA.key.publicJwk).toEqual(stateB.key.publicJwk);
+      expect(stateA.key.createdAt).toBe(stateB.key.createdAt);
+      expect(stateA.key.publicJwk).toEqual(stored.publicJwk);
     });
   });
 
@@ -555,84 +701,146 @@ describe('browserDeviceBinding', () => {
     it('never leaks the proof into request.url, thrown errors, console messages, or telemetry', async () => {
       const telemetryRecord = vi.fn();
       const telemetryRecordLog = vi.fn();
-      const debugErrorSpy = vi.spyOn(debugLogger, 'error');
-      const debugWarnSpy = vi.spyOn(debugLogger, 'warn');
-      const debugInfoSpy = vi.spyOn(debugLogger, 'info');
-      const debugDebugSpy = vi.spyOn(debugLogger, 'debug');
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
       const consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
       const consoleDebugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
 
-      const clerk = new Clerk(PUBLISHABLE_KEY);
-      clerk.telemetry = { record: telemetryRecord, recordLog: telemetryRecordLog } as any;
-      clerk.updateEnvironment(new Environment({ web_device_binding: 'observe' } as EnvironmentJSON));
-      const client = clerk.getFapiClient();
+      vi.resetModules();
+      const debugUtil = await import('@/utils/debug');
+      const debugModule = await import('@/core/modules/debug');
+      const { Clerk: IsolatedClerk } = await import('../clerk');
+      const { Environment: IsolatedEnvironment } = await import('../resources/Environment');
 
-      let requestUrlBefore = '';
-      let requestUrlAfter = '';
-      client.onBeforeRequest(req => {
-        requestUrlBefore = req.url?.toString() ?? '';
+      const telemetryCollector = { record: telemetryRecord, recordLog: telemetryRecordLog } as any;
+      debugUtil.initDebugLogger({
+        enabled: true,
+        logLevel: 'error',
+        telemetryCollector,
       });
-      client.onAfterResponse(req => {
-        requestUrlAfter = req.url?.toString() ?? '';
-      });
+      await debugModule.getDebugLogger({ logLevel: 'error', telemetryCollector });
 
-      await client.request({ path: '/client', method: 'GET' });
-      const firstProof = ((globalThis.fetch as Mock).mock.calls[0][0] as URL).searchParams.get(
-        DEVICE_BINDING_QUERY_PARAM,
-      )!;
-      expect(firstProof).toBeTruthy();
-      expect(requestUrlBefore).not.toContain(DEVICE_BINDING_QUERY_PARAM);
-      expect(requestUrlBefore).not.toContain(firstProof);
-      expect(requestUrlAfter).not.toContain(DEVICE_BINDING_QUERY_PARAM);
-      expect(requestUrlAfter).not.toContain(firstProof);
+      const debugErrorSpy = vi.spyOn(debugUtil.debugLogger, 'error');
+      const debugWarnSpy = vi.spyOn(debugUtil.debugLogger, 'warn');
+      const debugInfoSpy = vi.spyOn(debugUtil.debugLogger, 'info');
+      const debugDebugSpy = vi.spyOn(debugUtil.debugLogger, 'debug');
 
-      globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
-      let caughtMessage = '';
       try {
-        await client.request({ path: '/client/sign_ins', method: 'POST' });
-      } catch (err) {
-        caughtMessage = err instanceof Error ? err.message : String(err);
+        const clerk = new IsolatedClerk(PUBLISHABLE_KEY);
+        clerk.telemetry = telemetryCollector;
+        clerk.updateEnvironment(new IsolatedEnvironment({ web_device_binding: 'observe' } as EnvironmentJSON));
+        const client = clerk.getFapiClient();
+
+        let requestUrlBefore = '';
+        let requestUrlAfter = '';
+        client.onBeforeRequest(req => {
+          requestUrlBefore = req.url?.toString() ?? '';
+        });
+        client.onAfterResponse(req => {
+          requestUrlAfter = req.url?.toString() ?? '';
+        });
+
+        await client.request({ path: '/client', method: 'GET' });
+        const firstProof = ((globalThis.fetch as Mock).mock.calls[0][0] as URL).searchParams.get(
+          DEVICE_BINDING_QUERY_PARAM,
+        )!;
+        expect(firstProof).toBeTruthy();
+        expect(requestUrlBefore).not.toContain(DEVICE_BINDING_QUERY_PARAM);
+        expect(requestUrlBefore).not.toContain(firstProof);
+        expect(requestUrlAfter).not.toContain(DEVICE_BINDING_QUERY_PARAM);
+        expect(requestUrlAfter).not.toContain(firstProof);
+
+        globalThis.fetch = vi.fn().mockImplementation((fetchUrl: URL) => {
+          const inner = new TypeError(`Inner failure for ${fetchUrl.toString()}`);
+          const err = new TypeError(`Failed to fetch ${fetchUrl.toString()}`, { cause: inner }) as TypeError & {
+            url?: URL;
+            rawUrl?: string;
+          };
+          err.url = fetchUrl;
+          err.rawUrl = fetchUrl.toString();
+          return Promise.reject(err);
+        });
+
+        let caughtError: unknown;
+        try {
+          await client.request({ path: '/client/sign_ins', method: 'POST' });
+        } catch (err) {
+          caughtError = err;
+        }
+        // Flush async debug transport delivery to console and telemetry.
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        const failedProof = ((globalThis.fetch as Mock).mock.calls[0][0] as URL).searchParams.get(
+          DEVICE_BINDING_QUERY_PARAM,
+        )!;
+        expect(failedProof).toBeTruthy();
+
+        const serializedCaught = deepSerializeForLeakCheck(caughtError);
+        expect(serializedCaught).toContain('Network error');
+        expect(serializedCaught).toContain('Failed to fetch');
+        expect(serializedCaught).not.toContain(DEVICE_BINDING_QUERY_PARAM);
+        expect(serializedCaught).not.toContain(failedProof);
+
+        expect(debugErrorSpy).toHaveBeenCalled();
+        const allDebugArgs = deepSerializeForLeakCheck([
+          ...debugErrorSpy.mock.calls,
+          ...debugWarnSpy.mock.calls,
+          ...debugInfoSpy.mock.calls,
+          ...debugDebugSpy.mock.calls,
+        ]);
+        expect(allDebugArgs).not.toContain(DEVICE_BINDING_QUERY_PARAM);
+        expect(allDebugArgs).not.toContain(firstProof);
+        expect(allDebugArgs).not.toContain(failedProof);
+
+        expect(consoleErrorSpy).toHaveBeenCalled();
+        const allConsoleArgs = deepSerializeForLeakCheck([
+          ...consoleErrorSpy.mock.calls,
+          ...consoleWarnSpy.mock.calls,
+          ...consoleLogSpy.mock.calls,
+          ...consoleInfoSpy.mock.calls,
+          ...consoleDebugSpy.mock.calls,
+        ]);
+        expect(allConsoleArgs).not.toContain(DEVICE_BINDING_QUERY_PARAM);
+        expect(allConsoleArgs).not.toContain(firstProof);
+        expect(allConsoleArgs).not.toContain(failedProof);
+
+        expect(telemetryRecordLog).toHaveBeenCalled();
+        const allTelemetry = deepSerializeForLeakCheck([
+          ...telemetryRecord.mock.calls,
+          ...telemetryRecordLog.mock.calls,
+        ]);
+        expect(allTelemetry).not.toContain(DEVICE_BINDING_QUERY_PARAM);
+        expect(allTelemetry).not.toContain(firstProof);
+        expect(allTelemetry).not.toContain(failedProof);
+      } finally {
+        debugModule.__internal_resetDebugLogger();
       }
-      const failedProof = ((globalThis.fetch as Mock).mock.calls[0][0] as URL).searchParams.get(
-        DEVICE_BINDING_QUERY_PARAM,
-      )!;
-      expect(failedProof).toBeTruthy();
-      expect(caughtMessage).toContain('Network error');
-      expect(caughtMessage).not.toContain(DEVICE_BINDING_QUERY_PARAM);
-      expect(caughtMessage).not.toContain(failedProof);
+    });
 
-      expect(debugErrorSpy).toHaveBeenCalled();
-      const allDebugArgs = JSON.stringify([
-        ...debugErrorSpy.mock.calls,
-        ...debugWarnSpy.mock.calls,
-        ...debugInfoSpy.mock.calls,
-        ...debugDebugSpy.mock.calls,
-      ]);
-      expect(allDebugArgs).not.toContain(DEVICE_BINDING_QUERY_PARAM);
-      expect(allDebugArgs).not.toContain(firstProof);
-      expect(allDebugArgs).not.toContain(failedProof);
+    it('preserves unrelated onBeforeFetch hook errors while redacting URL-bearing fetch errors', async () => {
+      const debugErrorSpy = vi.spyOn(debugLogger, 'error');
+      const client = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => 'sess_1',
+      });
+      attachBrowserDeviceBinding(client, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+      });
 
-      const allConsoleArgs = [
-        ...consoleErrorSpy.mock.calls,
-        ...consoleWarnSpy.mock.calls,
-        ...consoleLogSpy.mock.calls,
-        ...consoleInfoSpy.mock.calls,
-        ...consoleDebugSpy.mock.calls,
-      ]
-        .flat()
-        .map(arg => (typeof arg === 'string' ? arg : JSON.stringify(arg)))
-        .join(' ');
-      expect(allConsoleArgs).not.toContain(DEVICE_BINDING_QUERY_PARAM);
-      expect(allConsoleArgs).not.toContain(firstProof);
-      expect(allConsoleArgs).not.toContain(failedProof);
+      const hookError = new Error('custom hook failure');
+      client.onBeforeFetch(() => Promise.reject(hookError));
 
-      const allTelemetry = JSON.stringify([...telemetryRecord.mock.calls, ...telemetryRecordLog.mock.calls]);
-      expect(allTelemetry).not.toContain(DEVICE_BINDING_QUERY_PARAM);
-      expect(allTelemetry).not.toContain(firstProof);
-      expect(allTelemetry).not.toContain(failedProof);
+      await expect(client.request({ path: '/client/sign_ins', method: 'POST' })).rejects.toThrow(
+        /Network error.*custom hook failure/,
+      );
+      expect(debugErrorSpy).toHaveBeenCalledWith(
+        'network error',
+        expect.objectContaining({ error: hookError }),
+        'fapiClient',
+      );
     });
 
     it('keeps the request header set identical with the signer on and off', async () => {
@@ -757,6 +965,62 @@ describe('browserDeviceBinding', () => {
         DEVICE_BINDING_QUERY_PARAM,
       )!;
       expect(decodeProof(secondProof).payload.nonce).toBe(NONCE_1);
+    });
+
+    it('prefers the newer in-memory nonce when localStorage stays readable with a stale value after a quota error', async () => {
+      const NONCE_3 = 'AQAAAABrI0CC2z9mR5oP0xS4tV7yZ1aD3eF6gH8iJ0kL2mN4pR6sT8u';
+      const originalSetItem = Storage.prototype.setItem;
+      let rejectWrites = false;
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+        this: Storage,
+        key: string,
+        value: string,
+      ) {
+        if (rejectWrites) {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        }
+        return originalSetItem.call(this, key, value);
+      });
+
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ object: 'token', jwt: 'tok_1', device_binding_nonce: NONCE_1 }))
+        .mockResolvedValueOnce(jsonResponse({ object: 'token', jwt: 'tok_2', device_binding_nonce: NONCE_2 }))
+        .mockResolvedValueOnce(jsonResponse({ object: 'token', jwt: 'tok_3' }))
+        .mockResolvedValueOnce(jsonResponse({ object: 'token', jwt: 'tok_4' }));
+
+      const client = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => 'sess_1',
+      });
+      attachBrowserDeviceBinding(client, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+      });
+
+      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      expect(globalThis.localStorage.getItem(STORAGE_KEY)).toBe(NONCE_1);
+
+      rejectWrites = true;
+      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      expect(globalThis.localStorage.getItem(STORAGE_KEY)).toBe(NONCE_1);
+
+      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      const thirdProof = ((globalThis.fetch as Mock).mock.calls[2][0] as URL).searchParams.get(
+        DEVICE_BINDING_QUERY_PARAM,
+      )!;
+      expect(decodeProof(thirdProof).payload.nonce).toBe(NONCE_2);
+
+      // Another tab updating localStorage to a newer value supersedes the in-memory fallback.
+      rejectWrites = false;
+      globalThis.localStorage.setItem(STORAGE_KEY, NONCE_3);
+      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      const fourthProof = ((globalThis.fetch as Mock).mock.calls[3][0] as URL).searchParams.get(
+        DEVICE_BINDING_QUERY_PARAM,
+      )!;
+      expect(decodeProof(fourthProof).payload.nonce).toBe(NONCE_3);
+      setItemSpy.mockRestore();
     });
 
     it('falls back to memory when localStorage is absent', async () => {
@@ -1049,9 +1313,70 @@ describe('browserDeviceBinding', () => {
       }
     });
 
+    it('imports browserDeviceBinding and Clerk cleanly when TextEncoder is absent', async () => {
+      const originalTextEncoderDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'TextEncoder');
+      delete (globalThis as Record<string, unknown>).TextEncoder;
+
+      try {
+        vi.resetModules();
+        const bindingModule = await import('../browserDeviceBinding');
+        const clerkModule = await import('../clerk');
+
+        const clerk = new clerkModule.Clerk(PUBLISHABLE_KEY);
+        clerk.__internal_onBeforeFetch(({ headers }) => {
+          headers.set('DPoP', 'expo-native-proof-no-textencoder');
+        });
+        clerk.updateEnvironment(new Environment({ web_device_binding: 'enforce' } as EnvironmentJSON));
+
+        await clerk.getFapiClient().request({ path: '/client', method: 'GET' });
+        const [fetchedUrl, fetchInit] = (globalThis.fetch as Mock).mock.calls[0] as [URL, RequestInit];
+        expect((fetchInit.headers as Headers).get('dpop')).toBe('expo-native-proof-no-textencoder');
+        expect(fetchedUrl.searchParams.get(bindingModule.DEVICE_BINDING_QUERY_PARAM)).toBeNull();
+        expect(fakeIdb.openCalls).toHaveLength(0);
+      } finally {
+        if (originalTextEncoderDescriptor) {
+          Object.defineProperty(globalThis, 'TextEncoder', originalTextEncoderDescriptor);
+        }
+      }
+    });
+
+    it('still signs every browser fetch when non-native __internal_onBeforeFetch hooks are registered before or after environment loads', async () => {
+      const clerkBefore = new Clerk(PUBLISHABLE_KEY);
+      const hookOrderBefore: string[] = [];
+      clerkBefore.__internal_onBeforeFetch(({ url }) => {
+        hookOrderBefore.push('external');
+        expect(url.searchParams.get(DEVICE_BINDING_QUERY_PARAM)).toBeNull();
+        url.searchParams.set('trace', 'before');
+      });
+      clerkBefore.updateEnvironment(new Environment({ web_device_binding: 'enforce' } as EnvironmentJSON));
+
+      await clerkBefore.getFapiClient().request({ path: '/client', method: 'GET' });
+      const firstUrl = (globalThis.fetch as Mock).mock.calls[0][0] as URL;
+      expect(hookOrderBefore).toEqual(['external']);
+      expect(firstUrl.searchParams.get('trace')).toBe('before');
+      expect(firstUrl.searchParams.get(DEVICE_BINDING_QUERY_PARAM)).toBeTruthy();
+      expect(firstUrl.searchParams.get(DEVICE_BINDING_NONE_QUERY_PARAM)).toBeNull();
+
+      const clerkAfter = new Clerk(PUBLISHABLE_KEY);
+      clerkAfter.updateEnvironment(new Environment({ web_device_binding: 'enforce' } as EnvironmentJSON));
+      clerkAfter.__internal_onBeforeFetch(({ url }) => {
+        expect(url.searchParams.get(DEVICE_BINDING_QUERY_PARAM)).toBeNull();
+        url.searchParams.set('trace', 'after');
+      });
+
+      await clerkAfter.getFapiClient().request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      const secondUrl = (globalThis.fetch as Mock).mock.calls[1][0] as URL;
+      expect(secondUrl.searchParams.get('trace')).toBe('after');
+      expect(secondUrl.searchParams.get(DEVICE_BINDING_QUERY_PARAM)).toBeTruthy();
+      expect(secondUrl.searchParams.get(DEVICE_BINDING_NONE_QUERY_PARAM)).toBeNull();
+    });
+
     it('keeps Expo DPoP header hooks working with no __clerk_dpop parameter or storage access', async () => {
       const getItemSpy = vi.spyOn(Storage.prototype, 'getItem');
       const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValue(jsonResponse({ object: 'token', jwt: 'tok_1', device_binding_nonce: 'nonce_native_1' }));
 
       const clerk = new Clerk(PUBLISHABLE_KEY);
       clerk.__internal_onBeforeFetch(({ headers, attempt }) => {
@@ -1072,6 +1397,12 @@ describe('browserDeviceBinding', () => {
     });
 
     it('stays off when Expo hooks are registered even after environment enables web_device_binding', async () => {
+      const getItemSpy = vi.spyOn(Storage.prototype, 'getItem');
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValue(jsonResponse({ object: 'token', jwt: 'tok_1', device_binding_nonce: 'nonce_native_2' }));
+
       const clerk = new Clerk(PUBLISHABLE_KEY);
       clerk.updateEnvironment(new Environment({ web_device_binding: 'enforce' } as EnvironmentJSON));
       clerk.__internal_onBeforeFetch(({ headers, attempt }) => {
@@ -1085,20 +1416,46 @@ describe('browserDeviceBinding', () => {
       expect(fetchedUrl.searchParams.get(DEVICE_BINDING_QUERY_PARAM)).toBeNull();
       expect(fetchedUrl.searchParams.get(DEVICE_BINDING_NONE_QUERY_PARAM)).toBeNull();
       expect(fakeIdb.openCalls).toHaveLength(0);
+      expect(getItemSpy).not.toHaveBeenCalled();
+      expect(setItemSpy).not.toHaveBeenCalled();
     });
 
-    it('also skips browser signing if a DPoP header is present directly on FapiClient', async () => {
+    it('skips browser signing and storage when _is_native=1 is set on a request', async () => {
+      const getItemSpy = vi.spyOn(Storage.prototype, 'getItem');
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValue(jsonResponse({ object: 'token', jwt: 'tok_1', device_binding_nonce: 'nonce_native_3' }));
+
+      const clerk = new Clerk(PUBLISHABLE_KEY);
+      clerk.updateEnvironment(new Environment({ web_device_binding: 'enforce' } as EnvironmentJSON));
+      clerk.__internal_onBeforeRequest(req => {
+        req.url?.searchParams.append('_is_native', '1');
+      });
+
+      await clerk.getFapiClient().request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+
+      const fetchedUrl = (globalThis.fetch as Mock).mock.calls[0][0] as URL;
+      expect(fetchedUrl.searchParams.get('_is_native')).toBe('1');
+      expect(fetchedUrl.searchParams.get(DEVICE_BINDING_QUERY_PARAM)).toBeNull();
+      expect(fetchedUrl.searchParams.get(DEVICE_BINDING_NONE_QUERY_PARAM)).toBeNull();
+      expect(fakeIdb.openCalls).toHaveLength(0);
+      expect(getItemSpy).not.toHaveBeenCalled();
+      expect(setItemSpy).not.toHaveBeenCalled();
+    });
+
+    it('also skips browser signing if a DPoP header is added directly on FapiClient before or after attach', async () => {
       const client = createFapiClient({
         frontendApi: FRONTEND_API,
         instanceType: 'production',
         getSessionId: () => 'sess_1',
       });
-      client.onBeforeFetch(({ headers, attempt }) => {
-        headers.set('DPoP', `expo-proof-${attempt}`);
-      });
       attachBrowserDeviceBinding(client, {
         frontendApi: FRONTEND_API,
         isEnabled: () => true,
+      });
+      client.onBeforeFetch(({ headers, attempt }) => {
+        headers.set('DPoP', `expo-proof-${attempt}`);
       });
 
       await client.request({ path: '/client', method: 'GET' });

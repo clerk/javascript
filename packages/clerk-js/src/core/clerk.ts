@@ -298,7 +298,6 @@ export class Clerk implements ClerkInterface {
   #touchThrottledUntil = 0;
   #publicEventBus = createClerkEventBus();
   #moduleManager = new ModuleManager();
-  #hasExternalBeforeFetchHook = false;
   #browserDeviceBindingAttached = false;
 
   /**
@@ -3391,11 +3390,7 @@ export class Clerk implements ClerkInterface {
     Waitlist.join({ emailAddress });
 
   #isBrowserDeviceBindingEnabled = (): boolean => {
-    if (
-      this.#options.standardBrowser === false ||
-      this.#hasExternalBeforeFetchHook ||
-      !isBrowserDeviceBindingRuntime()
-    ) {
+    if (this.#options.standardBrowser === false || !isBrowserDeviceBindingRuntime()) {
       return false;
     }
     const mode = this.environment?.webDeviceBinding;
@@ -3512,7 +3507,6 @@ export class Clerk implements ClerkInterface {
   };
 
   __internal_onBeforeFetch = (callback: FapiFetchCallback): void => {
-    this.#hasExternalBeforeFetchHook = true;
     this.#fapiClient.onBeforeFetch(callback);
   };
 

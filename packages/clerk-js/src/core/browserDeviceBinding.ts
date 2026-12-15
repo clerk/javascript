@@ -1,4 +1,10 @@
-import type { FapiClient, FapiFetchAttempt, FapiResponse } from './fapiClient';
+import {
+  type FapiClient,
+  type FapiFetchAttempt,
+  type FapiRequestInit,
+  type FapiResponse,
+  registerPostBeforeFetch,
+} from './fapiClient';
 
 export const DEVICE_BINDING_QUERY_PARAM = '__clerk_dpop';
 export const DEVICE_BINDING_NONE_QUERY_PARAM = '__clerk_dpop_none';
@@ -60,9 +66,19 @@ export type BrowserDeviceBindingOptions = {
   now?: () => number;
 };
 
-const memoryNonceStore = new Map<string, string>();
+type MemoryNonceEntry = {
+  readonly nonce: string;
+  readonly supersededStorageValue: string | null | undefined;
+};
+
+const memoryNonceStore = new Map<string, MemoryNonceEntry>();
 const inProcessLocks = new Map<string, Promise<unknown>>();
-const textEncoder = new TextEncoder();
+let cachedTextEncoder: TextEncoder | undefined;
+
+// Constructed lazily inside the guarded signing path so non-browser bundles without TextEncoder load cleanly.
+function getTextEncoder(): TextEncoder {
+  return (cachedTextEncoder ??= new TextEncoder());
+}
 
 export function __internal_resetBrowserDeviceBindingStorage(): void {
   memoryNonceStore.clear();
@@ -112,7 +128,7 @@ function bytesToBase64Url(bytes: Uint8Array): string {
 }
 
 function jsonToBase64Url(value: unknown): string {
-  return bytesToBase64Url(textEncoder.encode(JSON.stringify(value)));
+  return bytesToBase64Url(getTextEncoder().encode(JSON.stringify(value)));
 }
 
 function generateJti(): string {
@@ -215,16 +231,37 @@ async function readKeyRecord(idb: IDBFactory, frontendApi: string): Promise<Brow
   }
 }
 
-async function writeKeyRecord(idb: IDBFactory, frontendApi: string, record: BrowserDeviceKeyRecord): Promise<void> {
+async function insertKeyRecordIfAbsent(
+  idb: IDBFactory,
+  frontendApi: string,
+  record: BrowserDeviceKeyRecord,
+): Promise<boolean> {
   const db = await openKeyDatabase(idb);
   try {
-    await new Promise<void>((resolve, reject) => {
+    return await new Promise<boolean>((resolve, reject) => {
+      let settled = false;
+      const finish = (cb: () => void) => {
+        if (!settled) {
+          settled = true;
+          cb();
+        }
+      };
       const tx = db.transaction(DEVICE_BINDING_STORE_NAME, 'readwrite');
       const store = tx.objectStore(DEVICE_BINDING_STORE_NAME);
-      store.put(record, frontendApi);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error('idb_write_failed'));
-      tx.onabort = () => reject(tx.error ?? new Error('idb_write_aborted'));
+      const req = store.add(record, frontendApi);
+      const handleError = (err: DOMException | Error | null, event?: Event) => {
+        if (err?.name === 'ConstraintError') {
+          event?.preventDefault?.();
+          event?.stopPropagation?.();
+          finish(() => resolve(false));
+          return;
+        }
+        finish(() => reject(err ?? new Error('idb_write_failed')));
+      };
+      req.onerror = event => handleError(req.error ?? tx.error, event);
+      tx.oncomplete = () => finish(() => resolve(true));
+      tx.onerror = event => handleError(tx.error ?? req.error, event);
+      tx.onabort = event => handleError(tx.error ?? req.error ?? new Error('idb_write_aborted'), event);
     });
   } finally {
     db.close();
@@ -258,9 +295,16 @@ async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): Promise
     locks = undefined;
   }
   if (typeof locks?.request === 'function') {
+    let acquired = false;
     try {
-      return await locks.request(lockName, () => fn());
-    } catch {
+      return await locks.request(lockName, () => {
+        acquired = true;
+        return fn();
+      });
+    } catch (err) {
+      if (acquired) {
+        throw err;
+      }
       // Fall back to in-process serialization when Web Locks rejects (e.g. opaque origin).
     }
   }
@@ -318,30 +362,65 @@ async function loadOrCreateKey(frontendApi: string, now: () => number): Promise<
       createdAt: now(),
     };
 
+    let inserted: boolean;
     try {
-      await writeKeyRecord(idb, frontendApi, record);
+      inserted = await insertKeyRecordIfAbsent(idb, frontendApi, record);
     } catch {
       return { status: 'cannot_prove', reason: 'key_storage_failed' };
     }
 
-    return { status: 'ready', key: record };
+    if (inserted) {
+      return { status: 'ready', key: record };
+    }
+
+    try {
+      const winner = await readKeyRecord(idb, frontendApi);
+      if (winner) {
+        return { status: 'ready', key: winner };
+      }
+    } catch {
+      return { status: 'cannot_prove', reason: 'storage_unavailable' };
+    }
+
+    return { status: 'cannot_prove', reason: 'key_storage_failed' };
   });
 }
 
 export function createBrowserDeviceNonceStore(frontendApi: string) {
   const storageKey = `${DEVICE_BINDING_NONCE_STORAGE_PREFIX}${frontendApi}`;
 
-  function read(): string | undefined {
+  function readStorageValue(): { ok: boolean; value: string | null } {
     try {
-      const value = localStorageOrNull()?.getItem(storageKey);
-      if (typeof value === 'string' && value.length > 0) {
-        return value;
+      const storage = localStorageOrNull();
+      if (!storage) {
+        return { ok: false, value: null };
       }
+      return { ok: true, value: storage.getItem(storageKey) };
     } catch {
-      // Blocked storage falls back to in-memory map.
+      return { ok: false, value: null };
     }
+  }
+
+  function read(): string | undefined {
+    const stored = readStorageValue();
     const fallback = memoryNonceStore.get(storageKey);
-    return fallback && fallback.length > 0 ? fallback : undefined;
+
+    if (fallback) {
+      // Prefer the newer in-memory nonce while localStorage still holds the stale value from before the failed write.
+      if (
+        stored.ok &&
+        typeof stored.value === 'string' &&
+        stored.value.length > 0 &&
+        fallback.supersededStorageValue !== undefined &&
+        stored.value !== fallback.supersededStorageValue
+      ) {
+        memoryNonceStore.delete(storageKey);
+        return stored.value;
+      }
+      return fallback.nonce;
+    }
+
+    return stored.ok && typeof stored.value === 'string' && stored.value.length > 0 ? stored.value : undefined;
   }
 
   function write(nonce: string): void {
@@ -358,7 +437,11 @@ export function createBrowserDeviceNonceStore(frontendApi: string) {
     } catch {
       // Blocked or full storage falls back to in-memory map.
     }
-    memoryNonceStore.set(storageKey, nonce);
+    const stored = readStorageValue();
+    memoryNonceStore.set(storageKey, {
+      nonce,
+      supersededStorageValue: stored.ok ? stored.value : undefined,
+    });
   }
 
   return { storageKey, read, write };
@@ -402,7 +485,7 @@ export async function signBrowserDeviceProof(
   }
 
   const signingInput = `${jsonToBase64Url(header)}.${jsonToBase64Url(payload)}`;
-  const signature = await subtle.sign(ECDSA_SIGN_PARAMS, key.privateKey, textEncoder.encode(signingInput));
+  const signature = await subtle.sign(ECDSA_SIGN_PARAMS, key.privateKey, getTextEncoder().encode(signingInput));
   return `${signingInput}.${bytesToBase64Url(new Uint8Array(signature))}`;
 }
 
@@ -499,7 +582,7 @@ export class BrowserDeviceBindingSigner {
   }
 
   async applyToAttempt(attempt: FapiFetchAttempt): Promise<void> {
-    if (attempt.headers.has('dpop') || attempt.url.searchParams.get('_is_native') === '1') {
+    if (isNativeDeviceBindingAttempt(attempt)) {
       return;
     }
     const attachment = await this.prepareAttachment(attempt.method, attempt.url);
@@ -507,16 +590,22 @@ export class BrowserDeviceBindingSigner {
   }
 }
 
+function isNativeDeviceBindingAttempt(attempt: FapiFetchAttempt): boolean {
+  return attempt.headers.has('dpop') || attempt.url.searchParams.get('_is_native') === '1';
+}
+
 export function attachBrowserDeviceBinding(
   fapiClient: FapiClient,
   options: BrowserDeviceBindingOptions,
 ): BrowserDeviceBindingSigner {
   const signer = new BrowserDeviceBindingSigner(options.frontendApi, { now: options.now });
+  const browserSignedRequests = new WeakSet<FapiRequestInit>();
 
-  fapiClient.onBeforeFetch(async attempt => {
-    if (!options.isEnabled()) {
+  registerPostBeforeFetch(fapiClient, async (attempt, request) => {
+    if (!options.isEnabled() || isNativeDeviceBindingAttempt(attempt)) {
       return;
     }
+    browserSignedRequests.add(request);
     try {
       await signer.applyToAttempt(attempt);
     } catch {
@@ -524,8 +613,8 @@ export function attachBrowserDeviceBinding(
     }
   });
 
-  fapiClient.onAfterResponse((_request, response) => {
-    if (!options.isEnabled()) {
+  fapiClient.onAfterResponse((request, response) => {
+    if (!options.isEnabled() || !browserSignedRequests.has(request)) {
       return;
     }
     try {
