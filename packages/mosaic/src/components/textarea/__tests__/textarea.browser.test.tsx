@@ -11,6 +11,7 @@ describe('Textarea', () => {
   it('uses rows as a minimum, grows with additional lines and shrinks when cleared', async () => {
     const { rerender } = render(<Textarea aria-label='Notes' />);
     const control = screen.getByRole('textbox');
+    expect(getComputedStyle(control).resize).toBe('vertical');
     const fourRows = control.clientHeight;
     const lineHeight = parseFloat(getComputedStyle(control).lineHeight);
 
@@ -30,6 +31,16 @@ describe('Textarea', () => {
     expect(control.clientHeight).toBe(twoRows);
   });
 
+  it('allows vertical resizing of read-only text', () => {
+    render(
+      <Textarea
+        aria-label='Notes'
+        readOnly
+      />,
+    );
+    expect(getComputedStyle(screen.getByRole('textbox')).resize).toBe('vertical');
+  });
+
   it('keeps overflowing disabled content reachable by pointer', () => {
     render(
       <Textarea
@@ -40,6 +51,7 @@ describe('Textarea', () => {
       />,
     );
     const control = screen.getByRole('textbox');
+    expect(getComputedStyle(control).resize).toBe('none');
     control.style.maxHeight = '3rem';
     expect(control.scrollHeight).toBeGreaterThan(control.clientHeight);
     const box = control.getBoundingClientRect();

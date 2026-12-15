@@ -15,6 +15,7 @@ export const styles = stylex.create({
   },
   disabled: {
     pointerEvents: 'auto',
+    resize: 'none',
   },
   rows: (rows: number) => ({
     '--_cl-textarea-rows': rows,
