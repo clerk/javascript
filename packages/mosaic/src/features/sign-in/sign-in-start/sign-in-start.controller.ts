@@ -1,8 +1,8 @@
 import { useForm } from '../../../components/form';
 import type { SignInStartModel } from '../sign-in.model';
-import type { SignInResult, SignInScreenFlow, SignInStartValues, SignInStartViewProps } from '../sign-in.types';
+import type { SignInResult, SignInStartFlow, SignInStartValues, SignInStartViewProps } from '../sign-in.types';
 
-export interface SignInStartScreen extends SignInScreenFlow {
+export interface SignInStartScreen extends SignInStartFlow {
   start: SignInStartModel;
   applicationName: string;
 }
@@ -12,6 +12,8 @@ export function useSignInStartController({
   applicationName,
   isPending,
   globalErrorMessage,
+  pendingProviderId,
+  onSelectProvider,
   onSubmit,
   onNext,
 }: SignInStartScreen): SignInStartViewProps {
@@ -24,11 +26,17 @@ export function useSignInStartController({
     onSuccess: onNext,
   });
 
+  const isDisabled = form.isSubmitting || isPending;
+
   return {
     applicationName,
     identifierField: start.identifierField,
     form,
-    isPending: form.isSubmitting || isPending,
+    isPending: isDisabled && !pendingProviderId,
+    isDisabled,
+    providers: start.providers,
+    pendingProviderId,
+    onSelectProvider,
     globalErrorMessage: form.error ?? globalErrorMessage,
     onSignUp: start.signUp,
     onJoinWaitlist: start.joinWaitlist,

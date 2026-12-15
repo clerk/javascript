@@ -1,7 +1,9 @@
 import type { SignInNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import type { OAuthStrategy } from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
+import type { AuthProvider } from '../../blocks/auth';
 import type { FlowDirection } from '../../components/flow';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
 import type { SignInFactorOneModel, SignInFactorTwoModel, SignInResetPasswordModel } from './sign-in.model';
@@ -54,8 +56,23 @@ export type SignInResult = {
   };
 } & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 
+/** A social provider the sign-in can start with. */
+export type SignInProvider = AuthProvider & { id: OAuthStrategy };
+
+/** The URL a finished sign-in lands on: after sign-in, or after sign-up when a provider's new account became a user. */
+export type SignInLanding = 'afterSignIn' | 'afterSignUp';
+
+/**
+ * What a provider's return came to: a session to activate, a sign-up the browser is leaving for, or a sign-in whose
+ * status places the visitor.
+ */
+export type SignInReturned =
+  | { type: 'finish'; sessionId: string; landing: SignInLanding }
+  | { type: 'leave' }
+  | { type: 'place' };
+
 export type SignInNext =
-  | { type: 'route'; route: Exclude<SignInRoute, 'start'>; replace: boolean }
+  | { type: 'route'; route: Exclude<SignInRoute, 'start' | 'ssoCallback'>; replace: boolean }
   /** `afterReset` shows the reset success message before the session activates, as `ui`'s reset success screen does. */
   | { type: 'finish'; sessionId: string; afterReset: boolean }
   | { type: 'stay' };
@@ -64,7 +81,7 @@ export type SignInNext =
  * Sign-in's screens: start, then factor-one's card for its method, or the method list, help or no-methods screen, then
  * the same for factor-two and the new-device check, which share their screens, and the new password form. The reset
  * success message shows on the route the reset finished on. `loading` shows when a finished sign-in has no card to come
- * back to.
+ * back to, and while a provider's return is settled.
  */
 export type SignInScreen =
   | 'start'
@@ -105,6 +122,19 @@ export interface SignInScreenFlow {
   onSubmit: () => void;
   onNext: (result: SignInResult) => void;
 }
+
+/** The provider buttons a screen draws. */
+export interface SignInProvidersViewProps {
+  providers: readonly AuthProvider[];
+  /** The provider whose redirect is starting. */
+  pendingProviderId?: string;
+  isDisabled: boolean;
+  onSelectProvider: (id: string) => void;
+}
+
+/** What the flow gives start: the screen's callbacks and the provider whose redirect is starting. */
+export interface SignInStartFlow
+  extends SignInScreenFlow, Pick<SignInProvidersViewProps, 'pendingProviderId' | 'onSelectProvider'> {}
 
 /**
  * What the flow gives factor-one's cards. A card shows Use another method, Get help or Forgot password? only when it
@@ -194,10 +224,11 @@ export interface SignInFactorOnePasswordValues {
   password: string;
 }
 
-export interface SignInStartViewProps {
+export interface SignInStartViewProps extends SignInProvidersViewProps {
   applicationName: string;
   identifierField: SignInIdentifierField;
   form: UseFormResult<SignInStartValues>;
+  /** The form's own request is running. `isDisabled` covers a provider's redirect too. */
   isPending: boolean;
   globalErrorMessage?: string;
   onSignUp?: () => void;
@@ -233,7 +264,7 @@ export interface SignInFactorOneCodeViewProps {
   onUseAnotherMethod?: () => void;
 }
 
-export interface SignInFactorOneMethodsViewProps {
+export interface SignInFactorOneMethodsViewProps extends SignInProvidersViewProps {
   /** `methods` for Use another method, or the list for a password the user cannot use. */
   list: 'methods' | SignInPasswordOverlay;
   methods: readonly SignInMethod[];

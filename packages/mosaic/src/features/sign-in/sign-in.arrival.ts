@@ -8,19 +8,35 @@ export interface SignInArrivalFacts {
   isSingleSession: boolean;
   route: SignInRoute;
   status: SignInStatus;
+  /** A provider's answer left an error on the sign-in. */
+  hasReturnError: boolean;
+  /** `setActive` is running. It starts before `session` says the session is activating. */
+  isSetActiveRunning: boolean;
 }
 
 export interface SignInArrival {
   /**
    * `leave` sends a visitor who is signed in away without showing the flow: on a single-session instance, and on any
    * instance when they land on factor-two, the new-device check or the new password form with a sign-in that has not
-   * passed its first factor, as `ui`'s `SignInFactorTwo` sends them on.
+   * passed its first factor, as `ui`'s `SignInFactorTwo` sends them on. `return` settles a provider's return: on
+   * `sso-callback`, and on start when the sign-in holds the provider's error, where `ui`'s start reports it. Start
+   * settles it because virtual routing lands a return's link after the mount, so that mount can be the return itself.
+   * A `setActive` that is running, or a session that is activating, keeps a return from being settled again, as
+   * `ui`'s `SSOCallback` waits on `setActive`.
    */
-  intent: 'visit' | 'leave';
+  intent: 'visit' | 'leave' | 'return';
+  route: SignInRoute;
   sessionOnArrival: AuthSessionPhase['type'];
 }
 
-export function signInArrival({ session, isSingleSession, route, status }: SignInArrivalFacts): SignInArrival {
+export function signInArrival({
+  session,
+  isSingleSession,
+  route,
+  status,
+  hasReturnError,
+  isSetActiveRunning,
+}: SignInArrivalFacts): SignInArrival {
   const override = sessionOverride({
     session,
     sessionOnArrival: session.type,
@@ -38,8 +54,12 @@ export function signInArrival({ session, isSingleSession, route, status }: SignI
     session.type === 'active' &&
     (route === 'factorTwo' || route === 'clientTrust' || route === 'resetPassword') &&
     (status === 'identifier' || status === 'first_factor');
-  return {
-    intent: override.type === 'leave' || isBeforeLaterRoute ? 'leave' : 'visit',
-    sessionOnArrival: session.type,
-  };
+  if (override.type === 'leave' || isBeforeLaterRoute) {
+    return { intent: 'leave', route, sessionOnArrival: session.type };
+  }
+  const isReturn =
+    override.type === 'none' &&
+    !isSetActiveRunning &&
+    (route === 'ssoCallback' || (route === 'start' && hasReturnError));
+  return { intent: isReturn ? 'return' : 'visit', route, sessionOnArrival: session.type };
 }

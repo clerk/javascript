@@ -8,6 +8,7 @@ import type { SignInProps } from '../sign-in';
 import {
   ACTIVATION,
   backupCodeHeading,
+  cardText,
   CODE_ATTEMPT,
   confirmPasswordField,
   continueButton,
@@ -60,11 +61,6 @@ async function passwordCard(user: FakeSignInUser, seed: FakeFapiSeed = {}, props
   await submitIdentifier(rendered.user);
   await passwordHeading();
   return rendered;
-}
-
-function cardText(heading: string) {
-  const card = screen.getByRole('heading', { name: heading }).closest('.cl-card-root') as HTMLElement;
-  return [...card.querySelectorAll('button, [role="separator"]')].map(element => element.textContent);
 }
 
 describe('opening forgot password from the password card', () => {
