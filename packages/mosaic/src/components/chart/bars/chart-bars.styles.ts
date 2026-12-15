@@ -10,7 +10,9 @@ export const barStyles = stylex.create({
     zIndex: 1,
   },
   bar: {
+    // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the smaller baseline corners of chart bars; no radius token matches this value.
     borderEndEndRadius: '2px',
+    // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the smaller baseline corners of chart bars; no radius token matches this value.
     borderEndStartRadius: '2px',
     borderStartEndRadius: radiusVars['--cl-radius-sm'],
     borderStartStartRadius: radiusVars['--cl-radius-sm'],

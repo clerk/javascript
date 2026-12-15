@@ -577,6 +577,7 @@ export default defineConfig({
         '@stylexjs/sort-keys': 'error',
         '@stylexjs/valid-shorthands': 'error',
         '@stylexjs/valid-styles': 'error',
+        'mosaic/use-style-tokens': 'error',
         'eslint-compat/no-restricted-syntax': ['error', ...jsxGuards],
       },
     },

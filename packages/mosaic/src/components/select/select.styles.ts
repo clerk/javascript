@@ -13,6 +13,7 @@ const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 // viewport's 6px padding and its own 6px padding, on both the text and the icon's edge, at the
 // same 32px height.
 
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing control hover border; no current color token has this value.
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
 
 export const trigger = stylex.create({
