@@ -24,6 +24,7 @@ export const styles = stylex.create({
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
     fontSize: typeScaleVars['--cl-text-sm-size'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
+    overflowWrap: 'anywhere',
     paddingInlineEnd: `calc(${space['2']} + (1lh - 1cap) / 2)`,
     paddingInlineStart: `calc(${space['2']} + (1lh - ${iconSize}) / 2)`,
   },

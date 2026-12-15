@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { Table } from './index';
+import { Table } from '../index';
 
 afterEach(() => cleanup());
 

@@ -632,6 +632,11 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/primitives/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: { 'mosaic/no-dom-direction': 'error' },
+    },
+    {
       files: ['src/primitives/**/*'],
       excludeFiles: ['src/**/*.test.{ts,tsx}'],
       rules: {
