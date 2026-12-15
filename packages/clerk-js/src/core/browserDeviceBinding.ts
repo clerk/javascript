@@ -1,5 +1,6 @@
 import type { ClientJSON, ClientResource } from '@clerk/shared/types';
 
+import { callbackName, TICKET_PARAM } from './browserDeviceCallback';
 import type { BrowserDeviceEnrollmentController } from './browserDeviceEnrollment';
 import {
   type BrowserDeviceKeyRecord,
@@ -41,9 +42,6 @@ export {
 export const DEVICE_BINDING_NONCE_STORAGE_PREFIX = '__clerk_device_binding_nonce:';
 export const DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX = '__clerk_device_binding_enrollment:';
 
-const CB_PARAM_RE = /^(?:__|%5f%5f)clerk_key_(?:(ticket)=|(?:state|code|error)(?:=|$))/i;
-const CB_HASH_TICKET_RE = /#(?:.*&)?(?:__|%5f%5f)clerk_key_ticket=/i;
-
 export type BrowserDeviceProofAttachment =
   | { readonly kind: 'proof'; readonly proof: string }
   | { readonly kind: 'cannot_prove'; readonly reason: CannotProveReason };
@@ -77,22 +75,17 @@ export function isBrowserDeviceBindingRuntime(): boolean {
 
 export function captureDeviceBindingCallback(strip = true): string | null {
   const cleanHref = (href: string) => {
-    if (!/clerk_key_/i.test(href)) {
-      return null;
-    }
     const u = new URL(href);
     const clean = (raw: string) => {
-      const isQ = raw[0] === '?';
-      const parts = raw.length > 1 ? raw.slice(1).split('&') : [];
-      const kept = parts.filter(p => {
-        const m = CB_PARAM_RE.exec(p);
-        return !(m && (isQ ? !m[1] : p.includes('=')));
-      });
-      return kept.length === parts.length ? raw : kept.some(v => isQ || v) ? `${raw[0]}${kept.join('&')}` : '';
+      const parts = raw
+        .slice(1)
+        .split('&')
+        .filter(p => !callbackName(p, raw[0] === '?'));
+      return parts.length ? raw[0] + parts.join('&') : '';
     };
-    const s = clean(u.search);
-    const h = clean(u.hash);
-    return s === u.search && h === u.hash ? null : `${u.pathname}${s}${h}`;
+    const s = u.search && clean(u.search);
+    const h = u.hash && clean(u.hash);
+    return s === u.search && h === u.hash ? null : u.pathname + s + h;
   };
   return tryGlobal(() => {
     const href = window.location.href;
@@ -100,18 +93,15 @@ export function captureDeviceBindingCallback(strip = true): string | null {
     if (rel === null) {
       return undefined;
     }
-    if (strip) {
-      try {
-        window.history.replaceState(window.history.state, '', rel);
-        if (cleanHref(window.location.href) === null) {
-          return href;
-        }
-      } catch {
-        return '';
-      }
-      return '';
+    if (!strip) {
+      return href;
     }
-    return href;
+    return (
+      tryGlobal(() => {
+        window.history.replaceState(window.history.state, '', rel);
+        return cleanHref(window.location.href) === null && href;
+      }) || ''
+    );
   });
 }
 
@@ -267,7 +257,14 @@ export function attachBrowserDeviceBinding(
     if (cleanupFailed) {
       guardDeviceBindingReferrer(fapiClient, () => isEnabled() && captureDeviceBindingCallback(false));
     }
-    const ticketKeyCheck = callbackHref && CB_HASH_TICKET_RE.test(callbackHref) ? signer.loadExistingKey() : null;
+    const ticketKeyCheck =
+      callbackHref &&
+      new URL(callbackHref).hash
+        .slice(1)
+        .split('&')
+        .some(p => callbackName(p, false) === TICKET_PARAM)
+        ? signer.loadExistingKey()
+        : null;
     let pendingCb = Boolean(callbackHref);
 
     signer.onClientUpdate = client => {

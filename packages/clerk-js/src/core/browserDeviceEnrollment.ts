@@ -1,6 +1,7 @@
 import type { ClientJSON, ClientResource } from '@clerk/shared/types';
 
 import type { BrowserDeviceBindingSigner, BrowserDevicePublicJwk } from './browserDeviceBinding';
+import { callbackName, TICKET_PARAM } from './browserDeviceCallback';
 import type { FapiClient } from './fapiClient';
 
 const DEVICE_BINDING_PATH_BASE = '/client/device_binding/';
@@ -13,7 +14,6 @@ const KEY_PARAM_PREFIX = '__clerk_key_';
 const STATE_PARAM = `${KEY_PARAM_PREFIX}state`;
 const CODE_PARAM = `${KEY_PARAM_PREFIX}code`;
 const ERROR_PARAM = `${KEY_PARAM_PREFIX}error`;
-const TICKET_PARAM = `${KEY_PARAM_PREFIX}ticket`;
 const ENROLLMENT_STATE_TTL_MS = 120_000;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const IPV4_RE = /^\d+(?:\.\d+){3}$/;
@@ -99,9 +99,6 @@ const safeDecode = (raw: string, plusAsSpace: boolean): string =>
 const UNFAITHFUL = Symbol();
 
 function extractDeviceBindingCallback(href: string) {
-  if (!/clerk_key_/i.test(href)) {
-    return null;
-  }
   const url = tryOr(() => new URL(href), null);
   if (!url) {
     return null;
@@ -120,11 +117,10 @@ function extractDeviceBindingCallback(href: string) {
       .split('&')
       .filter(part => {
         const eq = part.indexOf('=');
-        const key = safeDecode(eq < 0 ? part : part.slice(0, eq), isQuery);
-        const isCb = key === STATE_PARAM || key === CODE_PARAM || key === ERROR_PARAM;
-        if (isQuery ? isCb : eq >= 0 && (key === TICKET_PARAM || isCb)) {
+        const key = callbackName(part, isQuery);
+        if (key) {
           hit = true;
-          if (isCb) {
+          if (key !== TICKET_PARAM) {
             flags |= isQuery ? 1 : 2;
           }
           target[key] ??= eq < 0 ? '' : safeDecode(part.slice(eq + 1), isQuery);

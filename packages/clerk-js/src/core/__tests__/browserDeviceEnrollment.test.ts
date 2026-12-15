@@ -3241,15 +3241,16 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
         clientId: 'client_enroll_old',
         hasHistoryState: true,
         historyState: { orig: 1 },
-        phase: 'awaiting_sponsor',
+        phase: 'awaiting_approval',
         createdAt: Date.now() - 1_000,
         expiresAt: Date.now() + 60_000,
       }),
     );
     setWindowUrl(
-      'https://admin.example.com/#__clerk_key_state=post_enroll_refresh_state_1&__clerk_key_code=enroll_code_1',
+      'https://admin.example.com/?__clerk_key_state=post_enroll_refresh_state_1&%5F_clerk_key_code=enroll_code_1',
       { cb: 1 },
     );
+    let hrefAtRedemption: string | undefined;
     let enrollClientFetches = 0;
     let onPostEnrollRefresh!: () => void;
     const postEnrollRefreshStarted = new Promise<void>(resolve => {
@@ -3265,6 +3266,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
         return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
       }
       if (url.pathname.endsWith(DEVICE_BINDING_KEYS_PATH)) {
+        hrefAtRedemption = window.location.href;
         return Promise.resolve(
           makeJsonResponse({
             object: 'device_binding_key',
@@ -3288,6 +3290,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     const clerkEnrollRace = new Clerk(PUBLISHABLE_KEY);
     await clerkEnrollRace.load({ ui: {} });
     await postEnrollRefreshStarted;
+    expect(hrefAtRedemption).toBe('https://admin.example.com/');
     expect(enrollClientFetches).toBe(2);
 
     clerkEnrollRace.updateClient(
@@ -3373,83 +3376,86 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(Client.getOrCreateInstance().deviceBinding?.key).toBe('unknown');
   });
 
-  it('omits query and fragment from startup diagnostics even with encoded callback parameter names', async () => {
-    const secretCode = 'cb_encoded_secret_987654321';
-    const secretState = 'cb_encoded_state_123456789';
-    const secretTicket = 'cb_encoded_ticket_555666777';
-    const loc = setWindowUrl(
-      `https://admin.example.com/settings?x=a%20b&flag&%5F%5Fclerk_key_code=${secretCode}&y=1%2B2&%5f%5fclerk_key_state=${secretState}#sec%201&%5F%5Fclerk_key_ticket=${secretTicket}`,
-      { init: true },
-    );
+  it.each(['%5F%5Fclerk_key_code', '%5F_clerk_key_code', '_%5fclerk_key_code', '__cl%65rk_k%65y_cod%65'])(
+    'cleans %s before redemption and omits query and fragment from diagnostics',
+    async codeName => {
+      const secretCode = 'cb_encoded_secret_987654321';
+      const secretState = 'cb_encoded_state_123456789';
+      const secretTicket = 'cb_encoded_ticket_555666777';
+      const loc = setWindowUrl(
+        `https://admin.example.com/settings?x=a%20b&flag&${codeName}=${secretCode}&y=1%2B2&%5f%5fclerk%5fkey_state=${secretState}#sec%201&%5F_clerk_k%65y_ticket=${secretTicket}`,
+        { init: true },
+      );
 
-    const originalDigest = globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle);
-    let digestCalls = 0;
-    vi.spyOn(globalThis.crypto.subtle, 'digest').mockImplementation((...args) => {
-      digestCalls++;
-      if (digestCalls === 1 || digestCalls === 2) {
-        return Promise.reject(new Error('insecure context digest failure'));
-      }
-      return originalDigest(...args);
-    });
-    const logOnceSpy = vi.spyOn(logger, 'logOnce').mockImplementation(() => {});
+      const originalDigest = globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle);
+      let digestCalls = 0;
+      vi.spyOn(globalThis.crypto.subtle, 'digest').mockImplementation((...args) => {
+        digestCalls++;
+        if (digestCalls === 1 || digestCalls === 2) {
+          return Promise.reject(new Error('insecure context digest failure'));
+        }
+        return originalDigest(...args);
+      });
+      const logOnceSpy = vi.spyOn(logger, 'logOnce').mockImplementation(() => {});
 
-    const makeEnv = (mode: 'enforce' | 'off') => ({
-      object: 'environment',
-      id: `env_enc_${mode}`,
-      auth_config: { object: 'auth_config', single_session_mode: true },
-      display_config: {
-        object: 'display_config',
-        id: `disp_enc_${mode}`,
-        instance_environment_type: 'production',
-        application_name: 'Test',
-        home_url: 'https://admin.example.com',
-        sign_in_url: 'https://admin.example.com/sign-in',
-        sign_up_url: 'https://admin.example.com/sign-up',
-      },
-      user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
-      organization_settings: { object: 'organization_settings', enabled: false },
-      web_device_binding: mode,
-    });
-    const makeEmptyClient = (id: string) => ({
-      response: {
-        object: 'client',
-        id,
-        sessions: [],
-        sign_in: null,
-        sign_up: null,
-        last_active_session_id: null,
-        last_authentication_strategy: null,
-        cookie_expires_at: null,
-        created_at: Date.now(),
-        updated_at: Date.now(),
-      },
-    });
+      const makeEnv = (mode: 'enforce' | 'off') => ({
+        object: 'environment',
+        id: `env_enc_${mode}`,
+        auth_config: { object: 'auth_config', single_session_mode: true },
+        display_config: {
+          object: 'display_config',
+          id: `disp_enc_${mode}`,
+          instance_environment_type: 'production',
+          application_name: 'Test',
+          home_url: 'https://admin.example.com',
+          sign_in_url: 'https://admin.example.com/sign-in',
+          sign_up_url: 'https://admin.example.com/sign-up',
+        },
+        user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+        organization_settings: { object: 'organization_settings', enabled: false },
+        web_device_binding: mode,
+      });
+      const makeEmptyClient = (id: string) => ({
+        response: {
+          object: 'client',
+          id,
+          sessions: [],
+          sign_in: null,
+          sign_up: null,
+          last_active_session_id: null,
+          last_authentication_strategy: null,
+          cookie_expires_at: null,
+          created_at: Date.now(),
+          updated_at: Date.now(),
+        },
+      });
 
-    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
-      const url = toUrl(input);
-      if (url.pathname.endsWith('/environment')) {
-        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
-      }
-      return Promise.resolve(makeJsonResponse(makeEmptyClient('client_enc_1')));
-    }) as unknown as typeof fetch;
+      globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+        const url = toUrl(input);
+        if (url.pathname.endsWith('/environment')) {
+          return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+        }
+        return Promise.resolve(makeJsonResponse(makeEmptyClient('client_enc_1')));
+      }) as unknown as typeof fetch;
 
-    const clerk = new Clerk(PUBLISHABLE_KEY);
-    await clerk.load({ ui: {} });
-    await flushMicrotasks();
+      const clerk = new Clerk(PUBLISHABLE_KEY);
+      await clerk.load({ ui: {} });
+      await flushMicrotasks();
 
-    expect(loc.replaceState).toHaveBeenCalledTimes(1);
-    expect(loc.locationObj.href).toBe('https://admin.example.com/settings?x=a%20b&flag&y=1%2B2#sec%201');
-    expect(loc.getState()).toEqual({ init: true });
-    expect(logOnceSpy).toHaveBeenCalled();
-    const logged = JSON.stringify(logOnceSpy.mock.calls);
-    expect(logged).toContain('https://admin.example.com/settings');
-    expect(logged).not.toContain(secretCode);
-    expect(logged).not.toContain(secretState);
-    expect(logged).not.toContain(secretTicket);
-    expect(logged).not.toContain('clerk_key_');
-    expect(logged).not.toContain('?x=');
-    expect(logged).not.toContain('#sec');
-  });
+      expect(loc.replaceState).toHaveBeenCalledTimes(1);
+      expect(loc.locationObj.href).toBe('https://admin.example.com/settings?x=a%20b&flag&y=1%2B2#sec%201');
+      expect(loc.getState()).toEqual({ init: true });
+      expect(logOnceSpy).toHaveBeenCalled();
+      const logged = JSON.stringify(logOnceSpy.mock.calls);
+      expect(logged).toContain('https://admin.example.com/settings');
+      expect(logged).not.toContain(secretCode);
+      expect(logged).not.toContain(secretState);
+      expect(logged).not.toContain(secretTicket);
+      expect(logged).not.toContain('clerk_key_');
+      expect(logged).not.toContain('?x=');
+      expect(logged).not.toContain('#sec');
+    },
+  );
 
   it('keeps origin-only referrer policy and stops callback effects when history cleanup throws or silently fails while retaining cold disabled parity', async () => {
     const secretCode = 'cb_cleanup_fail_code_987';
