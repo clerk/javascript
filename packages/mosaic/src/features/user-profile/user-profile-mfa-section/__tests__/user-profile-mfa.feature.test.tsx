@@ -321,6 +321,8 @@ describe('User profile MFA', () => {
     const code = await screen.findByRole('textbox', { name: 'Verification code' });
     await user.type(code, '000000');
     await waitFor(() => expect(fapi.mfa.phoneAttempts).toHaveLength(1));
+    await waitFor(() => expect(screen.getByText('Incorrect code')).toBeVisible());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Verify' })).not.toHaveAttribute('aria-busy'));
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     await waitFor(() =>
       expect(fapi.mfa.phoneAttempts).toEqual([
