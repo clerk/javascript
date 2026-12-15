@@ -8,7 +8,6 @@ import {
   is4xxError,
   isClerkAPIResponseError,
   isClerkRuntimeError,
-  isUnauthenticatedError,
 } from '@clerk/shared/error';
 import {
   disabledAllAPIKeysFeatures,
@@ -190,6 +189,7 @@ import {
   captureDeviceBindingCallback,
   guardDeviceBindingReferrer,
   isBrowserDeviceBindingRuntime,
+  isSignedOutError,
 } from './browserDeviceBinding';
 import {
   clerkErrorInitFailed,
@@ -306,6 +306,7 @@ export class Clerk implements ClerkInterface {
   #moduleManager = new ModuleManager();
   #browserDeviceSigner: BrowserDeviceBindingSigner | null = null;
   #pendingDeviceBindingCallback: string | null = null;
+  #unselectedSessionId: string | undefined;
   #environmentResolved = false;
   #classificationDeadline = 0;
 
@@ -2063,6 +2064,7 @@ export class Clerk implements ClerkInterface {
           : noop;
 
       let newSession = session === undefined ? this.session : session;
+      this.#unselectedSessionId = undefined;
       if (newSession?.status === 'pending') {
         warnMissingPendingTaskHandlers({ ...this.#options, ...params });
       }
@@ -2139,7 +2141,7 @@ export class Clerk implements ClerkInterface {
               this.updateClient(updatedClient, { __internal_dangerouslySkipEmit: true });
             }
           } catch (e) {
-            if (isUnauthenticatedError(e)) {
+            if (isSignedOutError(e)) {
               void this.handleUnauthenticated();
             } else {
               throw e;
@@ -3427,7 +3429,7 @@ export class Clerk implements ClerkInterface {
           : windowNavigate(url, { allowedProtocols: ['https:'] }),
       applyClient: data => this.updateClient(Client.getOrCreateInstance().fromJSON(data)),
       getClient: () => this.client,
-      getSessionId: () => this.session?.id,
+      getSessionId: () => (this.session?.id === this.#unselectedSessionId ? undefined : this.session?.id),
       getCookieSuffix: () => this.#authService?.cookieSuffix,
       deadline: () => this.#classificationDeadline,
       callbackHref,
@@ -3945,7 +3947,8 @@ export class Clerk implements ClerkInterface {
         return currentSession;
       }
     }
-    const session = client.signedInSessions[0];
+    const [session, another] = client.signedInSessions;
+    this.#unselectedSessionId = another && session.id;
     return session || null;
   };
 
@@ -4028,7 +4031,7 @@ export class Clerk implements ClerkInterface {
     }
 
     await session.touch({ intent }).catch(e => {
-      if (isUnauthenticatedError(e)) {
+      if (isSignedOutError(e)) {
         void this.handleUnauthenticated();
       } else {
         throw e;

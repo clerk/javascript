@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { debugLogger } from '@/utils/debug';
 
 import { getCookieSuffix } from '../auth/cookieSuffix';
+import { SessionCookiePoller } from '../auth/SessionCookiePoller';
 import {
   __internal_resetBrowserDeviceBindingStorage,
   attachBrowserDeviceBinding,
@@ -22,6 +23,7 @@ import {
   DEVICE_BINDING_RESET_PATH,
 } from '../browserDeviceEnrollment';
 import { Clerk } from '../clerk';
+import { eventBus, events } from '../events';
 import { createFapiClient } from '../fapiClient';
 import { Client } from '../resources/Client';
 import { Environment } from '../resources/Environment';
@@ -501,9 +503,15 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     }
     clearAllCookies();
     setWindowUrl('https://app.example.com/dashboard?view=1#sec');
+    vi.spyOn(SessionCookiePoller.prototype, 'startPollingForSessionToken').mockImplementation(() => {});
+    vi.spyOn(window, 'addEventListener');
   });
 
   afterEach(() => {
+    vi.mocked(window.addEventListener).mock.calls.forEach(([type, listener]) =>
+      window.removeEventListener(type, listener),
+    );
+    Object.values(events).forEach(event => eventBus.off(event));
     globalThis.fetch = originalFetch;
     if (originalIdb) {
       Object.defineProperty(globalThis, 'indexedDB', originalIdb);
@@ -1027,12 +1035,12 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     expect(meCalls).toBe(1);
   });
 
-  it('resets and restarts once when no key survives, never replays mutations after reset, and never resets on outages or unavailable proof', async () => {
+  it('resets and restarts once when discovery returns reset, never replays mutations after reset, and never resets on outages or unavailable proof', async () => {
     const nonceKey = `${DEVICE_BINDING_NONCE_STORAGE_PREFIX}${FRONTEND_API}`;
     const enrollKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
     const suffix = await getCookieSuffix(PUBLISHABLE_KEY);
 
-    // 1. Lost key on cold/waking GET /client -> /tokens returns key_mismatch -> /discover returns unavailable -> /reset once -> retries GET /client -> fresh unbound client
+    // 1. Lost key on cold/waking GET /client -> /tokens returns key_mismatch -> /discover returns reset -> /reset once -> retries GET /client -> fresh unbound client
     fakeLocalStorage.setItem(nonceKey, signEdgeNonce(NONCE_SECRET, Math.floor(Date.now() / 1000)));
     fakeSessionStorage.setItem(enrollKey, '{"state":"stale"}');
     document.cookie = `__clerk_key_relink_${suffix}=1; path=/`;
@@ -1075,7 +1083,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
         return makeErrorResponse('device_binding_key_mismatch', 401);
       }
       if (url.pathname === `/v1${DEVICE_BINDING_DISCOVER_PATH}`) {
-        return makeJsonResponse({ object: 'device_binding_discovery', action: 'unavailable' });
+        return makeJsonResponse({ object: 'device_binding_discovery', action: 'reset' });
       }
       if (url.pathname === '/v1/me/passkeys') {
         return makeErrorResponse('device_binding_key_mismatch', 401);
@@ -1130,10 +1138,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
         return makeErrorResponse('device_binding_key_mismatch', 401);
       }
       if (url.pathname === `/v1${DEVICE_BINDING_DISCOVER_PATH}`) {
-        return makeJsonResponse({ object: 'device_binding_discovery', action: 'unavailable' });
-      }
-      if (url.pathname === '/v1/me/passkeys') {
-        return makeErrorResponse('device_binding_key_mismatch', 401);
+        return makeJsonResponse({ object: 'device_binding_discovery', action: 'reset' });
       }
       if (url.pathname === `/v1${DEVICE_BINDING_RESET_PATH}`) {
         resetMutCalls += 1;
@@ -1834,5 +1839,821 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     expect(resetCalls).toBe(1);
     expect(navUnproven).not.toHaveBeenCalled();
     expect(currentClient.id).toBe('client_u_fresh');
+  });
+
+  type RouteContext = { url: URL; init?: RequestInit; body: string; call: number };
+  type Route = (ctx: RouteContext) => Response | Promise<Response>;
+
+  function serve(routes: Record<string, Route>): string[] {
+    const calls: string[] = [];
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = toUrl(input);
+      const key = `${init?.method || 'GET'} ${url.pathname.slice(3)}`;
+      calls.push(key);
+      if (!routes[key]) {
+        throw new Error(`Unexpected ${key}`);
+      }
+      const body = typeof init?.body === 'string' ? init.body : '';
+      return routes[key]({ url, init, body, call: calls.filter(c => c === key).length });
+    }) as unknown as typeof fetch;
+    return calls;
+  }
+
+  const count = (calls: string[], key: string) => calls.filter(c => c === key).length;
+  const credentialInvalid = () => makeErrorResponse('device_binding_credential_invalid');
+  const keyMismatch = () => makeErrorResponse('device_binding_key_mismatch');
+  const token = () =>
+    makeJsonResponse({
+      object: 'token',
+      jwt: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEiLCJzaWQiOiJzZXNzXzEiLCJleHAiOjE5OTk5OTk5OTl9.sig',
+    });
+  const ok = () => makeJsonResponse({ response: { ok: true } });
+  const discovery = (fields: Record<string, unknown>) => () =>
+    makeJsonResponse({ object: 'device_binding_discovery', ...fields });
+  const DISCOVER = `POST ${DEVICE_BINDING_DISCOVER_PATH}`;
+  const RESET = `POST ${DEVICE_BINDING_RESET_PATH}`;
+  const KEYS = `POST ${DEVICE_BINDING_KEYS_PATH}`;
+  const PASSKEYS = 'POST /me/passkeys';
+  const tokensOf = (sessionId: string) => `POST /client/sessions/${sessionId}/tokens`;
+
+  function gate() {
+    let open!: () => void;
+    const opened = new Promise<void>(resolve => {
+      open = resolve;
+    });
+    return { opened, open };
+  }
+
+  function boundClient(id: string, sessionIds = [`sess_${id}`], lastActiveSessionId: string | null = sessionIds[0]) {
+    return {
+      id,
+      deviceBinding: { key: 'enrolled', frontend_api_key: false },
+      lastActiveSessionId,
+      signedInSessions: sessionIds.map(sid => ({ id: sid })),
+    } as unknown as ClientResource;
+  }
+
+  function attachTab(
+    initial: ClientResource | null,
+    options: Partial<Parameters<typeof attachBrowserDeviceBinding>[1]> = {},
+  ) {
+    const tab = { client: initial };
+    const fapi = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => tab.client?.lastActiveSessionId ?? undefined,
+    });
+    const signer = attachBrowserDeviceBinding(fapi, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      getClient: () => tab.client,
+      getSessionId: () => tab.client?.lastActiveSessionId ?? undefined,
+      ...options,
+    });
+    const send = (method: 'GET' | 'POST', path: string, init: Record<string, unknown> = {}) =>
+      fapi.request({ method, path, ...init }, { fetchMaxTries: 1 });
+    return { tab, fapi, signer, send };
+  }
+
+  function afterSignature(nth: number, effect: () => void) {
+    const sign = crypto.subtle.sign.bind(crypto.subtle);
+    let signed = 0;
+    vi.spyOn(crypto.subtle, 'sign').mockImplementation(async (...args: Parameters<SubtleCrypto['sign']>) => {
+      const signature = await sign(...args);
+      signed += 1;
+      if (signed === nth) {
+        effect();
+      }
+      return signature;
+    });
+  }
+
+  function seedLocalBindingState() {
+    const nonceKey = `${DEVICE_BINDING_NONCE_STORAGE_PREFIX}${FRONTEND_API}`;
+    const enrollKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    fakeLocalStorage.setItem(nonceKey, 'nonce_before');
+    fakeSessionStorage.setItem(enrollKey, '{"state":"before"}');
+    document.cookie = '__clerk_key_relink=1; path=/';
+    return () => ({
+      nonce: fakeLocalStorage.getItem(nonceKey),
+      enrollment: fakeSessionStorage.getItem(enrollKey),
+      relink: document.cookie.includes('__clerk_key_relink=1'),
+    });
+  }
+
+  const KEPT = { nonce: 'nonce_before', enrollment: '{"state":"before"}', relink: true };
+  const CLEARED = { nonce: null, enrollment: null, relink: false };
+
+  async function loadClerk(
+    options: { mode?: 'off' | 'enforce'; client?: () => Response; routes?: Record<string, Route> } = {},
+  ) {
+    const client =
+      options.client ??
+      (() =>
+        makeJsonResponse({
+          response: makeClientPayload({
+            id: 'client_base',
+            sessionIds: ['sess_base'],
+            deviceBinding: { key: 'enrolled', frontend_api_key: false },
+          }),
+        }));
+    const calls = serve({
+      'GET /environment': () => makeJsonResponse(makeEnvPayload(options.mode ?? 'enforce')),
+      'GET /client': client,
+      ...options.routes,
+    });
+    const clerk = new Clerk(PUBLISHABLE_KEY);
+    await clerk.load();
+    const unauthenticated = vi.spyOn(clerk, 'handleUnauthenticated').mockResolvedValue(undefined);
+    calls.length = 0;
+    return { clerk, calls, unauthenticated };
+  }
+
+  describe('a late 401 belongs to the client that sent the request', () => {
+    it.each([
+      ['before B renews', false],
+      ['after B renewed', true],
+    ])('sends a mutation once when the tab moved from A to B, %s', async (_, bRenews) => {
+      const { tab, send } = attachTab(boundClient('a'));
+      const late = gate();
+      const calls = serve({
+        [PASSKEYS]: async ({ call }) => {
+          if (call > 1) {
+            return ok();
+          }
+          await late.opened;
+          return credentialInvalid();
+        },
+        'GET /me': ({ call }) => (call === 1 ? credentialInvalid() : ok()),
+        [tokensOf('sess_a')]: token,
+        [tokensOf('sess_b')]: token,
+      });
+
+      const pending = send('POST', '/me/passkeys', { body: {} });
+      await vi.waitFor(() => expect(calls).toEqual([PASSKEYS]));
+      tab.client = boundClient('b');
+      if (bRenews) {
+        expect((await send('GET', '/me')).status).toBe(200);
+      }
+      late.open();
+
+      expect((await pending).status).toBe(401);
+      expect(count(calls, PASSKEYS)).toBe(1);
+      expect(count(calls, tokensOf('sess_a'))).toBe(0);
+      expect(count(calls, tokensOf('sess_b'))).toBe(bRenews ? 1 : 0);
+    });
+
+    it('does not count a renewal of B for A after the tab returned to A', async () => {
+      const { tab, send } = attachTab(boundClient('a'));
+      const late = gate();
+      const calls = serve({
+        'GET /me/late': async ({ call }) => {
+          if (call > 1) {
+            return ok();
+          }
+          await late.opened;
+          return credentialInvalid();
+        },
+        'GET /me': ({ call }) => (call === 1 ? credentialInvalid() : ok()),
+        [tokensOf('sess_a')]: token,
+        [tokensOf('sess_b')]: token,
+      });
+
+      const pending = send('GET', '/me/late');
+      await vi.waitFor(() => expect(calls).toEqual(['GET /me/late']));
+      tab.client = boundClient('b');
+      await send('GET', '/me');
+      tab.client = boundClient('a');
+      late.open();
+
+      expect((await pending).status).toBe(200);
+      expect(count(calls, tokensOf('sess_a'))).toBe(1);
+    });
+
+    it('renews B on its own while the renewal of A is still running', async () => {
+      const { tab, send } = attachTab(boundClient('a'));
+      const renewalOfA = gate();
+      const calls = serve({
+        [PASSKEYS]: ({ call }) => (call === 1 ? credentialInvalid() : ok()),
+        'POST /me/email_addresses': ({ call }) => (call === 1 ? credentialInvalid() : ok()),
+        [tokensOf('sess_a')]: async () => {
+          await renewalOfA.opened;
+          return token();
+        },
+        [tokensOf('sess_b')]: token,
+      });
+
+      const fromA = send('POST', '/me/passkeys', { body: {} });
+      await vi.waitFor(() => expect(calls).toContain(tokensOf('sess_a')));
+      tab.client = boundClient('b');
+      const fromB = send('POST', '/me/email_addresses', { body: {} });
+      await vi.waitFor(() => expect(calls).toContain('POST /me/email_addresses'));
+      await new Promise(resolve => setTimeout(resolve, 20));
+      renewalOfA.open();
+
+      expect((await fromB).status).toBe(200);
+      expect((await fromA).status).toBe(401);
+      expect(count(calls, tokensOf('sess_b'))).toBe(1);
+      expect(count(calls, PASSKEYS)).toBe(1);
+    });
+
+    it.each([
+      ['the renewal', 2, [PASSKEYS]],
+      ['the retry', 3, [PASSKEYS, tokensOf('sess_a')]],
+    ])('withdraws %s when the client changes while it is being signed', async (_, nth, sent) => {
+      const { tab, send } = attachTab(boundClient('a'));
+      const logSpy = vi.spyOn(debugLogger, 'error').mockImplementation(() => {});
+      const calls = serve({
+        [PASSKEYS]: ({ call }) => (call === 1 ? credentialInvalid() : ok()),
+        [tokensOf('sess_a')]: token,
+      });
+      afterSignature(nth, () => {
+        tab.client = boundClient('b');
+      });
+
+      const res = await send('POST', '/me/passkeys', { body: {} });
+
+      expect(res.status).toBe(401);
+      expect(calls).toEqual(sent);
+      expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(/eyJ[\w-]+\.eyJ/);
+    });
+
+    it.each([
+      ['while /reset is signed', 'sign', [PASSKEYS, DISCOVER]],
+      ['while /reset is answered', 'reset', [PASSKEYS, DISCOVER, RESET]],
+    ])('keeps cookies and state when the client changes %s', async (_, when, sent) => {
+      const applied: ClientJSON[] = [];
+      const { tab, send } = attachTab(boundClient('a'), { applyClient: data => applied.push(data) });
+      const localState = seedLocalBindingState();
+      const switchToB = () => {
+        tab.client = boundClient('b');
+      };
+      if (when === 'sign') {
+        afterSignature(3, switchToB);
+      }
+      const calls = serve({
+        [PASSKEYS]: keyMismatch,
+        [DISCOVER]: discovery({ action: 'reset' }),
+        [RESET]: () => {
+          switchToB();
+          return makeJsonResponse({ object: 'device_binding_reset', reset: true });
+        },
+        'GET /client': () => makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) }),
+      });
+
+      expect((await send('POST', '/me/passkeys', { body: {} })).status).toBe(401);
+      expect(calls).toEqual(sent);
+      expect(localState()).toEqual(KEPT);
+      expect(applied).toEqual([]);
+    });
+
+    it('does not apply the fresh client after a reset when B became current', async () => {
+      const applied: ClientJSON[] = [];
+      const { tab, send } = attachTab(boundClient('a'), { applyClient: data => applied.push(data) });
+      const calls = serve({
+        [PASSKEYS]: keyMismatch,
+        [DISCOVER]: discovery({ action: 'reset' }),
+        [RESET]: () => makeJsonResponse({ object: 'device_binding_reset', reset: true }),
+        'GET /client': () => {
+          tab.client = boundClient('b');
+          return makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) });
+        },
+      });
+
+      expect((await send('POST', '/me/passkeys', { body: {} })).status).toBe(401);
+      expect(calls).toEqual([PASSKEYS, DISCOVER, RESET, 'GET /client']);
+      expect(applied).toEqual([]);
+    });
+
+    it('sends once and keeps B signed in through the real Clerk when A answers late', async () => {
+      const late = gate();
+      const { clerk, calls, unauthenticated } = await loadClerk({
+        routes: {
+          [PASSKEYS]: async ({ call }) => {
+            if (call > 1) {
+              return ok();
+            }
+            await late.opened;
+            return credentialInvalid();
+          },
+          [tokensOf('sess_b')]: token,
+        },
+      });
+      const { BaseResource } = await import('../resources/Base');
+      const pending = BaseResource._fetch({ method: 'POST', path: '/me/passkeys', body: {} as any });
+      const settled = expect(pending).rejects.toMatchObject({ status: 401 });
+      await vi.waitFor(() => expect(calls).toContain(PASSKEYS));
+      clerk.updateClient(
+        Client.getOrCreateInstance().fromJSON(
+          makeClientPayload({
+            id: 'client_b',
+            sessionIds: ['sess_b'],
+            deviceBinding: { key: 'enrolled', frontend_api_key: false },
+          }),
+        ),
+      );
+      late.open();
+
+      await settled;
+      expect(count(calls, PASSKEYS)).toBe(1);
+      expect(count(calls, tokensOf('sess_b'))).toBe(0);
+      expect(unauthenticated).not.toHaveBeenCalled();
+      expect(clerk.client?.id).toBe('client_b');
+    });
+  });
+
+  describe('only discovery can ask for a reset', () => {
+    const SIGN_IN = 'POST /client/sign_ins';
+    const uncertain: Array<[string, Route]> = [
+      ['unavailable', discovery({ action: 'unavailable' })],
+      ['an empty 200', () => makeJsonResponse({})],
+      ['a null 200', () => makeJsonResponse(null)],
+      ['a reset under another object', () => makeJsonResponse({ object: 'other', action: 'reset' })],
+      ['a reset with an extra field', discovery({ action: 'reset', session_id: 'sess_1' })],
+      ['an unknown action', discovery({ action: 'restart' })],
+      ['a 403', () => makeErrorResponse('device_binding_enrollment_invalid', 403)],
+      ['a 503', () => makeErrorResponse('service_unavailable', 503)],
+      [
+        'a reset body with status 202',
+        () => makeJsonResponse({ object: 'device_binding_discovery', action: 'reset' }, 202),
+      ],
+      ['approve without an unproven return', discovery({ action: 'approve' })],
+      [
+        'a network failure',
+        () => {
+          throw new Error('offline');
+        },
+      ],
+    ];
+
+    it.each(uncertain)('keeps a signed-out bound client after key_mismatch and %s', async (_, answer) => {
+      const applied: ClientJSON[] = [];
+      const { send } = attachTab(boundClient('a', [], null), { applyClient: data => applied.push(data) });
+      const localState = seedLocalBindingState();
+      const calls = serve({
+        [SIGN_IN]: keyMismatch,
+        [DISCOVER]: answer,
+        [RESET]: () => makeJsonResponse({ object: 'device_binding_reset', reset: true }),
+        'GET /client': () => makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) }),
+      });
+
+      expect((await send('POST', '/client/sign_ins', { body: { identifier: 'a' } })).status).toBe(401);
+      expect(calls).toEqual([SIGN_IN, DISCOVER]);
+      expect(localState()).toEqual(KEPT);
+      expect(applied).toEqual([]);
+    });
+
+    it('resets once on the reset action and does not send the sign-in again', async () => {
+      const applied: ClientJSON[] = [];
+      const { send } = attachTab(boundClient('a', [], null), { applyClient: data => applied.push(data) });
+      const localState = seedLocalBindingState();
+      const calls = serve({
+        [SIGN_IN]: keyMismatch,
+        [DISCOVER]: discovery({ action: 'reset' }),
+        [RESET]: () => makeJsonResponse({ object: 'device_binding_reset', reset: true }),
+        'GET /client': () => makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) }),
+      });
+
+      expect((await send('POST', '/client/sign_ins', { body: { identifier: 'a' } })).status).toBe(401);
+      expect(calls).toEqual([SIGN_IN, DISCOVER, RESET, 'GET /client']);
+      expect(localState()).toEqual(CLEARED);
+      expect(applied.map(c => c.id)).toEqual(['fresh']);
+    });
+
+    it('restarts a cold load on the reset action when the key and the session are lost', async () => {
+      const calls = serve({
+        'GET /environment': () => makeJsonResponse(makeEnvPayload('enforce')),
+        'GET /client': () =>
+          calls.includes(RESET)
+            ? makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) })
+            : credentialInvalid(),
+        [DISCOVER]: discovery({ action: 'reset' }),
+        [RESET]: () => makeJsonResponse({ object: 'device_binding_reset', reset: true }),
+      });
+      const clerk = new Clerk(PUBLISHABLE_KEY);
+      await clerk.load();
+
+      expect(clerk.client?.id).toBe('fresh');
+      expect(count(calls, RESET)).toBe(1);
+    });
+
+    it.each([
+      ['the same client', 'a', 1],
+      ['another client with the same key', 'b', 0],
+    ])('uses an unproven return only for %s', async (_, currentId, resets) => {
+      const { signer: keyTab } = attachTab(null);
+      const settled = await keyTab.ensureKey();
+      if (settled.status !== 'ready') {
+        throw new Error('expected key');
+      }
+      const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+      const state = 'unproven_state_token_1234567890';
+      fakeSessionStorage.setItem(
+        `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`,
+        JSON.stringify({
+          state,
+          origin: 'https://app.example.com',
+          jkt,
+          returnUrl: 'https://app.example.com/home',
+          clientId: 'a',
+          phase: 'awaiting_approval',
+          createdAt: Date.now() - 1_000,
+          expiresAt: Date.now() + 60_000,
+        }),
+      );
+      setWindowUrl(`https://app.example.com/home?__clerk_key_error=unproven&__clerk_key_state=${state}`);
+      const { tab, signer, send } = attachTab(boundClient('a'), { navigate: vi.fn(), applyClient: vi.fn() });
+      signer.onClientUpdate(tab.client);
+      await vi.waitFor(() =>
+        expect(fakeSessionStorage.getItem(`${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`)).toContain(
+          'failed',
+        ),
+      );
+
+      tab.client = boundClient(currentId);
+      const calls = serve({
+        [PASSKEYS]: keyMismatch,
+        [DISCOVER]: discovery({ action: 'approve' }),
+        [RESET]: () => makeJsonResponse({ object: 'device_binding_reset', reset: true }),
+        'GET /client': () => makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) }),
+      });
+
+      await send('POST', '/me/passkeys', { body: {} });
+      expect(count(calls, PASSKEYS)).toBe(1);
+      expect(count(calls, RESET)).toBe(resets);
+    });
+  });
+
+  describe('sponsorship through an expired app', () => {
+    const APP = 'https://app.example.com';
+    const ADMIN = 'https://admin.example.com';
+
+    it('runs B, then expired A with the ticket, then B with the code', async () => {
+      const originalReferrer = Object.getOwnPropertyDescriptor(document, 'referrer');
+      const storages = new Map(
+        [APP, ADMIN].map(origin => [
+          origin,
+          { idb: createFakeIndexedDB(), local: createFakeStorage(), session: createFakeStorage() },
+        ]),
+      );
+      const openTab = (href: string, referrer = '', state: unknown = null) => {
+        const storage = storages.get(new URL(href).origin)!;
+        Client.clearInstance();
+        (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+        __internal_resetBrowserDeviceBindingStorage();
+        for (const [name, value] of [
+          ['indexedDB', storage.idb.factory],
+          ['localStorage', storage.local],
+          ['sessionStorage', storage.session],
+        ] as const) {
+          Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+        }
+        Object.defineProperty(document, 'referrer', { value: referrer, configurable: true });
+        return setWindowUrl(href, state);
+      };
+
+      openTab(`${APP}/`);
+      const { signer } = attachTab(null);
+      const appKey = await signer.ensureKey();
+      if (appKey.status !== 'ready') {
+        throw new Error('expected key');
+      }
+      const enrolled = new Set([await computeBrowserDeviceKeyJkt(appKey.key.publicJwk)]);
+      const nonce = signEdgeNonce(NONCE_SECRET, Math.floor(Date.now() / 1000));
+      let credentialFresh = false;
+      let pendingState = '';
+      const ticketBodies: string[] = [];
+      const jktOf = async (url: URL) => {
+        const proof = url.searchParams.get(DEVICE_BINDING_QUERY_PARAM);
+        return proof ? (await verifyEs384Proof(proof)).jkt : null;
+      };
+
+      const calls = serve({
+        'GET /environment': () => makeJsonResponse(makeEnvPayload('enforce')),
+        'GET /client': async ({ url }) => {
+          if (!credentialFresh) {
+            return credentialInvalid();
+          }
+          const jkt = await jktOf(url);
+          return makeJsonResponse({
+            response: makeClientPayload({
+              id: 'client_shared',
+              sessionIds: ['sess_shared'],
+              deviceBinding: {
+                key: !jkt ? 'none' : enrolled.has(jkt) ? 'enrolled' : 'unknown',
+                frontend_api_key: false,
+              },
+            }),
+          });
+        },
+        [DISCOVER]: async ({ url, init, body }) => {
+          assertSimpleCorsFetch(url, init);
+          const isEnrolled = enrolled.has((await jktOf(url))!);
+          const form = new URLSearchParams(body);
+          if (form.has('ticket')) {
+            ticketBodies.push(body);
+            expect(isEnrolled).toBe(true);
+            return discovery({
+              action: 'return',
+              redirect_url: `${ADMIN}/#__clerk_key_state=${pendingState}&__clerk_key_code=code_for_b`,
+            })();
+          }
+          if (isEnrolled) {
+            return discovery({ action: 'resume', session_id: 'sess_shared' })();
+          }
+          pendingState = form.get('__clerk_key_state') ?? '';
+          return discovery({
+            action: 'sponsor',
+            sponsor_origin: APP,
+            ...(pendingState ? { ticket: 'ticket_for_a' } : {}),
+          })();
+        },
+        [tokensOf('sess_shared')]: async ({ url, init }) => {
+          assertSimpleCorsFetch(url, init);
+          const { payload, jkt } = await verifyEs384Proof(url.searchParams.get(DEVICE_BINDING_QUERY_PARAM)!);
+          expect(enrolled.has(jkt)).toBe(true);
+          if (payload.nonce !== nonce) {
+            return makeErrorResponse('device_binding_nonce_required', 401, { nonce });
+          }
+          credentialFresh = true;
+          return token();
+        },
+        [KEYS]: async ({ url, init, body }) => {
+          assertSimpleCorsFetch(url, init);
+          expect(body).toBe('code=code_for_b');
+          const jkt = (await jktOf(url))!;
+          enrolled.add(jkt);
+          return makeJsonResponse({ object: 'device_binding_key', jkt, origin: ADMIN, enrolled: true });
+        },
+      });
+
+      try {
+        const firstB = openTab(`${ADMIN}/settings?k=1#sec`, '', { tab: 'b' });
+        await expect(new Clerk(PUBLISHABLE_KEY).load()).rejects.toMatchObject({ status: 401 });
+        expect(firstB.locationObj.href).toBe(`${APP}/#__clerk_key_ticket=ticket_for_a`);
+
+        calls.length = 0;
+        const visitA = openTab(firstB.locationObj.href, `${ADMIN}/`);
+        const clerkA = new Clerk(PUBLISHABLE_KEY);
+        await clerkA.load();
+        expect(clerkA.session?.id).toBe('sess_shared');
+        await vi.waitFor(() => expect(visitA.locationObj.replace).toHaveBeenCalledTimes(1));
+        const returnUrl = visitA.locationObj.replace.mock.calls[0][0] as string;
+        expect(returnUrl).toBe(`${ADMIN}/#__clerk_key_state=${pendingState}&__clerk_key_code=code_for_b`);
+        expect(visitA.locationObj.href).toBe(`${APP}/`);
+        expect(ticketBodies).toEqual([`ticket=ticket_for_a&requesting_origin=${encodeURIComponent(ADMIN)}`]);
+        expect(calls.indexOf(tokensOf('sess_shared'))).toBeLessThan(calls.lastIndexOf(DISCOVER));
+        expect(calls.some(c => c.includes('/reset') || c.includes('/approve') || c.includes('/link'))).toBe(false);
+
+        calls.length = 0;
+        const secondB = openTab(returnUrl, `${APP}/`);
+        const clerkB = new Clerk(PUBLISHABLE_KEY);
+        await clerkB.load();
+        await vi.waitFor(() => expect(clerkB.client?.deviceBinding?.key).toBe('enrolled'));
+        expect(clerkB.session?.id).toBe('sess_shared');
+        expect(count(calls, KEYS)).toBe(1);
+        expect(enrolled.size).toBe(2);
+        expect(secondB.locationObj.href).toBe(`${ADMIN}/settings?k=1#sec`);
+        expect(secondB.getState()).toEqual({ tab: 'b' });
+        expect(secondB.locationObj.replace).not.toHaveBeenCalled();
+      } finally {
+        if (originalReferrer) {
+          Object.defineProperty(document, 'referrer', originalReferrer);
+        } else {
+          delete (document as unknown as Record<string, unknown>).referrer;
+        }
+      }
+    });
+  });
+
+  describe('session choice during recovery', () => {
+    const twoSessions = ['sess_1', 'sess_2'];
+
+    it.each([
+      ['the session in the path', '/client/sessions/sess_x/touch', {}, 'sess_x'],
+      ['the session in the query', '/me', { search: { _clerk_session_id: 'sess_y' } }, 'sess_y'],
+      ['the session set on the request', '/me', { sessionId: 'sess_z' }, 'sess_z'],
+    ])('lets %s win over the selected one', async (_, path, init, expected) => {
+      const { fapi } = attachTab(boundClient('a', twoSessions, null), { getSessionId: () => 'sess_2' });
+      const original = `POST ${path}`;
+      const calls = serve({
+        [original]: ({ call }) => (call === 1 ? credentialInvalid() : ok()),
+        [tokensOf(expected)]: token,
+      });
+      const res = await fapi.request({ method: 'POST', path, body: {} as any, ...init });
+      expect(res.status).toBe(200);
+      expect(calls).toEqual([original, tokensOf(expected), original]);
+    });
+
+    it.each([
+      ['uses the selected session', boundClient('a', twoSessions, 'sess_1'), 'sess_2', 'sess_2'],
+      ['uses the last-active session', boundClient('a', twoSessions, 'sess_2'), undefined, 'sess_2'],
+      ['uses the only session', boundClient('a', ['sess_1'], null), undefined, 'sess_1'],
+    ])('%s', async (_, client, selected, expected) => {
+      const { send } = attachTab(client, { getSessionId: () => selected });
+      const calls = serve({
+        'GET /client': ({ call }) => (call === 1 ? credentialInvalid() : ok()),
+        [tokensOf(expected)]: token,
+      });
+      expect((await send('GET', '/client')).status).toBe(200);
+      expect(calls).toEqual(['GET /client', tokensOf(expected), 'GET /client']);
+    });
+
+    it('asks discovery and stops on unavailable when two sessions are open and none is selected', async () => {
+      const { send } = attachTab(boundClient('a', twoSessions, null), { getSessionId: () => undefined });
+      const calls = serve({
+        'GET /client': credentialInvalid,
+        [DISCOVER]: discovery({ action: 'unavailable' }),
+        [tokensOf('sess_1')]: token,
+      });
+      expect((await send('GET', '/client')).status).toBe(401);
+      expect(calls).toEqual(['GET /client', DISCOVER]);
+    });
+
+    async function loadWithTwoSessions() {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      let expired = false;
+      const payload = () => ({
+        ...makeClientPayload({
+          id: 'client_two',
+          sessionIds: twoSessions,
+          deviceBinding: { key: 'enrolled', frontend_api_key: false },
+        }),
+        last_active_session_id: null,
+      });
+      const renew = () => {
+        expired = false;
+        return token();
+      };
+      const touched = () => makeJsonResponse({ response: payload().sessions[1], client: payload() });
+      const loaded = await loadClerk({
+        client: () => (expired ? credentialInvalid() : makeJsonResponse({ response: payload() })),
+        routes: {
+          [DISCOVER]: discovery({ action: 'unavailable' }),
+          [tokensOf('sess_1')]: renew,
+          [tokensOf('sess_2')]: renew,
+          'POST /client/sessions/sess_1/touch': () =>
+            makeJsonResponse({ response: payload().sessions[0], client: payload() }),
+          'POST /client/sessions/sess_2/touch': touched,
+        },
+      });
+      return {
+        ...loaded,
+        expire: () => {
+          expired = true;
+          loaded.calls.length = 0;
+        },
+      };
+    }
+
+    it('does not treat the default session of Clerk as a choice', async () => {
+      const { clerk, calls, unauthenticated, expire } = await loadWithTwoSessions();
+      expect(clerk.session?.id).toBe('sess_1');
+
+      expire();
+      await expect(clerk.client!.reload()).rejects.toMatchObject({ status: 401 });
+      expect(calls).toEqual(['GET /client', DISCOVER]);
+      expect(unauthenticated).not.toHaveBeenCalled();
+      expect(clerk.session?.id).toBe('sess_1');
+    });
+
+    it.each(twoSessions)('uses %s once the app selected it', async selected => {
+      const { clerk, calls, expire } = await loadWithTwoSessions();
+      await clerk.setActive({ session: selected });
+      expect(clerk.session?.id).toBe(selected);
+
+      expire();
+      await clerk.client!.reload();
+      expect(calls).toEqual(['GET /client', tokensOf(selected), 'GET /client']);
+    });
+  });
+
+  describe('proof_invalid and nonce retries', () => {
+    const serverTime = 1_797_292_800;
+
+    it.each([
+      ['exactly 300 seconds behind', -300, 1],
+      ['301 seconds behind', -301, 2],
+      ['10 seconds behind', -10, 1],
+      ['10 seconds ahead', 10, 1],
+      ['exactly 30 seconds ahead', 30, 1],
+      ['31 seconds ahead', 31, 2],
+    ])('sends a mutation signed %s the right number of times', async (_, offset, sent) => {
+      const { send } = attachTab(boundClient('a'), { now: () => (serverTime + offset) * 1000 });
+      const calls = serve({
+        [PASSKEYS]: ({ call }) =>
+          call === 1 ? makeErrorResponse('device_binding_proof_invalid', 401, { server_time: serverTime }) : ok(),
+      });
+      expect((await send('POST', '/me/passkeys', { body: {} })).status).toBe(sent === 2 ? 200 : 401);
+      expect(calls).toHaveLength(sent);
+    });
+
+    it.each([
+      ['a mutation', '/me/passkeys', 1],
+      ['a template token', '/client/sessions/sess_a/tokens/custom', 1],
+      ['the session tokens route', '/client/sessions/sess_a/tokens', 2],
+    ])('answers a nonce challenge on %s only where the edge renews', async (_, path, sent) => {
+      const { send } = attachTab(boundClient('a'));
+      const calls = serve({
+        [`POST ${path}`]: ({ call }) =>
+          call === 1 ? makeErrorResponse('device_binding_nonce_required', 401, { nonce: 'fresh_nonce' }) : token(),
+      });
+      await send('POST', path, { body: {} });
+      expect(calls).toHaveLength(sent);
+    });
+  });
+
+  describe('a terminal binding 401 never signs the user out', () => {
+    const proofInvalid = (skew = 0) =>
+      makeErrorResponse('device_binding_proof_invalid', 401, { server_time: Math.floor(Date.now() / 1000) + skew });
+
+    it('classifies the last response after both retries are spent', async () => {
+      const { calls, unauthenticated } = await loadClerk({
+        routes: {
+          [tokensOf('sess_base')]: ({ call }) =>
+            call === 1
+              ? makeErrorResponse('device_binding_nonce_required', 401, { nonce: 'fresh_nonce' })
+              : proofInvalid(600 * (call - 1)),
+        },
+      });
+      const { BaseResource } = await import('../resources/Base');
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_base/tokens', body: {} as any }),
+      ).rejects.toMatchObject({ status: 401, errors: [{ code: 'device_binding_proof_invalid' }] });
+
+      expect(calls).toEqual(Array(3).fill(tokensOf('sess_base')));
+      expect(unauthenticated).not.toHaveBeenCalled();
+    });
+
+    const touches: Array<[string, (clerk: Clerk) => Promise<unknown>]> = [
+      ['setActive with navigation', clerk => clerk.setActive({ session: 'sess_base', navigate: () => {} })],
+      ['setActive without navigation', clerk => clerk.setActive({ session: 'sess_base' })],
+    ];
+
+    it.each([
+      ['keeps the session on a binding 401', 'device_binding_credential_invalid', 0],
+      ['still handles any other 401', 'authentication_invalid', 1],
+    ])('%s from the focus touch', async (_, code, handled) => {
+      const warn = vi.spyOn(debugLogger, 'warn').mockImplementation(() => {});
+      const { calls, unauthenticated } = await loadClerk({
+        routes: {
+          'POST /client/sessions/sess_base/touch': () => makeErrorResponse(code),
+          [tokensOf('sess_base')]: () => makeErrorResponse(code),
+        },
+      });
+      window.dispatchEvent(new Event('focus'));
+
+      await vi.waitFor(() => expect(calls).toContain('POST /client/sessions/sess_base/touch'));
+      await vi.waitFor(() =>
+        handled
+          ? expect(unauthenticated).toHaveBeenCalled()
+          : expect(warn).toHaveBeenCalledWith('Session touch on page focus failed', expect.anything(), 'clerk'),
+      );
+      expect(unauthenticated.mock.calls.length > 0).toBe(handled > 0);
+      expect(calls).not.toContain(DISCOVER);
+    });
+
+    it.each(touches)('rejects %s on a binding 401 without signing out', async (_, touch) => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      const { clerk, calls, unauthenticated } = await loadClerk({
+        routes: {
+          'POST /client/sessions/sess_base/touch': () => makeErrorResponse('device_binding_proof_replayed'),
+        },
+      });
+      await expect(touch(clerk)).rejects.toMatchObject({ errors: [{ code: 'device_binding_proof_replayed' }] });
+      expect(calls).toEqual(['POST /client/sessions/sess_base/touch']);
+      expect(unauthenticated).not.toHaveBeenCalled();
+      expect(clerk.session?.id).toBe('sess_base');
+    });
+
+    it.each(touches)('still handles any other 401 from %s', async (_, touch) => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      const { clerk, unauthenticated } = await loadClerk({
+        routes: {
+          'POST /client/sessions/sess_base/touch': () => makeErrorResponse('authentication_invalid'),
+          [tokensOf('sess_base')]: token,
+        },
+      });
+      await touch(clerk);
+      expect(unauthenticated).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['native', 'enforce'],
+      ['disabled', 'off'],
+    ] as const)('leaves the 401 handling of a %s instance alone', async (kind, mode) => {
+      const { clerk, calls, unauthenticated } = await loadClerk({ mode, routes: { [PASSKEYS]: credentialInvalid } });
+      if (kind === 'native') {
+        clerk.__internal_onBeforeFetch(({ headers }) => {
+          headers.set('dpop', 'native_proof');
+        });
+      }
+      const { BaseResource } = await import('../resources/Base');
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/me/passkeys', body: {} as any }),
+      ).rejects.toMatchObject({ status: 401 });
+      expect(calls).toEqual([PASSKEYS]);
+      expect(unauthenticated).toHaveBeenCalledTimes(1);
+    });
   });
 });

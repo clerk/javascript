@@ -1,3 +1,4 @@
+import { isUnauthenticatedError } from '@clerk/shared/error';
 import type { ClientJSON, ClientResource } from '@clerk/shared/types';
 
 import { callbackName, TICKET_PARAM } from './browserDeviceCallback';
@@ -21,7 +22,7 @@ import {
   signBrowserDeviceProof,
   tryGlobal,
 } from './browserDeviceKey';
-import { type FapiClient, type FapiFetchAttempt, type FapiRequestInit, registerPostBeforeFetch } from './fapiClient';
+import { type FapiClient, type FapiFetchAttempt, type FapiRequestInit, registerFetchRecovery } from './fapiClient';
 
 export {
   type BrowserDeviceKeyRecord,
@@ -46,6 +47,18 @@ export type BrowserDeviceProofAttachment =
   | { readonly kind: 'proof'; readonly proof: string }
   | { readonly kind: 'cannot_prove'; readonly reason: CannotProveReason };
 
+export type BrowserDeviceDispatch = {
+  readonly clientId: string | undefined;
+  readonly bound: boolean | undefined;
+  readonly sessionId: string | undefined;
+  readonly signedAt: number;
+  readonly generation: number;
+};
+
+export type BrowserDeviceRecoveryOutcome =
+  | { readonly next: 'stop' }
+  | { readonly next: 'retry'; readonly dispatch: BrowserDeviceDispatch };
+
 export type BrowserDeviceBindingOptions = {
   frontendApi: string;
   isEnabled: () => boolean;
@@ -67,18 +80,10 @@ type MemoryNonceEntry = {
 };
 
 const memoryNonceStore = new Map<string, MemoryNonceEntry>();
-const handled401s = new WeakSet<object>();
 
-export function handledBrowserDevice401(target: object | null | undefined, code?: string, mark?: boolean): boolean {
-  if (!target) {
-    return false;
-  }
-  if (mark) {
-    handled401s.add(target);
-    return true;
-  }
-  return handled401s.has(target) && (!code || code.startsWith('device_binding_'));
-}
+export const browserDevice401s = new WeakSet<object>();
+
+export const isSignedOutError = (e: any): boolean => isUnauthenticatedError(e) && !browserDevice401s.has(e);
 
 export function __internal_resetBrowserDeviceBindingStorage(): void {
   memoryNonceStore.clear();
@@ -160,7 +165,7 @@ export class BrowserDeviceBindingSigner {
   #existingKeyPromise: Promise<BrowserDeviceKeyRecord | null> | null = null;
   nativeObserved = false;
   clockOffsetMs = 0;
-  renewalGen = 0;
+  generation = 0;
   pending: Promise<void> | null = null;
   handoffNavigating = false;
   onClientUpdate: (client: ClientResource | null | undefined) => void = () => {};
@@ -208,8 +213,8 @@ export function attachBrowserDeviceBinding(
   const { frontendApi, isEnabled, navigate } = options;
   const signer = new BrowserDeviceBindingSigner(frontendApi, { now: options.now });
   const nonceKey = `${DEVICE_BINDING_NONCE_STORAGE_PREFIX}${frontendApi}`;
-  const browserSignedRequests = new WeakSet<FapiRequestInit>();
-  const attemptSigned = new WeakMap<FapiFetchAttempt, [number, number]>();
+  const browserRequests = new WeakSet<FapiRequestInit>();
+  const dispatches = new WeakMap<FapiFetchAttempt, BrowserDeviceDispatch>();
   let controllerPromise: Promise<BrowserDeviceEnrollmentController> | null = null;
   let currentClient: ClientResource | null | undefined;
   const getClient = options.getClient ?? (() => currentClient);
@@ -217,6 +222,27 @@ export function attachBrowserDeviceBinding(
   let callbackHref: string | null = null;
   let cleanupFailed = false;
   let pendingCb = false;
+  let ticketKeyCheck: Promise<BrowserDeviceKeyRecord | null> | null = null;
+
+  const captureDispatch = (signedAt: number): BrowserDeviceDispatch => {
+    const client = getClient();
+    const signedIn = client?.signedInSessions;
+    return {
+      clientId: client?.id || undefined,
+      bound: client ? Boolean(client.deviceBinding) : undefined,
+      sessionId:
+        options.getSessionId?.() ||
+        client?.lastActiveSessionId ||
+        (signedIn?.length === 1 ? signedIn[0].id : undefined),
+      signedAt,
+      generation: signer.generation,
+    };
+  };
+
+  const isCurrent = (dispatch: BrowserDeviceDispatch): boolean => {
+    const { clientId, bound } = captureDispatch(0);
+    return isActive() && clientId === dispatch.clientId && bound === dispatch.bound;
+  };
 
   const runController = <T>(fn: (controller: BrowserDeviceEnrollmentController) => T | Promise<T>, fallback: T) =>
     (controllerPromise ??= import('./browserDeviceEnrollment').then(m =>
@@ -224,22 +250,23 @@ export function attachBrowserDeviceBinding(
         ...options,
         getClient,
         setNonce: raw => setNonce(nonceKey, raw),
-        attemptSigned,
+        isCurrent,
         isCallback: Boolean(callbackHref || cleanupFailed),
-        takeCallback: () => (pendingCb ? ((pendingCb = false), callbackHref) : null),
+        takeCodeCallback: () => (pendingCb && !ticketKeyCheck ? ((pendingCb = false), callbackHref) : null),
       }),
     ))
       .then(c => (isActive() ? fn(c) : fallback))
       .catch(() => fallback);
 
-  registerPostBeforeFetch(
+  registerFetchRecovery(
     fapiClient,
     async (attempt, request) => {
       if (attempt.headers.has('dpop') || attempt.url.searchParams.get('_is_native') === '1') {
         signer.nativeObserved = true;
       } else if (isEnabled()) {
-        browserSignedRequests.add(request);
+        browserRequests.add(request);
         const settled = await signer.ensureKey();
+        const timeMs = signer.now() + signer.clockOffsetMs;
         let proof: string | undefined;
         if (settled.status === 'ready') {
           const valid = getStoredNonce(nonceKey) || undefined;
@@ -253,36 +280,36 @@ export function attachBrowserDeviceBinding(
             }
           }
           try {
-            const rawNow = signer.now();
-            const timeMs = rawNow + signer.clockOffsetMs;
             proof = await signBrowserDeviceProof(settled.key, {
               method: attempt.method,
               url: attempt.url,
               nonce,
               timeMs,
             });
-            attemptSigned.set(attempt, [Math.floor(timeMs / 1000), signer.renewalGen]);
           } catch {
             signer.state = failCannotProve('sign_failed');
           }
         }
         setProofParam(attempt.url, proof);
+        if (proof) {
+          dispatches.set(attempt, captureDispatch(Math.floor(timeMs / 1000)));
+        }
       }
     },
-    async (attempt, response, request) => {
-      if (response.status !== 401 || !isActive() || !browserSignedRequests.has(request)) {
-        return false;
+    async (attempt, response, request, canRetry) => {
+      if (response.status !== 401 || !isActive() || !browserRequests.has(request)) {
+        return;
       }
-      const refetch = await runController(c => c.handleFetch401(attempt, response, request), false);
-      if (!refetch) {
-        handled401s.add(response);
-      }
-      return refetch;
+      browserDevice401s.add(response);
+      const dispatch = dispatches.get(attempt);
+      const outcome =
+        dispatch && canRetry && (await runController(c => c.recover(dispatch, attempt, response, request), null));
+      return outcome && outcome.next === 'retry' ? () => isCurrent(outcome.dispatch) : undefined;
     },
   );
 
   fapiClient.onAfterResponse((request, response) => {
-    if (isActive() && browserSignedRequests.has(request) && response?.ok && response.payload) {
+    if (isActive() && browserRequests.has(request) && response?.ok && response.payload) {
       const p = response.payload as unknown as Record<string, unknown>;
       const raw = p.device_binding_nonce ?? (p.response as Record<string, unknown> | undefined)?.device_binding_nonce;
       if (typeof raw === 'string' && raw) {
@@ -291,7 +318,6 @@ export function attachBrowserDeviceBinding(
     }
   });
 
-  let ticketKeyCheck: Promise<BrowserDeviceKeyRecord | null> | null = null;
   if (navigate) {
     const enabled = isEnabled();
     const stripped = enabled ? captureDeviceBindingCallback(true) : null;
