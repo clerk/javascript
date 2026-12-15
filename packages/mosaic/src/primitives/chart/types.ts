@@ -138,6 +138,11 @@ export type ChartInstance<
   /** The selection in the current data, or null. */
   selected: TActive | null;
   /**
+   * The category the user is on: the one `selected` is in, or one without values under the pointer or
+   * keyboard, where `selected` is null.
+   */
+  currentCategory: TCategory | null;
+  /**
    * The span a tooltip for `selected` sits beside, in chart coordinates: from `left` to `right`, with
    * its top at `y`. For bars it is the selected bar as painted; a point has `left === right`.
    */

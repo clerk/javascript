@@ -550,6 +550,15 @@ export function useSignUpController(
     isHiddenNow.current = isHidden;
   }, [isHidden]);
 
+  const lastRoute = useRef(correctedRoute);
+  const entersEnterpriseSso =
+    correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections' && !shownEmailLinkStatus;
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction, but only while the URL still shows the screen from the last render, so not when the browser's Back opens an old step. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
+    if (entersEnterpriseSso && lastRoute.current === route) {
+      sendActivity({ type: 'START_ENTERPRISE_SSO' });
+    }
+  }, [entersEnterpriseSso, route, sendActivity]);
   useRouteGuard({ route, go }, correctedRoute);
   const heardArrival = useRef(arrival);
   useEffect(() => {
@@ -584,7 +593,7 @@ export function useSignUpController(
         return;
       case 'enterprise_connections':
         sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-        moveTo('enterpriseConnections', origin);
+        moveTo('enterpriseConnections', origin, { replace: !allowedRoute(landingRoute(route), attempt.step) });
         return;
       case 'start':
       case 'fields':
@@ -638,7 +647,6 @@ export function useSignUpController(
   });
   // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
   // start ends a phone channel such as WhatsApp picked there.
-  const lastRoute = useRef(correctedRoute);
   useEffect(() => {
     const left = lastRoute.current;
     lastRoute.current = correctedRoute;
@@ -672,7 +680,7 @@ export function useSignUpController(
   return {
     status: 'ready',
     screen: screenFor(correctedRoute, model, {
-      isLoading,
+      isLoading: isLoading || entersEnterpriseSso,
       heldScreen: isHolding ? activitySnapshot.context.activation?.frozenScreen : undefined,
       isBlocked: blockedDetails !== undefined,
       hasConnections: connections !== undefined,

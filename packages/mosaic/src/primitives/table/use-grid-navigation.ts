@@ -1,12 +1,13 @@
 import React from 'react';
 
+import { DirectionContext, readingDirectionKeys, type TextDirection } from '../direction-provider';
 import {
   type CompositeKeyEvent,
   type SetTabIndex,
   useComposite,
   type UseCompositeReturn,
 } from '../hooks/use-composite';
-import { isRtl, isTextEntry } from './table-dom';
+import { isTextEntry } from './table-dom';
 
 const WIDGET_SELECTOR = 'button, a[href], input, select, textarea, [tabindex]';
 
@@ -18,6 +19,7 @@ interface Position {
 const ROW_COLUMN = -1;
 
 export function useGridNavigation(table: HTMLTableElement | null, enabled: boolean, excluded: WeakSet<Element>) {
+  const direction = React.useContext(DirectionContext);
   const positionRef = React.useRef<Position | null>(null);
   const editingRef = React.useRef<HTMLTableCellElement | null>(null);
 
@@ -69,9 +71,9 @@ export function useGridNavigation(table: HTMLTableElement | null, enabled: boole
         return null;
       }
       const position = row
-        ? rowMove(table, row, event, excluded)
+        ? rowMove(table, row, event, excluded, direction)
         : cell
-          ? cellMove(table, cell, event, excluded)
+          ? cellMove(table, cell, event, excluded, direction)
           : null;
       const next = position ? itemAt(table, position, excluded) : null;
       if (next) {
@@ -150,8 +152,9 @@ function rowMove(
   row: HTMLTableRowElement,
   event: CompositeKeyEvent,
   excluded: WeakSet<Element>,
+  direction: TextDirection,
 ): Position | null {
-  const { forward, backward } = arrowKeys(table);
+  const { nextKey: forward, previousKey: backward } = readingDirectionKeys(direction);
   const expanded = row.getAttribute('aria-expanded');
   switch (event.key) {
     case forward:
@@ -181,8 +184,9 @@ function cellMove(
   cell: HTMLTableCellElement,
   event: CompositeKeyEvent,
   excluded: WeakSet<Element>,
+  direction: TextDirection,
 ): Position | null {
-  const { forward, backward } = arrowKeys(table);
+  const { nextKey: forward, previousKey: backward } = readingDirectionKeys(direction);
   const row = rowOf(cell);
   const column = cell.cellIndex;
   const last = row.cells.length - 1;
@@ -300,12 +304,6 @@ function isRowItem(row: HTMLTableRowElement, excluded: WeakSet<Element>) {
 
 function isDisabledRow(row: HTMLTableRowElement) {
   return row.getAttribute('aria-disabled') === 'true';
-}
-
-function arrowKeys(table: HTMLTableElement) {
-  return isRtl(table)
-    ? { forward: 'ArrowLeft', backward: 'ArrowRight' }
-    : { forward: 'ArrowRight', backward: 'ArrowLeft' };
 }
 
 function rovingTabIndex(active: boolean) {

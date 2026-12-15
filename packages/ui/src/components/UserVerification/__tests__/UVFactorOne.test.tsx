@@ -24,18 +24,25 @@ describe('UserVerificationFactorOne', () => {
 
   it('renders the component for with strategy:password', async () => {
     const { wrapper, fixtures } = await createFixtures(f => {
-      f.withUser({ username: 'clerkuser' });
+      f.withUser({
+        identifier: 'email@test.com',
+        email_addresses: ['primary@test.com', 'email@test.com'],
+        username: 'clerkuser',
+      });
     });
     fixtures.session?.startVerification.mockResolvedValue({
       status: 'needs_first_factor',
       supportedFirstFactors: [{ strategy: 'password' }],
     });
-    const { getByLabelText, getByText } = render(<UserVerificationFactorOne />, { wrapper });
+    const { getByLabelText, getByTestId, getByText } = render(<UserVerificationFactorOne />, { wrapper });
 
     await waitFor(() => {
       getByText('Verification required');
       getByText('Enter your current password to continue');
-      getByLabelText(/^password/i);
+      expect(getByLabelText(/^password/i)).toHaveAttribute('autocomplete', 'current-password');
+      const identifierField = getByTestId('hidden-identifier');
+      expect(identifierField).toHaveValue('email@test.com');
+      expect(identifierField).toHaveAttribute('autocomplete', 'username');
     });
   });
 

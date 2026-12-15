@@ -17,10 +17,15 @@ const inset = space['1'];
 export const styles = stylex.create({
   positioner: {
     pointerEvents: 'none',
+    maxWidth: `calc(100vw - 2 * ${space['4']})`,
     width: 'max-content',
   },
   items: {
     display: 'contents',
+  },
+  action: {
+    maxWidth: '100%',
+    minWidth: 0,
   },
   destructive: {
     '--_cl-icon-color': colorVars['--cl-color-negative'],
@@ -33,10 +38,11 @@ export const styles = stylex.create({
     paddingInline: inset,
     alignItems: 'center',
     backgroundColor: colorVars['--cl-color-surface'],
-    blockSize: space['10'],
     boxShadow: shadowVars['--cl-shadow-lg'],
     display: 'flex',
     flexShrink: 0,
+    flexWrap: 'wrap',
+    minBlockSize: space['10'],
     opacity: {
       default: 1,
       ':where([data-starting-style], [data-ending-style])': 0,
@@ -65,6 +71,7 @@ export const styles = stylex.create({
       default: easingVars['--cl-ease-enter'],
       ':where([data-ending-style])': easingVars['--cl-ease-exit'],
     },
+    maxWidth: '100%',
   },
   count: {
     paddingInline: space['2'],
@@ -72,7 +79,9 @@ export const styles = stylex.create({
     fontSize: typeScaleVars['--cl-text-sm-size'],
     fontWeight: fontWeightVars['--cl-font-medium'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
-    whiteSpace: 'nowrap',
+    overflowWrap: 'anywhere',
+    maxWidth: '100%',
+    minWidth: 0,
   },
   separator: {
     marginBlock: space['1'],

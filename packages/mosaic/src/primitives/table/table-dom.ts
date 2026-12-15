@@ -1,5 +1,3 @@
-import { getComputedStyle } from '../utils/dom';
-
 const NESTED_CONTROL_SELECTOR =
   'a[href], button, input, select, textarea, label, [role="button"], [role="link"], [role="checkbox"], [role="menuitem"], [tabindex]:not(tr, td, th), [contenteditable]:not([contenteditable="false"])';
 
@@ -26,10 +24,6 @@ export function isOwnClick(event: React.MouseEvent<HTMLElement>) {
 
 export function isTextEntry(element: Element) {
   return element.matches(TEXT_ENTRY_SELECTOR);
-}
-
-export function isRtl(element: Element) {
-  return getComputedStyle(element).direction === 'rtl';
 }
 
 export function focusIsInChildRows(row: HTMLTableRowElement) {

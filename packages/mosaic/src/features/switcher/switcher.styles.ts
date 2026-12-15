@@ -5,6 +5,7 @@ import { radiusVars, space } from '../../tokens.stylex';
 export const styles = stylex.create({
   rowAvatar: {
     '--_cl-avatar-radius': radiusVars['--cl-radius-sm'],
+    // eslint-disable-next-line mosaic/use-style-tokens -- Initials must fit the compact 20px account avatar; the text scale has no equivalent size.
     fontSize: '0.5rem',
     height: space['5'],
     width: space['5'],
@@ -12,6 +13,7 @@ export const styles = stylex.create({
 
   titleBadge: {
     '--_cl-media-radius': radiusVars['--cl-radius-sm'],
+    // eslint-disable-next-line mosaic/use-style-tokens -- Initials must fit the compact title badge; the text scale has no equivalent size.
     fontSize: '0.4375rem',
   },
 

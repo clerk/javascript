@@ -831,6 +831,7 @@ const InstantPasswordRow = ({
         actionLabel={show ? localizationKeys('formFieldAction__forgotPassword') : undefined}
         onActionClicked={show ? onForgotPasswordClick : undefined}
         tabIndex={show ? undefined : -1}
+        autoComplete='current-password'
         ref={ref}
       />
     </Form.ControlRow>
