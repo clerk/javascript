@@ -70,17 +70,17 @@ export const styles = stylex.create({
     },
   },
   indicator: {
+    margin: 'auto',
     borderRadius: radiusVars['--cl-radius-full'],
+    insetBlock: 0,
+    insetInline: 0,
     backgroundColor: colorVars['--cl-color-brand-foreground'],
     display: {
       default: 'none',
       [stylex.when.siblingBefore(':checked', radioInputMarker)]: 'block',
     },
-    insetBlockStart: '50%',
-    insetInlineStart: '50%',
     pointerEvents: 'none',
     position: 'absolute',
-    transform: 'translate(-50%, -50%)',
   },
 });
 

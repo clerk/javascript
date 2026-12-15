@@ -10,16 +10,16 @@ export const barStyles = stylex.create({
     zIndex: 1,
   },
   bar: {
+    borderEndEndRadius: '2px',
+    borderEndStartRadius: '2px',
+    borderStartEndRadius: radiusVars['--cl-radius-sm'],
+    borderStartStartRadius: radiusVars['--cl-radius-sm'],
     color: {
       default: mark,
       ':where([data-inactive])': `color-mix(in oklab, ${mark} 40%, ${colorVars['--cl-color-surface']})`,
       ':where([data-projection])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 8%, ${colorVars['--cl-color-surface']})`,
     },
     rowGap: space['0.5'],
-    borderBottomLeftRadius: '2px',
-    borderBottomRightRadius: '2px',
-    borderTopLeftRadius: radiusVars['--cl-radius-sm'],
-    borderTopRightRadius: radiusVars['--cl-radius-sm'],
     maxWidth: space['8'],
   },
   projectionOutline: {

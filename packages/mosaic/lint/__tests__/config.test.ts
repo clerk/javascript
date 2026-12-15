@@ -87,6 +87,17 @@ describe('Mosaic rule configuration', () => {
     expect(ruleOptions(override, 'boundaries/dependencies')[0]).toBe('error');
   });
 
+  test('enables physical CSS checks throughout Mosaic production source', () => {
+    const rule = 'mosaic/no-physical-properties';
+    const matching = overrides.filter(override => rule in override.rules);
+    expect(matching).toHaveLength(1);
+    expect(matching[0].files).toEqual(['src/**/*.{ts,tsx}']);
+    expect(matching[0].excludeFiles).toEqual([...testFiles, 'src/**/*.test-d.{ts,tsx}']);
+    expect(matching[0].rules[rule]).toBe('error');
+    expect(rules[rule]).toBeUndefined();
+    expect(rules['custom-rules/no-physical-css-properties']).toBeUndefined();
+  });
+
   test('keeps type-aware checks and StyleX checks enabled in production source files', () => {
     const override = findOverride(override => '@stylexjs/enforce-extension' in override.rules);
     expect(config.options.typeAware).toBe(true);
