@@ -1,5 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
@@ -25,6 +25,7 @@ import {
   submitNewPassword,
   totpHeading,
   visit,
+  waitOutResetSuccess,
 } from './sign-in.fixtures';
 
 const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
@@ -55,11 +56,14 @@ describe('the new password form in path routing', () => {
     const { user, navigate } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL });
     await resetToNewPassword(user);
     expect(window.location.pathname).toBe(URL);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => vi.useRealTimers());
 
     const activation = holdRequests('post', ACTIVATION);
     await submitNewPassword(user);
     expect(await screen.findByText(RESET_SUCCESS)).toBeInTheDocument();
-    await waitFor(() => expect(activation.requests).toHaveLength(1), { timeout: 4000 });
+    await waitOutResetSuccess();
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
     expect(window.location.pathname).toBe(URL);
 
     activation.release();
