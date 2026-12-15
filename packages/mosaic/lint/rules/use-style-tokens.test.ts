@@ -15,6 +15,9 @@ ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
   valid: [
     styles(`color: 'yes' && colors['--cl-color-brand']`),
     `import * as sx from '@stylexjs/stylex'; const enabled = 'yes'; sx.create({ root: { color: enabled && colors.brand } });`,
+    styles(`borderRadius: '50% 25%'`),
+    styles(`borderRadius: '50% 25% / 10% 0'`),
+    styles(`borderStartStartRadius: '50% 25%'`),
     styles(`padding: '0 0', margin: '0 auto', paddingInline: '0 1em', gap: '0 10%'`),
     `import * as sx from '@stylexjs/stylex'; const p0 = { gap: 0 }; ${sharedSpreads} sx.create({ root: p25 });`,
     `import * as sx from '@stylexjs/stylex'; const a = { ...b }; const b = { ...a }; sx.create({ root: a });`,
@@ -96,6 +99,8 @@ ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
       `backgroundColor: 'red'`,
       `borderInlineStartColor: 'rgb(0 0 0)'`,
       `borderRadius: '6px'`,
+      `borderRadius: '50% 6px'`,
+      `borderRadius: '50% / 6px'`,
       `borderStartStartRadius: 6`,
       `paddingInline: '8px'`,
       `marginTop: -4`,

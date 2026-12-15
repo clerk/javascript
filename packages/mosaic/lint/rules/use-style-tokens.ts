@@ -211,6 +211,9 @@ function allowedLiteral(property: string, value: string | number): boolean {
       text,
     );
   }
+  if (group === 'radius' && !/[()]/.test(text) && /[\s/]/.test(text)) {
+    return text.split(/[\s/]+/).every(part => allowedLiteral(property, part));
+  }
   if (group === 'spacing' && !/[()]/.test(text) && /\s/.test(text)) {
     return text.split(/\s+/).every(part => allowedLiteral(property, part));
   }
