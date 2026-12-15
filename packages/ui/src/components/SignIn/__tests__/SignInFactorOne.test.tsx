@@ -146,9 +146,10 @@ describe('SignInFactorOne', () => {
           f.withPreferredSignInStrategy({ strategy: 'password' });
           f.startSignInWithEmailAddress({ supportEmailCode: true, supportPassword: true });
         });
-        render(<SignInFactorOne />, { wrapper });
+        const { container } = render(<SignInFactorOne />, { wrapper });
         await screen.findByText('Password');
-        screen.getByPlaceholderText('Enter your password');
+        expect(screen.getByPlaceholderText('Enter your password')).toHaveAttribute('autocomplete', 'current-password');
+        expect(container.querySelector('#identifier-field')).toHaveAttribute('autocomplete', 'username');
       });
 
       it('should render the other methods component when clicking on "Forgot password"', async () => {
