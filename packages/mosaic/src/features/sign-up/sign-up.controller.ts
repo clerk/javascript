@@ -554,7 +554,7 @@ export function useSignUpController(
   const entersEnterpriseSso =
     correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections' && !shownEmailLinkStatus;
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction, but not when the browser's Back opens an old step. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction, but only while the URL still shows the screen from the last render, so not when the browser's Back opens an old step. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
     if (entersEnterpriseSso && lastRoute.current === route) {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
     }
