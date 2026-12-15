@@ -91,8 +91,7 @@ export async function enterSecondFactorCode(user: ReturnType<typeof userEvent.se
 export const RESET_BY_EMAIL: readonly FakeSignInFirstFactor[] = ['password', 'reset_password_email_code', 'email_code'];
 export const RESET_PASSWORD = 'new-horse-battery';
 export const RESET_SUCCESS = 'Your password was successfully changed. Signing you in, please wait a moment.';
-/** How long `ui` shows the reset success message before it activates the session. */
-export const RESET_SUCCESS_MS = 2000;
+const RESET_SUCCESS_MS = 2000;
 
 export const forgotPasswordHeading = () => screen.findByRole('heading', { name: 'Forgot Password?' });
 export const resetCodeHeading = () => screen.findByRole('heading', { name: 'Reset password' });

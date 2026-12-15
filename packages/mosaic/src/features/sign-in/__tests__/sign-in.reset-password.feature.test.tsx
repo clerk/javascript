@@ -52,7 +52,6 @@ function useFakeTimers() {
   onTestFinished(() => vi.useRealTimers());
 }
 
-/** Signs in with the identifier as far as the password card. */
 async function passwordCard(user: FakeSignInUser, seed: FakeFapiSeed = {}, props: SignInProps = {}) {
   const rendered = await renderSignIn(
     { ...seed, signIn: { users: { [EMAIL]: { password: PASSWORD, ...user } } } },

@@ -51,7 +51,6 @@ interface FactorState<Method, Overlay extends string = SignInOverlay, CardMethod
 
 type FactorOneOverlay = SignInOverlay | SignInPasswordOverlay;
 
-/** Factor-one's state also holds the lists for a password the user cannot use, which open over the password card. */
 type FactorOneState = FactorState<SignInMethod, FactorOneOverlay, SignInMethod | SignInResetMethod>;
 
 // This state and the `factorTwo` step serve `factor-two` and `client-trust` both, where `docs/features.md` gives each
@@ -69,7 +68,6 @@ interface FlowContext {
   finish: (sessionId: string) => Promise<void>;
   sessionId: string;
   frozenModel: SignInReadyModel | null;
-  /** Shows the reset success message from the end of a reset until the session is active or activating fails. */
   showsResetSuccess: boolean;
   error: ErrorDescription | undefined;
   /** Factor-one as the model had it on arrival. */
@@ -108,7 +106,6 @@ type FlowEvent =
 
 const flow = setup<FlowContext, FlowEvent>();
 
-/** How long the reset success message shows before the session activates, as `ui`'s `useSetSessionWithTimeout` waits. */
 const RESET_SUCCESS_MS = 2000;
 
 const finishWith = flow.assign<Finish>((_, { sessionId, frozenModel, afterReset }) => ({
@@ -158,7 +155,6 @@ const REJECTED_LIST = {
   compromised: 'passwordCompromised',
 } as const satisfies Record<SignInPasswordRejection, SignInPasswordOverlay>;
 
-/** The catalog entry for why a password list opened, as `ui`'s password card sets it. */
 const REJECTION_ERROR = {
   pwned: 'form_password_pwned__sign_in',
   compromised: 'form_password_compromised__sign_in',
@@ -296,7 +292,6 @@ const methodEvents = {
   },
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
-/** The event that starts the factor `route` shows. The new password form has no factor to start. */
 function startFactor(route: Exclude<SignInRoute, 'start'>, result: SignInResult): FlowEvent | null {
   switch (route) {
     case 'factorOne':
@@ -322,10 +317,6 @@ interface FactorOneListsOptions {
   rejectionMessage: (reason: SignInPasswordRejection) => string;
 }
 
-/**
- * The lists that open over factor-one's card. The forgot-password list and a breached password's list lead with the
- * reset when the sign-in has a reset code. A list for a password FAPI refused has no Back, as `ui`'s does not.
- */
 function factorOneLists({ methods, resetMethod, actions, onResetPassword, rejectionMessage }: FactorOneListsOptions) {
   const { onSelectMethod, onShowHelp, onBack } = actions;
   const list = { methods, onSelectMethod, onShowHelp };
@@ -343,7 +334,6 @@ function factorOneLists({ methods, resetMethod, actions, onResetPassword, reject
   } as const satisfies Record<SignInFactorOneMethodsViewProps['list'], SignInFactorOneMethodsViewProps>;
 }
 
-/** The screen for `route`, or the reset success message, which stays on the route the reset ended on. */
 function flowScreen(context: FlowContext, route: SignInRoute, noMethods: boolean): SignInScreen {
   return context.showsResetSuccess
     ? 'resetPasswordSuccess'

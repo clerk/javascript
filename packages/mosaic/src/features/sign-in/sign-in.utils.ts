@@ -23,7 +23,7 @@ export function isCodeMethod(method: SignInMethod | SignInFactorTwoMethod): meth
   return method.strategy === 'email_code' || method.strategy === 'phone_code';
 }
 
-/** Whether the method is a reset code, which the method lists never show. */
+/** Whether `strategy` is a reset code's, the first factor that lets the user set a new password. */
 export function isResetStrategy(strategy: string | null): strategy is SignInResetMethod['strategy'] {
   return strategy === 'reset_password_email_code' || strategy === 'reset_password_phone_code';
 }
