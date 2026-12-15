@@ -56,9 +56,9 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
  * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws or with no
  * first factors at all, and stays for any later status, as `ui`'s does. Factor-two, the new-device check and the new
  * password form each need the sign-in to be waiting on them, and a sign-in waiting on another of them moves there. The
- * new password form stays for a second factor, as factor-one stays for any later status, so the reset's own move is the
- * only one and browser Back from factor-two shows the form again. A
- * complete sign-in lists no factors, and keeps its route while its session activates or after activating fails.
+ * new password form also stays for a second factor while a reset code's reset is under way, so the reset's own move is
+ * the only one and browser Back from factor-two shows the form again. A complete sign-in lists no factors, and keeps
+ * its route while its session activates or after activating fails.
  */
 export function correctRoute(
   route: SignInRoute,
@@ -71,7 +71,7 @@ export function correctRoute(
   if (route === 'factorOne') {
     return result.status !== 'identifier' && hasScreen('factorOne', result) ? 'factorOne' : 'start';
   }
-  if (route === 'resetPassword' && (result.status === 'second_factor' || result.status === 'client_trust')) {
+  if (route === 'resetPassword' && result.status === 'second_factor' && result.isResettingPassword) {
     return 'resetPassword';
   }
   const next = STATUS_NEXT[result.status];

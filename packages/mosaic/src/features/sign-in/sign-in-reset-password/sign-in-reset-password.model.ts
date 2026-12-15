@@ -13,7 +13,7 @@ export function signInResetPassword(
   return {
     signInId: signIn.id,
     identifier: signIn.identifier ?? '',
-    isRequired: !isResetStrategy(signIn.firstFactorVerification.strategy),
+    isRequired: result.status === 'new_password' && !isResetStrategy(signIn.firstFactorVerification.strategy),
     validatePassword,
     resetPassword: ({ password, signOutOfOtherSessions }) =>
       result.status === 'complete'

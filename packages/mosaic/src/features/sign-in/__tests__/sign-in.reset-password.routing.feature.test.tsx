@@ -115,7 +115,7 @@ describe('the new password form in path routing', () => {
   });
 });
 
-describe('opening /sign-in/reset-password with nothing pending', () => {
+describe('opening /sign-in/reset-password with no new password pending', () => {
   it('replaces it with start for a signed-out visitor', async () => {
     visit(`${URL}?keep=1`);
     const entries = window.history.length;
@@ -134,6 +134,19 @@ describe('opening /sign-in/reset-password with nothing pending', () => {
 
     expect(await startHeading()).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+  });
+
+  it('replaces it with factor-two when a second factor follows a password, with no reset under way', async () => {
+    const { user, unmount } = await passwordCardFor({ secondFactors: ['totp'] });
+    await user.type(passwordField(), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await totpHeading();
+
+    await reload(unmount, URL);
+
+    expect(await totpHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in/factor-two'));
+    expect(screen.queryByRole('heading', { name: 'Set new password' })).toBeNull();
   });
 
   it('sends a signed-in visitor to the after-sign-in URL without showing the form, in multi-session mode too', async () => {
