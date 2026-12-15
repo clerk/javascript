@@ -1,9 +1,8 @@
 import { useSignInCodeController } from '../sign-in.code.controller';
-import type { SignInFactorTwoCodeMethod, SignInFactorTwoCodeViewProps, SignInFactorTwoScreen } from '../sign-in.types';
-import { isCodeMethod } from '../sign-in.utils';
+import type { SignInCodeMethod, SignInFactorTwoCodeViewProps, SignInFactorTwoScreen } from '../sign-in.types';
 
 export interface SignInFactorTwoCodeScreen extends SignInFactorTwoScreen {
-  method: SignInFactorTwoCodeMethod;
+  method: SignInCodeMethod;
 }
 
 export function useSignInFactorTwoCodeController({
@@ -17,19 +16,16 @@ export function useSignInFactorTwoCodeController({
   onSubmit,
   onNext,
   onUseAnotherMethod,
-  onBack,
+  onExit,
 }: SignInFactorTwoCodeScreen): SignInFactorTwoCodeViewProps {
-  const sentMethod = isCodeMethod(method) ? method : null;
   const code = useSignInCodeController({
     isPending,
     globalErrorMessage,
     onSubmit,
     onNext,
-    needsCode: sentMethod !== null && factorTwo.needsCode(sentMethod, preparedMethodId),
+    needsCode: factorTwo.needsCode(method, preparedMethodId),
     send: async () => {
-      if (sentMethod) {
-        await sendCode?.(sentMethod);
-      }
+      await sendCode?.(method);
     },
     verify: value => factorTwo.verify(method.strategy, value),
   });
@@ -45,6 +41,6 @@ export function useSignInFactorTwoCodeController({
     canResend: sendCode !== undefined && code.canResend,
     resendRemainingSeconds: code.resendRemainingSeconds,
     onUseAnotherMethod,
-    onBack,
+    onExit,
   };
 }
