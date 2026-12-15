@@ -18,7 +18,9 @@ function hasValueAxis(chart: ChartInstance): chart is CartesianChartInstance {
 /** The chart of a part that draws against the value axis, such as `Chart.YAxis`. */
 export function assertCartesianChart(chart: ChartInstance, part: string): asserts chart is CartesianChartInstance {
   if (!hasValueAxis(chart)) {
-    throw new Error(`<Chart.${part}> needs a chart with a value axis, such as one from Chart.useBarChart`);
+    throw new Error(
+      `<Chart.${part}> needs a chart with a value axis, such as one from Chart.useBarChart or Chart.useLineChart`,
+    );
   }
 }
 

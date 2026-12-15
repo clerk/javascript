@@ -71,6 +71,9 @@ export const tooltipContentStyles = stylex.create({
     flexDirection: 'column',
     fontSize: typeScaleVars['--cl-text-sm-size'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
+  },
+  // Keeps labels and values apart. A heading alone takes its own width, so it fits beside a point on a narrow chart.
+  withBody: {
     minWidth: '10rem',
   },
   heading: {
