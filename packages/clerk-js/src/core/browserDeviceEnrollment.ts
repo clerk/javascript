@@ -3,15 +3,17 @@ import type { ClientJSON, ClientResource } from '@clerk/shared/types';
 import type { BrowserDeviceBindingSigner, BrowserDevicePublicJwk } from './browserDeviceBinding';
 import type { FapiClient } from './fapiClient';
 
-export const DEVICE_BINDING_DISCOVER_PATH = '/client/device_binding/discover';
-export const DEVICE_BINDING_APPROVE_PATH = '/client/device_binding/approve';
-export const DEVICE_BINDING_KEYS_PATH = '/client/device_binding/keys';
+const DEVICE_BINDING_PATH_BASE = '/client/device_binding/';
+export const DEVICE_BINDING_DISCOVER_PATH = `${DEVICE_BINDING_PATH_BASE}discover`;
+export const DEVICE_BINDING_APPROVE_PATH = `${DEVICE_BINDING_PATH_BASE}approve`;
+export const DEVICE_BINDING_KEYS_PATH = `${DEVICE_BINDING_PATH_BASE}keys`;
 
 const STORAGE_PREFIX = '__clerk_device_binding_enrollment:';
-const STATE_PARAM = '__clerk_key_state';
-const CODE_PARAM = '__clerk_key_code';
-const ERROR_PARAM = '__clerk_key_error';
-const TICKET_PARAM = '__clerk_key_ticket';
+const KEY_PARAM_PREFIX = '__clerk_key_';
+const STATE_PARAM = `${KEY_PARAM_PREFIX}state`;
+const CODE_PARAM = `${KEY_PARAM_PREFIX}code`;
+const ERROR_PARAM = `${KEY_PARAM_PREFIX}error`;
+const TICKET_PARAM = `${KEY_PARAM_PREFIX}ticket`;
 const ENROLLMENT_STATE_TTL_MS = 120_000;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const IPV4_RE = /^\d+(?:\.\d+){3}$/;
@@ -106,8 +108,7 @@ function extractDeviceBindingCallback(href: string) {
   }
   const qFound: Record<string, string> = {};
   const hFound: Record<string, string> = {};
-  let hasHashReturn = false;
-  let hasQueryReturn = false;
+  let flags = 0;
   const strip = (raw: string, target: Record<string, string>): string => {
     if (raw.length < 2) {
       return raw;
@@ -124,11 +125,7 @@ function extractDeviceBindingCallback(href: string) {
         if (isQuery ? isCb : eq >= 0 && (key === TICKET_PARAM || isCb)) {
           hit = true;
           if (isCb) {
-            if (isQuery) {
-              hasQueryReturn = true;
-            } else {
-              hasHashReturn = true;
-            }
+            flags |= isQuery ? 1 : 2;
           }
           target[key] ??= eq < 0 ? '' : safeDecode(part.slice(eq + 1), isQuery);
           return false;
@@ -139,16 +136,17 @@ function extractDeviceBindingCallback(href: string) {
   };
   const nextSearch = strip(url.search, qFound);
   const nextHash = strip(url.hash, hFound);
-  if (hFound[TICKET_PARAM] === undefined && !hasHashReturn && !hasQueryReturn) {
+  if (hFound[TICKET_PARAM] === undefined && !flags) {
     return null;
   }
   const rel = `${url.pathname}${nextSearch}${nextHash}`;
-  const src = hasHashReturn ? hFound : qFound;
+  const fromHash = Boolean(flags & 2);
+  const src = fromHash ? hFound : qFound;
   return [
     rel,
     `${url.origin}${rel}`,
     hFound[TICKET_PARAM] ?? null,
-    hasHashReturn,
+    fromHash,
     src[STATE_PARAM] ?? null,
     src[CODE_PARAM] ?? null,
     src[ERROR_PARAM] ?? null,
@@ -190,22 +188,21 @@ function parseDiscoveryResult(payload: unknown, expectTicket: boolean): BrowserD
     return UNAVAILABLE;
   }
   const { action, session_id: sid, sponsor_origin: so, ticket: tk, redirect_url: ru } = d;
-  if (action === 'resume' && isStr(sid) && !so && !tk && !ru) {
+  if (action === 'resume' && isStr(sid) && !(so || tk || ru)) {
     return { action, sessionId: sid };
   }
-  if (action === 'approve' && !sid && !so && !tk && !ru) {
+  if (action === 'approve' && !(sid || so || tk || ru)) {
     return { action };
   }
-  if (action === 'sponsor' && isStr(so) && !sid && !ru) {
-    return expectTicket
-      ? isStr(tk) && SAFE_TOKEN_RE.test(tk)
-        ? { action, sponsorOrigin: so, ticket: tk }
-        : UNAVAILABLE
-      : tk === undefined
-        ? { action, sponsorOrigin: so }
-        : UNAVAILABLE;
+  if (
+    action === 'sponsor' &&
+    isStr(so) &&
+    !(sid || ru) &&
+    (expectTicket ? isStr(tk) && SAFE_TOKEN_RE.test(tk) : tk === undefined)
+  ) {
+    return { action, sponsorOrigin: so, ...(expectTicket ? { ticket: tk as string } : {}) };
   }
-  return action === 'return' && isStr(ru) && !sid && !so && !tk ? { action, redirectUrl: ru } : UNAVAILABLE;
+  return action === 'return' && isStr(ru) && !(sid || so || tk) ? { action, redirectUrl: ru } : UNAVAILABLE;
 }
 
 const isExactHttpsOrigin = (raw: string): boolean =>
@@ -260,13 +257,14 @@ export async function discoverBrowserDeviceBinding(
 const isTopLevelDocument = (): boolean => tryOr(() => window.top === window.self, false);
 
 function isJsonFaithful(v: unknown, seen: Set<unknown>): boolean {
-  if (v === null || typeof v === 'boolean' || typeof v === 'string') {
+  const t = typeof v;
+  if (v === null || t === 'boolean' || t === 'string') {
     return true;
   }
-  if (typeof v === 'number') {
+  if (t === 'number') {
     return Number.isFinite(v) && !Object.is(v, -0);
   }
-  if (typeof v !== 'object' || seen.has(v) || Object.getOwnPropertySymbols(v).length) {
+  if (t !== 'object' || seen.has(v) || Object.getOwnPropertySymbols(v).length) {
     return false;
   }
   seen.add(v);
@@ -274,10 +272,9 @@ function isJsonFaithful(v: unknown, seen: Set<unknown>): boolean {
     ? Object.keys(v).length === v.length && v.every((x, i) => i in v && isJsonFaithful(x, seen))
     : Object.getPrototypeOf(v) === Object.prototype &&
       typeof (v as { toJSON?: unknown }).toJSON !== 'function' &&
-      Object.getOwnPropertyNames(v).every(k => {
-        const d = Object.getOwnPropertyDescriptor(v, k);
-        return Boolean(d?.enumerable && 'value' in d && isJsonFaithful(d.value, seen));
-      });
+      Object.values(Object.getOwnPropertyDescriptors(v)).every(d =>
+        Boolean(d.enumerable && 'value' in d && isJsonFaithful(d.value, seen)),
+      );
   seen.delete(v);
   return ok;
 }
@@ -360,76 +357,55 @@ function validateReturnRedirectUrl(
 ): URL | null {
   const u = parseSiteUrl(raw, fapiUrl, frontendApi, currentUrl);
   const parts = u && u.hash.length > 1 ? u.hash.slice(1).split('&') : [];
-  if (
-    !u ||
-    u.origin !== referrerOrigin ||
-    u.origin === currentUrl.origin ||
-    u.pathname !== '/' ||
-    u.search ||
-    parts.length !== 2
-  ) {
+  if (!u || u.origin !== referrerOrigin || u.pathname !== '/' || u.search || parts.length !== 2) {
     return null;
   }
-  let state = '';
-  let code = '';
+  let mask = 0;
   for (const part of parts) {
     const eq = part.indexOf('=');
     const k = eq > 0 ? safeDecode(part.slice(0, eq), false) : '';
-    const v = eq > 0 ? safeDecode(part.slice(eq + 1), false) : '';
-    if (!SAFE_TOKEN_RE.test(v)) {
+    const bit = k === STATE_PARAM ? 1 : k === CODE_PARAM ? 2 : 0;
+    if (!bit || mask & bit || !SAFE_TOKEN_RE.test(safeDecode(part.slice(eq + 1), false))) {
       return null;
     }
-    if (k === STATE_PARAM && !state) {
-      state = v;
-    } else if (k === CODE_PARAM && !code) {
-      code = v;
-    } else {
-      return null;
-    }
+    mask |= bit;
   }
-  return state && code ? u : null;
+  return mask === 3 ? u : null;
 }
 
-const parseTabState = (raw: string | null): BrowserDeviceEnrollmentTabState | null =>
-  raw
-    ? tryOr(() => {
-        const { state, origin, jkt, returnUrl, clientId, hasHistoryState, historyState, phase, createdAt, expiresAt } =
-          JSON.parse(raw) as Record<string, unknown>;
-        return isStr(state) &&
-          SAFE_TOKEN_RE.test(state) &&
-          isStr(origin) &&
-          isStr(jkt) &&
-          isStr(returnUrl) &&
-          Number.isFinite(createdAt) &&
-          Number.isFinite(expiresAt) &&
-          isStr(phase) &&
-          PHASES.test(phase) &&
-          (hasHistoryState === undefined || typeof hasHistoryState === 'boolean')
-          ? {
-              state,
-              origin,
-              jkt,
-              returnUrl,
-              ...(isStr(clientId) ? { clientId } : {}),
-              ...(hasHistoryState
-                ? { hasHistoryState: true, ...(historyState !== undefined ? { historyState } : {}) }
-                : {}),
-              phase: phase as BrowserDeviceEnrollmentPhase,
-              createdAt: createdAt as number,
-              expiresAt: expiresAt as number,
-            }
-          : null;
-      }, null)
+const parseTabState = (raw: string): BrowserDeviceEnrollmentTabState | null => {
+  const { state, origin, jkt, returnUrl, clientId, hasHistoryState, historyState, phase, createdAt, expiresAt } =
+    JSON.parse(raw) as Record<string, unknown>;
+  return [state, origin, jkt, returnUrl, phase].every(isStr) &&
+    SAFE_TOKEN_RE.test(state as string) &&
+    Number.isFinite(createdAt) &&
+    Number.isFinite(expiresAt) &&
+    PHASES.test(phase as string) &&
+    (hasHistoryState === undefined || typeof hasHistoryState === 'boolean')
+    ? {
+        state: state as string,
+        origin: origin as string,
+        jkt: jkt as string,
+        returnUrl: returnUrl as string,
+        ...(isStr(clientId) ? { clientId } : {}),
+        ...(hasHistoryState ? { hasHistoryState: true, ...(historyState !== undefined ? { historyState } : {}) } : {}),
+        phase: phase as BrowserDeviceEnrollmentPhase,
+        createdAt: createdAt as number,
+        expiresAt: expiresAt as number,
+      }
     : null;
+};
 
 export function createBrowserDeviceEnrollmentController(
   fapiClient: FapiClient,
   signer: BrowserDeviceBindingSigner,
   options: BrowserDeviceEnrollmentOptions,
 ): BrowserDeviceEnrollmentController {
-  const storageKey = `${STORAGE_PREFIX}${options.frontendApi}`;
+  const { frontendApi, isEnabled, navigate } = options;
+  const storageKey = `${STORAGE_PREFIX}${frontendApi}`;
   const now = options.now ?? signer.now;
-  const { navigate } = options;
+  const discover = (p?: BrowserDeviceDiscoveryParams) =>
+    discoverBrowserDeviceBinding(fapiClient, signer, { requireExistingKey: true, isEnabled, ...p });
   const attempted = new Set<string>();
   const classifiedClients = new Set<string>();
   let latestClient: ClientResource | null | undefined;
@@ -437,10 +413,14 @@ export function createBrowserDeviceEnrollmentController(
   let inFlight = false;
   let suppressAutoEnrollment = false;
 
-  const isActive = () => options.isEnabled() && !signer.nativeObserved;
+  const isActive = () => isEnabled() && !signer.nativeObserved;
   const getCurrentClient = () => (options.getClient ? options.getClient() : latestClient);
 
-  const readState = () => tryOr(() => parseTabState(sessionStorage.getItem(storageKey)), null);
+  const readState = () =>
+    tryOr(() => {
+      const raw = sessionStorage.getItem(storageKey);
+      return raw ? parseTabState(raw) : null;
+    }, null);
 
   const writeState = (value: BrowserDeviceEnrollmentTabState) =>
     tryOr(() => {
@@ -467,25 +447,25 @@ export function createBrowserDeviceEnrollmentController(
     tryOr(() => {
       if (window.location.origin === origin) {
         window.history.replaceState(hasState ? nextState : window.history.state, '', relativeUrl);
+        return true;
       }
-    }, undefined);
+      return false;
+    }, false);
 
   const restoreReturnUrl = (stored: BrowserDeviceEnrollmentTabState) =>
     tryOr(() => {
-      const currentUrl = getCurrentUrl();
       const parsed = new URL(stored.returnUrl);
-      if (currentUrl && parsed.origin === currentUrl.origin) {
-        const extracted = extractDeviceBindingCallback(parsed.href);
-        replaceUrl(
-          extracted ? extracted[0] : `${parsed.pathname}${parsed.search}${parsed.hash}`,
-          currentUrl.origin,
-          stored.hasHistoryState,
-          stored.historyState,
-        );
-      }
+      const extracted = extractDeviceBindingCallback(parsed.href);
+      replaceUrl(
+        extracted ? extracted[0] : `${parsed.pathname}${parsed.search}${parsed.hash}`,
+        parsed.origin,
+        stored.hasHistoryState,
+        stored.historyState,
+      );
     }, undefined);
 
-  const markFailed = (stored: BrowserDeviceEnrollmentTabState): boolean => writeState({ ...stored, phase: 'failed' });
+  const setPhase = (stored: BrowserDeviceEnrollmentTabState, phase: BrowserDeviceEnrollmentPhase = 'failed'): boolean =>
+    writeState({ ...stored, phase });
 
   const finishAndRestore = (
     stored: BrowserDeviceEnrollmentTabState,
@@ -493,7 +473,7 @@ export function createBrowserDeviceEnrollmentController(
     persist = true,
   ): void => {
     if (persist) {
-      writeState({ ...stored, phase });
+      setPhase(stored, phase);
     }
     restoreReturnUrl(stored);
   };
@@ -506,13 +486,13 @@ export function createBrowserDeviceEnrollmentController(
     return Boolean(cur && (!cur.deviceBinding || (stored.clientId && cur.id !== stored.clientId)));
   };
 
-  const hasActiveBoundClient = (id?: string, key?: 'none' | 'unknown') => {
+  const hasBoundClient = (id?: string, key?: 'none' | 'unknown' | '!enrolled', requireSession = true) => {
     const cur = getCurrentClient();
     return Boolean(
       cur?.deviceBinding &&
-      cur.signedInSessions.length > 0 &&
-      (!id || cur.id === id) &&
-      (!key || cur.deviceBinding.key === key),
+      (!requireSession || cur.signedInSessions.length > 0) &&
+      (id === undefined || (cur.id || '') === id) &&
+      (!key || (key === '!enrolled' ? cur.deviceBinding.key !== 'enrolled' : cur.deviceBinding.key === key)),
     );
   };
 
@@ -527,13 +507,13 @@ export function createBrowserDeviceEnrollmentController(
     return true;
   };
 
-  const refreshClient = (signal?: AbortSignal) => {
+  const refreshClient = (canApply: () => boolean, signal?: AbortSignal) => {
     const apply = options.applyClient;
     return apply
       ? fapiClient
           .request<ClientJSON>({ method: 'GET', path: '/client', signal }, { fetchMaxTries: 1 })
           .then(res => {
-            const data = res.ok && !signal?.aborted && (res.payload?.response ?? res.payload);
+            const data = res.ok && !signal?.aborted && canApply() && (res.payload?.response ?? res.payload);
             if (data) {
               apply(data as ClientJSON);
             }
@@ -548,26 +528,6 @@ export function createBrowserDeviceEnrollmentController(
     return jkt && (expectedJkt === undefined || jkt === expectedJkt) ? jkt : null;
   };
 
-  const navigateToApprove = (jkt: string, state: string, returnUrlRaw: string) =>
-    tryOr(() => {
-      const currentUrl = getCurrentUrl();
-      const approveUrl = getFapiUrl(DEVICE_BINDING_APPROVE_PATH);
-      const parsedReturn = new URL(returnUrlRaw);
-      if (
-        !currentUrl ||
-        !approveUrl ||
-        parsedReturn.origin !== currentUrl.origin ||
-        parsedReturn.protocol !== 'https:'
-      ) {
-        return false;
-      }
-      approveUrl.searchParams.set('jkt', jkt);
-      approveUrl.searchParams.set('redirect_url', `${parsedReturn.origin}${parsedReturn.pathname}`);
-      approveUrl.searchParams.set(STATE_PARAM, state);
-      navigate(approveUrl);
-      return true;
-    }, false);
-
   async function handleSponsorTicket(ticket: string): Promise<void> {
     if (!SAFE_TOKEN_RE.test(ticket) || !isActive() || !isTopLevelDocument()) {
       return;
@@ -577,29 +537,29 @@ export function createBrowserDeviceEnrollmentController(
     if (!currentUrl || currentUrl.protocol !== 'https:' || !fapiUrl) {
       return;
     }
-    const referrerOrigin = getValidReferrerOrigin(fapiUrl, options.frontendApi, currentUrl);
+    const referrerOrigin = getValidReferrerOrigin(fapiUrl, frontendApi, currentUrl);
     if (!referrerOrigin) {
       return;
     }
     const startClientId = getCurrentClient()?.id;
-    if (!startClientId || !hasActiveBoundClient(startClientId)) {
+    if (!startClientId || !hasBoundClient(startClientId)) {
       return;
     }
-    const stillOk = () => isActive() && isTopLevelDocument() && hasActiveBoundClient(startClientId);
-    const res = await discoverBrowserDeviceBinding(fapiClient, signer, {
-      ticket,
-      requestingOrigin: referrerOrigin,
-      requireExistingKey: true,
-      isEnabled: options.isEnabled,
-    });
-    if (!res.ok || res.result.action !== 'return' || !stillOk()) {
+    const res = await discover({ ticket, requestingOrigin: referrerOrigin });
+    if (
+      !res.ok ||
+      res.result.action !== 'return' ||
+      !isActive() ||
+      !isTopLevelDocument() ||
+      !hasBoundClient(startClientId)
+    ) {
       return;
     }
     const validatedRedirect = validateReturnRedirectUrl(
       res.result.redirectUrl,
       referrerOrigin,
       fapiUrl,
-      options.frontendApi,
+      frontendApi,
       currentUrl,
     );
     if (validatedRedirect) {
@@ -621,12 +581,15 @@ export function createBrowserDeviceEnrollmentController(
     if (!currentUrl || !stored || stored.state !== stateParam || !stillValidForStored(stored)) {
       return;
     }
-    if (stored.phase !== expectedPhase || stored.origin !== currentUrl.origin || now() > stored.expiresAt) {
+    if (
+      stored.phase !== expectedPhase ||
+      stored.origin !== currentUrl.origin ||
+      now() > stored.expiresAt ||
+      errorParam !== null ||
+      !codeParam ||
+      !SAFE_TOKEN_RE.test(codeParam)
+    ) {
       finishAndRestore(stored, 'failed', stored.phase === expectedPhase);
-      return;
-    }
-    if (errorParam !== null || !codeParam || !SAFE_TOKEN_RE.test(codeParam)) {
-      finishAndRestore(stored);
       return;
     }
     const jkt = await loadMatchingJkt(stored.jkt);
@@ -662,13 +625,15 @@ export function createBrowserDeviceEnrollmentController(
     if (!stillValidForStored(stored) || !isLiveState(redeeming)) {
       return;
     }
-    if (now() > redeeming.expiresAt) {
-      finishAndRestore(stored);
-      return;
-    }
-    finishAndRestore(stored, enrolled ? 'completed' : 'failed');
-    if (enrolled) {
-      void (options.onEnrolled ? options.onEnrolled() : refreshClient());
+    const ok = enrolled && now() <= redeeming.expiresAt;
+    finishAndRestore(stored, ok ? 'completed' : 'failed');
+    if (ok) {
+      const before = getCurrentClient();
+      const id = stored.clientId ?? (before?.id || '');
+      const hadSessions = Boolean(before?.signedInSessions.length);
+      void (options.onEnrolled
+        ? options.onEnrolled()
+        : refreshClient(() => isActive() && hasBoundClient(id, '!enrolled', hadSessions)));
     }
   }
 
@@ -678,18 +643,19 @@ export function createBrowserDeviceEnrollmentController(
     }
     started = true;
 
-    const href = initialHref ?? getCurrentUrl()?.href ?? null;
+    const curUrl = getCurrentUrl();
+    const href = initialHref ?? curUrl?.href ?? null;
     const extracted = href ? extractDeviceBindingCallback(href) : null;
     if (!extracted) {
       return;
     }
     const [rel, , ticket, fromHash, state, code, error] = extracted;
     suppressAutoEnrollment = true;
-    if (!initialHref) {
-      const origin = getCurrentUrl()?.origin;
-      if (origin) {
-        replaceUrl(rel, origin);
-      }
+    if (
+      !initialHref &&
+      (!curUrl || !replaceUrl(rel, curUrl.origin) || extractDeviceBindingCallback(window.location.href))
+    ) {
+      return;
     }
 
     inFlight = true;
@@ -721,13 +687,13 @@ export function createBrowserDeviceEnrollmentController(
     }
 
     if (binding.key === 'none') {
-      const key = client.id || '';
+      const startId = client.id || '';
       const deadline = options.deadline?.();
       const timeoutMs = Math.min(5_000, deadline ? deadline - Date.now() : 5_000);
-      if (!options.applyClient || classifiedClients.has(key) || timeoutMs <= 0) {
+      if (!options.applyClient || classifiedClients.has(startId) || timeoutMs <= 0) {
         return;
       }
-      classifiedClients.add(key);
+      classifiedClients.add(startId);
       const ac = new AbortController();
       let timer!: ReturnType<typeof setTimeout>;
       const aborted = new Promise<null>(r => {
@@ -737,16 +703,11 @@ export function createBrowserDeviceEnrollmentController(
         }, timeoutMs);
         (timer as { unref?: () => void }).unref?.();
       });
+      const canClassify = () =>
+        !ac.signal.aborted && isActive() && !suppressAutoEnrollment && hasBoundClient(startId, 'none');
       try {
-        const settled = await Promise.race([signer.ensureKey(), aborted]);
-        if (
-          !ac.signal.aborted &&
-          settled?.status === 'ready' &&
-          isActive() &&
-          !suppressAutoEnrollment &&
-          hasActiveBoundClient(key || undefined, 'none')
-        ) {
-          await Promise.race([refreshClient(ac.signal), aborted]);
+        if ((await Promise.race([signer.ensureKey(), aborted]))?.status === 'ready' && canClassify()) {
+          await Promise.race([refreshClient(canClassify, ac.signal), aborted]);
         }
       } finally {
         clearTimeout(timer);
@@ -764,9 +725,8 @@ export function createBrowserDeviceEnrollmentController(
       return;
     }
 
-    const startClientId = client.id;
-    const stillEligible = () =>
-      isActive() && !suppressAutoEnrollment && hasActiveBoundClient(startClientId || undefined, 'unknown');
+    const startClientId = client.id || '';
+    const stillEligible = () => isActive() && !suppressAutoEnrollment && hasBoundClient(startClientId, 'unknown');
 
     const jkt = await loadMatchingJkt();
     if (!jkt || !stillEligible()) {
@@ -777,6 +737,7 @@ export function createBrowserDeviceEnrollmentController(
     if (attempted.has(attemptKey)) {
       return;
     }
+    attempted.add(attemptKey);
 
     const stored = readState();
     if (
@@ -786,23 +747,17 @@ export function createBrowserDeviceEnrollmentController(
       (!stored.clientId || !client.id || stored.clientId === client.id)
     ) {
       if (stored.phase === 'awaiting_sponsor' || stored.phase === 'awaiting_approval') {
-        markFailed(stored);
+        setPhase(stored);
       }
-      attempted.add(attemptKey);
       return;
     }
     if ((stored && !removeState()) || !tryOr(() => sessionStorage, null) || captureHistoryState() === UNFAITHFUL) {
-      attempted.add(attemptKey);
       return;
     }
 
-    attempted.add(attemptKey);
     inFlight = true;
     try {
-      const initial = await discoverBrowserDeviceBinding(fapiClient, signer, {
-        requireExistingKey: true,
-        isEnabled: options.isEnabled,
-      });
+      const initial = await discover();
       if (
         !stillEligible() ||
         !initial.ok ||
@@ -822,7 +777,7 @@ export function createBrowserDeviceEnrollmentController(
       const returnUrl = extractedReturn ? extractedReturn[1] : liveUrl.href;
       const ts = now();
       const isApprove = initial.result.action === 'approve';
-      if (!isApprove && !validateSponsorOrigin(initial.result.sponsorOrigin, fapiUrl, options.frontendApi, liveUrl)) {
+      if (!isApprove && !validateSponsorOrigin(initial.result.sponsorOrigin, fapiUrl, frontendApi, liveUrl)) {
         return;
       }
       const tabState: BrowserDeviceEnrollmentTabState = {
@@ -841,40 +796,44 @@ export function createBrowserDeviceEnrollmentController(
         return;
       }
       if (isApprove) {
-        if (!navigateToApprove(jkt, state, returnUrl)) {
-          markFailed(tabState);
+        const approveUrl = getFapiUrl(DEVICE_BINDING_APPROVE_PATH);
+        if (
+          !approveUrl ||
+          !tryOr(() => {
+            approveUrl.searchParams.set('jkt', jkt);
+            approveUrl.searchParams.set('redirect_url', `${liveUrl.origin}${liveUrl.pathname}`);
+            approveUrl.searchParams.set(STATE_PARAM, state);
+            navigate(approveUrl);
+            return true;
+          }, false)
+        ) {
+          setPhase(tabState);
         }
         return;
       }
 
-      const ticketRes = await discoverBrowserDeviceBinding(fapiClient, signer, {
-        state,
-        requireExistingKey: true,
-        isEnabled: options.isEnabled,
-      });
+      const ticketRes = await discover({ state });
+      if (!isLiveState(tabState)) {
+        return;
+      }
       if (!stillEligible()) {
-        if (isActive() && isStoredClientMismatch(tabState) && isLiveState(tabState)) {
+        if (isActive() && isStoredClientMismatch(tabState)) {
           removeState();
         }
         return;
       }
-      if (!isLiveState(tabState)) {
-        return;
-      }
       if (now() > tabState.expiresAt) {
-        markFailed(tabState);
+        setPhase(tabState);
         return;
       }
       const navUrl = getCurrentUrl();
-      if (!navUrl || navUrl.origin !== tabState.origin) {
+      if (navUrl?.origin !== tabState.origin) {
         return;
       }
       const r = ticketRes.ok && ticketRes.result.action === 'sponsor' ? ticketRes.result : null;
-      const validatedSponsor = r?.ticket
-        ? validateSponsorOrigin(r.sponsorOrigin, fapiUrl, options.frontendApi, navUrl)
-        : null;
+      const validatedSponsor = r?.ticket ? validateSponsorOrigin(r.sponsorOrigin, fapiUrl, frontendApi, navUrl) : null;
       if (!validatedSponsor || !r?.ticket) {
-        markFailed(tabState);
+        setPhase(tabState);
         return;
       }
       navigate(new URL(`${validatedSponsor}/#${TICKET_PARAM}=${encodeURIComponent(r.ticket)}`));

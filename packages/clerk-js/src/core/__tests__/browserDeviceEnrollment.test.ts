@@ -3076,4 +3076,641 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       nowMs += 61_000;
     }, 'expired');
   });
+
+  it('revalidates live identity, mode, and eligibility before singleton mutation across classification and post-enrollment refresh in real Clerk.load', async () => {
+    const makeEnv = (mode: 'enforce' | 'off') => ({
+      object: 'environment',
+      id: `env_revalidate_${mode}`,
+      auth_config: { object: 'auth_config', single_session_mode: true },
+      display_config: {
+        object: 'display_config',
+        id: `disp_revalidate_${mode}`,
+        instance_environment_type: 'production',
+        application_name: 'Test',
+        home_url: 'https://admin.example.com',
+        sign_in_url: 'https://admin.example.com/sign-in',
+        sign_up_url: 'https://admin.example.com/sign-up',
+      },
+      user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+      organization_settings: { object: 'organization_settings', enabled: false },
+      web_device_binding: mode,
+    });
+    const makeClientPayload = (id: string, key: 'none' | 'unknown' | 'enrolled') => ({
+      response: {
+        object: 'client',
+        id,
+        sessions: [
+          {
+            object: 'session',
+            id: `sess_${id}`,
+            status: 'active',
+            expire_at: Date.now() + 60_000,
+            abandon_at: Date.now() + 60_000,
+            created_at: Date.now(),
+            updated_at: Date.now(),
+            last_active_at: Date.now(),
+          },
+        ],
+        sign_in: null,
+        sign_up: null,
+        last_active_session_id: `sess_${id}`,
+        last_authentication_strategy: 'password',
+        cookie_expires_at: Date.now() + 86_400_000,
+        device_binding: { key, frontend_api_key: false },
+        created_at: Date.now(),
+        updated_at: Date.now(),
+      },
+    });
+
+    setWindowUrl('https://admin.example.com/dashboard');
+    let clientFetchCount = 0;
+    let onSecondClientFetch!: () => void;
+    const secondClientFetched = new Promise<void>(resolve => {
+      onSecondClientFetch = resolve;
+    });
+    let resolveLateRefresh!: (resp: Response) => void;
+    const lateRefreshPromise = new Promise<Response>(resolve => {
+      resolveLateRefresh = resolve;
+    });
+    const seenPaths: string[] = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      seenPaths.push(url.pathname);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+      }
+      if (url.pathname.endsWith('/client')) {
+        clientFetchCount++;
+        if (clientFetchCount === 1) {
+          return Promise.resolve(makeJsonResponse(makeClientPayload('client_hung_refresh', 'none')));
+        }
+        onSecondClientFetch();
+        return lateRefreshPromise;
+      }
+      return Promise.resolve(makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' }));
+    }) as unknown as typeof fetch;
+
+    const clerkRace = new Clerk(PUBLISHABLE_KEY);
+    const loadPromise = clerkRace.load({ ui: {} });
+    await secondClientFetched;
+    expect(clientFetchCount).toBe(2);
+
+    clerkRace.updateClient(
+      Client.getOrCreateInstance().fromJSON(
+        makeClientPayload('client_new', 'enrolled').response as unknown as ClientJSON,
+      ),
+    );
+    expect(clerkRace.client?.id).toBe('client_new');
+    expect(Client.getOrCreateInstance().id).toBe('client_new');
+
+    resolveLateRefresh(makeJsonResponse(makeClientPayload('client_hung_refresh', 'unknown')));
+    await loadPromise;
+    await flushMicrotasks();
+
+    expect(clerkRace.client?.id).toBe('client_new');
+    expect(clerkRace.client?.deviceBinding?.key).toBe('enrolled');
+    expect(Client.getOrCreateInstance().id).toBe('client_new');
+    expect(seenPaths.some(p => p.includes('/device_binding/'))).toBe(false);
+
+    Client.clearInstance();
+    (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+    setWindowUrl('https://admin.example.com/dashboard');
+    let modeFetchCount = 0;
+    let onModeSecondFetch!: () => void;
+    const modeSecondFetched = new Promise<void>(resolve => {
+      onModeSecondFetch = resolve;
+    });
+    let resolveModeRefresh!: (resp: Response) => void;
+    const modeRefreshPromise = new Promise<Response>(resolve => {
+      resolveModeRefresh = resolve;
+    });
+    const seenModePaths: string[] = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      seenModePaths.push(url.pathname);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+      }
+      if (url.pathname.endsWith('/client')) {
+        modeFetchCount++;
+        if (modeFetchCount === 1) {
+          return Promise.resolve(makeJsonResponse(makeClientPayload('client_mode_race', 'none')));
+        }
+        onModeSecondFetch();
+        return modeRefreshPromise;
+      }
+      return Promise.resolve(makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' }));
+    }) as unknown as typeof fetch;
+
+    const clerkModeRace = new Clerk(PUBLISHABLE_KEY);
+    const modeLoadPromise = clerkModeRace.load({ ui: {} });
+    await modeSecondFetched;
+    clerkModeRace.updateEnvironment(new Environment(makeEnv('off') as unknown as EnvironmentJSON));
+    resolveModeRefresh(makeJsonResponse(makeClientPayload('client_mode_race', 'unknown')));
+    await modeLoadPromise;
+    await flushMicrotasks();
+
+    expect(clerkModeRace.client?.id).toBe('client_mode_race');
+    expect(clerkModeRace.client?.deviceBinding?.key).toBe('none');
+    expect(seenModePaths.some(p => p.includes('/device_binding/'))).toBe(false);
+
+    Client.clearInstance();
+    (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+    fakeIdb = createFakeIndexedDB();
+    fakeSessionStorage = createFakeStorage();
+    Object.defineProperty(globalThis, 'indexedDB', { value: fakeIdb.factory, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: fakeSessionStorage,
+      configurable: true,
+      writable: true,
+    });
+    const preSigner = new BrowserDeviceBindingSigner(FRONTEND_API);
+    const preSettled = await preSigner.ensureKey();
+    if (preSettled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(preSettled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'post_enroll_refresh_state_1',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/original',
+        clientId: 'client_enroll_old',
+        hasHistoryState: true,
+        historyState: { orig: 1 },
+        phase: 'awaiting_sponsor',
+        createdAt: Date.now() - 1_000,
+        expiresAt: Date.now() + 60_000,
+      }),
+    );
+    setWindowUrl(
+      'https://admin.example.com/#__clerk_key_state=post_enroll_refresh_state_1&__clerk_key_code=enroll_code_1',
+      { cb: 1 },
+    );
+    let enrollClientFetches = 0;
+    let onPostEnrollRefresh!: () => void;
+    const postEnrollRefreshStarted = new Promise<void>(resolve => {
+      onPostEnrollRefresh = resolve;
+    });
+    let resolvePostEnrollRefresh!: (resp: Response) => void;
+    const postEnrollRefreshPromise = new Promise<Response>(resolve => {
+      resolvePostEnrollRefresh = resolve;
+    });
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+      }
+      if (url.pathname.endsWith(DEVICE_BINDING_KEYS_PATH)) {
+        return Promise.resolve(
+          makeJsonResponse({
+            object: 'device_binding_key',
+            jkt,
+            origin: 'https://admin.example.com',
+            enrolled: true,
+          }),
+        );
+      }
+      if (url.pathname.endsWith('/client')) {
+        enrollClientFetches++;
+        if (enrollClientFetches === 1) {
+          return Promise.resolve(makeJsonResponse(makeClientPayload('client_enroll_old', 'unknown')));
+        }
+        onPostEnrollRefresh();
+        return postEnrollRefreshPromise;
+      }
+      return Promise.resolve(makeJsonResponse({}));
+    }) as unknown as typeof fetch;
+
+    const clerkEnrollRace = new Clerk(PUBLISHABLE_KEY);
+    await clerkEnrollRace.load({ ui: {} });
+    await postEnrollRefreshStarted;
+    expect(enrollClientFetches).toBe(2);
+
+    clerkEnrollRace.updateClient(
+      Client.getOrCreateInstance().fromJSON(
+        makeClientPayload('client_enroll_new', 'enrolled').response as unknown as ClientJSON,
+      ),
+    );
+    expect(clerkEnrollRace.client?.id).toBe('client_enroll_new');
+
+    resolvePostEnrollRefresh(makeJsonResponse(makeClientPayload('client_enroll_old', 'enrolled')));
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    expect(clerkEnrollRace.client?.id).toBe('client_enroll_new');
+    expect(Client.getOrCreateInstance().id).toBe('client_enroll_new');
+
+    Client.clearInstance();
+    (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'post_enroll_mode_off_state_1',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/original',
+        clientId: 'client_enroll_mode_off',
+        hasHistoryState: true,
+        historyState: { orig: 2 },
+        phase: 'awaiting_sponsor',
+        createdAt: Date.now() - 1_000,
+        expiresAt: Date.now() + 60_000,
+      }),
+    );
+    setWindowUrl(
+      'https://admin.example.com/#__clerk_key_state=post_enroll_mode_off_state_1&__clerk_key_code=enroll_code_2',
+      { cb: 2 },
+    );
+    let enrollOffClientFetches = 0;
+    let onEnrollOffRefresh!: () => void;
+    const enrollOffRefreshStarted = new Promise<void>(resolve => {
+      onEnrollOffRefresh = resolve;
+    });
+    let resolveEnrollOffRefresh!: (resp: Response) => void;
+    const enrollOffRefreshPromise = new Promise<Response>(resolve => {
+      resolveEnrollOffRefresh = resolve;
+    });
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+      }
+      if (url.pathname.endsWith(DEVICE_BINDING_KEYS_PATH)) {
+        return Promise.resolve(
+          makeJsonResponse({
+            object: 'device_binding_key',
+            jkt,
+            origin: 'https://admin.example.com',
+            enrolled: true,
+          }),
+        );
+      }
+      if (url.pathname.endsWith('/client')) {
+        enrollOffClientFetches++;
+        if (enrollOffClientFetches === 1) {
+          return Promise.resolve(makeJsonResponse(makeClientPayload('client_enroll_mode_off', 'unknown')));
+        }
+        onEnrollOffRefresh();
+        return enrollOffRefreshPromise;
+      }
+      return Promise.resolve(makeJsonResponse({}));
+    }) as unknown as typeof fetch;
+
+    const clerkEnrollOff = new Clerk(PUBLISHABLE_KEY);
+    await clerkEnrollOff.load({ ui: {} });
+    await enrollOffRefreshStarted;
+    clerkEnrollOff.updateEnvironment(new Environment(makeEnv('off') as unknown as EnvironmentJSON));
+    resolveEnrollOffRefresh(makeJsonResponse(makeClientPayload('client_enroll_mode_off', 'enrolled')));
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    expect(clerkEnrollOff.client?.id).toBe('client_enroll_mode_off');
+    expect(clerkEnrollOff.client?.deviceBinding?.key).toBe('unknown');
+    expect(Client.getOrCreateInstance().deviceBinding?.key).toBe('unknown');
+  });
+
+  it('omits query and fragment from startup diagnostics even with encoded callback parameter names', async () => {
+    const secretCode = 'cb_encoded_secret_987654321';
+    const secretState = 'cb_encoded_state_123456789';
+    const secretTicket = 'cb_encoded_ticket_555666777';
+    const loc = setWindowUrl(
+      `https://admin.example.com/settings?x=a%20b&flag&%5F%5Fclerk_key_code=${secretCode}&y=1%2B2&%5f%5fclerk_key_state=${secretState}#sec%201&%5F%5Fclerk_key_ticket=${secretTicket}`,
+      { init: true },
+    );
+
+    const originalDigest = globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle);
+    let digestCalls = 0;
+    vi.spyOn(globalThis.crypto.subtle, 'digest').mockImplementation((...args) => {
+      digestCalls++;
+      if (digestCalls === 1 || digestCalls === 2) {
+        return Promise.reject(new Error('insecure context digest failure'));
+      }
+      return originalDigest(...args);
+    });
+    const logOnceSpy = vi.spyOn(logger, 'logOnce').mockImplementation(() => {});
+
+    const makeEnv = (mode: 'enforce' | 'off') => ({
+      object: 'environment',
+      id: `env_enc_${mode}`,
+      auth_config: { object: 'auth_config', single_session_mode: true },
+      display_config: {
+        object: 'display_config',
+        id: `disp_enc_${mode}`,
+        instance_environment_type: 'production',
+        application_name: 'Test',
+        home_url: 'https://admin.example.com',
+        sign_in_url: 'https://admin.example.com/sign-in',
+        sign_up_url: 'https://admin.example.com/sign-up',
+      },
+      user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+      organization_settings: { object: 'organization_settings', enabled: false },
+      web_device_binding: mode,
+    });
+    const makeEmptyClient = (id: string) => ({
+      response: {
+        object: 'client',
+        id,
+        sessions: [],
+        sign_in: null,
+        sign_up: null,
+        last_active_session_id: null,
+        last_authentication_strategy: null,
+        cookie_expires_at: null,
+        created_at: Date.now(),
+        updated_at: Date.now(),
+      },
+    });
+
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+      }
+      return Promise.resolve(makeJsonResponse(makeEmptyClient('client_enc_1')));
+    }) as unknown as typeof fetch;
+
+    const clerk = new Clerk(PUBLISHABLE_KEY);
+    await clerk.load({ ui: {} });
+    await flushMicrotasks();
+
+    expect(loc.replaceState).toHaveBeenCalledTimes(1);
+    expect(loc.locationObj.href).toBe('https://admin.example.com/settings?x=a%20b&flag&y=1%2B2#sec%201');
+    expect(loc.getState()).toEqual({ init: true });
+    expect(logOnceSpy).toHaveBeenCalled();
+    const logged = JSON.stringify(logOnceSpy.mock.calls);
+    expect(logged).toContain('https://admin.example.com/settings');
+    expect(logged).not.toContain(secretCode);
+    expect(logged).not.toContain(secretState);
+    expect(logged).not.toContain(secretTicket);
+    expect(logged).not.toContain('clerk_key_');
+    expect(logged).not.toContain('?x=');
+    expect(logged).not.toContain('#sec');
+  });
+
+  it('keeps origin-only referrer policy and stops callback effects when history cleanup throws or silently fails while retaining cold disabled parity', async () => {
+    const secretCode = 'cb_cleanup_fail_code_987';
+    const secretState = 'cb_cleanup_fail_state_123';
+    const makeEnv = (mode: 'enforce' | 'off') => ({
+      object: 'environment',
+      id: `env_cleanup_${mode}`,
+      auth_config: { object: 'auth_config', single_session_mode: true },
+      display_config: {
+        object: 'display_config',
+        id: `disp_cleanup_${mode}`,
+        instance_environment_type: 'production',
+        application_name: 'Test',
+        home_url: 'https://admin.example.com',
+        sign_in_url: 'https://admin.example.com/sign-in',
+        sign_up_url: 'https://admin.example.com/sign-up',
+      },
+      user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+      organization_settings: { object: 'organization_settings', enabled: false },
+      web_device_binding: mode,
+    });
+    const makeClientPayload = (id: string, key?: 'unknown' | 'enrolled') => ({
+      response: {
+        object: 'client',
+        id,
+        sessions: key
+          ? [
+              {
+                object: 'session',
+                id: `sess_${id}`,
+                status: 'active',
+                expire_at: Date.now() + 60_000,
+                abandon_at: Date.now() + 60_000,
+                created_at: Date.now(),
+                updated_at: Date.now(),
+                last_active_at: Date.now(),
+              },
+            ]
+          : [],
+        sign_in: null,
+        sign_up: null,
+        last_active_session_id: key ? `sess_${id}` : null,
+        last_authentication_strategy: key ? 'password' : null,
+        cookie_expires_at: key ? Date.now() + 86_400_000 : null,
+        ...(key ? { device_binding: { key, frontend_api_key: false } } : {}),
+        created_at: Date.now(),
+        updated_at: Date.now(),
+      },
+    });
+    const isTrackedPath = (p: string) =>
+      p.endsWith('/environment') || p.endsWith('/client') || p.includes('/device_binding/');
+
+    Client.clearInstance();
+    (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+    const emptyRawUrl = `https://admin.example.com/settings?x=a%20b&__clerk_key_code=${secretCode}&__clerk_key_state=${secretState}#sec%201`;
+    const emptyLoc = setWindowUrl(emptyRawUrl, { empty: true });
+    emptyLoc.replaceState.mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    const emptyFetches: Array<{ path: string; referrerPolicy?: ReferrerPolicy }> = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = toUrl(input);
+      if (isTrackedPath(url.pathname)) {
+        emptyFetches.push({ path: url.pathname, referrerPolicy: init?.referrerPolicy });
+      }
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+      }
+      return Promise.resolve(makeJsonResponse(makeClientPayload('client_empty_throw')));
+    }) as unknown as typeof fetch;
+    const clerkEmptyThrow = new Clerk(PUBLISHABLE_KEY);
+    await clerkEmptyThrow.load({ ui: {} });
+    await Client.getOrCreateInstance().fetch();
+    expect(emptyLoc.locationObj.href).toContain(secretCode);
+    expect(emptyFetches.map(f => [f.path.replace(/^\/v1/, ''), f.referrerPolicy])).toEqual([
+      ['/environment', 'origin'],
+      ['/client', 'origin'],
+      ['/client', 'origin'],
+    ]);
+
+    const runCleanupFailure = async (mode: 'throw' | 'silent') => {
+      Client.clearInstance();
+      (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+      fakeIdb = createFakeIndexedDB();
+      fakeSessionStorage = createFakeStorage();
+      Object.defineProperty(globalThis, 'indexedDB', { value: fakeIdb.factory, configurable: true, writable: true });
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        value: fakeSessionStorage,
+        configurable: true,
+        writable: true,
+      });
+
+      const preSigner = new BrowserDeviceBindingSigner(FRONTEND_API);
+      const preSettled = await preSigner.ensureKey();
+      if (preSettled.status !== 'ready') {
+        throw new Error('expected key');
+      }
+      const jkt = await computeBrowserDeviceKeyJkt(preSettled.key.publicJwk);
+      const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+      const tabRecord = JSON.stringify({
+        state: secretState,
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/original',
+        clientId: `client_fail_${mode}`,
+        hasHistoryState: true,
+        historyState: { orig: mode },
+        phase: 'awaiting_approval',
+        createdAt: Date.now() - 1_000,
+        expiresAt: Date.now() + 60_000,
+      });
+      fakeSessionStorage.setItem(storageKey, tabRecord);
+
+      const rawUrl = `https://admin.example.com/settings?x=a%20b&__clerk_key_code=${secretCode}&__clerk_key_state=${secretState}#sec%201`;
+      const loc = setWindowUrl(rawUrl, { init: mode });
+      if (mode === 'throw') {
+        loc.replaceState.mockImplementation(() => {
+          throw new DOMException('Blocked', 'SecurityError');
+        });
+      } else {
+        loc.replaceState.mockImplementation(() => {});
+      }
+
+      const fetches: Array<{ path: string; referrerPolicy?: ReferrerPolicy }> = [];
+      globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = toUrl(input);
+        if (isTrackedPath(url.pathname)) {
+          fetches.push({ path: url.pathname, referrerPolicy: init?.referrerPolicy });
+        }
+        if (url.pathname.endsWith('/environment')) {
+          return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+        }
+        return Promise.resolve(makeJsonResponse(makeClientPayload(`client_fail_${mode}`, 'unknown')));
+      }) as unknown as typeof fetch;
+
+      const clerk = new Clerk(PUBLISHABLE_KEY);
+      await clerk.load({ ui: {} });
+      await flushMicrotasks();
+
+      expect(loc.locationObj.href).toBe(rawUrl);
+      expect(fetches.some(f => f.path.includes('/device_binding/'))).toBe(false);
+      expect(fakeSessionStorage.getItem(storageKey)).toBe(tabRecord);
+
+      await Client.getOrCreateInstance().fetch();
+      expect(fetches.map(f => [f.path.replace(/^\/v1/, ''), f.referrerPolicy])).toEqual([
+        ['/environment', 'origin'],
+        ['/client', 'origin'],
+        ['/client', 'origin'],
+      ]);
+
+      if (mode === 'throw') {
+        loc.locationObj.href = 'https://admin.example.com/settings?x=a%20b#sec%201';
+        loc.locationObj.search = '?x=a%20b';
+      } else {
+        clerk.updateEnvironment(new Environment(makeEnv('off') as unknown as EnvironmentJSON));
+      }
+      await Client.getOrCreateInstance().fetch();
+      expect(fetches[fetches.length - 1]?.referrerPolicy).toBeUndefined();
+    };
+
+    await runCleanupFailure('throw');
+    await runCleanupFailure('silent');
+
+    Client.clearInstance();
+    (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+    fakeIdb = createFakeIndexedDB();
+    Object.defineProperty(globalThis, 'indexedDB', { value: fakeIdb.factory, configurable: true, writable: true });
+    const aSigner = new BrowserDeviceBindingSigner(FRONTEND_API);
+    await aSigner.ensureKey();
+    const ticketUrl = 'https://app.example.com/#__clerk_key_ticket=silent_fail_ticket_123';
+    const ticketLoc = setWindowUrl(ticketUrl, { a: 1 });
+    ticketLoc.replaceState.mockImplementation(() => {});
+    Object.defineProperty(document, 'referrer', { value: 'https://admin.example.com/', configurable: true });
+    const ticketFetches: Array<{ path: string; referrerPolicy?: ReferrerPolicy }> = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = toUrl(input);
+      if (isTrackedPath(url.pathname)) {
+        ticketFetches.push({ path: url.pathname, referrerPolicy: init?.referrerPolicy });
+      }
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('enforce')));
+      }
+      return Promise.resolve(makeJsonResponse(makeClientPayload('client_sponsor_silent', 'enrolled')));
+    }) as unknown as typeof fetch;
+
+    const clerkSponsor = new Clerk(PUBLISHABLE_KEY);
+    await clerkSponsor.load({ ui: {} });
+    await flushMicrotasks();
+    expect(ticketLoc.locationObj.href).toBe(ticketUrl);
+    expect(ticketFetches.some(f => f.path.includes('/device_binding/'))).toBe(false);
+    await Client.getOrCreateInstance().fetch();
+    expect(ticketFetches[ticketFetches.length - 1]?.referrerPolicy).toBe('origin');
+
+    const directFapi = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_direct',
+    });
+    const directSigner = attachBrowserDeviceBinding(directFapi, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const directSettled = await directSigner.ensureKey();
+    if (directSettled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const directJkt = await computeBrowserDeviceKeyJkt(directSettled.key.publicJwk);
+    const directLoc = setWindowUrl(
+      `https://admin.example.com/?__clerk_key_state=${secretState}&__clerk_key_code=${secretCode}`,
+      { direct: 1 },
+    );
+    directLoc.replaceState.mockImplementation(() => {});
+    const directStorageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    const directRecord = JSON.stringify({
+      state: secretState,
+      origin: 'https://admin.example.com',
+      jkt: directJkt,
+      returnUrl: 'https://admin.example.com/orig',
+      clientId: 'client_direct_silent',
+      phase: 'awaiting_approval',
+      createdAt: Date.now() - 1_000,
+      expiresAt: Date.now() + 60_000,
+    });
+    fakeSessionStorage.setItem(directStorageKey, directRecord);
+    const directFetch = vi.fn();
+    globalThis.fetch = directFetch as unknown as typeof fetch;
+    const directController = createBrowserDeviceEnrollmentController(directFapi, directSigner, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: vi.fn(),
+      getClient: () =>
+        makeClient({ id: 'client_direct_silent', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    });
+    await directController.start();
+    expect(directFetch).not.toHaveBeenCalled();
+    expect(fakeSessionStorage.getItem(directStorageKey)).toBe(directRecord);
+
+    Client.clearInstance();
+    (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+    const coldOffUrl = `https://admin.example.com/settings?x=a%20b&__clerk_key_code=${secretCode}&__clerk_key_state=${secretState}`;
+    const offLoc = setWindowUrl(coldOffUrl, { stay: true });
+    const offFetches: Array<{ path: string; referrerPolicy?: ReferrerPolicy }> = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = toUrl(input);
+      if (isTrackedPath(url.pathname)) {
+        offFetches.push({ path: url.pathname, referrerPolicy: init?.referrerPolicy });
+      }
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnv('off')));
+      }
+      return Promise.resolve(makeJsonResponse(makeClientPayload('client_off_parity')));
+    }) as unknown as typeof fetch;
+
+    const clerkOff = new Clerk(PUBLISHABLE_KEY);
+    await clerkOff.load({ ui: {} });
+    await flushMicrotasks();
+    await Client.getOrCreateInstance().fetch();
+    expect(offLoc.replaceState).not.toHaveBeenCalled();
+    expect(offLoc.locationObj.href).toBe(coldOffUrl);
+    expect(offLoc.getState()).toEqual({ stay: true });
+    expect(offFetches.map(f => [f.path.replace(/^\/v1/, ''), f.referrerPolicy])).toEqual([
+      ['/environment', 'origin'],
+      ['/client', 'origin'],
+      ['/client', undefined],
+    ]);
+  });
 });

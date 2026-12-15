@@ -188,6 +188,7 @@ import {
   attachBrowserDeviceBinding,
   type BrowserDeviceBindingSigner,
   captureDeviceBindingCallback,
+  guardDeviceBindingReferrer,
   isBrowserDeviceBindingRuntime,
 } from './browserDeviceBinding';
 import {
@@ -3666,11 +3667,7 @@ export class Clerk implements ClerkInterface {
       !this.isSatellite &&
       (this.#pendingDeviceBindingCallback = captureDeviceBindingCallback(false))
     ) {
-      this.#fapiClient.onBeforeRequest(req => {
-        if (this.#pendingDeviceBindingCallback && !req.referrerPolicy) {
-          req.referrerPolicy = 'origin';
-        }
-      });
+      guardDeviceBindingReferrer(this.#fapiClient, () => this.#pendingDeviceBindingCallback);
     }
 
     /**

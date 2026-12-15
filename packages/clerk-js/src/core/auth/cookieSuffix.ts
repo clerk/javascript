@@ -1,8 +1,6 @@
 import { getCookieSuffix as getSharedCookieSuffix } from '@clerk/shared/keys';
 import { logger } from '@clerk/shared/logger';
 
-import { redactDeviceBindingSecrets } from '../browserDeviceKey';
-
 export async function getCookieSuffix(publishableKey: string) {
   let cookieSuffix;
   try {
@@ -10,9 +8,7 @@ export async function getCookieSuffix(publishableKey: string) {
   } catch (err) {
     // Most common case of getCookieSuffix failing is for in-secure context
     logger.logOnce(
-      redactDeviceBindingSecrets(
-        `Suffixed cookie failed due to ${err.message} (secure-context: ${window.isSecureContext}, url: ${window.location.href})`,
-      ),
+      `Suffixed cookie failed due to ${err.message} (secure-context: ${window.isSecureContext}, url: ${window.location.href.split(/[?#]/, 1)[0]})`,
     );
 
     // lazy load the crypto-js deps to avoid increasing the default clerk-js browser bundle size
