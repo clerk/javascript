@@ -1,5 +1,7 @@
 'use client';
 
+import { Popover } from '@base-ui/react/popover';
+import { SlidersHorizontalIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
 
@@ -11,8 +13,9 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { getModule } from '@/lib/registry';
 
 import { AppSidebar } from './app-sidebar';
@@ -69,10 +72,10 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
               <SidebarTrigger className='-ml-1' />
               <Separator
                 orientation='vertical'
-                className='data-vertical:h-4 data-vertical:self-auto mr-2 hidden sm:block'
+                className='data-vertical:h-4 data-vertical:self-auto mr-2'
               />
               {crumbs.length > 0 && (
-                <Breadcrumb className='hidden min-w-0 sm:block'>
+                <Breadcrumb className='min-w-0'>
                   <BreadcrumbList className='flex-nowrap'>
                     {crumbs.map((crumb, i) => (
                       <React.Fragment key={crumb}>
@@ -89,17 +92,59 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
                   </BreadcrumbList>
                 </Breadcrumb>
               )}
-              <div className='ml-auto grid grid-flow-col grid-rows-2 items-center gap-x-4 gap-y-1 sm:flex'>
-                <ChaosToggle />
-                <DirectionToggle />
-                <ThemeStyleToggle />
-                <ThemeToggle />
-              </div>
+              <PreviewSettings />
             </header>
             {children}
           </SidebarInset>
         </SidebarProvider>
       </ChaosProvider>
     </DirectionProvider>
+  );
+}
+
+function PreviewSettings() {
+  const { isMobile } = useSidebar();
+  const controls = (
+    <>
+      <ChaosToggle />
+      <DirectionToggle />
+      <ThemeStyleToggle />
+      <ThemeToggle />
+    </>
+  );
+
+  if (!isMobile) {
+    return <div className='ms-auto hidden items-center gap-4 md:flex'>{controls}</div>;
+  }
+
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        aria-label='Preview settings'
+        render={
+          <Button
+            variant='ghost'
+            size='icon-lg'
+            className='ms-auto'
+          />
+        }
+      >
+        <SlidersHorizontalIcon />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner
+          align='end'
+          sideOffset={6}
+          className='z-50'
+        >
+          <Popover.Popup
+            aria-label='Preview settings'
+            className='bg-popover text-popover-foreground w-56 rounded-xl border p-2 shadow-lg outline-none [&>div]:min-h-11 [&>div]:justify-between [&>div]:px-2 [&_label]:order-first [&_label]:flex-1 [&_label]:self-stretch'
+          >
+            {controls}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
