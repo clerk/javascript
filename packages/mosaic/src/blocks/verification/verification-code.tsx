@@ -41,7 +41,6 @@ interface VerificationCodeProps {
   onComplete?: (value: string) => void;
   onSubmit: () => void;
   onCancel?: () => void;
-  cancelDisabled?: boolean;
   focusRef?: Ref<HTMLElement>;
 }
 
@@ -59,7 +58,6 @@ export function VerificationCode({
   onComplete,
   onSubmit,
   onCancel,
-  cancelDisabled = false,
   focusRef,
 }: VerificationCodeProps) {
   const formId = useId();
@@ -91,7 +89,7 @@ export function VerificationCode({
       type='button'
       variant='outline'
       color='neutral'
-      disabled={isPending || cancelDisabled}
+      disabled={isPending}
       onClick={onCancel}
     >
       {messages.secondaryActionLabel}

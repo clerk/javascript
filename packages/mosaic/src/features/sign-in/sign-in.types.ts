@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { FlowDirection } from '../../components/flow';
 import type { UseFormResult } from '../../components/form';
+import type { SignInFactorOneModel } from './sign-in.model';
 import type { SignInRoute } from './sign-in.routes';
 
 /** A first factor factor-one draws, with its identity, what its screen shows and what its requests send. */
@@ -28,13 +29,11 @@ export type SignInNext =
   | { type: 'finish'; sessionId: string }
   | { type: 'stay' };
 
-export type SignInScreen =
-  | 'start'
-  | 'factorOnePassword'
-  | 'factorOneCode'
-  | 'factorOneMethods'
-  | 'factorOneHelp'
-  | 'factorOneNoMethods';
+/** Sign-in's screens: start, then factor-one's card for its method, or the method list, help or no-methods screen. */
+export type SignInScreen = 'start' | 'password' | 'code' | 'methods' | 'help' | 'noMethods';
+
+/** The screens that open over factor-one's card. */
+export type SignInOverlay = Extract<SignInScreen, 'methods' | 'help'>;
 
 export type SignInIdentifierField = 'email' | 'username' | 'email-or-username';
 
@@ -43,6 +42,22 @@ export interface SignInScreenFlow {
   globalErrorMessage?: string;
   onSubmit: () => void;
   onNext: (result: SignInResult) => void;
+}
+
+/** What the flow gives factor-one's cards. A card shows Use another method or Get help only when it gets the callback. */
+export interface SignInFactorOneFlow extends SignInScreenFlow {
+  onEditIdentifier: () => void;
+  onUseAnotherMethod?: () => void;
+  onShowHelp?: () => void;
+  /** The code method this sign-in last sent a code for. */
+  preparedMethodId: string | null;
+  onPrepared: (methodId: string) => void;
+}
+
+/** Everything a factor-one card takes: the flow's callbacks and factor-one's part of the model. */
+export interface SignInFactorOneScreen extends SignInFactorOneFlow {
+  factorOne: SignInFactorOneModel;
+  applicationName: string;
 }
 
 export interface SignInStartValues {
@@ -83,7 +98,6 @@ export interface SignInFactorOneCodeViewProps {
   form: UseFormResult<SignInFactorOneCodeValues>;
   isPending: boolean;
   canEditIdentifier: boolean;
-  canUseAnotherMethod: boolean;
   globalErrorMessage?: string;
   onResend: () => void;
   canResend: boolean;
@@ -106,13 +120,13 @@ export interface SignInFactorOneHelpViewProps {
 
 export interface SignInViewProps {
   screen: SignInScreen;
-  direction?: FlowDirection;
-  start?: ReactNode;
-  factorOnePassword?: ReactNode;
-  factorOneCode?: ReactNode;
-  factorOneMethods?: ReactNode;
-  factorOneHelp?: ReactNode;
-  factorOneNoMethods?: ReactNode;
+  direction: FlowDirection;
+  start: ReactNode;
+  password: ReactNode;
+  code: ReactNode;
+  methods: SignInFactorOneMethodsViewProps;
+  help: SignInFactorOneHelpViewProps;
+  noMethods: SignInFactorOneHelpViewProps;
   applicationLogo?: ApplicationLogoProps;
   renderBranding: boolean;
 }

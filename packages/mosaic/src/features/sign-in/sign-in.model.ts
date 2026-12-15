@@ -55,8 +55,8 @@ export interface SignInFactorOneModel {
   send: (method: SignInCodeMethod) => Promise<void>;
   /** Checks the password or code against the sign-in the identifier started. A sign-in already complete is returned as it is. */
   verify: (method: SignInMethod, value: string) => Promise<SignInResult>;
-  /** Opens the mail client addressed to the instance's support email. */
-  emailSupport: () => void;
+  /** The instance's support email, which Get help and no-methods open the mail client to. */
+  supportEmail: string;
 }
 
 export interface SignInReadyModel {

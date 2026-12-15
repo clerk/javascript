@@ -12,10 +12,7 @@ import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRoutes } from './sign-in.routes';
 import { SignInView } from './sign-in.view';
-import { useSignInFactorOneController } from './sign-in-factor-one/sign-in-factor-one.controller';
 import { SignInFactorOneCode } from './sign-in-factor-one/sign-in-factor-one-code';
-import { SignInFactorOneHelpView, SignInFactorOneNoMethodsView } from './sign-in-factor-one/sign-in-factor-one-help';
-import { SignInFactorOneMethodsView } from './sign-in-factor-one/sign-in-factor-one-methods';
 import { SignInFactorOnePassword } from './sign-in-factor-one/sign-in-factor-one-password';
 import { SignInStart } from './sign-in-start/sign-in-start';
 
@@ -96,35 +93,18 @@ function SignInContent({
 
 function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignInRouter }): ReactElement | null {
   const controller = useSignInController(model, { router });
-  const isFactorOne = controller.status === 'ready' && controller.screen === 'factorOne';
-  const factorOneState = useSignInFactorOneController({
-    active: isFactorOne,
-    factorOne: controller.status === 'ready' ? controller.model.factorOne : model.factorOne,
-    onDismissError: () => {
-      if (controller.status === 'ready') {
-        controller.factorOne.onSubmit();
-      }
-    },
-  });
 
   if (controller.status === 'hidden') {
     return null;
   }
 
   const { app, start, factorOne } = controller.model;
-  const screen = isFactorOne ? factorOneState.screen : 'start';
-  const direction = isFactorOne ? factorOneState.direction : -1;
-  const factorOneProps = {
-    ...controller.factorOne,
-    factorOne,
-    applicationName: app.applicationName,
-    onUseAnotherMethod: factorOneState.onUseAnotherMethod,
-  };
+  const { codeMethod } = controller;
 
   return (
     <SignInView
-      screen={screen}
-      direction={direction}
+      screen={controller.screen}
+      direction={controller.direction}
       start={
         <SignInStart
           {...controller.start}
@@ -132,46 +112,28 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
           applicationName={app.applicationName}
         />
       }
-      factorOnePassword={
-        screen === 'factorOnePassword' ? (
-          <SignInFactorOnePassword
-            key={factorOneState.cardKey}
-            {...factorOneProps}
-            onShowHelp={factorOneState.onShowHelp}
-          />
-        ) : null
+      password={
+        <SignInFactorOnePassword
+          key={factorOne.signInId}
+          {...controller.factorOne}
+          factorOne={factorOne}
+          applicationName={app.applicationName}
+        />
       }
-      factorOneCode={
-        screen === 'factorOneCode' && factorOneState.codeMethod ? (
+      code={
+        codeMethod ? (
           <SignInFactorOneCode
-            key={factorOneState.cardKey}
-            {...factorOneProps}
-            method={factorOneState.codeMethod}
-            preparedMethodId={factorOneState.preparedMethodId}
-            onPrepared={factorOneState.onPrepared}
+            key={`${factorOne.signInId}:${codeMethod.id}`}
+            {...controller.factorOne}
+            factorOne={factorOne}
+            applicationName={app.applicationName}
+            method={codeMethod}
           />
         ) : null
       }
-      factorOneMethods={
-        <SignInFactorOneMethodsView
-          methods={factorOneState.alternativeMethods}
-          onSelectMethod={factorOneState.onSelectMethod}
-          onShowHelp={factorOneState.onShowHelp}
-          onBack={factorOneState.onBack}
-        />
-      }
-      factorOneHelp={
-        <SignInFactorOneHelpView
-          onEmailSupport={factorOne.emailSupport}
-          onBack={factorOneState.onBack}
-        />
-      }
-      factorOneNoMethods={
-        <SignInFactorOneNoMethodsView
-          onEmailSupport={factorOne.emailSupport}
-          onBack={controller.factorOne.onEditIdentifier}
-        />
-      }
+      methods={controller.methods}
+      help={controller.help}
+      noMethods={controller.noMethods}
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />

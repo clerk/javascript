@@ -8,11 +8,10 @@ import { PasswordInput } from '../../../components/password-input';
 import { useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
-import type { SignInFactorOnePasswordViewProps } from '../sign-in.types';
-import type { SignInFactorOnePasswordScreen } from './sign-in-factor-one-password.controller';
+import type { SignInFactorOnePasswordViewProps, SignInFactorOneScreen } from '../sign-in.types';
 import { useSignInFactorOnePasswordController } from './sign-in-factor-one-password.controller';
 
-export function SignInFactorOnePassword(props: SignInFactorOnePasswordScreen) {
+export function SignInFactorOnePassword(props: SignInFactorOneScreen) {
   return <SignInFactorOnePasswordView {...useSignInFactorOnePasswordController(props)} />;
 }
 
@@ -82,15 +81,26 @@ export function SignInFactorOnePasswordView({
         >
           {m.continue}
         </SubmitButton>
-        {onUseAnotherMethod || onShowHelp ? (
+        {onUseAnotherMethod ? (
           <Button
             type='button'
             variant='outline'
             color='neutral'
             disabled={isPending}
-            onClick={onUseAnotherMethod ?? onShowHelp}
+            onClick={onUseAnotherMethod}
           >
-            {onUseAnotherMethod ? m.useAnotherMethod : m.alternativeMethods.helpLink}
+            {m.useAnotherMethod}
+          </Button>
+        ) : null}
+        {onShowHelp ? (
+          <Button
+            type='button'
+            variant='outline'
+            color='neutral'
+            disabled={isPending}
+            onClick={onShowHelp}
+          >
+            {m.alternativeMethods.helpLink}
           </Button>
         ) : null}
       </Card.Actions>

@@ -1,10 +1,10 @@
 import { useForm } from '../../../components/form';
-import type { SignInFactorOnePasswordValues, SignInFactorOnePasswordViewProps, SignInResult } from '../sign-in.types';
-import type { SignInFactorOneScreen } from './sign-in-factor-one.controller';
-
-export interface SignInFactorOnePasswordScreen extends SignInFactorOneScreen {
-  onShowHelp: () => void;
-}
+import type {
+  SignInFactorOnePasswordValues,
+  SignInFactorOnePasswordViewProps,
+  SignInFactorOneScreen,
+  SignInResult,
+} from '../sign-in.types';
 
 export function useSignInFactorOnePasswordController({
   factorOne,
@@ -15,7 +15,7 @@ export function useSignInFactorOnePasswordController({
   onEditIdentifier,
   onUseAnotherMethod,
   onShowHelp,
-}: SignInFactorOnePasswordScreen): SignInFactorOnePasswordViewProps {
+}: SignInFactorOneScreen): SignInFactorOnePasswordViewProps {
   const form = useForm<SignInFactorOnePasswordValues, SignInResult>({
     initialValues: { password: '' },
     onSubmit: ({ password }) => {

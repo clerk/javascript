@@ -21,13 +21,14 @@ The sign-in view with an identifier, first-factor methods, switching between met
 
 ## Usage
 
-The view renders its own `Card.Root` and mounts one screen at a time inside its `Flow.Root`. `screen` selects the active slot (`start`, `factorOnePassword`, `factorOneCode`, `factorOneMethods`, `factorOneHelp`, or `factorOneNoMethods`), and `direction` controls forward or backward motion. Each form view takes a `useForm` for its field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows `identifier` with `onEditIdentifier`, "Use another method" when `onUseAnotherMethod` is passed, or "Get help" when only `onShowHelp` is passed. `SignInFactorOneCodeView` shows the email address or phone number in `method`, Resend with its countdown from `canResend` and `resendRemainingSeconds`, and "Use another method" when `onUseAnotherMethod` is passed. `SignInFactorOneMethodsView`, `SignInFactorOneHelpView`, and `SignInFactorOneNoMethodsView` wrap the shared verification picker and help blocks.
+The view renders its own `Card.Root` and mounts one screen at a time inside its `Flow.Root`. `screen` selects `start`, `password`, `code`, `methods`, `help` or `noMethods`, and `direction` controls forward or backward motion between them. `start`, `password` and `code` are slots for the form views. `methods`, `help` and `noMethods` take the props of the view the flow draws for them. Each form view takes a `useForm` for its field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows `identifier` with `onEditIdentifier`, "Use another method" when `onUseAnotherMethod` is passed and "Get help" when `onShowHelp` is passed; the flow passes one of the two. `SignInFactorOneCodeView` shows the email address or phone number in `method`, Resend with its countdown from `canResend` and `resendRemainingSeconds`, and "Use another method" when `onUseAnotherMethod` is passed. The methods list, help and no-methods screens wrap the shared verification picker and help blocks.
 
 ```tsx
 import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
 
 <SignInView
   screen='start'
+  direction={-1}
   start={
     <SignInStartView
       applicationName='Acme'
@@ -37,16 +38,19 @@ import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk
       onSignUp={onSignUp}
     />
   }
-  factorOnePassword={
+  password={
     <SignInFactorOnePasswordView
       identifier='ada@acme.com'
       form={passwordForm}
       isPending={false}
       onEditIdentifier={onEditIdentifier}
       onUseAnotherMethod={onUseAnotherMethod}
-      onShowHelp={onShowHelp}
     />
   }
+  code={null}
+  methods={{ methods, onSelectMethod, onShowHelp, onBack }}
+  help={{ onEmailSupport, onBack }}
+  noMethods={{ onEmailSupport, onBack: onEditIdentifier }}
   renderBranding
 />;
 ```
@@ -202,7 +206,7 @@ Factor one opens on the method the sign-in starts on: a password, or a code sent
   storyModule={Stories}
 />
 
-`SignInFactorOneHelpView` and `SignInFactorOneNoMethodsView` link to support email with a Back button.
+The help and no-methods screens link to support email with a Back button.
 
 #### Get help
 

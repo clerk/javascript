@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SignInCodeMethod, SignInMethod } from '../../sign-in.types';
-import type { FirstFactorVerificationState } from '../sign-in-factor-one.model';
-import { initialPreparedMethodId, needsFirstFactorCode } from '../sign-in-factor-one.model';
+import { signInMessages } from '../sign-in.messages';
+import type { SignInCodeMethod, SignInMethod, SignInOverlay, SignInScreen } from '../sign-in.types';
+import type { FirstFactorVerificationState } from '../sign-in.utils';
+import { initialPreparedMethodId, methodLabel, needsFirstFactorCode, signInScreen } from '../sign-in.utils';
 
 const PASSWORD: SignInMethod = { id: 'password', strategy: 'password' };
 const EMAIL_A: SignInCodeMethod = {
@@ -106,5 +107,33 @@ describe('needsFirstFactorCode', () => {
     ],
   ])('%s', (_name, method, verification, preparedMethodId, expected) => {
     expect(needsFirstFactorCode(method, verification, preparedMethodId)).toBe(expected);
+  });
+});
+
+describe('signInScreen', () => {
+  it.each<[string, SignInMethod | null, readonly SignInOverlay[], boolean, SignInScreen]>([
+    ['shows the password card for password', PASSWORD, [], false, 'password'],
+    ['shows the code card for a code method', PHONE, [], false, 'code'],
+    ['shows the methods list over a card', EMAIL_A, ['methods'], false, 'methods'],
+    ['shows help over the methods list', EMAIL_A, ['methods', 'help'], false, 'help'],
+    ['shows help over a card with no other method', PASSWORD, ['help'], false, 'help'],
+    ['shows no-methods when the sign-in has no first factor', null, [], true, 'noMethods'],
+    ['falls back to the password card when no method has a screen yet', null, [], false, 'password'],
+  ])('%s', (_name, method, overlay, noMethods, expected) => {
+    expect(signInScreen('factorOne', method, overlay, noMethods)).toBe(expected);
+  });
+
+  it('shows start on the start route whatever factor-one holds', () => {
+    expect(signInScreen('start', EMAIL_A, ['methods'], false)).toBe('start');
+  });
+});
+
+describe('methodLabel', () => {
+  it.each<[SignInMethod, string]>([
+    [PASSWORD, 'Sign in with your password'],
+    [EMAIL_A, 'Email code to ada@example.com'],
+    [PHONE, 'Send SMS code to +1 (555) 555-0100'],
+  ])('labels %o', (method, expected) => {
+    expect(methodLabel(method, signInMessages)).toBe(expected);
   });
 });

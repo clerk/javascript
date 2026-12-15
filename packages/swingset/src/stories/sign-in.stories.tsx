@@ -7,17 +7,17 @@ import type {
   SignInFactorOneCodeValues,
   SignInFactorOneCodeViewProps,
   SignInFactorOnePasswordValues,
+  SignInFactorOneHelpViewProps,
+  SignInFactorOneMethodsViewProps,
   SignInFactorOnePasswordViewProps,
   SignInMethod,
   SignInScreen,
   SignInStartValues,
   SignInStartViewProps,
+  SignInViewProps,
 } from '@clerk/mosaic/features/sign-in';
 import {
   SignInFactorOneCodeView,
-  SignInFactorOneHelpView,
-  SignInFactorOneMethodsView,
-  SignInFactorOneNoMethodsView,
   SignInFactorOnePasswordView,
   SignInStartView,
   SignInView,
@@ -71,6 +71,31 @@ function withFieldError<Values extends object>(
     : form;
 }
 
+const IDLE_METHODS: SignInFactorOneMethodsViewProps = {
+  methods: ALL_METHODS,
+  onSelectMethod: noop,
+  onShowHelp: noop,
+  onBack: noop,
+};
+const IDLE_HELP: SignInFactorOneHelpViewProps = { onEmailSupport: noop, onBack: noop };
+
+function Surface(props: Pick<SignInViewProps, 'screen'> & Partial<SignInViewProps>) {
+  return (
+    <SignInView
+      direction={1}
+      start={null}
+      password={null}
+      code={null}
+      methods={IDLE_METHODS}
+      help={IDLE_HELP}
+      noMethods={IDLE_HELP}
+      applicationLogo={APPLICATION_LOGO}
+      renderBranding
+      {...props}
+    />
+  );
+}
+
 function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form'>> & { error?: string }) {
   const form = useForm<SignInStartValues>({
     initialValues: { identifier: error ? 'grace@acme.com' : '' },
@@ -78,7 +103,7 @@ function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form
   });
 
   return (
-    <SignInView
+    <Surface
       screen='start'
       start={
         <SignInStartView
@@ -90,8 +115,6 @@ function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form
           {...overrides}
         />
       }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
     />
   );
 }
@@ -106,21 +129,18 @@ function FactorOne({
   });
 
   return (
-    <SignInView
-      screen='factorOnePassword'
-      factorOnePassword={
+    <Surface
+      screen='password'
+      password={
         <SignInFactorOnePasswordView
           identifier={EMAIL}
           form={withFieldError(form, 'password', error)}
           isPending={false}
           onEditIdentifier={noop}
           onUseAnotherMethod={noop}
-          onShowHelp={noop}
           {...overrides}
         />
       }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
     />
   );
 }
@@ -135,16 +155,15 @@ function FactorOneCode({
   });
 
   return (
-    <SignInView
-      screen='factorOneCode'
-      factorOneCode={
+    <Surface
+      screen='code'
+      code={
         <SignInFactorOneCodeView
           method={EMAIL_CODE}
           applicationName={APPLICATION_NAME}
           form={withFieldError(form, 'code', error)}
           isPending={false}
           canEditIdentifier
-          canUseAnotherMethod
           onResend={noop}
           canResend={false}
           resendRemainingSeconds={27}
@@ -153,8 +172,6 @@ function FactorOneCode({
           {...overrides}
         />
       }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
     />
   );
 }
@@ -168,8 +185,7 @@ export function Default() {
     onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
     onSuccess: () => {
       setMethod(PASSWORD_METHOD);
-      setDirection(1);
-      setScreen('factorOnePassword');
+      go('password', 1);
     },
   });
   const password = useForm<SignInFactorOnePasswordValues>({
@@ -183,18 +199,20 @@ export function Default() {
   const identifier = start.values.identifier || EMAIL;
   const emailCode: SignInCodeMethod = { ...EMAIL_CODE, identifier };
   const methods: readonly SignInMethod[] = [emailCode, PHONE_CODE, PASSWORD_METHOD];
-  const alternatives = methods.filter(candidate => candidate.id !== method.id);
 
+  function go(next: SignInScreen, nextDirection: FlowDirection) {
+    setDirection(nextDirection);
+    setScreen(next);
+  }
   const openMethod = (selected: SignInMethod, nextDirection: FlowDirection) => {
     setMethod(selected);
-    setDirection(nextDirection);
-    setScreen(selected.strategy === 'password' ? 'factorOnePassword' : 'factorOneCode');
+    go(selected.strategy === 'password' ? 'password' : 'code', nextDirection);
   };
 
   return (
-    <SignInView
+    <Surface
       screen={screen}
-      direction={direction}
+      direction={screen === 'start' ? -1 : direction}
       start={
         <SignInStartView
           applicationName={APPLICATION_NAME}
@@ -204,75 +222,43 @@ export function Default() {
           onSignUp={noop}
         />
       }
-      factorOnePassword={
+      password={
         <SignInFactorOnePasswordView
           identifier={identifier}
           form={password}
           isPending={password.isSubmitting}
-          onEditIdentifier={() => {
-            setDirection(-1);
-            setScreen('start');
-          }}
-          onUseAnotherMethod={() => {
-            setDirection(1);
-            setScreen('factorOneMethods');
-          }}
-          onShowHelp={() => {
-            setDirection(1);
-            setScreen('factorOneHelp');
-          }}
+          onEditIdentifier={() => setScreen('start')}
+          onUseAnotherMethod={() => go('methods', 1)}
         />
       }
-      factorOneCode={
+      code={
         <SignInFactorOneCodeView
           method={method.strategy === 'phone_code' ? PHONE_CODE : emailCode}
           applicationName={APPLICATION_NAME}
           form={code}
           isPending={code.isSubmitting}
           canEditIdentifier={!code.isSubmitting}
-          canUseAnotherMethod={!code.isSubmitting}
           onResend={noop}
           canResend={false}
           resendRemainingSeconds={27}
-          onEditIdentifier={() => {
-            setDirection(-1);
-            setScreen('start');
-          }}
-          onUseAnotherMethod={() => {
-            setDirection(1);
-            setScreen('factorOneMethods');
-          }}
+          onEditIdentifier={() => setScreen('start')}
+          onUseAnotherMethod={() => go('methods', 1)}
         />
       }
-      factorOneMethods={
-        <SignInFactorOneMethodsView
-          methods={alternatives}
-          onSelectMethod={id => {
-            const selected = methods.find(candidate => candidate.id === id);
-            if (selected) {
-              code.reset();
-              password.reset();
-              openMethod(selected, 1);
-            }
-          }}
-          onShowHelp={() => {
-            setDirection(1);
-            setScreen('factorOneHelp');
-          }}
-          onBack={() => openMethod(method, -1)}
-        />
-      }
-      factorOneHelp={
-        <SignInFactorOneHelpView
-          onEmailSupport={noop}
-          onBack={() => {
-            setDirection(-1);
-            setScreen('factorOneMethods');
-          }}
-        />
-      }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
+      methods={{
+        methods: methods.filter(candidate => candidate.id !== method.id),
+        onSelectMethod: id => {
+          const selected = methods.find(candidate => candidate.id === id);
+          if (selected) {
+            code.reset();
+            password.reset();
+            openMethod(selected, 1);
+          }
+        },
+        onShowHelp: () => go('help', 1),
+        onBack: () => openMethod(method, -1),
+      }}
+      help={{ onEmailSupport: noop, onBack: () => go('methods', -1) }}
     />
   );
 }
@@ -315,7 +301,12 @@ export function FactorOnePassword() {
 }
 
 export function FactorOnePasswordOnly() {
-  return <FactorOne onUseAnotherMethod={undefined} />;
+  return (
+    <FactorOne
+      onUseAnotherMethod={undefined}
+      onShowHelp={noop}
+    />
+  );
 }
 
 export function FactorOnePasswordError() {
@@ -360,57 +351,18 @@ export function FactorOneCodePending() {
     <FactorOneCode
       isPending
       canEditIdentifier={false}
-      canUseAnotherMethod={false}
     />
   );
 }
 
 export function FactorOneAlternativeMethods() {
-  return (
-    <SignInView
-      screen='factorOneMethods'
-      factorOneMethods={
-        <SignInFactorOneMethodsView
-          methods={ALL_METHODS}
-          onSelectMethod={noop}
-          onShowHelp={noop}
-          onBack={noop}
-        />
-      }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
-    />
-  );
+  return <Surface screen='methods' />;
 }
 
 export function FactorOneHelp() {
-  return (
-    <SignInView
-      screen='factorOneHelp'
-      factorOneHelp={
-        <SignInFactorOneHelpView
-          onEmailSupport={noop}
-          onBack={noop}
-        />
-      }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
-    />
-  );
+  return <Surface screen='help' />;
 }
 
 export function FactorOneNoMethods() {
-  return (
-    <SignInView
-      screen='factorOneNoMethods'
-      factorOneNoMethods={
-        <SignInFactorOneNoMethodsView
-          onEmailSupport={noop}
-          onBack={noop}
-        />
-      }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
-    />
-  );
+  return <Surface screen='noMethods' />;
 }

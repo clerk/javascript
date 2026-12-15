@@ -11,14 +11,12 @@ import type {
   SignInCodeMethod,
   SignInFactorOneCodeValues,
   SignInFactorOneCodeViewProps,
+  SignInFactorOneScreen,
   SignInResult,
 } from '../sign-in.types';
-import type { SignInFactorOneScreen } from './sign-in-factor-one.controller';
 
 export interface SignInFactorOneCodeScreen extends SignInFactorOneScreen {
   method: SignInCodeMethod;
-  preparedMethodId: string | null;
-  onPrepared: (signInId: string | undefined, methodId: string) => void;
 }
 
 interface CodeContext {
@@ -83,7 +81,7 @@ export function useSignInFactorOneCodeController({
       needsCode: factorOne.needsCode(method, preparedMethodId),
       send: async () => {
         await factorOne.send(method);
-        onPrepared(factorOne.signInId, method.id);
+        onPrepared(method.id);
       },
     },
   });
@@ -98,15 +96,13 @@ export function useSignInFactorOneCodeController({
   });
   const sendError = snapshot.context.error;
   const isBusy = form.isSubmitting || isPending;
-  const canLeave = !isBusy && snapshot.value !== 'sending';
 
   return {
     method,
     applicationName,
     form,
     isPending: isBusy,
-    canEditIdentifier: canLeave,
-    canUseAnotherMethod: canLeave,
+    canEditIdentifier: !isBusy && snapshot.value !== 'sending',
     globalErrorMessage: form.error ?? (sendError && errorText(sendError)) ?? globalErrorMessage,
     onResend: () => {
       form.reset();
