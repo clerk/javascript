@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import { MosaicRoutingScope } from '../../routing/routing-scope';
+import { mountPath } from '../../routing/slot';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
@@ -32,11 +33,18 @@ export interface SignInProps extends SignInRedirectProps {
    */
   routing?: SignInRouting;
   /**
-   * The base the sign-in's pages are nested under.
+   * The pathname the sign-in is mounted at in path routing. Its steps go under it, as in
+   * `/sign-in/factor-one`. Virtual routing doesn't use it.
    *
    * @default '/sign-in'
    */
   path?: string;
+  /**
+   * Keeps the sign-in's step under its own name, for a page with another routed component on it.
+   * Only one routed component on a page can do without one. Links Clerk builds to the page reach the
+   * component without one. Path routing doesn't use it.
+   */
+  routingKey?: string;
   fallback?: ReactNode;
 }
 
@@ -54,11 +62,13 @@ export function SignIn({ routing = 'virtual', ...props }: SignInProps): ReactEle
 
 function RoutedSignIn({
   routing,
-  path = '/sign-in',
+  path: mountedAt,
+  routingKey,
   fallback = null,
   ...redirects
 }: SignInProps & { routing: SignInRouting }): ReactElement {
-  const router = useRouterScope(signInRoutes, { routing, path, root: 'start' });
+  const path = mountPath(routing, mountedAt, '/sign-in', 'SignIn');
+  const router = useRouterScope(signInRoutes, { routing, path, routingKey, name: 'SignIn', root: 'start' });
   return (
     <MosaicRoutingScope scope={router.scope}>
       <SignInContent
@@ -80,7 +90,7 @@ function SignInContent({
   router: SignInRouter;
   fallback: ReactNode;
   redirects: SignInRedirectProps;
-  routing: { routing: SignInRouting; path: string };
+  routing: { routing: SignInRouting; path?: string };
 }): ReactElement {
   const model = useSignInModel({ redirects, routing });
 

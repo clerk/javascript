@@ -150,7 +150,7 @@ describe('UserProfile return after a redirect', () => {
 
     it('keeps the outcome open in the profile modal when nobody is signed in', async () => {
       serveFapi({ environment: fapiEnvironment(), client: fapiClient([]) });
-      visit(`${fromLink('client_mismatch')}&__clerk_link.modal.user=account`);
+      visit(fromLink('client_mismatch'), 'modal.user-profile=/account');
 
       await renderWithClerk(<p>Page</p>);
 
@@ -164,7 +164,7 @@ describe('UserProfile return after a redirect', () => {
 
     it('takes the outcome out of the URL, so the profile opened again shows its pages', async () => {
       serve();
-      visit(`${fromLink('verified')}&__clerk_link.modal.user=account`);
+      visit(fromLink('verified'), 'modal.user-profile=/account');
 
       await renderWithClerk(<OpenProfile />);
 
@@ -194,10 +194,7 @@ describe('UserProfile return after a redirect', () => {
 
       await renderWithClerk(
         <MosaicProvider routing={{ adapter }}>
-          <UserProfile
-            routing='hash'
-            path='/user'
-          />
+          <UserProfile routing='hash' />
         </MosaicProvider>,
       );
 
@@ -206,7 +203,7 @@ describe('UserProfile return after a redirect', () => {
 
     it('shows the outcome in the profile modal it was sent from', async () => {
       serve();
-      visit(`${fromLink('verified')}&__clerk_link.modal.user=account`);
+      visit(fromLink('verified'), 'modal.user-profile=/account');
 
       await renderWithClerk(<p>Page</p>);
 

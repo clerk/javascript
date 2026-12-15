@@ -193,7 +193,7 @@ describe('Switcher with experimental.newCreateOrganization', () => {
   it("restored from the URL without options, follows the environment's afterCreateOrganizationUrl", async () => {
     const original = window.location.href;
     onTestFinished(() => window.history.replaceState(null, '', original));
-    window.history.replaceState(null, '', '/page?.modal.create-organization=');
+    window.history.replaceState(null, '', '/page?modal.create-organization=/');
     serveFapi(signedIn());
     const { navigate } = await renderWithClerk(
       <MosaicProvider routing={{ modals: 'query' }}>
