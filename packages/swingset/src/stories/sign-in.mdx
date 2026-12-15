@@ -226,6 +226,109 @@ The help and no-methods screens link to support email with a Back button.
   storyModule={Stories}
 />
 
+### Forgot password
+
+"Forgot password?" sits beside the password label when `SignInFactorOnePasswordView` gets `onForgotPassword`. The flow passes it when the sign-in has a reset code or another method.
+
+<Story
+  name='FactorOnePasswordForgot'
+  storyModule={Stories}
+/>
+
+The forgot-password list is `SignInFactorOneMethodsView` with `list='forgotPassword'`. `onResetPassword` draws Reset your password first, then a divider and the other methods.
+
+<Story
+  name='FactorOneForgotPassword'
+  storyModule={Stories}
+/>
+
+#### Reset only
+
+<Story
+  name='FactorOneForgotPasswordOnly'
+  storyModule={Stories}
+/>
+
+#### Reset code by email
+
+The code card takes a reset method and shows the reset copy. The flow passes no `onUseAnotherMethod`, so only Edit leaves it.
+
+<Story
+  name='FactorOneResetEmailCode'
+  storyModule={Stories}
+/>
+
+#### Reset code by SMS
+
+<Story
+  name='FactorOneResetPhoneCode'
+  storyModule={Stories}
+/>
+
+#### Password found in a breach
+
+`list='passwordPwned'` shows `globalErrorMessage` in the banner, the reset first and no Back.
+
+<Story
+  name='FactorOnePasswordPwned'
+  storyModule={Stories}
+/>
+
+#### Password compromised
+
+`list='passwordCompromised'` has no reset and no Back.
+
+<Story
+  name='FactorOnePasswordCompromised'
+  storyModule={Stories}
+/>
+
+### New password
+
+`SignInResetPasswordView` takes a `useForm` with `password`, `confirmPassword` and `signOutOfOtherSessions`. `isRequired` hides the checkbox, and the flow then passes the required message as `globalErrorMessage`.
+
+<Story
+  name='ResetPasswordForm'
+  storyModule={Stories}
+/>
+
+#### Required
+
+<Story
+  name='ResetPasswordRequired'
+  storyModule={Stories}
+/>
+
+#### Passwords don't match
+
+<Story
+  name='ResetPasswordMismatch'
+  storyModule={Stories}
+/>
+
+#### Password refused
+
+<Story
+  name='ResetPasswordError'
+  storyModule={Stories}
+/>
+
+#### Pending
+
+<Story
+  name='ResetPasswordPending'
+  storyModule={Stories}
+/>
+
+#### Success
+
+The `resetPasswordSuccess` screen says the password changed while the session activates.
+
+<Story
+  name='ResetPasswordSuccess'
+  storyModule={Stories}
+/>
+
 ### Factor two
 
 Factor two opens on the second factor the sign-in starts on: an authenticator app code, then a code sent by SMS, then the first one listed.
