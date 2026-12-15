@@ -26,9 +26,11 @@ import type {
   SignInFactorTwoMethod,
   SignInFactorTwoMethodsViewProps,
   SignInMethod,
+  SignInNext,
   SignInOverlay,
   SignInPasswordOverlay,
   SignInResetMethod,
+  SignInResetPasswordFlow,
   SignInResult,
   SignInScreen,
   SignInScreenFlow,
@@ -66,6 +68,8 @@ interface FlowContext {
   finish: (sessionId: string) => Promise<void>;
   sessionId: string;
   frozenModel: SignInReadyModel | null;
+  /** Shows the reset success message from the end of a reset until the session is active or activating fails. */
+  showsResetSuccess: boolean;
   error: ErrorDescription | undefined;
   /** Factor-one as the model had it on arrival. */
   arrivalFactorOne: FactorOneState;
@@ -76,7 +80,10 @@ interface FlowContext {
   direction: FlowDirection;
 }
 
-type Finish = { type: 'FINISH'; sessionId: string; frozenModel: SignInReadyModel };
+type Finish = Omit<Extract<SignInNext, { type: 'finish' }>, 'type'> & {
+  type: 'FINISH';
+  frozenModel: SignInReadyModel;
+};
 
 type FlowEvent =
   | Finish
@@ -99,11 +106,24 @@ type FlowEvent =
 
 const flow = setup<FlowContext, FlowEvent>();
 
+/** How long the reset success message shows before the session activates, as `ui`'s `useSetSessionWithTimeout` waits. */
+const RESET_SUCCESS_MS = 2000;
+
+const finishWith = flow.assign<Finish>((_, { sessionId, frozenModel, afterReset }) => ({
+  sessionId,
+  frozenModel,
+  showsResetSuccess: afterReset,
+}));
+
 const startFinishing = {
-  FINISH: {
-    target: 'finishing' as const,
-    actions: flow.assign<Finish>((_, { sessionId, frozenModel }) => ({ sessionId, frozenModel })),
-  },
+  FINISH: [
+    {
+      guard: (_: FlowContext, event: Finish) => event.afterReset,
+      target: 'resetSucceeded' as const,
+      actions: finishWith,
+    },
+    { target: 'finishing' as const, actions: finishWith },
+  ],
 };
 
 const FIRST_STATE = { visit: 'signingIn', leave: 'leaving' } as const satisfies Record<SignInArrival['intent'], string>;
@@ -258,6 +278,7 @@ const flowMachine = flow.createMachine({
     finish: () => Promise.resolve(),
     sessionId: '',
     frozenModel: null,
+    showsResetSuccess: false,
     error: undefined,
     arrivalFactorOne: { method: null, methods: [], preparedMethodId: null, lastSendId: null, overlay: [] },
     factorOne: null,
@@ -275,6 +296,7 @@ const flowMachine = flow.createMachine({
   states: {
     signingIn: { on: { ...startFinishing, ...factorEvents, ...methodEvents } },
     leaving: { entry: context => context.leave() },
+    resetSucceeded: { after: { [RESET_SUCCESS_MS]: 'finishing' } },
     finishing: {
       on: { ...factorEvents, ...methodEvents },
       invoke: flow.fromPromise(context => context.finish(context.sessionId), {
@@ -283,6 +305,7 @@ const flowMachine = flow.createMachine({
           target: 'failed',
           actions: flow.assign<ErrorInvokeEvent>((_, event) => ({
             frozenModel: null,
+            showsResetSuccess: false,
             error: toLocalizableError(event.error),
           })),
         },
@@ -301,6 +324,7 @@ type FlowState = typeof flowMachine extends StateMachine<FlowContext, FlowEvent,
 const FINALIZE_STATUS: Record<FlowState, AuthFinalizeStatus> = {
   signingIn: 'idle',
   leaving: 'idle',
+  resetSucceeded: 'running',
   finishing: 'running',
   failed: 'failed',
   signedIn: 'succeeded',
@@ -350,6 +374,7 @@ type SignInController =
       factorTwoMethod: SignInFactorTwoMethod | null;
       factorTwoMethods: SignInFactorTwoMethodsViewProps;
       factorTwoHelp: SignInFactorOneHelpViewProps;
+      resetPassword: SignInResetPasswordFlow;
     };
 
 export function useSignInController(
@@ -431,7 +456,7 @@ export function useSignInController(
         moveTo(next.route, undefined);
         return;
       case 'finish':
-        send({ type: 'FINISH', sessionId: next.sessionId, frozenModel: model });
+        send({ type: 'FINISH', sessionId: next.sessionId, afterReset: next.afterReset, frozenModel: model });
         return;
       case 'stay':
         return;
@@ -447,7 +472,9 @@ export function useSignInController(
 
   const factorOne = currentFactorOne(snapshot.context);
   const factorTwo = currentFactorTwo(snapshot.context);
-  const screen = signInScreen(shownRoute, factorOne, factorTwo, model.factorOne.noMethods);
+  const screen = snapshot.context.showsResetSuccess
+    ? 'resetPasswordSuccess'
+    : signInScreen(shownRoute, factorOne, factorTwo, model.factorOne.noMethods);
   const onEditIdentifier = () => {
     send({ type: 'DISMISS' });
     go('start');
@@ -519,5 +546,6 @@ export function useSignInController(
       onBack: two.onBack,
     },
     factorTwoHelp: { onEmailSupport, onBack: two.onBack },
+    resetPassword: { ...screenFlow, onBack: onEditIdentifier },
   };
 }

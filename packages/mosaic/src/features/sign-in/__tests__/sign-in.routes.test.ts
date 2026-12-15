@@ -14,6 +14,8 @@ const EMAIL_CODE = {
 } as const;
 const TOTP = { id: 'totp', strategy: 'totp' } as const;
 const STAY = { type: 'stay' } as const;
+const FINISH = { type: 'finish', sessionId: 'sess_1', afterReset: false } as const;
+const FINISH_AFTER_RESET = { ...FINISH, afterReset: true } as const;
 
 const resultOf = (
   status: SignInResult['status'],
@@ -22,12 +24,20 @@ const resultOf = (
     noMethods = false,
     sessionId = 'sess_1',
     secondFactor = null,
-  }: { noMethods?: boolean; sessionId?: string; secondFactor?: SignInFactorTwoMethod | null } = {},
+    isResettingPassword = false,
+  }: {
+    noMethods?: boolean;
+    sessionId?: string;
+    secondFactor?: SignInFactorTwoMethod | null;
+    isResettingPassword?: boolean;
+  } = {},
 ): SignInResult => {
   const factors = {
     startingMethod,
     methods: startingMethod ? [startingMethod] : [],
     noMethods,
+    resetMethod: null,
+    isResettingPassword,
     factorTwo: {
       startingMethod: secondFactor,
       methods: secondFactor ? [secondFactor] : [],
@@ -59,13 +69,8 @@ describe('nextFor', () => {
     ],
     ['stays on start for a first factor with no screen', resultOf('first_factor', null), 'start', STAY],
     ['stays on factor-one for a first factor', resultOf('first_factor', PASSWORD), 'factorOne', STAY],
-    [
-      'finishes a complete sign-in with its session',
-      resultOf('complete', PASSWORD),
-      'factorOne',
-      { type: 'finish', sessionId: 'sess_1' },
-    ],
-    ['finishes from start too', resultOf('complete', null), 'start', { type: 'finish', sessionId: 'sess_1' }],
+    ['finishes a complete sign-in with its session', resultOf('complete', PASSWORD), 'factorOne', FINISH],
+    ['finishes from start too', resultOf('complete', null), 'start', FINISH],
     ['stays for an identifier', resultOf('identifier', null, { noMethods: true }), 'start', STAY],
     [
       'moves to factor-two for a second factor',
@@ -93,13 +98,26 @@ describe('nextFor', () => {
       'factorTwo',
       STAY,
     ],
+    ['finishes a complete sign-in from factor-two', resultOf('complete', null), 'factorTwo', FINISH],
     [
-      'finishes a complete sign-in from factor-two',
-      resultOf('complete', null),
-      'factorTwo',
-      { type: 'finish', sessionId: 'sess_1' },
+      'moves to the new password form after a reset code',
+      resultOf('new_password', PASSWORD),
+      'factorOne',
+      { type: 'route', route: 'resetPassword' },
     ],
-    ['stays for a new password', resultOf('new_password', null), 'start', STAY],
+    ['stays on the new password form for a new password', resultOf('new_password', null), 'resetPassword', STAY],
+    [
+      'finishes from the new password form with the success message',
+      resultOf('complete', null),
+      'resetPassword',
+      FINISH_AFTER_RESET,
+    ],
+    [
+      'finishes a second factor after a reset with the success message',
+      resultOf('complete', null, { isResettingPassword: true }),
+      'factorTwo',
+      FINISH_AFTER_RESET,
+    ],
     ['stays for a Protect check', resultOf('protect', null), 'start', STAY],
     ['stays for a transfer', resultOf('transfer', null), 'start', STAY],
     ['stays for an unknown status', resultOf('unknown', null), 'start', STAY],
@@ -134,6 +152,48 @@ describe('correctRoute', () => {
       'none',
       resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
       'factorOne',
+    ],
+    [
+      'shows the new password form for a new password',
+      'resetPassword',
+      'none',
+      resultOf('new_password', PASSWORD),
+      'resetPassword',
+    ],
+    [
+      'sends the new password form with no sign-in to start',
+      'resetPassword',
+      'none',
+      resultOf('identifier', null),
+      'start',
+    ],
+    [
+      'sends the new password form to start while the sign-in still needs its first factor',
+      'resetPassword',
+      'none',
+      resultOf('first_factor', PASSWORD),
+      'start',
+    ],
+    [
+      'moves the new password form to factor-two when the sign-in waits on that',
+      'resetPassword',
+      'none',
+      resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
+      'factorTwo',
+    ],
+    [
+      'moves factor-two to the new password form when the sign-in waits on that',
+      'factorTwo',
+      'none',
+      resultOf('new_password', PASSWORD),
+      'resetPassword',
+    ],
+    [
+      'keeps the new password form after an activation that failed',
+      'resetPassword',
+      'none',
+      resultOf('complete', null, { sessionId: 's' }),
+      'resetPassword',
     ],
     [
       'shows factor-two for a second factor',

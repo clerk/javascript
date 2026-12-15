@@ -7,6 +7,7 @@ export const signInRoutes = {
   factorOne: 'factor-one',
   factorTwo: 'factor-two',
   clientTrust: 'client-trust',
+  resetPassword: 'reset-password',
 } as const;
 
 export type SignInRoute = RouteName<typeof signInRoutes>;
@@ -17,7 +18,7 @@ const STATUS_NEXT = {
   identifier: 'stay',
   second_factor: 'factorTwo',
   client_trust: 'clientTrust',
-  new_password: 'stay',
+  new_password: 'resetPassword',
   protect: 'stay',
   transfer: 'stay',
   unknown: 'stay',
@@ -26,6 +27,7 @@ const STATUS_NEXT = {
 function hasScreen(route: SignInRoute, result: SignInResult): boolean {
   switch (route) {
     case 'start':
+    case 'resetPassword':
       return true;
     case 'factorOne':
       return Boolean(result.startingMethod) || result.noMethods;
@@ -38,7 +40,11 @@ function hasScreen(route: SignInRoute, result: SignInResult): boolean {
 /** What the flow does with a result a screen on `from` returned. A status with no screen yet stays. */
 export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
   if (result.status === 'complete') {
-    return { type: 'finish', sessionId: result.sessionId };
+    return {
+      type: 'finish',
+      sessionId: result.sessionId,
+      afterReset: from === 'resetPassword' || result.isResettingPassword,
+    };
   }
   const next = STATUS_NEXT[result.status];
   return next !== 'stay' && next !== from && hasScreen(next, result)
@@ -48,9 +54,9 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
 
 /**
  * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws or with no
- * first factors at all, and stays for any later status, as `ui`'s does. Factor-two and the new-device check each need
- * the sign-in to be waiting on them, and a sign-in waiting on the other one moves there. A complete sign-in lists no
- * factors, and keeps its route while its session activates or after activating fails.
+ * first factors at all, and stays for any later status, as `ui`'s does. Factor-two, the new-device check and the new
+ * password form each need the sign-in to be waiting on them, and a sign-in waiting on another of them moves there. A
+ * complete sign-in lists no factors, and keeps its route while its session activates or after activating fails.
  */
 export function correctRoute(
   route: SignInRoute,
@@ -64,5 +70,5 @@ export function correctRoute(
     return result.status !== 'identifier' && hasScreen('factorOne', result) ? 'factorOne' : 'start';
   }
   const next = STATUS_NEXT[result.status];
-  return (next === 'factorTwo' || next === 'clientTrust') && hasScreen(next, result) ? next : 'start';
+  return next !== 'stay' && next !== 'factorOne' && hasScreen(next, result) ? next : 'start';
 }

@@ -18,6 +18,7 @@ import { SignInFactorOnePassword } from './sign-in-factor-one/sign-in-factor-one
 import { SignInFactorTwoBackupCode } from './sign-in-factor-two/sign-in-factor-two-backup-code';
 import { SignInFactorTwoCode } from './sign-in-factor-two/sign-in-factor-two-code';
 import { SignInFactorTwoTotp } from './sign-in-factor-two/sign-in-factor-two-totp';
+import { SignInResetPassword } from './sign-in-reset-password/sign-in-reset-password';
 import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
@@ -102,7 +103,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
     return null;
   }
 
-  const { app, start, factorOne, factorTwo } = controller.model;
+  const { app, start, factorOne, factorTwo, resetPassword } = controller.model;
   const { codeMethod, factorTwoMethod } = controller;
 
   return (
@@ -167,6 +168,13 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       }
       factorTwoMethods={controller.factorTwoMethods}
       factorTwoHelp={controller.factorTwoHelp}
+      resetPassword={
+        <SignInResetPassword
+          key={resetPassword.signInId}
+          {...controller.resetPassword}
+          resetPassword={resetPassword}
+        />
+      }
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />

@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { onTestFinished } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi/shared';
+import type { FakeSignInFirstFactor } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiEmailAddress, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn, type SignInProps } from '../sign-in';
@@ -84,4 +85,54 @@ export async function enterCode(user: ReturnType<typeof userEvent.setup>, code =
 export async function enterSecondFactorCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
   await user.click(codeField());
   await user.keyboard(code);
+}
+
+/** A password user whose sign-in lists a reset code by email and an email code. */
+export const RESET_BY_EMAIL: readonly FakeSignInFirstFactor[] = ['password', 'reset_password_email_code', 'email_code'];
+export const RESET_PASSWORD = 'new-horse-battery';
+export const RESET_SUCCESS = 'Your password was successfully changed. Signing you in, please wait a moment.';
+/** How long `ui` shows the reset success message before it activates the session. */
+export const RESET_SUCCESS_MS = 2000;
+
+export const forgotPasswordHeading = () => screen.findByRole('heading', { name: 'Forgot Password?' });
+export const resetCodeHeading = () => screen.findByRole('heading', { name: 'Reset password' });
+export const resetCodeField = () => screen.getByRole('textbox', { name: 'Reset password code' });
+export const newPasswordHeading = () => screen.findByRole('heading', { name: 'Set new password' });
+export const newPasswordField = () => screen.getByLabelText('New password', { selector: 'input' });
+export const confirmPasswordField = () => screen.getByLabelText('Confirm password', { selector: 'input' });
+export const resetPasswordButton = () => screen.getByRole('button', { name: 'Reset Password' });
+
+export async function openForgotPassword(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+  await forgotPasswordHeading();
+}
+
+export async function enterResetCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
+  await codeSent();
+  await user.click(resetCodeField());
+  await user.keyboard(code);
+}
+
+/** From the password card: Forgot password?, the reset by email, and the right code, as far as the new password form. */
+export async function resetToNewPassword(user: ReturnType<typeof userEvent.setup>) {
+  await openForgotPassword(user);
+  await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+  await resetCodeHeading();
+  await enterResetCode(user);
+  await newPasswordHeading();
+}
+
+export async function submitNewPassword(
+  user: ReturnType<typeof userEvent.setup>,
+  password = RESET_PASSWORD,
+  confirmation = password,
+) {
+  await user.type(newPasswordField(), password);
+  await user.type(confirmPasswordField(), confirmation);
+  await user.click(resetPasswordButton());
+}
+
+/** Runs out the reset success message on fake timers, so the session activates. */
+export async function waitOutResetSuccess() {
+  await act(() => vi.advanceTimersByTimeAsync(RESET_SUCCESS_MS));
 }

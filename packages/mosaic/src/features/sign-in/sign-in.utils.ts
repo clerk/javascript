@@ -23,8 +23,12 @@ export function isCodeMethod(method: SignInMethod | SignInFactorTwoMethod): meth
 }
 
 /** Whether the method is a reset code, which the method lists never show. */
+export function isResetStrategy(strategy: string | null): strategy is SignInResetMethod['strategy'] {
+  return strategy === 'reset_password_email_code' || strategy === 'reset_password_phone_code';
+}
+
 export function isResetMethod(method: SignInMethod | SignInFactorTwoMethod): method is SignInResetMethod {
-  return method.strategy === 'reset_password_email_code' || method.strategy === 'reset_password_phone_code';
+  return isResetStrategy(method.strategy);
 }
 
 /**
@@ -147,6 +151,8 @@ export function signInScreen(
     case 'factorTwo':
     case 'clientTrust':
       return factorTwoScreen(factorTwo);
+    case 'resetPassword':
+      return 'resetPassword';
   }
 }
 
@@ -163,6 +169,21 @@ export function methodLabel(method: SignInMethod, m: MosaicMessages['signIn']): 
     case 'reset_password_phone_code':
       return m.forgotPassword.resetPassword;
   }
+}
+
+/**
+ * A second-factor card's notice. The new-device notice wins over the reset note, which `ui` shows under the code too and
+ * drops from the notice when the device is new.
+ */
+export function factorTwoNotice(
+  showsNewDeviceNotice: boolean,
+  isResettingPassword: boolean,
+  m: MosaicMessages['signIn'],
+): string | undefined {
+  if (showsNewDeviceNotice) {
+    return m.clientTrust.notice;
+  }
+  return isResettingPassword ? m.resetPasswordMfa.notice : undefined;
 }
 
 /** The second-factor list's label for `method`. */

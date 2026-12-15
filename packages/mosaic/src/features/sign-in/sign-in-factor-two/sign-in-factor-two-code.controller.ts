@@ -38,6 +38,7 @@ export function useSignInFactorTwoCodeController({
     isPending: code.isPending,
     canExit: !code.isPending && !code.isSending,
     showsNewDeviceNotice,
+    isResettingPassword: factorTwo.isResettingPassword,
     globalErrorMessage: code.globalErrorMessage,
     onResend: code.onResend,
     canResend: sendCode !== undefined && code.canResend,
