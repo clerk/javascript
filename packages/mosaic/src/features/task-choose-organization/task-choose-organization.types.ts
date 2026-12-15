@@ -24,7 +24,6 @@ export interface TaskChooseOrganizationData extends Pick<
 
 export type TaskChooseOrganizationStep = 'choose' | 'create' | 'unavailable';
 
-/** Everything `<TaskChooseOrganization />` takes: where to go once the session has no tasks left. */
 export interface TaskChooseOrganizationProps extends CardElevationProps {
   /**
    * Full URL or path to send the user to once their session has no tasks left. If another task is
