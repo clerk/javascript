@@ -13,6 +13,9 @@ const sharedSpreads = Array.from(
 
 ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
   valid: [
+    styles(`transitionDuration: '0s, 0ms'`),
+    styles(`transitionDelay: '0s, 0s'`),
+    styles(`transitionTimingFunction: 'linear, linear'`),
     styles(`color: 'yes' && colors['--cl-color-brand']`),
     `import * as sx from '@stylexjs/stylex'; const enabled = 'yes'; sx.create({ root: { color: enabled && colors.brand } });`,
     styles(`borderRadius: '50% 25%'`),
@@ -111,6 +114,10 @@ ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
       `lineHeight: 1.5`,
       `boxShadow: '0 1px 2px black'`,
       `transitionDuration: '150ms'`,
+      `transitionDuration: '0s, 150ms'`,
+      `transitionDelay: '100ms, 0s'`,
+      `transitionTimingFunction: 'linear, ease-out'`,
+      `transitionTimingFunction: 'linear, cubic-bezier(0, 0, 1, 1)'`,
       `transitionTimingFunction: 'ease-out'`,
       `color: 'color-mix(in oklab, red 20%, transparent)'`,
       'padding: `12px`',

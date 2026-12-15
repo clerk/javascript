@@ -203,6 +203,9 @@ function allowedLiteral(property: string, value: string | number): boolean {
     return true;
   }
   const group = tokenGroup(property);
+  if (group === 'motion' && !/[()]/.test(text) && text.includes(',')) {
+    return text.split(',').every(part => allowedLiteral(property, part));
+  }
   if (group === 'color') {
     if (/^(color-mix|light-dark|oklch|rgb|hsl)\(/i.test(text) && /\bcurrentcolor\b/i.test(text)) {
       return true;
