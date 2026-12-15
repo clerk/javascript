@@ -161,6 +161,7 @@ export const PasswordForm = withCardStateProvider((props: PasswordFormProps) => 
           data-testid='hidden-identifier'
           id='identifier-field'
           name='identifier'
+          autoComplete='username'
           value={session?.publicUserData.identifier || ''}
           style={{ display: 'none' }}
         />
@@ -172,6 +173,7 @@ export const PasswordForm = withCardStateProvider((props: PasswordFormProps) => 
               isRequired
               autoFocus
               isDisabled={passwordEditDisabled}
+              autoComplete='current-password'
             />
           </Form.ControlRow>
         )}
