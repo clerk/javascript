@@ -2,7 +2,7 @@ import * as Stories from './sign-in.stories';
 
 # SignIn
 
-The sign-in view with an identifier, first-factor methods, switching between methods, and help. In the example, Continue on the first screen opens the password screen after a short pending state, Use another method switches between password, email code, and SMS code, and the edit button beside the identifier goes back.
+The sign-in view with an identifier, first-factor methods, switching between methods, help, and a second factor or a new-device check. In the example, Continue on the first screen opens the password screen after a short pending state, Use another method switches between password, email code, and SMS code, and the edit button beside the identifier goes back.
 
 ## Example
 
@@ -21,7 +21,7 @@ The sign-in view with an identifier, first-factor methods, switching between met
 
 ## Usage
 
-The view renders its own `Card.Root` and mounts one screen at a time inside its `Flow.Root`. `screen` selects `start`, `password`, `code`, `methods`, `help` or `noMethods`, and `direction` controls forward or backward motion between them. `start`, `password` and `code` are slots for the form views. `methods`, `help` and `noMethods` take the props of the view the flow draws for them. Each form view takes a `useForm` for its field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows `identifier` with `onEditIdentifier`, "Use another method" when `onUseAnotherMethod` is passed and "Get help" when `onShowHelp` is passed; the flow passes one of the two. `SignInFactorOneCodeView` shows the email address or phone number in `method`, Resend with its countdown from `canResend` and `resendRemainingSeconds`, and "Use another method" when `onUseAnotherMethod` is passed. The methods list, help and no-methods screens wrap the shared verification picker and help blocks.
+The view renders its own `Card.Root` and mounts one screen at a time inside its `Flow.Root`. `screen` selects `start`, factor one's `password`, `code`, `methods`, `help` or `noMethods`, the second factor's `factorTwoCode`, `factorTwoBackupCode`, `factorTwoMethods` or `factorTwoHelp`, or `loading`, and `direction` controls forward or backward motion between them. `start`, `password`, `code`, `factorTwoCode` and `factorTwoBackupCode` are slots for the form views. `methods`, `help`, `noMethods`, `factorTwoMethods` and `factorTwoHelp` take the props of the view the flow draws for them. Each form view takes a `useForm` for its field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows `identifier` with `onEditIdentifier`, "Use another method" when `onUseAnotherMethod` is passed and "Get help" when `onShowHelp` is passed; the flow passes one of the two. `SignInFactorOneCodeView` shows the email address or phone number in `method`, Resend with its countdown from `canResend` and `resendRemainingSeconds`, and "Use another method" when `onUseAnotherMethod` is passed. The methods list, help and no-methods screens wrap the shared verification picker and help blocks. `SignInFactorTwoTotpView`, `SignInFactorTwoCodeView` and `SignInFactorTwoBackupCodeView` show "Use another method" when `onUseAnotherMethod` is passed. The first two also show "Back", which calls `onExit` to leave the sign-in.
 
 ```tsx
 import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
@@ -51,6 +51,10 @@ import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk
   methods={{ methods, onSelectMethod, onShowHelp, onBack }}
   help={{ onEmailSupport, onBack }}
   noMethods={{ onEmailSupport, onBack: onEditIdentifier }}
+  factorTwoCode={null}
+  factorTwoBackupCode={null}
+  factorTwoMethods={{ methods: secondFactors, onSelectMethod, onShowHelp, onBack }}
+  factorTwoHelp={{ onEmailSupport, onBack }}
   renderBranding
 />;
 ```
@@ -219,5 +223,144 @@ The help and no-methods screens link to support email with a Back button.
 
 <Story
   name='FactorOneNoMethods'
+  storyModule={Stories}
+/>
+
+### Factor two
+
+Factor two opens on the second factor the sign-in starts on: an authenticator app code, then a code sent by SMS, then the first one listed.
+
+`SignInFactorTwoTotpView` asks for the code from the authenticator app. Nothing is sent, so it has no Resend.
+
+#### Authenticator app
+
+<Story
+  name='FactorTwoAuthenticatorCode'
+  storyModule={Stories}
+/>
+
+#### Authenticator app only
+
+<Story
+  name='FactorTwoAuthenticatorOnly'
+  storyModule={Stories}
+/>
+
+#### Wrong code
+
+<Story
+  name='FactorTwoAuthenticatorCodeError'
+  storyModule={Stories}
+/>
+
+#### Activation error
+
+<Story
+  name='FactorTwoActivationError'
+  storyModule={Stories}
+/>
+
+`SignInFactorTwoCodeView` asks for the code the sign-in sent to a phone number or an email address. Resend unlocks after 30 seconds.
+
+#### SMS code
+
+<Story
+  name='FactorTwoPhoneCode'
+  storyModule={Stories}
+/>
+
+#### Email code
+
+<Story
+  name='FactorTwoEmailCode'
+  storyModule={Stories}
+/>
+
+#### Resend unlocked
+
+<Story
+  name='FactorTwoCodeResend'
+  storyModule={Stories}
+/>
+
+#### Wrong code
+
+<Story
+  name='FactorTwoCodeError'
+  storyModule={Stories}
+/>
+
+#### Code pending
+
+<Story
+  name='FactorTwoCodePending'
+  storyModule={Stories}
+/>
+
+`SignInFactorTwoBackupCodeView` asks for a backup code. It has no Back.
+
+#### Backup code
+
+<Story
+  name='FactorTwoBackupCodeCard'
+  storyModule={Stories}
+/>
+
+#### Wrong backup code
+
+<Story
+  name='FactorTwoBackupCodeError'
+  storyModule={Stories}
+/>
+
+`SignInFactorTwoMethodsView` lists every second factor the user can use, the current one included, with Back and Get help.
+
+#### Use another method
+
+<Story
+  name='FactorTwoAlternativeMethods'
+  storyModule={Stories}
+/>
+
+#### Get help
+
+<Story
+  name='FactorTwoHelp'
+  storyModule={Stories}
+/>
+
+### New-device check
+
+A sign-in from a device Clerk has not seen asks for a code sent by email or SMS. It uses factor two's code card with a notice that says why.
+
+#### Email code
+
+<Story
+  name='NewDeviceEmailCode'
+  storyModule={Stories}
+/>
+
+#### SMS code
+
+<Story
+  name='NewDevicePhoneCode'
+  storyModule={Stories}
+/>
+
+#### Use another method
+
+<Story
+  name='NewDeviceMethods'
+  storyModule={Stories}
+/>
+
+### Loading
+
+The flow shows loading when it mounts on a second-factor route with a finished sign-in, until the session's activation navigates.
+
+#### Loading
+
+<Story
+  name='Loading'
   storyModule={Stories}
 />
