@@ -153,6 +153,29 @@ describe('the new-device check in path routing', () => {
   });
 });
 
+describe('mounting again on a finished sign-in, as a Next page does while the session activates', () => {
+  it.each([
+    ['/sign-in/factor-two', { secondFactors: ['totp'] }],
+    ['/sign-in/client-trust', NEW_DEVICE],
+  ] as const)('keeps %s, shows loading and does not navigate a second time', async (url, secondFactor) => {
+    const { user, navigate, unmount } = await passwordFor(secondFactor);
+    await waitFor(() => expect(window.location.pathname).toBe(url));
+    await screen.findByRole('textbox', { name: 'Verification code' });
+    if (secondFactor.secondFactors[0] !== 'totp') {
+      await codeSent();
+    }
+    await enterSecondFactorCode(user);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+
+    unmount();
+    const remounted = await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+
+    expect(await screen.findByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(url);
+    expect(remounted.navigate).not.toHaveBeenCalled();
+  });
+});
+
 describe.each(['/sign-in/factor-two', '/sign-in/client-trust'])('opening %s with nothing pending', url => {
   it('replaces it with start for a signed-out visitor', async () => {
     visit(`${url}?keep=1`);
