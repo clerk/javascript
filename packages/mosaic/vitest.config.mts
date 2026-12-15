@@ -21,6 +21,15 @@ const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
 const browserTests = 'src/**/*.browser.test.tsx';
+// Chromium encodes PNG and JPEG canvases on the main thread only during idle periods, and when the
+// shared test browser is busy it waits up to 1s (idle task not started) or 5.7s (started but not
+// finished) before forcing the encode, which can exceed the 5s test timeout. Blink turns this off for
+// its own web tests with the NoIdleEncodingForWebTests runtime feature; enabling it here makes
+// toBlob/convertToBlob encode right away, as WebP already does. Projects that encode canvases use it.
+// https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
+function chromiumCanvasLaunchOptions() {
+  return { args: ['--enable-blink-features=NoIdleEncodingForWebTests'] };
+}
 const browserDependencies = [
   '@clerk/clerk-js',
   '@wallet-standard/core',
@@ -99,7 +108,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright(),
+            provider: playwright({ launchOptions: chromiumCanvasLaunchOptions() }),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -163,7 +172,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright(),
+            provider: playwright({ launchOptions: chromiumCanvasLaunchOptions() }),
             instances: [{ browser: 'chromium' }],
           },
         },
