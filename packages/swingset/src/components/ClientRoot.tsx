@@ -131,7 +131,7 @@ function PreviewSettings() {
       >
         <SlidersHorizontalIcon />
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal keepMounted>
         <Popover.Positioner
           align='end'
           sideOffset={6}
