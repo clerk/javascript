@@ -2064,7 +2064,6 @@ export class Clerk implements ClerkInterface {
           : noop;
 
       let newSession = session === undefined ? this.session : session;
-      this.#unselectedSessionId = undefined;
       if (newSession?.status === 'pending') {
         warnMissingPendingTaskHandlers({ ...this.#options, ...params });
       }
@@ -2233,6 +2232,7 @@ export class Clerk implements ClerkInterface {
         return;
       }
 
+      this.#unselectedSessionId = undefined;
       this.#updateAccessors(newSession);
 
       // Do not revalidate server cache for pending sessions to avoid unmount of `SignIn/SignUp` AIOs when navigating to task
@@ -3428,6 +3428,12 @@ export class Clerk implements ClerkInterface {
           ? window.location.replace(url.href)
           : windowNavigate(url, { allowedProtocols: ['https:'] }),
       applyClient: data => this.updateClient(Client.getOrCreateInstance().fromJSON(data)),
+      onReset: async () => {
+        if (this.session) {
+          eventBus.emit(events.UserSignOut, null);
+          await this.setActive({ session: null });
+        }
+      },
       getClient: () => this.client,
       getSessionId: () => (this.session?.id === this.#unselectedSessionId ? undefined : this.session?.id),
       getCookieSuffix: () => this.#authService?.cookieSuffix,

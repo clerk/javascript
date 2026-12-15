@@ -9,6 +9,13 @@ import type {
   BrowserDeviceRecoveryOutcome,
 } from './browserDeviceBinding';
 import { callbackName, TICKET_PARAM } from './browserDeviceCallback';
+import {
+  type BrowserDeviceKeyRecord,
+  DEVICE_BINDING_LOCK_PREFIX,
+  insertKeyRecordIfAbsent,
+  readKeyRecord,
+  withNamedLock,
+} from './browserDeviceKey';
 import type { FapiClient, FapiFetchAttempt, FapiRequestInit, FapiSendGuard } from './fapiClient';
 
 const DEVICE_BINDING_PATH_BASE = '/client/device_binding/';
@@ -34,11 +41,16 @@ const PROOF_MAX_AGE_SEC = 300;
 const PROOF_MAX_AHEAD_SEC = 30;
 const ENROLLMENT_STATE_TTL_MS = 120_000;
 const MAX_RETURN_PATH_BYTES = 2048;
+const KEY_READ_TIMEOUT_MS = 5_000;
+const HOLD_OFF_MS = 5_000;
+const HOLD_OFF_MAX_MS = 300_000;
+const IDLE_GAP_MS = 15_000;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const IPV4_RE = /^\d+(?:\.\d+){3}$/;
 const INVALID_PATH_RE = /\/\/|%(?:2f|5c)|%(?![\da-f]{2})/i;
 const PHASES = /^(?:awaiting_(?:sponsor|approval)|redeeming|completed|failed)$/;
 const TOKENS_PATH_RE = /^\/client\/sessions\/[^/]+\/tokens\/?$/;
+const SIGN_IN_PATH_RE = /^\/client\/sign_(?:ins|ups)\/?$/;
 const SESSION_PATH_RE = /^\/client\/sessions\/([^/]+)(?:\/|$)/;
 const INTERNAL_RECOVERY = Symbol();
 
@@ -94,6 +106,7 @@ export type BrowserDeviceEnrollmentOptions = {
   navigate?: (url: URL, options?: { replace?: boolean }) => void;
   onEnrolled?: () => void;
   applyClient?: (data: ClientJSON) => void;
+  onReset?: () => Promise<unknown>;
   getClient?: () => ClientResource | null | undefined;
   getSessionId?: () => string | undefined;
   getCookieSuffix?: () => string | undefined;
@@ -116,7 +129,9 @@ export type BrowserDeviceEnrollmentController = {
   clearRelink: () => void;
 };
 
-type ClientWork = 'renewed' | 'reset' | 'stopped';
+type ClientWork = 'renewed' | 'replaced' | 'reset' | 'stopped';
+
+type HoldOff = { readonly evidence: string; readonly asks: number; readonly until: number; seenAt: number };
 
 const STOP: BrowserDeviceRecoveryOutcome = { next: 'stop' };
 const UNAVAILABLE: BrowserDeviceDiscoveryResult = { action: 'unavailable' };
@@ -193,10 +208,13 @@ function extractDeviceBindingCallback(href: string) {
 
 type RecoveryRequestInit = FapiRequestInit & { [INTERNAL_RECOVERY]?: boolean };
 
-function requestOnce<T>(fapiClient: FapiClient, init: RecoveryRequestInit, sendGuard?: FapiSendGuard) {
-  if (sendGuard) {
-    init[INTERNAL_RECOVERY] = true;
-  }
+function requestOnce<T>(
+  fapiClient: FapiClient,
+  init: RecoveryRequestInit,
+  sendGuard?: FapiSendGuard,
+  recoverable = !sendGuard,
+) {
+  init[INTERNAL_RECOVERY] = !recoverable;
   return fapiClient.request<T>(init, { fetchMaxTries: 1, sendGuard });
 }
 
@@ -366,7 +384,7 @@ export async function discoverBrowserDeviceBinding(
   }
 
   try {
-    const res = await postDeviceBinding(fapiClient, DEVICE_BINDING_DISCOVER_PATH, body);
+    const res = await postDeviceBinding(fapiClient, DEVICE_BINDING_DISCOVER_PATH, body, active);
     if (!active()) {
       return DISCOVERY_FAIL;
     }
@@ -377,6 +395,20 @@ export async function discoverBrowserDeviceBinding(
   } catch {
     return DISCOVERY_FAIL;
   }
+}
+
+const isSameKey = (a: BrowserDeviceKeyRecord, b: BrowserDeviceKeyRecord): boolean => a.publicJwk.x === b.publicJwk.x;
+
+function readStoredKey(frontendApi: string, held: BrowserDeviceKeyRecord): Promise<BrowserDeviceKeyRecord | null> {
+  let timer!: ReturnType<typeof setTimeout>;
+  const read = async () => {
+    await insertKeyRecordIfAbsent(indexedDB, frontendApi, held);
+    return readKeyRecord(indexedDB, frontendApi);
+  };
+  const timeout = new Promise<null>(resolve => {
+    timer = setTimeout(resolve, KEY_READ_TIMEOUT_MS, null);
+  });
+  return Promise.race([read().catch(() => null), timeout]).finally(() => clearTimeout(timer));
 }
 
 const isTopLevelDocument = (): boolean => tryOr(() => window.top === window.self, false);
@@ -530,6 +562,7 @@ export function createBrowserDeviceEnrollmentController(
   const spentRetries = new WeakMap<FapiRequestInit, number>();
   const renewals = new Map<string | undefined, number>();
   const clientWork = new Map<string, Promise<ClientWork>>();
+  let holdOff: HoldOff | undefined;
   let latestClient: ClientResource | null | undefined;
   let started = false;
   let inFlight = false;
@@ -645,10 +678,15 @@ export function createBrowserDeviceEnrollmentController(
     return true;
   };
 
-  const refreshClient = (canApply: (data: ClientJSON) => boolean, signal?: AbortSignal, sendGuard?: FapiSendGuard) => {
+  const refreshClient = (
+    canApply: (data: ClientJSON) => boolean,
+    signal?: AbortSignal,
+    sendGuard?: FapiSendGuard,
+    recoverable?: boolean,
+  ) => {
     const apply = options.applyClient;
     return apply
-      ? requestOnce<ClientJSON>(fapiClient, { method: 'GET', path: '/client', signal }, sendGuard)
+      ? requestOnce<ClientJSON>(fapiClient, { method: 'GET', path: '/client', signal }, sendGuard, recoverable)
           .then(res => {
             const data = (res.ok && !signal?.aborted && (res.payload?.response ?? res.payload)) as ClientJSON | false;
             if (data && canApply(data)) {
@@ -659,10 +697,44 @@ export function createBrowserDeviceEnrollmentController(
       : Promise.resolve();
   };
 
-  const loadMatchingJkt = async (expectedJkt?: string): Promise<string | null> => {
+  const loadMatchingJkt = async (expectedJkt: string): Promise<string | null> => {
     const key = await signer.loadExistingKey();
     const jkt = key ? await computeBrowserDeviceKeyJkt(key.publicJwk).catch(() => null) : null;
-    return jkt && (expectedJkt === undefined || jkt === expectedJkt) ? jkt : null;
+    return jkt === expectedJkt ? jkt : null;
+  };
+
+  const whileStored = <T>(held: BrowserDeviceKeyRecord, run: () => T | Promise<T>): Promise<T | 'replaced' | null> =>
+    withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`, async () => {
+      const stored = await readStoredKey(frontendApi, held);
+      if (stored && !isSameKey(stored, held)) {
+        signer.state = { status: 'ready', key: stored };
+        return 'replaced';
+      }
+      return stored && run();
+    });
+
+  const evidenceFor = (key: BrowserDeviceKeyRecord): string => {
+    const client = getCurrentClient();
+    const uat = tryOr(() => document.cookie.split(/; */).filter(c => c.startsWith('__client_uat')), []);
+    return [client?.id, options.getSessionId?.(), client?.lastActiveSessionId, key.publicJwk.x, ...uat].join();
+  };
+
+  const isHeldOff = (evidence: string): boolean => {
+    const seenAt = now();
+    if (holdOff?.evidence !== evidence || Math.abs(seenAt - holdOff.seenAt) > IDLE_GAP_MS) {
+      holdOff = undefined;
+      return false;
+    }
+    holdOff.seenAt = seenAt;
+    return seenAt < holdOff.until;
+  };
+
+  const holdOffNext = (evidence: string, { status }: BrowserDeviceDiscoveryResponse): void => {
+    const asks = holdOff?.asks ?? 0;
+    const seenAt = now();
+    const answered = status !== undefined && status < 500;
+    const wait = asks || answered ? Math.min(HOLD_OFF_MS * 3 ** asks, HOLD_OFF_MAX_MS) : 0;
+    holdOff = { evidence, asks: asks + 1, until: seenAt + wait, seenAt };
   };
 
   async function handleSponsorTicket(ticket: string): Promise<void> {
@@ -887,8 +959,14 @@ export function createBrowserDeviceEnrollmentController(
     if (!currentUrl || currentUrl.protocol !== 'https:' || !fapiUrl) {
       return;
     }
-    const jkt = await loadMatchingJkt();
-    if (!jkt || !stillEligible()) {
+    const key = await signer.loadExistingKey();
+    if (key && (await whileStored(key, () => null)) === 'replaced') {
+      await refreshClient(stillEligible, undefined, stillEligible, true);
+      return;
+    }
+    const jkt = key && (await computeBrowserDeviceKeyJkt(key.publicJwk).catch(() => null));
+    const evidence = key && evidenceFor(key);
+    if (!jkt || !evidence || !stillEligible() || (!precomputed && isHeldOff(evidence))) {
       return;
     }
     const attemptKey = `${startClientId}:${jkt}`;
@@ -918,6 +996,9 @@ export function createBrowserDeviceEnrollmentController(
       let actionResult = precomputed;
       if (!actionResult) {
         const initial = await discover();
+        if (initial.result.action === 'unavailable') {
+          holdOffNext(evidence, initial);
+        }
         if (
           !stillEligible() ||
           !initial.ok ||
@@ -1061,25 +1142,71 @@ export function createBrowserDeviceEnrollmentController(
       : 'stopped';
   }
 
-  async function reset(dispatch: BrowserDeviceDispatch, jkt: string, isClientGet: boolean): Promise<ClientWork> {
-    const resetKey = `${dispatch.clientId}:${jkt}`;
-    if (resetKeys.has(resetKey) || !isCurrent(dispatch)) {
-      return 'stopped';
-    }
-    resetKeys.add(resetKey);
+  const holdsKey = (dispatch: BrowserDeviceDispatch): boolean =>
+    signer.state.status === 'ready' && isSameKey(signer.state.key, dispatch.key);
+
+  async function loadCurrentClient(dispatch: BrowserDeviceDispatch): Promise<ClientWork> {
+    let clientId: string | undefined;
+    const stillCurrent = () => isCurrent(dispatch);
+    const canApply = (client: ClientJSON) => {
+      clientId = client.id;
+      return Boolean(getCurrentClient()) && stillCurrent();
+    };
+    await refreshClient(canApply, undefined, stillCurrent, true);
+    return clientId && clientId === dispatch.clientId ? 'renewed' : 'replaced';
+  }
+
+  async function reset(dispatch: BrowserDeviceDispatch, isClientGet: boolean): Promise<ClientWork> {
+    const resetKey = `${dispatch.clientId}:${dispatch.key.publicJwk.x}`;
     const sendGuard = () => isCurrent(dispatch);
-    const res = await postDeviceBinding(fapiClient, DEVICE_BINDING_RESET_PATH, undefined, sendGuard).catch(() => null);
+    const res = await whileStored(dispatch.key, () => {
+      if (resetKeys.has(resetKey) || !sendGuard()) {
+        return null;
+      }
+      resetKeys.add(resetKey);
+      return postDeviceBinding(fapiClient, DEVICE_BINDING_RESET_PATH, undefined, sendGuard).catch(() => null);
+    });
+    if (res === 'replaced') {
+      return loadCurrentClient(dispatch);
+    }
     const data = res?.ok && res.status === 200 ? unwrapFapiObject(res.payload) : null;
-    if (data?.object !== 'device_binding_reset' || data.reset !== true || !isCurrent(dispatch)) {
+    if (data?.object !== 'device_binding_reset' || data.reset !== true || !sendGuard()) {
       return 'stopped';
     }
     options.setNonce?.();
     removeState();
     clearRelink();
+    void options.onReset?.().catch(() => {});
     if (!isClientGet) {
-      await refreshClient(client => !client.device_binding && isCurrent(dispatch), undefined, sendGuard);
+      await refreshClient(client => !client.device_binding && sendGuard(), undefined, sendGuard);
     }
     return 'reset';
+  }
+
+  async function followDiscovery(
+    dispatch: BrowserDeviceDispatch,
+    sessionId: string | undefined,
+    result: BrowserDeviceDiscoveryResult,
+    isClientGet: boolean,
+  ): Promise<ClientWork> {
+    if (result.action === 'resume') {
+      if (sessionId === result.sessionId || (await renew(dispatch, result.sessionId)) !== 'renewed') {
+        return 'stopped';
+      }
+      const client = getCurrentClient();
+      if (!client || client.signedInSessions.some(s => s.id === result.sessionId)) {
+        return 'renewed';
+      }
+      return isClientGet ? 'replaced' : loadCurrentClient(dispatch);
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(dispatch.key.publicJwk);
+    if (result.action === 'reset' || (result.action === 'approve' && unprovenKeys.has(`${dispatch.clientId}:${jkt}`))) {
+      return reset(dispatch, isClientGet);
+    }
+    if (result.action === 'approve' || result.action === 'sponsor') {
+      await tryStartEnrollment(dispatch.clientId || '', () => isCurrent(dispatch) && !suppressAutoEnrollment, result);
+    }
+    return 'stopped';
   }
 
   async function settleClient(
@@ -1098,23 +1225,25 @@ export function createBrowserDeviceEnrollmentController(
         return work;
       }
     }
-    const stillCurrent = () => isCurrent(dispatch);
-    const { result } = await discover({ isEnabled: stillCurrent });
-    const jkt = await loadMatchingJkt();
-    if (!jkt || !stillCurrent()) {
+    const held = await signer.loadExistingKey();
+    if (!held || !isCurrent(dispatch)) {
       return 'stopped';
     }
-    if (result.action === 'resume') {
-      const work = result.sessionId !== sessionId || keyRefused ? await renew(dispatch, result.sessionId) : 'stopped';
-      return work === 'renewed' ? work : 'stopped';
+    if (!holdsKey(dispatch) || (await whileStored(held, () => null)) === 'replaced') {
+      return loadCurrentClient(dispatch);
     }
-    if (result.action === 'reset' || (result.action === 'approve' && unprovenKeys.has(`${dispatch.clientId}:${jkt}`))) {
-      return reset(dispatch, jkt, isClientGet);
+    const evidence = evidenceFor(held);
+    if (isHeldOff(evidence)) {
+      return 'stopped';
     }
-    if (result.action === 'approve' || result.action === 'sponsor') {
-      await tryStartEnrollment(dispatch.clientId || '', () => stillCurrent() && !suppressAutoEnrollment, result);
+    const answer = await discover({ isEnabled: () => isCurrent(dispatch) && holdsKey(dispatch) });
+    const work = await followDiscovery(dispatch, keyRefused ? undefined : sessionId, answer.result, isClientGet);
+    if (work === 'stopped') {
+      holdOffNext(evidence, answer);
+    } else {
+      holdOff = undefined;
     }
-    return 'stopped';
+    return work;
   }
 
   function shareClientWork(
@@ -1126,7 +1255,7 @@ export function createBrowserDeviceEnrollmentController(
     if (!keyRefused && (renewals.get(dispatch.clientId) ?? 0) > dispatch.generation) {
       return Promise.resolve('renewed');
     }
-    const key = `${dispatch.clientId}:${sessionId}`;
+    const key = `${dispatch.clientId}:${sessionId}:${dispatch.key.publicJwk.x}`;
     let work = clientWork.get(key);
     if (!work) {
       work = settleClient(dispatch, sessionId, keyRefused, isClientGet).finally(() => clientWork.delete(key));
@@ -1149,9 +1278,9 @@ export function createBrowserDeviceEnrollmentController(
     const isTokens = attempt.method === 'POST' && TOKENS_PATH_RE.test(path);
     const isClientGet = attempt.method === 'GET' && path === '/client';
     const spent = spentRetries.get(request) ?? 0;
-    const retry = (kind: number): BrowserDeviceRecoveryOutcome => {
+    const retry = (kind: number, signedFor: BrowserDeviceDispatch | null = dispatch): BrowserDeviceRecoveryOutcome => {
       spentRetries.set(request, spent | kind);
-      return { next: 'retry', dispatch };
+      return { next: 'retry', dispatch: signedFor };
     };
 
     if (code === CODE_NONCE_REQUIRED) {
@@ -1186,9 +1315,15 @@ export function createBrowserDeviceEnrollmentController(
     ) {
       return STOP;
     }
+    if (SIGN_IN_PATH_RE.test(path)) {
+      holdOff = undefined;
+    }
     const sessionId = explicitSessionId(request, attempt) ?? dispatch.sessionId;
     const work = await shareClientWork(dispatch, sessionId, keyRefused, isClientGet);
-    return work === 'renewed' || (work === 'reset' && isClientGet) ? retry(RETRY_CLIENT) : STOP;
+    if (work === 'stopped' || (work !== 'renewed' && !isClientGet)) {
+      return STOP;
+    }
+    return retry(RETRY_CLIENT, work === 'replaced' ? null : dispatch);
   }
 
   function clearRelink(): void {

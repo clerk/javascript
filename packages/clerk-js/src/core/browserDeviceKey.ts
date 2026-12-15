@@ -140,7 +140,7 @@ export function readKeyRecord(idb: IDBFactory, frontendApi: string): Promise<Bro
   });
 }
 
-function insertKeyRecordIfAbsent(
+export function insertKeyRecordIfAbsent(
   idb: IDBFactory,
   frontendApi: string,
   record: BrowserDeviceKeyRecord,
@@ -162,7 +162,7 @@ function insertKeyRecordIfAbsent(
   });
 }
 
-async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): Promise<T> {
+export async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): Promise<T> {
   const locks = tryGlobal(() => globalThis.navigator?.locks);
   if (typeof locks?.request === 'function') {
     let acquired = false;

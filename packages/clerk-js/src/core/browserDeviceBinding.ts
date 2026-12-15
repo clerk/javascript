@@ -48,6 +48,7 @@ export type BrowserDeviceProofAttachment =
   | { readonly kind: 'cannot_prove'; readonly reason: CannotProveReason };
 
 export type BrowserDeviceDispatch = {
+  readonly key: BrowserDeviceKeyRecord;
   readonly clientId: string | undefined;
   readonly bound: boolean | undefined;
   readonly sessionId: string | undefined;
@@ -57,7 +58,7 @@ export type BrowserDeviceDispatch = {
 
 export type BrowserDeviceRecoveryOutcome =
   | { readonly next: 'stop' }
-  | { readonly next: 'retry'; readonly dispatch: BrowserDeviceDispatch };
+  | { readonly next: 'retry'; readonly dispatch: BrowserDeviceDispatch | null };
 
 export type BrowserDeviceBindingOptions = {
   frontendApi: string;
@@ -67,6 +68,7 @@ export type BrowserDeviceBindingOptions = {
   navigate?: (url: URL, options?: { replace?: boolean }) => void;
   onEnrolled?: () => void;
   applyClient?: (data: ClientJSON) => void;
+  onReset?: () => Promise<unknown>;
   getClient?: () => ClientResource | null | undefined;
   getSessionId?: () => string | undefined;
   getCookieSuffix?: () => string | undefined;
@@ -224,10 +226,11 @@ export function attachBrowserDeviceBinding(
   let pendingCb = false;
   let ticketKeyCheck: Promise<BrowserDeviceKeyRecord | null> | null = null;
 
-  const captureDispatch = (signedAt: number): BrowserDeviceDispatch => {
+  const captureDispatch = (key: BrowserDeviceKeyRecord, signedAt: number): BrowserDeviceDispatch => {
     const client = getClient();
     const signedIn = client?.signedInSessions;
     return {
+      key,
       clientId: client?.id || undefined,
       bound: client ? Boolean(client.deviceBinding) : undefined,
       sessionId:
@@ -240,7 +243,7 @@ export function attachBrowserDeviceBinding(
   };
 
   const isCurrent = (dispatch: BrowserDeviceDispatch): boolean => {
-    const { clientId, bound } = captureDispatch(0);
+    const { clientId, bound } = captureDispatch(dispatch.key, 0);
     return isActive() && clientId === dispatch.clientId && bound === dispatch.bound;
   };
 
@@ -291,8 +294,8 @@ export function attachBrowserDeviceBinding(
           }
         }
         setProofParam(attempt.url, proof);
-        if (proof) {
-          dispatches.set(attempt, captureDispatch(Math.floor(timeMs / 1000)));
+        if (proof && settled.status === 'ready') {
+          dispatches.set(attempt, captureDispatch(settled.key, Math.floor(timeMs / 1000)));
         }
       }
     },
@@ -304,7 +307,9 @@ export function attachBrowserDeviceBinding(
       const dispatch = dispatches.get(attempt);
       const outcome =
         dispatch && canRetry && (await runController(c => c.recover(dispatch, attempt, response, request), null));
-      return outcome && outcome.next === 'retry' ? () => isCurrent(outcome.dispatch) : undefined;
+      return outcome && outcome.next === 'retry'
+        ? () => (outcome.dispatch ? isCurrent(outcome.dispatch) : isActive())
+        : undefined;
     },
   );
 
