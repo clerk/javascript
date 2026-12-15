@@ -255,7 +255,7 @@ describe('choosing a period with the keyboard', () => {
         ],
       },
       keys: ['ArrowRight'],
-      announcement: 'No values for this period',
+      announcement: 'Feb, No values for this period',
     },
   ])('announces $name', ({ props, keys, announcement }) => {
     const { interaction, getByRole } = renderChart<ChartRow>(props);
@@ -294,7 +294,20 @@ describe('choosing a period with the keyboard', () => {
       messages: french,
     });
     press(interaction, 'ArrowRight');
-    expect(getByRole('status')).toHaveTextContent('Aucune valeur pour cette période');
+    expect(getByRole('status').textContent).toBe('Feb, Aucune valeur pour cette période');
+  });
+
+  it('keeps the cursor on a period with no values', () => {
+    const { interaction, getByTestId } = renderChart({
+      data: [
+        { period: 'Jan', value: 10 },
+        { period: 'Feb', value: 0 },
+      ],
+    });
+    press(interaction);
+    const start = getByTestId('cursor').style.left;
+    press(interaction, 'ArrowRight');
+    expect(getByTestId('cursor').style.left).not.toBe(start);
   });
 
   it('leaves Up and Down out of the keys when no value is negative', () => {

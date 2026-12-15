@@ -1,8 +1,7 @@
-import { bandScale, linearScale, niceDomain, ticks } from '../internal/scales';
+import { plotArea, valueAxis } from '../internal/cartesian';
+import { bandScale } from '../internal/scales';
 import type { ChartMargin, ChartSize } from '../types';
 import type { BarCategory, BarMark, BarProjection, BarSeries } from './types';
-
-const Y_TICK_COUNT = 5;
 
 type PrepareOptions<TDatum> = Readonly<{
   data: readonly TDatum[];
@@ -119,23 +118,13 @@ function createStackedBarScales({
   categoryGap: number;
   projection?: BarProjection;
 }>) {
-  const innerWidth = Math.max(0, size.width - margin.left - margin.right);
-  const innerHeight = Math.max(0, size.height - margin.top - margin.bottom);
-  const band = bandScale(indexes, [margin.left, margin.left + innerWidth], {
+  const plot = plotArea(size, margin);
+  const band = bandScale(indexes, [plot.x, plot.x + plot.width], {
     paddingInner: Math.min(0.95, Math.max(0, categoryGap)),
     paddingOuter: Math.min(0.5, Math.max(0, categoryGap / 2)),
   });
-  const domain: [number, number] = [
-    Math.min(0, preparedDomain[0]),
-    Math.max(0, preparedDomain[1], projection?.value ?? 0),
-  ];
-  if (domain[0] === domain[1]) {
-    domain[1] = domain[0] + 1;
-  }
-  const yDomain = niceDomain(domain, Y_TICK_COUNT);
-  const y = linearScale(yDomain, [margin.top + innerHeight, margin.top]);
-
-  return { band, y, yDomain, innerWidth, innerHeight };
+  const extent = [preparedDomain[0], Math.max(preparedDomain[1], projection?.value ?? 0)] as const;
+  return { band, plot, ...valueAxis(extent, plot) };
 }
 
 type StackedBarScales = ReturnType<typeof createStackedBarScales>;
@@ -256,7 +245,7 @@ function applyCornerRadii<TDatum>(marks: readonly BarMark<TDatum>[], { outerRadi
 function projectOptionalProjection(
   indexes: readonly string[],
   projection: BarProjection | undefined,
-  { band, y }: StackedBarScales,
+  { band, scaleY }: StackedBarScales,
 ) {
   if (!projection) {
     return null;
@@ -265,13 +254,13 @@ function projectOptionalProjection(
   if (categoryX === undefined) {
     return null;
   }
-  const top = y(projection.value);
+  const top = scaleY(projection.value);
   return {
     datumIndex: projection.datumIndex,
     x: categoryX,
     y: top,
     width: band.bandwidth,
-    height: Math.max(0, y(0) - top),
+    height: Math.max(0, scaleY(0) - top),
   };
 }
 
@@ -345,21 +334,16 @@ export function projectStackedBars<TDatum>(
     categoryGap,
     projection: acceptedProjection,
   });
-  const { y, yDomain, innerWidth, innerHeight } = scales;
+  const { plot, scaleY, yTicks } = scales;
   const projectedBar = projectOptionalProjection(prepared.indexes, acceptedProjection, scales);
 
   return {
     prepared,
-    scaleY: y,
+    scaleY,
     categories: projectCategories(prepared, projectedBar, scales),
-    zeroY: y(0),
-    yTicks: ticks(yDomain, Y_TICK_COUNT).map(value => ({ value, y: y(value) })),
-    plot: {
-      x: margin.left,
-      y: margin.top,
-      width: innerWidth,
-      height: innerHeight,
-    },
+    zeroY: scaleY(0),
+    yTicks,
+    plot,
     projection: projectedBar,
   };
 }
