@@ -14,8 +14,7 @@ export interface SignInArrival {
   /**
    * `leave` sends a visitor who is signed in away without showing the flow: on a single-session instance, and on any
    * instance when they land on factor-two or the new-device check with a sign-in that has not passed its first factor,
-   * as `ui`'s `SignInFactorTwo` sends them on. A finished sign-in is no reason to leave: its session's activation
-   * navigates.
+   * as `ui`'s `SignInFactorTwo` sends them on.
    */
   intent: 'visit' | 'leave';
   sessionOnArrival: AuthSessionPhase['type'];

@@ -23,10 +23,6 @@ const STATUS_NEXT = {
   unknown: 'stay',
 } as const satisfies Record<SignInStatus, 'finish' | SignInRoute | 'stay'>;
 
-/**
- * Whether the sign-in has something `route` draws: a first factor or none at all for factor-one, and a second factor
- * for factor-two and the new-device check.
- */
 function hasScreen(route: SignInRoute, result: SignInResult): boolean {
   switch (route) {
     case 'start':

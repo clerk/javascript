@@ -46,10 +46,8 @@ interface FactorState<Method> {
 
 type FactorOneState = FactorState<SignInMethod>;
 
-/** Factor-two's state serves `factor-two` and the new-device check, which a sign-in never needs both of. */
 type FactorTwoState = FactorState<SignInFactorTwoMethod>;
 
-/** The factor an overlay event is for. */
 type FactorStep = 'factorOne' | 'factorTwo';
 
 interface FlowContext {
@@ -63,9 +61,7 @@ interface FlowContext {
   arrivalFactorOne: FactorOneState;
   /** Factor-one since the visitor first changed it or started a new sign-in. */
   factorOne: FactorOneState | null;
-  /** Factor-two as the model had it on arrival. */
   arrivalFactorTwo: FactorTwoState;
-  /** Factor-two since the visitor first changed it or a first factor led to it. */
   factorTwo: FactorTwoState | null;
   direction: FlowDirection;
 }
@@ -181,17 +177,15 @@ const factorEvents = {
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
 /**
- * Opening the methods list and picking a method. Factor-one's list leaves out the card's own method, so it needs
- * another one. Factor-two's lists every method, as `ui`'s does, so it needs a second one. `failed` takes neither event:
- * its sign-in is complete, so a picked code method would prepare on an empty sign-in, and the card only retries the
- * session. `finishing` keeps them so the card's link stays in place, disabled, while the session activates.
+ * Opening the methods list and picking a method. `failed` takes neither: its sign-in is complete, so a picked code
+ * method would prepare on an empty sign-in, and the card only retries the session. `finishing` keeps them so the card's
+ * link stays in place, disabled, while the session activates.
  */
 const methodEvents = {
   SHOW_METHODS: {
     guard: (context, event) => {
       const { overlay, methods, method } = currentFactor(context, event.step);
-      const hasList = event.step === 'factorOne' ? otherMethods(methods, method).length > 0 : methods.length > 1;
-      return overlay.length === 0 && hasList;
+      return overlay.length === 0 && otherMethods(methods, method).length > 0;
     },
     actions: flow.assign((context, event) => changeFactor(context, event.step, () => ({ overlay: ['methods'] }), 1)),
   },
@@ -301,7 +295,6 @@ type SignInController =
       help: SignInFactorOneHelpViewProps;
       noMethods: SignInFactorOneHelpViewProps;
       factorTwo: SignInFactorTwoFlow;
-      /** The method of factor-two's card. */
       factorTwoMethod: SignInFactorTwoMethod | null;
       factorTwoMethods: SignInFactorTwoMethodsViewProps;
       factorTwoHelp: SignInFactorOneHelpViewProps;

@@ -38,8 +38,7 @@ const EMAIL_ID = 'idn_sign_in_email';
 const PHONE_ID = 'idn_sign_in_phone';
 const MASKED_PHONE = '+*********00';
 
-/** Signs in with the password, as far as the screen the user's second factors lead to. */
-async function passwordFor(user: FakeSignInUser, seed: FakeFapiSeed = {}, props: SignInProps = {}) {
+async function signInWithPassword(user: FakeSignInUser, seed: FakeFapiSeed = {}, props: SignInProps = {}) {
   const rendered = await renderSignIn(
     { ...seed, signIn: { users: { [EMAIL]: { password: PASSWORD, ...user } } } },
     props,
@@ -62,7 +61,7 @@ async function openMethods(user: ReturnType<typeof userEvent.setup>) {
 
 describe('signing in with a password and an authenticator app', () => {
   it('goes to the second factor when the password needs one, and signs in with the code on the same sign-in', async () => {
-    const { user, navigate, fapi } = await passwordFor({ secondFactors: ['totp'] });
+    const { user, navigate, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
 
     expect(await totpHeading()).toBeInTheDocument();
     expect(
@@ -101,7 +100,7 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('shows a wrong code under the field, keeps it in the field and keeps the screen', async () => {
-    const { user, navigate } = await passwordFor({ secondFactors: ['totp'] });
+    const { user, navigate } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
 
     await enterSecondFactorCode(user, '111111');
@@ -115,7 +114,7 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('shows a lockout above the form and keeps the screen', async () => {
-    const { user, navigate } = await passwordFor({ secondFactors: ['totp'] });
+    const { user, navigate } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
     const attempt = holdRequests('post', SECOND_FACTOR_ATTEMPT, {}, { once: true });
 
@@ -129,7 +128,7 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('shows Back and no Use another method when the app is the only second factor, and Back returns to an empty start', async () => {
-    const { user, fapi } = await passwordFor({ secondFactors: ['totp'] });
+    const { user, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
 
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
@@ -141,7 +140,7 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('shows why on the code screen and keeps it when the session cannot be activated, then activates the same session without a second attempt', async () => {
-    const { user, navigate, fapi } = await passwordFor({ secondFactors: ['totp'] });
+    const { user, navigate, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
     const activation = holdRequests('post', ACTIVATION, {}, { once: true });
     await enterSecondFactorCode(user);
@@ -161,7 +160,7 @@ describe('signing in with a password and an authenticator app', () => {
 
 describe('signing in with a password and an SMS code', () => {
   it('sends a code to the phone on arrival, shows where it went, and signs in with it', async () => {
-    const { user, navigate, fapi } = await passwordFor({ secondFactors: ['phone_code'] });
+    const { user, navigate, fapi } = await signInWithPassword({ secondFactors: ['phone_code'] });
 
     expect(await phoneCodeHeading()).toBeInTheDocument();
     expect(screen.getByText('Enter the verification code sent to your phone')).toBeInTheDocument();
@@ -183,7 +182,7 @@ describe('signing in with a password and an SMS code', () => {
   it('keeps Resend locked for 30 seconds, then clears the code and its error and sends a new one', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onTestFinished(() => void vi.useRealTimers());
-    const { user, fapi } = await passwordFor({ secondFactors: ['phone_code'] });
+    const { user, fapi } = await signInWithPassword({ secondFactors: ['phone_code'] });
     await phoneCodeHeading();
     expect(await codeSent()).toBeDisabled();
     await enterSecondFactorCode(user, '111111');
@@ -224,7 +223,7 @@ describe('choosing another second factor', () => {
   const ALL = { secondFactors: ['backup_code', 'phone_code', 'totp'] } as const satisfies FakeSignInUser;
 
   it('opens on the authenticator app, lists every method in legacy order, and signs in with a backup code', async () => {
-    const { user, navigate, fapi } = await passwordFor(ALL);
+    const { user, navigate, fapi } = await signInWithPassword(ALL);
     await totpHeading();
 
     await user.click(screen.getByRole('button', { name: 'Use another method' }));
@@ -254,13 +253,13 @@ describe('choosing another second factor', () => {
   });
 
   it('opens on the SMS code when there is no authenticator app', async () => {
-    await passwordFor({ secondFactors: ['backup_code', 'phone_code'] });
+    await signInWithPassword({ secondFactors: ['backup_code', 'phone_code'] });
 
     expect(await phoneCodeHeading()).toBeInTheDocument();
   });
 
   it('shows a wrong backup code under the field and keeps the screen', async () => {
-    const { user, navigate } = await passwordFor(ALL);
+    const { user, navigate } = await signInWithPassword(ALL);
     await totpHeading();
     await openMethods(user);
     await user.click(screen.getByRole('button', { name: 'Use a backup code' }));
@@ -276,7 +275,7 @@ describe('choosing another second factor', () => {
   });
 
   it('sends a code when switching to SMS, and sends none when coming back to it from a backup code', async () => {
-    const { user, fapi } = await passwordFor(ALL);
+    const { user, fapi } = await signInWithPassword(ALL);
     await totpHeading();
 
     await openMethods(user);
@@ -298,7 +297,7 @@ describe('choosing another second factor', () => {
   });
 
   it('returns to the card and sends no second code when the user picks the method they are on, as legacy lists it', async () => {
-    const { user, fapi } = await passwordFor({ secondFactors: ['backup_code', 'phone_code'] });
+    const { user, fapi } = await signInWithPassword({ secondFactors: ['backup_code', 'phone_code'] });
     await phoneCodeHeading();
     await codeSent();
 
@@ -311,7 +310,7 @@ describe('choosing another second factor', () => {
   });
 
   it('goes back from the list to the card it came from, with a wrong code and its error cleared', async () => {
-    const { user } = await passwordFor(ALL);
+    const { user } = await signInWithPassword(ALL);
     await totpHeading();
     await enterSecondFactorCode(user, '111111');
     expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
@@ -325,7 +324,7 @@ describe('choosing another second factor', () => {
   });
 
   it('opens Get help from the list and goes back to the list', async () => {
-    const { user } = await passwordFor(ALL);
+    const { user } = await signInWithPassword(ALL);
     await totpHeading();
     await openMethods(user);
 
@@ -339,7 +338,7 @@ describe('choosing another second factor', () => {
 
   it('sends a code to the second email address when the user switches to it', async () => {
     const workEmail = 'ada.work@example.com';
-    const { user, fapi } = await passwordFor({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
+    const { user, fapi } = await signInWithPassword({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
     await emailCodeHeading();
     await codeSent();
 
@@ -357,7 +356,7 @@ describe('choosing another second factor', () => {
   });
 
   it('leaves out a second factor with no card yet', async () => {
-    await passwordFor({ secondFactors: ['passkey', 'totp'] });
+    await signInWithPassword({ secondFactors: ['passkey', 'totp'] });
 
     expect(await totpHeading()).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
@@ -366,7 +365,7 @@ describe('choosing another second factor', () => {
 
 describe('signing in from a new device', () => {
   it('goes to the new-device check when the password needs one, says why, and signs in with the emailed code', async () => {
-    const { user, navigate, fapi } = await passwordFor({
+    const { user, navigate, fapi } = await signInWithPassword({
       secondFactors: ['email_code'],
       newDevice: 'needs_client_trust',
     });
@@ -390,7 +389,10 @@ describe('signing in from a new device', () => {
   });
 
   it('draws the same card and notice when the check comes as a second factor', async () => {
-    const { user, navigate } = await passwordFor({ secondFactors: ['email_code'], newDevice: 'needs_second_factor' });
+    const { user, navigate } = await signInWithPassword({
+      secondFactors: ['email_code'],
+      newDevice: 'needs_second_factor',
+    });
 
     expect(await emailCodeHeading()).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
@@ -402,7 +404,7 @@ describe('signing in from a new device', () => {
   });
 
   it('shows no notice on a second factor the instance has of its own, as legacy does', async () => {
-    await passwordFor(
+    await signInWithPassword(
       { secondFactors: ['phone_code'], newDevice: 'needs_second_factor' },
       { environment: fapiEnvironment({ attributes: { phone_number: { used_for_second_factor: true } } }) },
     );
@@ -413,7 +415,7 @@ describe('signing in from a new device', () => {
   });
 
   it('offers an SMS code and an email code only, and opens on the SMS code', async () => {
-    const { user } = await passwordFor({
+    const { user } = await signInWithPassword({
       secondFactors: ['email_code', 'totp', 'backup_code', 'phone_code'],
       newDevice: 'needs_client_trust',
     });
@@ -427,7 +429,10 @@ describe('signing in from a new device', () => {
   });
 
   it('shows a wrong code under the field and keeps the screen and its notice', async () => {
-    const { user, navigate } = await passwordFor({ secondFactors: ['email_code'], newDevice: 'needs_client_trust' });
+    const { user, navigate } = await signInWithPassword({
+      secondFactors: ['email_code'],
+      newDevice: 'needs_client_trust',
+    });
     await emailCodeHeading();
     await codeSent();
 
@@ -439,7 +444,7 @@ describe('signing in from a new device', () => {
   });
 
   it('returns to an empty start from Back', async () => {
-    const { user } = await passwordFor({ secondFactors: ['email_code'], newDevice: 'needs_client_trust' });
+    const { user } = await signInWithPassword({ secondFactors: ['email_code'], newDevice: 'needs_client_trust' });
     await emailCodeHeading();
     await codeSent();
 

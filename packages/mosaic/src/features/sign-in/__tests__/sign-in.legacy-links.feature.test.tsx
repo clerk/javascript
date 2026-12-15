@@ -21,7 +21,6 @@ const FORCE_REDIRECT = 'sign_in_force_redirect_url=%2Ffrom-one-tap';
 
 const shownUrl = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
-/** Leaves a sign-in pending on the client, then loads the page again at `url`, as a redirect to a legacy link does. */
 async function arriveAt(url: string, pending: 'first factor' | 'second factor') {
   visit('/sign-in');
   const rendered = await renderSignIn(

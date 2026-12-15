@@ -36,7 +36,7 @@ import type {
   SignInResult,
   SignInStatus,
 } from './sign-in.types';
-import { startingFactorTwoMethod } from './sign-in.utils';
+import { isCodeMethod, startingFactorTwoMethod } from './sign-in.utils';
 import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
 import { signInFactorTwo } from './sign-in-factor-two/sign-in-factor-two.model';
 import { signInStart } from './sign-in-start/sign-in-start.model';
@@ -132,15 +132,14 @@ function toMethod(factor: SignInFactor): SignInMethod | null {
   return factor.strategy === 'email_code' || factor.strategy === 'phone_code' ? toCodeMethod(factor) : null;
 }
 
-/** The new-device check draws a code sent by email or SMS only, as `ui`'s `SignInClientTrust` does. */
-function toFactorTwoMethod(factor: SignInSecondFactor, status: SignInStatus): SignInFactorTwoMethod | null {
+function toFactorTwoMethod(factor: SignInSecondFactor): SignInFactorTwoMethod | null {
   switch (factor.strategy) {
     case 'email_code':
     case 'phone_code':
       return toCodeMethod(factor);
     case 'totp':
     case 'backup_code':
-      return status === 'client_trust' ? null : { id: factor.strategy, strategy: factor.strategy };
+      return { id: factor.strategy, strategy: factor.strategy };
     case 'email_link':
     case 'passkey':
       return null;
@@ -148,8 +147,10 @@ function toFactorTwoMethod(factor: SignInSecondFactor, status: SignInStatus): Si
 }
 
 function toFactorTwo(signIn: SignInFutureResource, status: SignInStatus): SignInResult['factorTwo'] {
-  const toMethods = (factors: readonly SignInSecondFactor[]) =>
-    factors.flatMap(factor => toFactorTwoMethod(factor, status) ?? []);
+  const toMethods = (factors: readonly SignInSecondFactor[]) => {
+    const methods = factors.flatMap(factor => toFactorTwoMethod(factor) ?? []);
+    return status === 'client_trust' ? methods.filter(isCodeMethod) : methods;
+  };
   return {
     startingMethod: startingFactorTwoMethod(toMethods(signIn.supportedSecondFactors)),
     methods: toMethods([...signIn.supportedSecondFactors].sort(backupCodePrefFactorComparator)),
