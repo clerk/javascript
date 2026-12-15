@@ -29,7 +29,6 @@ export interface VerificationMethodPickerMessages {
   helpButton: string;
 }
 
-/** An action drawn above the methods, such as resetting a forgotten password, with the label of the divider under it. */
 interface VerificationMethodPickerLead {
   label: string;
   dividerLabel: string;

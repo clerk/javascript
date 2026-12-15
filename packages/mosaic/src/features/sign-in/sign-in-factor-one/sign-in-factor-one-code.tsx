@@ -21,7 +21,6 @@ interface CodeCard {
   editLabel: string;
 }
 
-/** The card's copy for its method. A reset code card has `ui`'s forgot-password copy. */
 function codeCard(
   method: SignInFactorOneCodeViewProps['method'],
   applicationName: string,

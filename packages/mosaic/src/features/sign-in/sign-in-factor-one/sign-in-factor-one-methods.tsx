@@ -15,7 +15,6 @@ const METHOD_ICON = {
   phone_code: SecurityPhone,
 } as const satisfies Record<SignInMethod['strategy'], IconComponent>;
 
-/** The list's heading, as `ui`'s `AlternativeMethods` titles each mode. Only Use another method has a description. */
 function listMessages(
   list: SignInFactorOneMethodsViewProps['list'],
   m: MosaicMessages['signIn'],
