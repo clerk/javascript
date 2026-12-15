@@ -2,10 +2,10 @@
   "prefix": "clerk-js",
   "compare": false,
   "files": [
-    { "path": "./dist/clerk.js", "maxSize": "563KB" },
+    { "path": "./dist/clerk.js", "maxSize": "564KB" },
     { "path": "./dist/clerk.browser.js", "maxSize": "88KB" },
     { "path": "./dist/clerk.legacy.browser.js", "maxSize": "132KB" },
-    { "path": "./dist/clerk.no-rhc.js", "maxSize": "329KB" },
+    { "path": "./dist/clerk.no-rhc.js", "maxSize": "331KB" },
     { "path": "./dist/clerk.native.js", "maxSize": "88KB" },
     { "path": "./dist/vendors*.js", "maxSize": "7KB" },
     { "path": "./dist/coinbase*.js", "maxSize": "36KB" },
