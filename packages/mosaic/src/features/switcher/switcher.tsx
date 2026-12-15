@@ -14,9 +14,10 @@ import { SwitcherView } from './switcher.view';
  * open the profile, and sign out. `mode` narrows the menu to accounts or to Organizations. It reads the
  * active session and Organization from Clerk, so it takes no data. It renders `fallback` until Clerk
  * loads, and nothing at all when nobody is signed in. When Organizations are turned off for your app,
- * the menu lists accounts only.
+ * the menu lists accounts only, and `mode='organization'` renders nothing.
  *
- * Each action shows a spinner on its row and holds the other rows until it finishes. Picking an
+ * Switching Organization or account, signing out, and accepting an invitation or suggestion each show
+ * a spinner on the row and hold the other rows until they finish. Picking an
  * Organization, signing out of the last account or all accounts, and your own `onClick` rows close the
  * menu. Switching account and joining an Organization keep it open.
  *

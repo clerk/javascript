@@ -2,7 +2,6 @@ import type { OAuthConsentScope } from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
 import type { CardElevationProps } from '../../components/card';
-
 import type { SelectItem } from '../../components/select';
 import type { ErrorDescription, MosaicMessages } from '../../localization';
 import type { KnownOAuthClient } from './known-clients';

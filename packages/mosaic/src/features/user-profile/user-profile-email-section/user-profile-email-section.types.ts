@@ -54,6 +54,6 @@ export interface UserProfileEmailLinkReturn {
 }
 
 export interface UserProfileEmailSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, or if the user has no email addresses and can't add one. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, if email addresses are turned off for your app, or if the user has no email addresses and can't add one. */
   fallback?: ReactNode;
 }

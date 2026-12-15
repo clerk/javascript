@@ -2,10 +2,9 @@ import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import type { SignUpInitialValues, SignUpProps as ClerkSignUpProps } from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
-import type { CardElevationProps } from '../../components/card';
-
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
+import type { CardElevationProps } from '../../components/card';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { AuthFlowSubmitEvent, AuthFlowValues } from '../auth-flow/auth-flow.types';
@@ -164,7 +163,7 @@ export interface SignUpViewProps {
 export interface SignUpProps extends CardElevationProps {
   /**
    * Full URL or path to navigate to after the user signs up. Takes precedence over every other redirect
-   * setting, including `redirect_url` in the page URL.
+   * setting, including `redirect_url` in the page URL, except a `sign_up_force_redirect_url` query parameter.
    */
   forceRedirectUrl?: ClerkSignUpProps['forceRedirectUrl'];
   /**
@@ -176,7 +175,8 @@ export interface SignUpProps extends CardElevationProps {
   fallbackRedirectUrl?: ClerkSignUpProps['fallbackRedirectUrl'];
   /**
    * Full URL or path to navigate to when the sign-up turns into a sign-in, such as a social sign-up for an
-   * account that already exists. Takes precedence over every other sign-in redirect setting.
+   * account that already exists. Takes precedence over every other sign-in redirect setting, except a
+   * `sign_in_force_redirect_url` query parameter in the page URL.
    */
   signInForceRedirectUrl?: ClerkSignUpProps['signInForceRedirectUrl'];
   /**

@@ -1,9 +1,8 @@
 import type { TaskChooseOrganizationProps as ClerkTaskChooseOrganizationProps } from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
-import type { CardElevationProps } from '../../components/card';
-
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
+import type { CardElevationProps } from '../../components/card';
 import type { OrganizationListData } from '../organization-list/organization-list.types';
 
 export interface TaskChooseOrganizationAdvisory {

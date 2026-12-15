@@ -1,9 +1,8 @@
 import type { TaskSetupMFAProps as ClerkTaskSetupMFAProps } from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
-import type { CardElevationProps } from '../../components/card';
-
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
+import type { CardElevationProps } from '../../components/card';
 import type { ReverificationController } from '../reverification';
 import type {
   MfaEnrollmentResult,
@@ -49,8 +48,10 @@ export type TaskSetupMfaModel =
 
 export interface TaskSetupMFAProps extends CardElevationProps {
   /**
-   * Full URL or path to navigate to once the user's session has no tasks left. If another task is
-   * still waiting, the user goes to that task first. Defaults to your app's after-sign-in URL.
+   * Full URL or path to navigate to once the user's session has no tasks left. When the user finishes
+   * this task and another one is still waiting, they go to that task first. If the session's current
+   * task isn't setting up two-step verification when this renders, it navigates here straight away. Defaults to your app's
+   * after-sign-in URL.
    */
   redirectUrlComplete?: ClerkTaskSetupMFAProps['redirectUrlComplete'];
   /** Rendered while Clerk loads. */
