@@ -11,11 +11,13 @@ import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRoutes } from './sign-in.routes';
+import { isCodeMethod } from './sign-in.utils';
 import { SignInView } from './sign-in.view';
 import { SignInFactorOneCode } from './sign-in-factor-one/sign-in-factor-one-code';
 import { SignInFactorOnePassword } from './sign-in-factor-one/sign-in-factor-one-password';
 import { SignInFactorTwoBackupCode } from './sign-in-factor-two/sign-in-factor-two-backup-code';
 import { SignInFactorTwoCode } from './sign-in-factor-two/sign-in-factor-two-code';
+import { SignInFactorTwoTotp } from './sign-in-factor-two/sign-in-factor-two-totp';
 import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
@@ -137,7 +139,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       help={controller.help}
       noMethods={controller.noMethods}
       factorTwoCode={
-        factorTwoMethod && factorTwoMethod.strategy !== 'backup_code' ? (
+        factorTwoMethod && isCodeMethod(factorTwoMethod) ? (
           <SignInFactorTwoCode
             key={`${factorTwo.signInId}:${factorTwoMethod.id}`}
             {...controller.factorTwo}
@@ -145,7 +147,14 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
             applicationName={app.applicationName}
             method={factorTwoMethod}
           />
-        ) : null
+        ) : (
+          <SignInFactorTwoTotp
+            key={factorTwo.signInId}
+            {...controller.factorTwo}
+            factorTwo={factorTwo}
+            applicationName={app.applicationName}
+          />
+        )
       }
       factorTwoBackupCode={
         <SignInFactorTwoBackupCode

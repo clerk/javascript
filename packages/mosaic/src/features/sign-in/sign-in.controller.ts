@@ -437,7 +437,7 @@ export function useSignInController(
     factorTwo: {
       ...screenFlow,
       onUseAnotherMethod: two.onUseAnotherMethod,
-      onBack: onEditIdentifier,
+      onExit: onEditIdentifier,
       preparedMethodId: factorTwo.preparedMethodId,
       sendCode: codeSender('factorTwo', model.factorTwo.send),
     },

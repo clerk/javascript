@@ -21,9 +21,6 @@ export type SignInFactorTwoMethod =
   | { id: string; strategy: 'backup_code' }
   | SignInCodeMethod;
 
-/** The second factors whose card takes a six-digit code. A backup code has its own card. */
-export type SignInFactorTwoCodeMethod = Exclude<SignInFactorTwoMethod, { strategy: 'backup_code' }>;
-
 export type SignInStatus = SignInNextStep['type'];
 
 export type SignInResult = {
@@ -93,8 +90,8 @@ export interface SignInFactorOneScreen extends SignInFactorOneFlow {
  */
 export interface SignInFactorTwoFlow extends SignInScreenFlow {
   onUseAnotherMethod?: () => void;
-  /** Leaves the sign-in for start. */
-  onBack: () => void;
+  /** Leaves the sign-in for start. The card labels it "Back", as `ui`'s does. */
+  onExit: () => void;
   /** The code method whose second-factor code the sign-in holds, or null while a send is out. */
   preparedMethodId: string | null;
   /** Sends a code for the method once any earlier send settles. Absent once the sign-in is complete. */
@@ -165,8 +162,16 @@ export interface SignInFactorOneHelpViewProps {
   onBack: () => void;
 }
 
+export interface SignInFactorTwoTotpViewProps {
+  form: UseFormResult<SignInCodeValues>;
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onUseAnotherMethod?: () => void;
+  onExit: () => void;
+}
+
 export interface SignInFactorTwoCodeViewProps {
-  method: SignInFactorTwoCodeMethod;
+  method: SignInCodeMethod;
   applicationName: string;
   form: UseFormResult<SignInCodeValues>;
   isPending: boolean;
@@ -177,7 +182,7 @@ export interface SignInFactorTwoCodeViewProps {
   canResend: boolean;
   resendRemainingSeconds?: number;
   onUseAnotherMethod?: () => void;
-  onBack: () => void;
+  onExit: () => void;
 }
 
 export interface SignInFactorTwoBackupCodeViewProps {
