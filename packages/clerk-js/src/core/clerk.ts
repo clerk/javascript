@@ -184,6 +184,7 @@ import {
 import { memoizeListenerCallback } from '../utils/memoizeStateListenerCallback';
 import { AuthCookieService } from './auth/AuthCookieService';
 import { CaptchaHeartbeat } from './auth/CaptchaHeartbeat';
+import { attachBrowserDeviceBinding, isBrowserDeviceBindingRuntime } from './browserDeviceBinding';
 import {
   clerkErrorInitFailed,
   clerkInvalidSignInUrlFormat,
@@ -297,6 +298,8 @@ export class Clerk implements ClerkInterface {
   #touchThrottledUntil = 0;
   #publicEventBus = createClerkEventBus();
   #moduleManager = new ModuleManager();
+  #hasExternalBeforeFetchHook = false;
+  #browserDeviceBindingAttached = false;
 
   /**
    * Cross-bundle handle to the ModuleManager. clerk-js is loaded standalone
@@ -3387,8 +3390,32 @@ export class Clerk implements ClerkInterface {
   public joinWaitlist = async ({ emailAddress }: JoinWaitlistParams): Promise<WaitlistResource> =>
     Waitlist.join({ emailAddress });
 
+  #isBrowserDeviceBindingEnabled = (): boolean => {
+    if (
+      this.#options.standardBrowser === false ||
+      this.#hasExternalBeforeFetchHook ||
+      !isBrowserDeviceBindingRuntime()
+    ) {
+      return false;
+    }
+    const mode = this.environment?.webDeviceBinding;
+    return mode === 'observe' || mode === 'enforce';
+  };
+
+  #syncBrowserDeviceBinding = (): void => {
+    if (this.#browserDeviceBindingAttached || !this.#isBrowserDeviceBindingEnabled()) {
+      return;
+    }
+    this.#browserDeviceBindingAttached = true;
+    attachBrowserDeviceBinding(this.#fapiClient, {
+      frontendApi: this.frontendApi,
+      isEnabled: this.#isBrowserDeviceBindingEnabled,
+    });
+  };
+
   public updateEnvironment(environment: EnvironmentResource): asserts this is { environment: EnvironmentResource } {
     this.environment = environment;
+    this.#syncBrowserDeviceBinding();
   }
 
   __internal_setCountry = (country: string | null) => {
@@ -3468,6 +3495,7 @@ export class Clerk implements ClerkInterface {
   // eslint-disable-next-line @typescript-eslint/require-await
   __internal_setEnvironment = async (env: EnvironmentJSON) => {
     this.environment = new Environment(env);
+    this.#syncBrowserDeviceBinding();
 
     // TODO @nikos update
     // if (Clerk.mountComponentRenderer) {
@@ -3484,6 +3512,7 @@ export class Clerk implements ClerkInterface {
   };
 
   __internal_onBeforeFetch = (callback: FapiFetchCallback): void => {
+    this.#hasExternalBeforeFetchHook = true;
     this.#fapiClient.onBeforeFetch(callback);
   };
 

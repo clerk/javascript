@@ -100,6 +100,7 @@ export interface EnvironmentJSON extends ClerkResourceJSON {
   maintenance_mode: boolean;
   organization_settings: OrganizationSettingsJSON;
   partitioned_cookies?: boolean;
+  web_device_binding?: 'off' | 'observe' | 'enforce';
   user_settings: UserSettingsJSON;
   protect_config: ProtectConfigJSON;
   /**

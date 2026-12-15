@@ -1,0 +1,542 @@
+import type { FapiClient, FapiFetchAttempt, FapiResponse } from './fapiClient';
+
+export const DEVICE_BINDING_QUERY_PARAM = '__clerk_dpop';
+export const DEVICE_BINDING_NONE_QUERY_PARAM = '__clerk_dpop_none';
+export const DEVICE_BINDING_NONE_VALUE = '1';
+export const DEVICE_BINDING_DB_NAME = '__clerk_device_binding';
+export const DEVICE_BINDING_STORE_NAME = 'keys';
+export const DEVICE_BINDING_LOCK_PREFIX = '__clerk_device_binding:';
+export const DEVICE_BINDING_NONCE_STORAGE_PREFIX = '__clerk_device_binding_nonce:';
+
+const DEVICE_BINDING_DB_VERSION = 1;
+const ECDSA_KEY_GEN_PARAMS: EcKeyGenParams = { name: 'ECDSA', namedCurve: 'P-384' };
+const ECDSA_SIGN_PARAMS: EcdsaParams = { name: 'ECDSA', hash: 'SHA-384' };
+
+export type BrowserDevicePublicJwk = {
+  readonly kty: 'EC';
+  readonly crv: 'P-384';
+  readonly x: string;
+  readonly y: string;
+};
+
+export type BrowserDeviceKeyRecord = {
+  readonly privateKey: CryptoKey;
+  readonly publicJwk: BrowserDevicePublicJwk;
+  readonly createdAt: number;
+};
+
+export type CannotProveReason =
+  | 'crypto_unavailable'
+  | 'storage_unavailable'
+  | 'key_generation_failed'
+  | 'key_storage_failed'
+  | 'sign_failed';
+
+export type BrowserDeviceSignerState =
+  | { readonly status: 'uninitialized' }
+  | { readonly status: 'loading'; readonly promise: Promise<BrowserDeviceSignerSettledState> }
+  | { readonly status: 'ready'; readonly key: BrowserDeviceKeyRecord }
+  | { readonly status: 'cannot_prove'; readonly reason: CannotProveReason };
+
+export type BrowserDeviceSignerSettledState = Extract<
+  BrowserDeviceSignerState,
+  { readonly status: 'ready' | 'cannot_prove' }
+>;
+
+export type BrowserDeviceProofInput = {
+  readonly method: 'GET' | 'POST';
+  readonly url: URL;
+  readonly nonce?: string;
+  readonly timeMs: number;
+};
+
+export type BrowserDeviceProofAttachment =
+  | { readonly kind: 'proof'; readonly proof: string }
+  | { readonly kind: 'cannot_prove'; readonly reason: CannotProveReason };
+
+export type BrowserDeviceBindingOptions = {
+  frontendApi: string;
+  isEnabled: () => boolean;
+  now?: () => number;
+};
+
+const memoryNonceStore = new Map<string, string>();
+const inProcessLocks = new Map<string, Promise<unknown>>();
+const textEncoder = new TextEncoder();
+
+export function __internal_resetBrowserDeviceBindingStorage(): void {
+  memoryNonceStore.clear();
+}
+
+export function isBrowserDeviceBindingRuntime(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+  try {
+    return typeof navigator === 'undefined' || navigator.product !== 'ReactNative';
+  } catch {
+    return false;
+  }
+}
+
+function getSubtleCrypto(): SubtleCrypto | null {
+  try {
+    return globalThis.crypto?.subtle ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function getIndexedDB(): IDBFactory | null {
+  try {
+    return globalThis.indexedDB ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function localStorageOrNull(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return globalThis.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function jsonToBase64Url(value: unknown): string {
+  return bytesToBase64Url(textEncoder.encode(JSON.stringify(value)));
+}
+
+function generateJti(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function toPublicJwk(value: unknown): BrowserDevicePublicJwk | null {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+  const jwk = value as Record<string, unknown>;
+  if (
+    jwk.kty !== 'EC' ||
+    jwk.crv !== 'P-384' ||
+    typeof jwk.x !== 'string' ||
+    jwk.x.length === 0 ||
+    typeof jwk.y !== 'string' ||
+    jwk.y.length === 0 ||
+    'd' in jwk
+  ) {
+    return null;
+  }
+  return { kty: 'EC', crv: 'P-384', x: jwk.x, y: jwk.y };
+}
+
+function toKeyRecord(value: unknown): BrowserDeviceKeyRecord | null {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+  const raw = value as Record<string, unknown>;
+  const publicJwk = toPublicJwk(raw.publicJwk);
+  if (
+    !publicJwk ||
+    !raw.privateKey ||
+    typeof raw.privateKey !== 'object' ||
+    typeof raw.createdAt !== 'number' ||
+    !Number.isFinite(raw.createdAt)
+  ) {
+    return null;
+  }
+  return {
+    privateKey: raw.privateKey as CryptoKey,
+    publicJwk,
+    createdAt: raw.createdAt,
+  };
+}
+
+function openKeyDatabase(idb: IDBFactory): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    let request: IDBOpenDBRequest;
+    try {
+      request = idb.open(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_DB_VERSION);
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error('idb_open_failed'));
+      return;
+    }
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(DEVICE_BINDING_STORE_NAME)) {
+        db.createObjectStore(DEVICE_BINDING_STORE_NAME);
+      }
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
+      };
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error ?? new Error('idb_open_failed'));
+    request.onblocked = () => reject(new Error('idb_blocked'));
+  });
+}
+
+async function readKeyRecord(idb: IDBFactory, frontendApi: string): Promise<BrowserDeviceKeyRecord | null> {
+  const db = await openKeyDatabase(idb);
+  try {
+    return await new Promise<BrowserDeviceKeyRecord | null>((resolve, reject) => {
+      const tx = db.transaction(DEVICE_BINDING_STORE_NAME, 'readonly');
+      const store = tx.objectStore(DEVICE_BINDING_STORE_NAME);
+      const req = store.get(frontendApi);
+      req.onsuccess = () => resolve(toKeyRecord(req.result));
+      req.onerror = () => reject(req.error ?? new Error('idb_read_failed'));
+      tx.onabort = () => reject(tx.error ?? new Error('idb_read_aborted'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function writeKeyRecord(idb: IDBFactory, frontendApi: string, record: BrowserDeviceKeyRecord): Promise<void> {
+  const db = await openKeyDatabase(idb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(DEVICE_BINDING_STORE_NAME, 'readwrite');
+      const store = tx.objectStore(DEVICE_BINDING_STORE_NAME);
+      store.put(record, frontendApi);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('idb_write_failed'));
+      tx.onabort = () => reject(tx.error ?? new Error('idb_write_aborted'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function withInProcessLock<T>(lockName: string, fn: () => Promise<T>): Promise<T> {
+  const previous = inProcessLocks.get(lockName) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const chained = previous.then(() => current);
+  inProcessLocks.set(lockName, chained);
+  await previous;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (inProcessLocks.get(lockName) === chained) {
+      inProcessLocks.delete(lockName);
+    }
+  }
+}
+
+async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): Promise<T> {
+  let locks: LockManager | undefined;
+  try {
+    locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  } catch {
+    locks = undefined;
+  }
+  if (typeof locks?.request === 'function') {
+    try {
+      return await locks.request(lockName, () => fn());
+    } catch {
+      // Fall back to in-process serialization when Web Locks rejects (e.g. opaque origin).
+    }
+  }
+  return withInProcessLock(lockName, fn);
+}
+
+async function loadOrCreateKey(frontendApi: string, now: () => number): Promise<BrowserDeviceSignerSettledState> {
+  const subtle = getSubtleCrypto();
+  if (!subtle || typeof subtle.generateKey !== 'function' || typeof subtle.sign !== 'function') {
+    return { status: 'cannot_prove', reason: 'crypto_unavailable' };
+  }
+
+  const idb = getIndexedDB();
+  if (!idb || typeof idb.open !== 'function') {
+    return { status: 'cannot_prove', reason: 'storage_unavailable' };
+  }
+
+  try {
+    const existing = await readKeyRecord(idb, frontendApi);
+    if (existing) {
+      return { status: 'ready', key: existing };
+    }
+  } catch {
+    return { status: 'cannot_prove', reason: 'storage_unavailable' };
+  }
+
+  const lockName = `${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`;
+  return withNamedLock<BrowserDeviceSignerSettledState>(lockName, async () => {
+    try {
+      const existing = await readKeyRecord(idb, frontendApi);
+      if (existing) {
+        return { status: 'ready', key: existing };
+      }
+    } catch {
+      return { status: 'cannot_prove', reason: 'storage_unavailable' };
+    }
+
+    let keyPair: CryptoKeyPair;
+    let publicJwk: BrowserDevicePublicJwk | null;
+    try {
+      keyPair = await subtle.generateKey(ECDSA_KEY_GEN_PARAMS, false, ['sign', 'verify']);
+      const exported = await subtle.exportKey('jwk', keyPair.publicKey);
+      publicJwk = toPublicJwk(exported);
+    } catch {
+      return { status: 'cannot_prove', reason: 'key_generation_failed' };
+    }
+
+    if (!publicJwk || !keyPair.privateKey) {
+      return { status: 'cannot_prove', reason: 'key_generation_failed' };
+    }
+
+    const record: BrowserDeviceKeyRecord = {
+      privateKey: keyPair.privateKey,
+      publicJwk,
+      createdAt: now(),
+    };
+
+    try {
+      await writeKeyRecord(idb, frontendApi, record);
+    } catch {
+      return { status: 'cannot_prove', reason: 'key_storage_failed' };
+    }
+
+    return { status: 'ready', key: record };
+  });
+}
+
+export function createBrowserDeviceNonceStore(frontendApi: string) {
+  const storageKey = `${DEVICE_BINDING_NONCE_STORAGE_PREFIX}${frontendApi}`;
+
+  function read(): string | undefined {
+    try {
+      const value = localStorageOrNull()?.getItem(storageKey);
+      if (typeof value === 'string' && value.length > 0) {
+        return value;
+      }
+    } catch {
+      // Blocked storage falls back to in-memory map.
+    }
+    const fallback = memoryNonceStore.get(storageKey);
+    return fallback && fallback.length > 0 ? fallback : undefined;
+  }
+
+  function write(nonce: string): void {
+    if (!nonce) {
+      return;
+    }
+    try {
+      const storage = localStorageOrNull();
+      if (storage) {
+        storage.setItem(storageKey, nonce);
+        memoryNonceStore.delete(storageKey);
+        return;
+      }
+    } catch {
+      // Blocked or full storage falls back to in-memory map.
+    }
+    memoryNonceStore.set(storageKey, nonce);
+  }
+
+  return { storageKey, read, write };
+}
+
+export async function signBrowserDeviceProof(
+  key: BrowserDeviceKeyRecord,
+  input: BrowserDeviceProofInput,
+): Promise<string> {
+  const subtle = getSubtleCrypto();
+  if (!subtle) {
+    throw new Error('crypto_unavailable');
+  }
+
+  const header = {
+    typ: 'dpop+jwt',
+    alg: 'ES384',
+    jwk: {
+      kty: key.publicJwk.kty,
+      crv: key.publicJwk.crv,
+      x: key.publicJwk.x,
+      y: key.publicJwk.y,
+    },
+  };
+
+  const payload: {
+    jti: string;
+    htm: 'GET' | 'POST';
+    htu: string;
+    iat: number;
+    nonce?: string;
+  } = {
+    jti: generateJti(),
+    htm: input.method,
+    htu: `${input.url.origin}${input.url.pathname}`,
+    iat: Math.floor(input.timeMs / 1000),
+  };
+
+  if (input.nonce) {
+    payload.nonce = input.nonce;
+  }
+
+  const signingInput = `${jsonToBase64Url(header)}.${jsonToBase64Url(payload)}`;
+  const signature = await subtle.sign(ECDSA_SIGN_PARAMS, key.privateKey, textEncoder.encode(signingInput));
+  return `${signingInput}.${bytesToBase64Url(new Uint8Array(signature))}`;
+}
+
+export function applyBrowserDeviceProofAttachment(url: URL, attachment: BrowserDeviceProofAttachment): void {
+  if (attachment.kind === 'proof') {
+    url.searchParams.delete(DEVICE_BINDING_NONE_QUERY_PARAM);
+    url.searchParams.set(DEVICE_BINDING_QUERY_PARAM, attachment.proof);
+    return;
+  }
+  url.searchParams.delete(DEVICE_BINDING_QUERY_PARAM);
+  url.searchParams.set(DEVICE_BINDING_NONE_QUERY_PARAM, DEVICE_BINDING_NONE_VALUE);
+}
+
+function extractNonceFromResponse(response: FapiResponse<unknown> | undefined): string | undefined {
+  if (!response?.ok || !response.payload || typeof response.payload !== 'object') {
+    return undefined;
+  }
+  const payload = response.payload as unknown as Record<string, unknown>;
+  if (typeof payload.device_binding_nonce === 'string' && payload.device_binding_nonce.length > 0) {
+    return payload.device_binding_nonce;
+  }
+  const nested = payload.response;
+  if (nested && typeof nested === 'object') {
+    const nestedNonce = (nested as Record<string, unknown>).device_binding_nonce;
+    if (typeof nestedNonce === 'string' && nestedNonce.length > 0) {
+      return nestedNonce;
+    }
+  }
+  return undefined;
+}
+
+export class BrowserDeviceBindingSigner {
+  #state: BrowserDeviceSignerState = { status: 'uninitialized' };
+  readonly #frontendApi: string;
+  readonly #nonceStore: ReturnType<typeof createBrowserDeviceNonceStore>;
+  readonly #now: () => number;
+
+  constructor(frontendApi: string, options?: { now?: () => number }) {
+    this.#frontendApi = frontendApi;
+    this.#nonceStore = createBrowserDeviceNonceStore(frontendApi);
+    this.#now = options?.now ?? Date.now;
+  }
+
+  get state(): BrowserDeviceSignerState {
+    return this.#state;
+  }
+
+  ensureKey(): Promise<BrowserDeviceSignerSettledState> {
+    if (this.#state.status === 'ready' || this.#state.status === 'cannot_prove') {
+      return Promise.resolve(this.#state);
+    }
+    if (this.#state.status === 'loading') {
+      return this.#state.promise;
+    }
+
+    const promise = loadOrCreateKey(this.#frontendApi, this.#now)
+      .catch((): BrowserDeviceSignerSettledState => ({ status: 'cannot_prove', reason: 'storage_unavailable' }))
+      .then(settled => {
+        this.#state = settled;
+        return settled;
+      });
+    this.#state = { status: 'loading', promise };
+    return promise;
+  }
+
+  readNonce(): string | undefined {
+    return this.#nonceStore.read();
+  }
+
+  recordNonce(nonce: string): void {
+    this.#nonceStore.write(nonce);
+  }
+
+  async prepareAttachment(method: 'GET' | 'POST', url: URL): Promise<BrowserDeviceProofAttachment> {
+    const settled = await this.ensureKey();
+    if (settled.status === 'cannot_prove') {
+      return { kind: 'cannot_prove', reason: settled.reason };
+    }
+
+    const input: BrowserDeviceProofInput = {
+      method,
+      url,
+      nonce: this.#nonceStore.read(),
+      timeMs: this.#now(),
+    };
+
+    try {
+      const proof = await signBrowserDeviceProof(settled.key, input);
+      return { kind: 'proof', proof };
+    } catch {
+      this.#state = { status: 'cannot_prove', reason: 'sign_failed' };
+      return { kind: 'cannot_prove', reason: 'sign_failed' };
+    }
+  }
+
+  async applyToAttempt(attempt: FapiFetchAttempt): Promise<void> {
+    if (attempt.headers.has('dpop') || attempt.url.searchParams.get('_is_native') === '1') {
+      return;
+    }
+    const attachment = await this.prepareAttachment(attempt.method, attempt.url);
+    applyBrowserDeviceProofAttachment(attempt.url, attachment);
+  }
+}
+
+export function attachBrowserDeviceBinding(
+  fapiClient: FapiClient,
+  options: BrowserDeviceBindingOptions,
+): BrowserDeviceBindingSigner {
+  const signer = new BrowserDeviceBindingSigner(options.frontendApi, { now: options.now });
+
+  fapiClient.onBeforeFetch(async attempt => {
+    if (!options.isEnabled()) {
+      return;
+    }
+    try {
+      await signer.applyToAttempt(attempt);
+    } catch {
+      applyBrowserDeviceProofAttachment(attempt.url, { kind: 'cannot_prove', reason: 'sign_failed' });
+    }
+  });
+
+  fapiClient.onAfterResponse((_request, response) => {
+    if (!options.isEnabled()) {
+      return;
+    }
+    try {
+      const nonce = extractNonceFromResponse(response);
+      if (nonce) {
+        signer.recordNonce(nonce);
+      }
+    } catch {
+      // Nonce capture must never interfere with FAPI responses.
+    }
+  });
+
+  return signer;
+}

@@ -827,6 +827,11 @@ describe('request', () => {
 
     it('fetches the original URL when a hook leaves it unchanged', async () => {
       const client = createFapiClient(baseFapiClientOptions);
+      const expectedUrl = client.buildUrl({
+        path: '/foo',
+        method: 'GET',
+        sessionId: baseFapiClientOptions.getSessionId(),
+      });
       const seenUrls: string[] = [];
       client.onBeforeFetch(({ url }) => {
         seenUrls.push(url.toString());
@@ -835,8 +840,8 @@ describe('request', () => {
       await client.request({ path: '/foo', method: 'GET' });
 
       const fetchedUrl = (fetch as Mock).mock.calls[0][0] as URL;
-      expect(fetchedUrl.toString()).toBe(seenUrls[0]);
-      expect(fetchedUrl.pathname).toBe('/v1/foo');
+      expect(fetchedUrl.toString()).toBe(expectedUrl.toString());
+      expect(seenUrls).toEqual([expectedUrl.toString()]);
     });
 
     it('gives each retried attempt a fresh URL without carrying over changes from earlier attempts', async () => {
