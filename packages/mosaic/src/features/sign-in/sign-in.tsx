@@ -14,6 +14,8 @@ import { signInRoutes } from './sign-in.routes';
 import { SignInView } from './sign-in.view';
 import { SignInFactorOneCode } from './sign-in-factor-one/sign-in-factor-one-code';
 import { SignInFactorOnePassword } from './sign-in-factor-one/sign-in-factor-one-password';
+import { SignInFactorTwoBackupCode } from './sign-in-factor-two/sign-in-factor-two-backup-code';
+import { SignInFactorTwoCode } from './sign-in-factor-two/sign-in-factor-two-code';
 import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
@@ -98,8 +100,8 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
     return null;
   }
 
-  const { app, start, factorOne } = controller.model;
-  const { codeMethod } = controller;
+  const { app, start, factorOne, factorTwo } = controller.model;
+  const { codeMethod, factorTwoMethod } = controller;
 
   return (
     <SignInView
@@ -134,6 +136,27 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       methods={controller.methods}
       help={controller.help}
       noMethods={controller.noMethods}
+      factorTwoCode={
+        factorTwoMethod && factorTwoMethod.strategy !== 'backup_code' ? (
+          <SignInFactorTwoCode
+            key={`${factorTwo.signInId}:${factorTwoMethod.id}`}
+            {...controller.factorTwo}
+            factorTwo={factorTwo}
+            applicationName={app.applicationName}
+            method={factorTwoMethod}
+          />
+        ) : null
+      }
+      factorTwoBackupCode={
+        <SignInFactorTwoBackupCode
+          key={factorTwo.signInId}
+          {...controller.factorTwo}
+          factorTwo={factorTwo}
+          applicationName={app.applicationName}
+        />
+      }
+      factorTwoMethods={controller.factorTwoMethods}
+      factorTwoHelp={controller.factorTwoHelp}
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />
