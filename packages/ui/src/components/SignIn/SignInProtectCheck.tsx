@@ -54,7 +54,8 @@ function SignInProtectCheckInternal(): JSX.Element | null {
     reload: () => signIn.reload(),
     submitProtectCheck: params => signIn.submitProtectCheck(params),
     // An expired challenge is replaced only by starting over, so retrying it returns to the start.
-    onRestart: () => navigateToFlowStart(),
+    // This can't use `navigateToFlowStart`: inside a non-index route it resolves to the current path.
+    onRestart: () => navigate('..'),
     // Routes on the resolved resource. This single path finalizes `complete` from both the normal
     // success and the `protect_check_already_resolved` reload, so neither strands the user with an
     // unactivated session.

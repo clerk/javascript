@@ -18,13 +18,14 @@ import { isSignUpPendingOAuthTransfer } from './util';
  * Continuation paths default to the standalone `/sign-up/protect-check` mount. When the card is
  * mounted deeper (e.g. `continue/protect-check` or the combined-flow `create/.../protect-check`),
  * the nested route passes overrides so a resolved gate routes within the correct subtree instead
- * of dead-ending. The verify/self paths resolve correctly from every mount; only `continuePath`
- * differs (the `continue` index is `..`, not `../continue`, once we're already under `continue`).
+ * of dead-ending. The verify/self paths resolve correctly from every mount. Under `continue`,
+ * `continuePath` is `..` (the `continue` index) and `startPath` is `../..`, one level further up.
  */
 type SignUpProtectCheckProps = Partial<SignUpProps> & {
   verifyEmailPath?: string;
   verifyPhonePath?: string;
   continuePath?: string;
+  startPath?: string;
   protectCheckPath?: string;
   oauthCallbackParams?: HandleOAuthCallbackParams;
 };
@@ -33,6 +34,7 @@ function SignUpProtectCheckInternal({
   verifyEmailPath = '../verify-email-address',
   verifyPhonePath = '../verify-phone-number',
   continuePath = '../continue',
+  startPath = '..',
   protectCheckPath = '.',
   oauthCallbackParams,
 }: SignUpProtectCheckProps = {}): JSX.Element | null {
@@ -68,7 +70,8 @@ function SignUpProtectCheckInternal({
     reload: () => signUp.reload(),
     submitProtectCheck: params => signUp.submitProtectCheck(params),
     // An expired challenge is replaced only by starting over, so retrying it returns to the start.
-    onRestart: () => navigateToFlowStart(),
+    // This can't use `navigateToFlowStart`: inside a non-index route it resolves to the current path.
+    onRestart: () => navigate(startPath),
     // Routes on the resolved resource. `completeSignUpFlow` handles the `complete` case (via
     // `handleComplete`) as well as routing to the next missing-field / verification / chained-
     // challenge step, so both the normal success and the `protect_check_already_resolved` reload

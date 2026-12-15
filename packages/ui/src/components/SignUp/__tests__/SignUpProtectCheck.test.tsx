@@ -622,14 +622,12 @@ describe('SignUpProtectCheck', () => {
       const { wrapper, fixtures } = await expiredFixture();
       const reloadMock = vi.fn().mockResolvedValue(fixtures.signUp);
       (fixtures.signUp as any).reload = reloadMock;
-      fixtures.router.currentPath = '/sign-up/protect-check';
-      fixtures.router.indexPath = '/sign-up';
 
       const { findByRole } = render(<SignUpProtectCheck />, { wrapper });
 
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
-      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('/sign-up'));
+      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
       expect(reloadMock).toHaveBeenCalledTimes(1);
       expect(mockExecute).not.toHaveBeenCalled();
     });
@@ -641,8 +639,6 @@ describe('SignUpProtectCheck', () => {
       });
       const reloadMock = vi.fn().mockResolvedValue(fixtures.signUp);
       (fixtures.signUp as any).reload = reloadMock;
-      fixtures.router.currentPath = '/sign-up/protect-check';
-      fixtures.router.indexPath = '/sign-up';
       mockExecute.mockImplementationOnce(() => {
         (fixtures.signUp as any).protectCheck.expiresAt = Date.now() - 1;
         return Promise.reject(
@@ -656,9 +652,44 @@ describe('SignUpProtectCheck', () => {
 
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
-      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('/sign-up'));
+      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
       expect(mockExecute).toHaveBeenCalledTimes(1);
       expect(reloadMock).not.toHaveBeenCalled();
+    });
+
+    describe('mounted in the routes', () => {
+      const initialUrl = window.location.href;
+
+      afterEach(() => {
+        window.history.replaceState({}, '', initialUrl);
+      });
+
+      // These use the real router. The router mock takes whatever paths a test gives it, so it can't
+      // show whether "Try again" actually leaves the card.
+      const retryAt = async (path: string, basePath: string, routes: React.ReactNode) => {
+        const { wrapper, fixtures, props } = await expiredFixture();
+        props.setProps({ routing: 'path', path: basePath } as any);
+        (fixtures.signUp as any).reload = vi.fn().mockResolvedValue(fixtures.signUp);
+        vi.mocked(fixtures.clerk.navigate).mockImplementation((to: string) => {
+          window.history.pushState({}, '', new URL(to, window.location.href).href);
+          return Promise.resolve();
+        });
+        window.history.replaceState({}, '', path);
+
+        const { findByRole, queryByText } = render(<PathRouter basePath={basePath}>{routes}</PathRouter>, { wrapper });
+        fireEvent.click(await findByRole('button', { name: /try again/i }));
+        return { queryByText };
+      };
+
+      it.each(['/sign-up/protect-check', '/sign-up/continue/protect-check'])(
+        'returns to the sign-up start from %s',
+        async path => {
+          const { queryByText } = await retryAt(path, '/sign-up', <SignUp />);
+
+          await waitFor(() => expect(window.location.pathname).toBe('/sign-up'));
+          await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
+        },
+      );
     });
 
     it('retries any other failure in place and shows its code', async () => {
@@ -670,7 +701,6 @@ describe('SignUpProtectCheck', () => {
           new ClerkRuntimeError('Protect check script failed to load', { code: 'protect_check_script_load_failed' }),
         )
         .mockReturnValue(new Promise(() => {}));
-      fixtures.router.indexPath = '/sign-up';
 
       const { findByRole, findByText } = render(<SignUpProtectCheck />, { wrapper });
 
@@ -680,7 +710,7 @@ describe('SignUpProtectCheck', () => {
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
       await waitFor(() => expect(mockExecute).toHaveBeenCalledTimes(2));
-      expect(fixtures.router.navigate).not.toHaveBeenCalledWith('/sign-up');
+      expect(fixtures.router.navigate).not.toHaveBeenCalledWith('..');
     });
   });
 });

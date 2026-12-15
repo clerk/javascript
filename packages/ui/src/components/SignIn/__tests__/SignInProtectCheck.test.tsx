@@ -1,11 +1,14 @@
 import { ClerkAPIResponseError, ClerkRuntimeError } from '@clerk/shared/error';
 import type { SignInResource } from '@clerk/shared/types';
 import { act, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindCreateFixtures } from '@/test/create-fixtures';
 import { fireEvent, render, screen } from '@/test/utils';
 
+import { HashRouter, PathRouter } from '../../../router';
+import { SignIn } from '../index';
 import { SignInProtectCheck } from '../SignInProtectCheck';
 
 vi.mock('@clerk/shared/internal/clerk-js/protectCheck', () => ({
@@ -649,14 +652,12 @@ describe('SignInProtectCheck', () => {
       const { wrapper, fixtures } = await expiredFixture();
       const reloadMock = vi.fn().mockResolvedValue(fixtures.signIn);
       (fixtures.signIn as any).reload = reloadMock;
-      fixtures.router.currentPath = '/sign-in/protect-check';
-      fixtures.router.indexPath = '/sign-in';
 
       const { findByRole } = render(<SignInProtectCheck />, { wrapper });
 
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
-      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('/sign-in'));
+      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
       expect(reloadMock).toHaveBeenCalledTimes(1);
       expect(mockExecute).not.toHaveBeenCalled();
     });
@@ -668,8 +669,6 @@ describe('SignInProtectCheck', () => {
       });
       const reloadMock = vi.fn().mockResolvedValue(fixtures.signIn);
       (fixtures.signIn as any).reload = reloadMock;
-      fixtures.router.currentPath = '/sign-in/protect-check';
-      fixtures.router.indexPath = '/sign-in';
       mockExecute.mockImplementationOnce(() => {
         (fixtures.signIn as any).protectCheck.expiresAt = Date.now() - 1;
         return Promise.reject(
@@ -683,9 +682,92 @@ describe('SignInProtectCheck', () => {
 
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
-      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('/sign-in'));
+      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
       expect(mockExecute).toHaveBeenCalledTimes(1);
       expect(reloadMock).not.toHaveBeenCalled();
+    });
+
+    describe('mounted in the routes', () => {
+      const initialUrl = window.location.href;
+
+      afterEach(() => {
+        window.history.replaceState({}, '', initialUrl);
+      });
+
+      // These use the real router. The router mock takes whatever paths a test gives it, so it can't
+      // show whether "Try again" actually leaves the card.
+      const setup = async () => {
+        const { wrapper, fixtures, props } = await expiredFixture();
+        (fixtures.signIn as any).reload = vi.fn().mockResolvedValue(fixtures.signIn);
+        vi.mocked(fixtures.clerk.navigate).mockImplementation((to: string) => {
+          window.history.pushState({}, '', new URL(to, window.location.href).href);
+          return Promise.resolve();
+        });
+        return { wrapper, props };
+      };
+
+      it('returns to the sign-in start with path routing', async () => {
+        const { wrapper, props } = await setup();
+        props.setProps({ routing: 'path', path: '/sign-in' });
+        window.history.replaceState({}, '', '/sign-in/protect-check');
+
+        const { findByRole, queryByText } = render(
+          <PathRouter basePath='/sign-in'>
+            <SignIn />
+          </PathRouter>,
+          { wrapper },
+        );
+        fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+        await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+        await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
+      });
+
+      it('returns to the sign-in start with hash routing', async () => {
+        const { wrapper } = await setup();
+        window.history.replaceState({}, '', '/#/protect-check');
+
+        const { findByRole, queryByText } = render(
+          <HashRouter>
+            <SignIn />
+          </HashRouter>,
+          { wrapper },
+        );
+        fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+        await waitFor(() => expect(window.location.hash).not.toContain('protect-check'));
+        await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
+      });
+
+      it.each(['/sign-in/create/protect-check', '/sign-in/create/continue/protect-check'])(
+        'returns to the sign-up start of the combined flow from %s',
+        async path => {
+          const { wrapper, fixtures, props } = await createFixtures(f => {
+            f.startSignUpWithProtectCheck({ expiresAt: Date.now() - 60_000 });
+          });
+          props.setProps({ routing: 'path', path: '/sign-in', withSignUp: true });
+          (fixtures.signUp as any).reload = vi.fn().mockResolvedValue(fixtures.signUp);
+          vi.mocked(fixtures.clerk.navigate).mockImplementation((to: string) => {
+            window.history.pushState({}, '', new URL(to, window.location.href).href);
+            return Promise.resolve();
+          });
+          window.history.replaceState({}, '', path);
+
+          const { findByRole, queryByText } = render(
+            // The combined flow loads its sign-up cards lazily.
+            <React.Suspense fallback={null}>
+              <PathRouter basePath='/sign-in'>
+                <SignIn />
+              </PathRouter>
+            </React.Suspense>,
+            { wrapper },
+          );
+          fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+          await waitFor(() => expect(window.location.pathname).toBe('/sign-in/create'));
+          await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
+        },
+      );
     });
 
     it('retries any other failure in place and shows its code', async () => {
@@ -697,7 +779,6 @@ describe('SignInProtectCheck', () => {
           new ClerkRuntimeError('Protect check script failed to load', { code: 'protect_check_script_load_failed' }),
         )
         .mockReturnValue(new Promise(() => {}));
-      fixtures.router.indexPath = '/sign-in';
 
       const { findByRole, findByText } = render(<SignInProtectCheck />, { wrapper });
 
@@ -707,7 +788,7 @@ describe('SignInProtectCheck', () => {
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
       await waitFor(() => expect(mockExecute).toHaveBeenCalledTimes(2));
-      expect(fixtures.router.navigate).not.toHaveBeenCalledWith('/sign-in');
+      expect(fixtures.router.navigate).not.toHaveBeenCalledWith('..');
     });
   });
 
