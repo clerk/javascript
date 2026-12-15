@@ -90,7 +90,7 @@ export interface SignInFactorOneScreen extends SignInFactorOneFlow {
  */
 export interface SignInFactorTwoFlow extends SignInScreenFlow {
   onUseAnotherMethod?: () => void;
-  /** Leaves the sign-in for start. The card labels it "Back", as `ui`'s does. */
+  /** Leaves the sign-in for start. */
   onExit: () => void;
   /** The code method whose second-factor code the sign-in holds, or null while a send is out. */
   preparedMethodId: string | null;
