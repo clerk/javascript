@@ -18,7 +18,7 @@ import type { SignInFactorOneScreen } from './sign-in-factor-one.controller';
 export interface SignInFactorOneCodeScreen extends SignInFactorOneScreen {
   method: SignInCodeMethod;
   preparedMethodId: string | null;
-  onPrepared: (methodId: string) => void;
+  onPrepared: (signInId: string | undefined, methodId: string) => void;
 }
 
 interface CodeContext {
@@ -83,7 +83,7 @@ export function useSignInFactorOneCodeController({
       needsCode: factorOne.needsCode(method, preparedMethodId),
       send: async () => {
         await factorOne.send(method);
-        onPrepared(method.id);
+        onPrepared(factorOne.signInId, method.id);
       },
     },
   });

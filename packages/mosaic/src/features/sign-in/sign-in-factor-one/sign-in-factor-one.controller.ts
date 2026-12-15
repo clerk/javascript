@@ -65,7 +65,7 @@ export interface SignInFactorOneController {
   onShowHelp: () => void;
   onSelectMethod: (id: string) => void;
   onBack: () => void;
-  onPrepared: (methodId: string) => void;
+  onPrepared: (signInId: string | undefined, methodId: string) => void;
 }
 
 /**
@@ -122,8 +122,10 @@ export function useSignInFactorOneController({
     }));
   };
 
-  const onPrepared = (methodId: string) => {
-    setState(prev => (prev.preparedMethodId === methodId ? prev : { ...prev, preparedMethodId: methodId }));
+  const onPrepared = (signInId: string | undefined, methodId: string) => {
+    setState(prev =>
+      prev.signInId !== signInId || prev.preparedMethodId === methodId ? prev : { ...prev, preparedMethodId: methodId },
+    );
   };
 
   const codeMethod = current.method && current.method.strategy !== 'password' ? current.method : null;
