@@ -75,6 +75,8 @@ export type SignInScreen =
   | 'code'
   | 'methods'
   | 'forgotPassword'
+  | 'passwordPwned'
+  | 'passwordCompromised'
   | 'help'
   | 'noMethods'
   | 'factorTwoCode'
@@ -88,8 +90,15 @@ export type SignInScreen =
 /** The screens that open over a factor's card. */
 export type SignInOverlay = 'methods' | 'help';
 
-/** Factor-one's lists for a password the user cannot use. */
-export type SignInPasswordOverlay = 'forgotPassword';
+/** Factor-one's lists for a password the user cannot use: forgotten, found in a breach, or marked compromised. */
+export type SignInPasswordOverlay = 'forgotPassword' | 'passwordPwned' | 'passwordCompromised';
+
+/** Why FAPI refused a right password, which opens a list of the other ways in. */
+export type SignInPasswordRejection = 'pwned' | 'compromised';
+
+export type SignInPasswordOutcome =
+  | { type: 'next'; result: SignInResult }
+  | { type: 'rejected'; reason: SignInPasswordRejection };
 
 export type SignInIdentifierField = 'email' | 'username' | 'email-or-username';
 
@@ -109,6 +118,7 @@ export interface SignInFactorOneFlow extends SignInScreenFlow {
   onUseAnotherMethod?: () => void;
   onShowHelp?: () => void;
   onForgotPassword?: () => void;
+  onPasswordRejected: (reason: SignInPasswordRejection) => void;
   /** The code method whose code the sign-in holds, or null while a send is out. */
   preparedMethodId: string | null;
   /** Sends a code for the method once any earlier send settles. Absent once the sign-in is complete. */
@@ -223,6 +233,8 @@ export interface SignInFactorOneMethodsViewProps {
   methods: readonly SignInMethod[];
   /** Opens the reset code card. A list for a password leads with it when the sign-in has a reset code. */
   onResetPassword?: () => void;
+  /** Why the list opened, above it. */
+  globalErrorMessage?: string;
   onSelectMethod: (id: string) => void;
   onShowHelp: () => void;
   onBack?: () => void;
@@ -287,6 +299,8 @@ export interface SignInViewProps {
   code: ReactNode;
   methods: SignInFactorOneMethodsViewProps;
   forgotPassword: SignInFactorOneMethodsViewProps;
+  passwordPwned: SignInFactorOneMethodsViewProps;
+  passwordCompromised: SignInFactorOneMethodsViewProps;
   help: SignInFactorOneHelpViewProps;
   noMethods: SignInFactorOneHelpViewProps;
   factorTwoCode: ReactNode;

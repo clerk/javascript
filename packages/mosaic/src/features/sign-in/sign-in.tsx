@@ -138,6 +138,8 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       }
       methods={controller.methods}
       forgotPassword={controller.forgotPassword}
+      passwordPwned={controller.passwordPwned}
+      passwordCompromised={controller.passwordCompromised}
       help={controller.help}
       noMethods={controller.noMethods}
       factorTwoCode={

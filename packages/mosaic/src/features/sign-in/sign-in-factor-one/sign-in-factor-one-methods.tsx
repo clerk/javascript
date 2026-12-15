@@ -28,6 +28,9 @@ function listMessages(
       return { title: m.alternativeMethods.title, description: m.alternativeMethods.description };
     case 'forgotPassword':
       return { title: m.forgotPassword.title };
+    case 'passwordPwned':
+    case 'passwordCompromised':
+      return { title: m.passwordCompromised.title };
   }
 }
 
@@ -35,6 +38,7 @@ export function SignInFactorOneMethodsView({
   list,
   methods,
   onResetPassword,
+  globalErrorMessage,
   onSelectMethod,
   onShowHelp,
   onBack,
@@ -63,6 +67,7 @@ export function SignInFactorOneMethodsView({
         label: methodLabel(method, m),
         icon: METHOD_ICON[method.strategy],
       }))}
+      globalErrorMessage={globalErrorMessage}
       onSelect={onSelectMethod}
       onHelp={onShowHelp}
       onBack={onBack}

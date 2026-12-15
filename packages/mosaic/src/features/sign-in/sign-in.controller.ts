@@ -15,7 +15,7 @@ import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignInArrival } from './sign-in.arrival';
 import { signInArrival } from './sign-in.arrival';
 import type { SignInReadyModel } from './sign-in.model';
-import type { signInRoutes } from './sign-in.routes';
+import type { SignInRoute, signInRoutes } from './sign-in.routes';
 import { correctRoute, nextFor } from './sign-in.routes';
 import type {
   SignInFactorOneCodeMethod,
@@ -29,6 +29,7 @@ import type {
   SignInNext,
   SignInOverlay,
   SignInPasswordOverlay,
+  SignInPasswordRejection,
   SignInResetMethod,
   SignInResetPasswordFlow,
   SignInResult,
@@ -98,6 +99,7 @@ type FlowEvent =
   | { type: 'SHOW_METHODS'; step: FactorStep }
   | { type: 'SHOW_FORGOT_PASSWORD' }
   | { type: 'RESET_PASSWORD'; method: SignInResetMethod }
+  | { type: 'PASSWORD_REJECTED'; reason: SignInPasswordRejection }
   | { type: 'SHOW_HELP'; step: FactorStep }
   | { type: 'SELECT_METHOD'; step: FactorStep; id: string }
   | { type: 'BACK'; step: FactorStep }
@@ -144,7 +146,23 @@ type FactorChange = <Method extends { id: string }, Overlay extends string>(
   factor: FactorState<Method, Overlay>,
 ) => Partial<FactorState<Method, Overlay | SignInOverlay>>;
 
-const LIST_OVERLAYS: ReadonlySet<FactorOneOverlay> = new Set(['methods', 'forgotPassword']);
+const LIST_OVERLAYS: ReadonlySet<FactorOneOverlay> = new Set([
+  'methods',
+  'forgotPassword',
+  'passwordPwned',
+  'passwordCompromised',
+]);
+
+const REJECTED_LIST = {
+  pwned: 'passwordPwned',
+  compromised: 'passwordCompromised',
+} as const satisfies Record<SignInPasswordRejection, SignInPasswordOverlay>;
+
+/** The catalog entry for why a password list opened, as `ui`'s password card sets it. */
+const REJECTION_ERROR = {
+  pwned: 'form_password_pwned__sign_in',
+  compromised: 'form_password_compromised__sign_in',
+} as const satisfies Record<SignInPasswordRejection, string>;
 
 /** Whether the screen on top lists methods to choose from. */
 function isList(overlay: readonly FactorOneOverlay[]): boolean {
@@ -225,9 +243,9 @@ const factorEvents = {
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
 /**
- * Opening the methods list or the forgot-password list and picking from it. `failed` takes none of these: its sign-in
- * is complete, so a picked code method or reset code would prepare on an empty sign-in, and the card only retries the
- * session. `finishing` keeps them so the card's link stays in place, disabled, while the session activates. A reset
+ * Opening the methods list, the forgot-password list or a rejected password's list, and picking from it. `failed` takes
+ * none of these: its sign-in is complete, so a picked code method or reset code would prepare on an empty sign-in, and
+ * the card only retries the session. `finishing` keeps them so the card's link stays in place, disabled, while the session activates. A reset
  * code card offers no other method, as `ui`'s forgot-password card does not.
  */
 const methodEvents = {
@@ -246,8 +264,18 @@ const methodEvents = {
       direction: 1 as const,
     })),
   },
+  PASSWORD_REJECTED: {
+    guard: context => currentFactorOne(context).overlay.length === 0,
+    actions: flow.assign((context, event) => ({
+      factorOne: { ...currentFactorOne(context), overlay: [REJECTED_LIST[event.reason]] },
+      direction: 1 as const,
+    })),
+  },
   RESET_PASSWORD: {
-    guard: context => currentFactorOne(context).overlay.at(-1) === 'forgotPassword',
+    guard: context => {
+      const top = currentFactorOne(context).overlay.at(-1);
+      return top === 'forgotPassword' || top === 'passwordPwned';
+    },
     actions: flow.assign((context, event) => ({
       factorOne: { ...currentFactorOne(context), method: event.method, overlay: [] },
       direction: 1 as const,
@@ -268,6 +296,60 @@ const methodEvents = {
     ),
   },
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
+
+/** The event that starts the factor `route` shows. The new password form has no factor to start. */
+function startFactor(route: Exclude<SignInRoute, 'start'>, result: SignInResult): FlowEvent | null {
+  switch (route) {
+    case 'factorOne':
+      return { type: 'START_FACTOR_ONE', method: result.startingMethod, methods: result.methods };
+    case 'factorTwo':
+    case 'clientTrust':
+      return {
+        type: 'START_FACTOR_TWO',
+        method: result.factorTwo.startingMethod,
+        methods: result.factorTwo.methods,
+        showsNewDeviceNotice: result.factorTwo.showsNewDeviceNotice,
+      };
+    case 'resetPassword':
+      return null;
+  }
+}
+
+interface FactorOneListsOptions {
+  methods: readonly SignInMethod[];
+  resetMethod: SignInResetMethod | null;
+  actions: Pick<SignInFactorOneMethodsViewProps, 'onSelectMethod' | 'onShowHelp'> & { onBack: () => void };
+  onResetPassword: (method: SignInResetMethod) => void;
+  rejectionMessage: (reason: SignInPasswordRejection) => string;
+}
+
+/**
+ * The lists that open over factor-one's card. The forgot-password list and a breached password's list lead with the
+ * reset when the sign-in has a reset code. A list for a password FAPI refused has no Back, as `ui`'s does not.
+ */
+function factorOneLists({ methods, resetMethod, actions, onResetPassword, rejectionMessage }: FactorOneListsOptions) {
+  const { onSelectMethod, onShowHelp, onBack } = actions;
+  const list = { methods, onSelectMethod, onShowHelp };
+  const onReset = resetMethod ? () => onResetPassword(resetMethod) : undefined;
+  return {
+    methods: { ...list, list: 'methods', onBack },
+    forgotPassword: { ...list, list: 'forgotPassword', onResetPassword: onReset, onBack },
+    passwordPwned: {
+      ...list,
+      list: 'passwordPwned',
+      onResetPassword: onReset,
+      globalErrorMessage: rejectionMessage('pwned'),
+    },
+    passwordCompromised: { ...list, list: 'passwordCompromised', globalErrorMessage: rejectionMessage('compromised') },
+  } as const satisfies Record<SignInFactorOneMethodsViewProps['list'], SignInFactorOneMethodsViewProps>;
+}
+
+/** The screen for `route`, or the reset success message, which stays on the route the reset ended on. */
+function flowScreen(context: FlowContext, route: SignInRoute, noMethods: boolean): SignInScreen {
+  return context.showsResetSuccess
+    ? 'resetPasswordSuccess'
+    : signInScreen(route, currentFactorOne(context), currentFactorTwo(context), noMethods);
+}
 
 const flowMachine = flow.createMachine({
   id: 'signInFlow',
@@ -368,6 +450,8 @@ type SignInController =
       codeMethod: SignInFactorOneCodeMethod | null;
       methods: SignInFactorOneMethodsViewProps;
       forgotPassword: SignInFactorOneMethodsViewProps;
+      passwordPwned: SignInFactorOneMethodsViewProps;
+      passwordCompromised: SignInFactorOneMethodsViewProps;
       help: SignInFactorOneHelpViewProps;
       noMethods: SignInFactorOneHelpViewProps;
       factorTwo: SignInFactorTwoFlow;
@@ -442,19 +526,14 @@ export function useSignInController(
   const onNext = (result: SignInResult) => {
     const next = nextFor(result, shownRoute);
     switch (next.type) {
-      case 'route':
-        send(
-          next.route === 'factorOne'
-            ? { type: 'START_FACTOR_ONE', method: result.startingMethod, methods: result.methods }
-            : {
-                type: 'START_FACTOR_TWO',
-                method: result.factorTwo.startingMethod,
-                methods: result.factorTwo.methods,
-                showsNewDeviceNotice: result.factorTwo.showsNewDeviceNotice,
-              },
-        );
+      case 'route': {
+        const start = startFactor(next.route, result);
+        if (start) {
+          send(start);
+        }
         moveTo(next.route, undefined);
         return;
+      }
       case 'finish':
         send({ type: 'FINISH', sessionId: next.sessionId, afterReset: next.afterReset, frozenModel: model });
         return;
@@ -472,9 +551,7 @@ export function useSignInController(
 
   const factorOne = currentFactorOne(snapshot.context);
   const factorTwo = currentFactorTwo(snapshot.context);
-  const screen = snapshot.context.showsResetSuccess
-    ? 'resetPasswordSuccess'
-    : signInScreen(shownRoute, factorOne, factorTwo, model.factorOne.noMethods);
+  const screen = flowScreen(snapshot.context, shownRoute, model.factorOne.noMethods);
   const onEditIdentifier = () => {
     send({ type: 'DISMISS' });
     go('start');
@@ -495,7 +572,6 @@ export function useSignInController(
     resetMethod && actor.can({ type: 'SHOW_FORGOT_PASSWORD' })
       ? () => send({ type: 'SHOW_FORGOT_PASSWORD' })
       : one.onUseAnotherMethod;
-  const factorOneOthers = otherMethods(factorOne.methods, factorOne.method);
 
   return {
     status: 'ready',
@@ -509,25 +585,18 @@ export function useSignInController(
       onUseAnotherMethod: one.onUseAnotherMethod,
       onShowHelp: one.onUseAnotherMethod ? undefined : one.onShowHelp,
       onForgotPassword,
+      onPasswordRejected: reason => send({ type: 'PASSWORD_REJECTED', reason }),
       preparedMethodId: factorOne.preparedMethodId,
       sendCode: codeSender('factorOne', model.factorOne.send),
     },
     codeMethod: factorOne.method?.strategy === 'password' ? null : factorOne.method,
-    methods: {
-      list: 'methods',
-      methods: factorOneOthers,
-      onSelectMethod: one.onSelectMethod,
-      onShowHelp: one.onShowHelp,
-      onBack: one.onBack,
-    },
-    forgotPassword: {
-      list: 'forgotPassword',
-      methods: factorOneOthers,
-      onResetPassword: resetMethod ? () => send({ type: 'RESET_PASSWORD', method: resetMethod }) : undefined,
-      onSelectMethod: one.onSelectMethod,
-      onShowHelp: one.onShowHelp,
-      onBack: one.onBack,
-    },
+    ...factorOneLists({
+      methods: otherMethods(factorOne.methods, factorOne.method),
+      resetMethod,
+      actions: one,
+      onResetPassword: method => send({ type: 'RESET_PASSWORD', method }),
+      rejectionMessage: reason => errorText({ code: REJECTION_ERROR[reason] }),
+    }),
     help: { onEmailSupport, onBack: one.onBack },
     noMethods: { onEmailSupport, onBack: onEditIdentifier },
     factorTwo: {

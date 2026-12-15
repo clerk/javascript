@@ -378,3 +378,80 @@ describe('a second factor after the reset', () => {
     expect(screen.queryByText(RESET_SUCCESS)).toBeNull();
   });
 });
+
+const PWNED_MESSAGE =
+  'This password has been found as part of a breach and can not be used, please reset your password.';
+const COMPROMISED_MESSAGE =
+  'Your password may be compromised. To protect your account, please continue with an alternative sign-in method. You will be required to reset your password after signing in.';
+const compromisedHeading = () => screen.findByRole('heading', { name: 'Password compromised' });
+
+describe('a password found in a breach', () => {
+  it('lists the reset first and the other methods, with the reason and no Back', async () => {
+    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'pwned' });
+
+    await submitPassword(user);
+
+    expect(await compromisedHeading()).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(PWNED_MESSAGE);
+    expect(cardText('Password compromised')).toEqual([
+      'Reset your password',
+      'Or, sign in with another method',
+      'Email code to ada@example.com',
+      'Get help',
+    ]);
+    expect(fapi.signIn.attempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'password' }]);
+  });
+
+  it('resets the password from the list and signs in', async () => {
+    const { user, navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'pwned' });
+    await submitPassword(user);
+    await compromisedHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    await resetCodeHeading();
+    await enterResetCode(user);
+    await newPasswordHeading();
+    useFakeTimers();
+    await submitNewPassword(user);
+    await screen.findByText(RESET_SUCCESS);
+    await waitOutResetSuccess();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+  });
+
+  it('lists only the other methods when the sign-in has no reset code', async () => {
+    const { user } = await passwordCard({ firstFactors: ['password', 'email_code'], passwordRejection: 'pwned' });
+
+    await submitPassword(user);
+
+    await compromisedHeading();
+    expect(cardText('Password compromised')).toEqual(['Email code to ada@example.com', 'Get help']);
+  });
+});
+
+describe('a password the instance marks compromised', () => {
+  it('lists the other methods with the reason, and no reset or Back', async () => {
+    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'compromised' });
+
+    await submitPassword(user);
+
+    expect(await compromisedHeading()).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(COMPROMISED_MESSAGE);
+    expect(cardText('Password compromised')).toEqual(['Email code to ada@example.com', 'Get help']);
+  });
+
+  it('signs in with another method from the list', async () => {
+    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'compromised' });
+    await submitPassword(user);
+    await compromisedHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Email code to ada@example.com' }));
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fapi.signIn.preparations).toEqual([
+        { signInId: SIGN_IN_ID, strategy: 'email_code', identificationId: EMAIL_ID },
+      ]),
+    );
+  });
+});
