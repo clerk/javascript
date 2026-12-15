@@ -3,9 +3,9 @@
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { MosaicProvider } from '../../mosaic-provider';
-import { Panel } from '../panel';
-import { Profile } from '.';
+import { MosaicProvider } from '../../../mosaic-provider';
+import { Panel } from '../../panel';
+import { Profile } from '..';
 
 describe('Profile SSR', () => {
   it('names the page in the page title heading on the server', () => {

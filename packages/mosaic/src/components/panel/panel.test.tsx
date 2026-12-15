@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { deferred } from '../../__tests__/async';
 import { MosaicProvider } from '../../mosaic-provider';
 import { HeadingLevelProvider } from '../heading';
 import { Profile } from '../profile';
@@ -97,6 +98,73 @@ describe('Panel', () => {
     expect(screen.getByTestId('root')).toBeInTheDocument();
     expect(screen.getByTestId('root')).not.toBeVisible();
     expect(screen.getByRole('tabpanel', { name: 'Security' })).toBeInTheDocument();
+  });
+
+  it('keeps profile page names distinct while panels exit and reverse', async () => {
+    const accountRef = React.createRef<HTMLDivElement>();
+    const securityRef = React.createRef<HTMLDivElement>();
+    function Pages({ value }: { value: string }) {
+      return (
+        <MosaicProvider>
+          <Profile.Root value={value}>
+            <Profile.Title>User profile</Profile.Title>
+            <Profile.Nav>
+              <Profile.NavItem value='account'>Account</Profile.NavItem>
+              <Profile.NavItem value='security'>Security</Profile.NavItem>
+            </Profile.Nav>
+            <Profile.Content>
+              <Profile.ContentPanel value='account'>
+                <Panel.Root>
+                  <Panel.Body>
+                    <Panel.Title ref={accountRef}>Account</Panel.Title>
+                  </Panel.Body>
+                </Panel.Root>
+              </Profile.ContentPanel>
+              <Profile.ContentPanel value='security'>
+                <Panel.Root>
+                  <Panel.Body>
+                    <Panel.Title ref={securityRef}>Security</Panel.Title>
+                  </Panel.Body>
+                </Panel.Root>
+              </Profile.ContentPanel>
+            </Profile.Content>
+          </Profile.Root>
+        </MosaicProvider>
+      );
+    }
+    const { rerender, container } = render(<Pages value='account' />);
+    const account = screen.getByRole('tabpanel', { name: 'Account' });
+    const accountTitle = within(account).getByRole('heading', { name: 'Account' });
+    const accountExit = deferred<void>();
+    Object.defineProperty(account, 'getAnimations', { value: () => [{ finished: accountExit.promise }] });
+
+    rerender(<Pages value='security' />);
+
+    expect(account).toBeVisible();
+    expect(account).toHaveAttribute('inert');
+    expect(accountTitle).toHaveTextContent('Account');
+    const security = screen.getByRole('tabpanel', { name: 'Security' });
+    const securityTitle = within(security).getByRole('heading', { name: 'Security' });
+    expect(securityRef.current).toBe(securityTitle);
+    const ids = Array.from(container.querySelectorAll('[id]'), element => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const securityExit = deferred<void>();
+    Object.defineProperty(security, 'getAnimations', { value: () => [{ finished: securityExit.promise }] });
+
+    rerender(<Pages value='account' />);
+
+    expect(screen.getByRole('tabpanel', { name: 'Account' })).toBe(account);
+    expect(account).not.toHaveAttribute('inert');
+    expect(accountRef.current).toBe(accountTitle);
+    expect(security).toBeVisible();
+    expect(security).toHaveAttribute('inert');
+    await act(async () => {
+      accountExit.resolve();
+      securityExit.resolve();
+    });
+    expect(accountTitle).toBeVisible();
+    expect(securityTitle).not.toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: 'Account' })).toBe(account);
   });
 
   it('renders the profile page title in its place inside a profile page', () => {
