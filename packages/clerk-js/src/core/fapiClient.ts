@@ -8,6 +8,7 @@ import { camelToSnake } from '@clerk/shared/underscore';
 import { debugLogger } from '@/utils/debug';
 
 import { buildURL as buildUrlUtil, filterUndefinedValues } from '../utils';
+import { redactDeviceBindingSecrets } from './browserDeviceKey';
 import { SUPPORTED_FAPI_VERSION } from './constants';
 import { clerkNetworkError } from './errors';
 
@@ -154,20 +155,6 @@ export function registerPostBeforeFetch(client: FapiClient, callback: FapiFetchC
   }
 }
 
-function redactProofFromString(value: string, proofs: ReadonlySet<string>): string {
-  let result = value
-    .replace(/\?(?:__clerk_dpop|__clerk_key_\w+)=[^&\s#'")\]}>]*&/g, '?')
-    .replace(/[?&#](?:__clerk_dpop|__clerk_key_\w+)=[^&\s#'")\]}>]*/g, '')
-    .replace(/(?:__clerk_dpop|__clerk_key_\w+)=[^&\s#'")\]}>]*/g, '[REDACTED]')
-    .replace(/(?:__clerk_dpop|__clerk_key_\w+)%3D[A-Za-z0-9._~%-]*/gi, '[REDACTED]');
-  for (const proof of proofs) {
-    if (proof && result.includes(proof)) {
-      result = result.split(proof).join('[REDACTED]');
-    }
-  }
-  return result;
-}
-
 function sanitizeFetchError(error: unknown, proofs: ReadonlySet<string>): unknown {
   if (!proofs.size) {
     return error;
@@ -175,7 +162,7 @@ function sanitizeFetchError(error: unknown, proofs: ReadonlySet<string>): unknow
 
   try {
     const message = error instanceof Error ? error.message : String(error);
-    return new Error(redactProofFromString(message, proofs));
+    return new Error(redactDeviceBindingSecrets(message, proofs));
   } catch {
     return new Error('Failed to fetch');
   }
@@ -225,10 +212,9 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
       attemptProofs.add(proof);
     }
     if (requestInit.path?.startsWith('/client/device_binding/') && typeof fetchOpts.body === 'string') {
-      for (const [, secret] of new URLSearchParams(fetchOpts.body)) {
-        if (secret) {
-          attemptProofs.add(secret);
-          attemptProofs.add(encodeURIComponent(secret));
+      for (const [key, secret] of new URLSearchParams(fetchOpts.body)) {
+        if (secret && key !== 'requesting_origin') {
+          attemptProofs.add(secret).add(encodeURIComponent(secret));
         }
       }
     }
@@ -470,7 +456,7 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
       }
     } catch (e) {
       const sanitizedError = sanitizeFetchError(e, attemptProofs);
-      const urlStr = redactProofFromString(url.toString(), attemptProofs);
+      const urlStr = redactDeviceBindingSecrets(url.toString(), attemptProofs);
       debugLogger.error('network error', { error: sanitizedError, url: urlStr, method }, 'fapiClient');
       clerkNetworkError(urlStr, sanitizedError as Error);
     }

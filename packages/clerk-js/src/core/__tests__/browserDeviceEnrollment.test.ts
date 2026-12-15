@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { logger } from '@clerk/shared/logger';
 import type { ClientJSON, ClientResource, EnvironmentJSON } from '@clerk/shared/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,12 +21,12 @@ import {
   DEVICE_BINDING_APPROVE_PATH,
   DEVICE_BINDING_DISCOVER_PATH,
   DEVICE_BINDING_KEYS_PATH,
-  DEVICE_BINDING_LINK_PATH,
   discoverBrowserDeviceBinding,
 } from '../browserDeviceEnrollment';
 import { Clerk } from '../clerk';
 import { createFapiClient } from '../fapiClient';
 import { Client } from '../resources/Client';
+import { Environment } from '../resources/Environment';
 
 const FRONTEND_API = 'clerk.example.com';
 const PUBLISHABLE_KEY = 'pk_live_Y2xlcmsuZXhhbXBsZS5jb20k';
@@ -318,6 +319,12 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
   const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const originalLocation = Object.getOwnPropertyDescriptor(window, 'location');
   const originalHistory = Object.getOwnPropertyDescriptor(window, 'history');
+  const originalReferrer = Object.getOwnPropertyDescriptor(Document.prototype, 'referrer');
+  const originalTop = Object.getOwnPropertyDescriptor(window, 'top');
+
+  const setDocumentReferrer = (referrer: string) => {
+    Object.defineProperty(document, 'referrer', { value: referrer, configurable: true });
+  };
 
   let fakeIdb: ReturnType<typeof createFakeIndexedDB>;
   let fakeSessionStorage: Storage;
@@ -326,6 +333,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
   beforeEach(() => {
     __internal_resetBrowserDeviceBindingStorage();
     Client.clearInstance();
+    Environment.getInstance().fromJSON(null);
     fakeIdb = createFakeIndexedDB();
     fakeSessionStorage = createFakeStorage();
     fakeLocalStorage = createFakeStorage();
@@ -341,6 +349,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       writable: true,
     });
     document.cookie = '__clerk_key_relink=; max-age=0';
+    setDocumentReferrer('');
   });
 
   afterEach(() => {
@@ -360,6 +369,12 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     }
     if (originalHistory) {
       Object.defineProperty(window, 'history', originalHistory);
+    }
+    if (originalReferrer) {
+      Object.defineProperty(document, 'referrer', originalReferrer);
+    }
+    if (originalTop) {
+      Object.defineProperty(window, 'top', originalTop);
     }
     document.cookie = '__clerk_key_relink=; max-age=0';
   });
@@ -499,7 +514,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('executes the bounded B -> A -> FAPI /link -> B -> FAPI /approve -> B -> POST /keys lazy sponsorship flow with real ES384 proofs and restores original URL/state', async () => {
+  it('executes direct B -> A -> B -> POST /keys app-to-app sponsorship with real ES384 proofs, exact referrer origin, replace navigation, and original URL/state restoration', async () => {
     const idbA = createFakeIndexedDB();
     const idbB = createFakeIndexedDB();
     const tabStorageB = createFakeStorage();
@@ -566,11 +581,12 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
           });
         }
         if (verified.jkt === jktA && bodyParams.get('ticket') === syntheticTicket) {
-          expect([...bodyParams.keys()]).toEqual(['ticket']);
+          expect([...bodyParams.keys()].sort()).toEqual(['requesting_origin', 'ticket']);
+          expect(bodyParams.get('requesting_origin')).toBe('https://admin.example.com');
           return makeJsonResponse({
             object: 'device_binding_discovery',
-            action: 'link',
-            redirect_url: `https://admin.example.com/?__clerk_key_state=${encodeURIComponent(capturedState)}`,
+            action: 'return',
+            redirect_url: `https://admin.example.com/#__clerk_key_state=${encodeURIComponent(capturedState)}&__clerk_key_code=${encodeURIComponent(syntheticCode)}`,
           });
         }
       }
@@ -592,7 +608,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
 
     Object.defineProperty(globalThis, 'indexedDB', { value: idbB.factory, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'sessionStorage', { value: tabStorageB, configurable: true, writable: true });
-    setWindowUrl('https://admin.example.com/settings?tab=billing#section', { route: 'settings' });
+    setWindowUrl('https://admin.example.com/settings?tab=billing&x=a%20b&flag#sec%201', { route: 'settings' });
 
     const navB1 = vi.fn();
     const fapiB1 = createFapiClient({
@@ -627,6 +643,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       writable: true,
     });
     const locA = setWindowUrl(`${sponsorNavUrl.href}`, { appAState: true });
+    setDocumentReferrer('https://admin.example.com/settings?tab=billing&secret=never-forward#sec%201');
     const navA = vi.fn();
     const fapiA = createFapiClient({
       frontendApi: FRONTEND_API,
@@ -649,26 +666,20 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(locA.locationObj.href).toBe('https://app.example.com/');
     expect(locA.getState()).toEqual({ appAState: true });
     expect(navA).toHaveBeenCalledTimes(1);
-    const linkNavUrl = navA.mock.calls[0][0] as URL;
-    expect(linkNavUrl.origin).toBe(`https://${FRONTEND_API}`);
-    expect(linkNavUrl.pathname).toBe(`/v1${DEVICE_BINDING_LINK_PATH}`);
-    expect(linkNavUrl.searchParams.get('redirect_url')).toBe(
-      `https://admin.example.com/?__clerk_key_state=${capturedState}`,
+    const returnNavUrl = navA.mock.calls[0][0] as URL;
+    expect(navA.mock.calls[0][1]).toEqual({ replace: true });
+    expect(returnNavUrl.origin).toBe('https://admin.example.com');
+    expect(returnNavUrl.pathname).toBe('/');
+    expect(returnNavUrl.search).toBe('');
+    expect(returnNavUrl.hash).toBe(
+      `#__clerk_key_state=${encodeURIComponent(capturedState)}&__clerk_key_code=${encodeURIComponent(syntheticCode)}`,
     );
-    const linkProof = linkNavUrl.searchParams.get(DEVICE_BINDING_QUERY_PARAM)!;
-    const verifiedLink = await verifyEs384Proof(
-      linkProof,
-      'GET',
-      `https://${FRONTEND_API}/v1${DEVICE_BINDING_LINK_PATH}`,
-    );
-    expect(verifiedLink.jkt).toBe(jktA);
 
     nowMs += 5_000;
     Object.defineProperty(globalThis, 'indexedDB', { value: idbB.factory, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'sessionStorage', { value: tabStorageB, configurable: true, writable: true });
-    const locB2 = setWindowUrl(`https://admin.example.com/?__clerk_key_state=${encodeURIComponent(capturedState)}`, {
-      preserved: 2,
-    });
+    const locB2 = setWindowUrl(returnNavUrl.href, null);
+    const onEnrolled = vi.fn();
     const navB2 = vi.fn();
     const fapiB2 = createFapiClient({
       frontendApi: FRONTEND_API,
@@ -685,50 +696,16 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       isEnabled: () => true,
       now: () => nowMs,
       navigate: navB2,
-    });
-
-    await controllerB2.start();
-    expect(locB2.locationObj.search).toBe('');
-    expect(navB2).toHaveBeenCalledTimes(1);
-    const approveNavUrl = navB2.mock.calls[0][0] as URL;
-    expect(approveNavUrl.origin).toBe(`https://${FRONTEND_API}`);
-    expect(approveNavUrl.pathname).toBe(`/v1${DEVICE_BINDING_APPROVE_PATH}`);
-    expect(approveNavUrl.searchParams.get('jkt')).toBe(jktB);
-    expect(approveNavUrl.searchParams.get('redirect_url')).toBe('https://admin.example.com/settings');
-    expect(approveNavUrl.searchParams.get('__clerk_key_state')).toBe(capturedState);
-    expect(approveNavUrl.searchParams.has(DEVICE_BINDING_QUERY_PARAM)).toBe(false);
-
-    nowMs += 5_000;
-    const locB3 = setWindowUrl(
-      `https://admin.example.com/settings?__clerk_key_code=${encodeURIComponent(syntheticCode)}&__clerk_key_state=${encodeURIComponent(capturedState)}`,
-      { restoredState: true },
-    );
-    const onEnrolled = vi.fn();
-    const navB3 = vi.fn();
-    const fapiB3 = createFapiClient({
-      frontendApi: FRONTEND_API,
-      instanceType: 'production',
-      getSessionId: () => 'sess_1',
-    });
-    const signerB3 = attachBrowserDeviceBinding(fapiB3, {
-      frontendApi: FRONTEND_API,
-      isEnabled: () => true,
-      now: () => nowMs,
-    });
-    const controllerB3 = createBrowserDeviceEnrollmentController(fapiB3, signerB3, {
-      frontendApi: FRONTEND_API,
-      isEnabled: () => true,
-      now: () => nowMs,
-      navigate: navB3,
       onEnrolled,
     });
 
-    await controllerB3.start();
+    await controllerB2.start();
     expect(onEnrolled).toHaveBeenCalledTimes(1);
-    expect(navB3).not.toHaveBeenCalled();
-    expect(locB3.locationObj.href).toBe('https://admin.example.com/settings?tab=billing#section');
-    expect(locB3.getState()).toEqual({ restoredState: true });
+    expect(navB2).not.toHaveBeenCalled();
+    expect(locB2.locationObj.href).toBe('https://admin.example.com/settings?tab=billing&x=a%20b&flag#sec%201');
+    expect(locB2.getState()).toEqual({ route: 'settings' });
     expect(seenRequests).toHaveLength(4);
+    expect(seenRequests.some(r => r.url.pathname.includes('/link') || r.url.pathname.includes('/approve'))).toBe(false);
   });
 
   it('uses direct /approve without sponsorship when discovery returns action=approve (and supports proxyUrl)', async () => {
@@ -1061,22 +1038,27 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       expect(navigate).not.toHaveBeenCalled();
     }
 
-    const badLinkRedirects = [
-      'http://admin.example.com/?__clerk_key_state=abc',
+    const badReturnRedirects = [
+      'http://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
       'javascript:alert(1)',
-      'https://evil.com/?__clerk_key_state=abc',
-      'https://app.example.com/?__clerk_key_state=abc',
-      'https://admin.example.com/nested?__clerk_key_state=abc',
-      'https://admin.example.com/?__clerk_key_state=abc#extra',
-      'https://admin.example.com/?__clerk_key_state=abc&extra=1',
-      'https://admin.example.com/?other=1',
+      'https://evil.com/#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://other.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://app.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://admin.example.com/nested#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://admin.example.com/?q=1#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://admin.example.com/#__clerk_key_state=abc',
+      'https://admin.example.com/#__clerk_key_code=def',
+      'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def&extra=1',
+      'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_state=xyz',
+      'https://admin.example.com/?__clerk_key_state=abc&__clerk_key_code=def',
     ];
 
-    for (const redirectUrl of badLinkRedirects) {
+    setDocumentReferrer('https://admin.example.com/from-b');
+    for (const redirectUrl of badReturnRedirects) {
       setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123&redirect_url=https://evil.com/');
       globalThis.fetch = vi.fn(() =>
         Promise.resolve(
-          makeJsonResponse({ object: 'device_binding_discovery', action: 'link', redirect_url: redirectUrl }),
+          makeJsonResponse({ object: 'device_binding_discovery', action: 'return', redirect_url: redirectUrl }),
         ),
       ) as unknown as typeof fetch;
       const navigate = vi.fn();
@@ -1087,6 +1069,66 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       });
       await controller.start();
       expect(navigate).not.toHaveBeenCalled();
+    }
+
+    setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123');
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(
+        makeJsonResponse({
+          object: 'device_binding_discovery',
+          action: 'link',
+          redirect_url: 'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
+        }),
+      ),
+    ) as unknown as typeof fetch;
+    const navLegacyLink = vi.fn();
+    const cLegacyLink = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navLegacyLink,
+    });
+    await cLegacyLink.start();
+    expect(navLegacyLink).not.toHaveBeenCalled();
+
+    const badReferrers = [
+      '',
+      'http://admin.example.com/settings',
+      'https://evil.com/settings',
+      'https://app.example.com/same-origin',
+      'https://localhost/settings',
+    ];
+    for (const ref of badReferrers) {
+      setDocumentReferrer(ref);
+      setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123');
+      const fetchRef = vi.fn();
+      globalThis.fetch = fetchRef as unknown as typeof fetch;
+      const navRef = vi.fn();
+      const cRef = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        navigate: navRef,
+      });
+      await cRef.start();
+      expect(fetchRef).not.toHaveBeenCalled();
+      expect(navRef).not.toHaveBeenCalled();
+    }
+
+    setDocumentReferrer('https://admin.example.com/settings');
+    Object.defineProperty(window, 'top', { value: {}, configurable: true });
+    setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123');
+    const fetchFramed = vi.fn();
+    globalThis.fetch = fetchFramed as unknown as typeof fetch;
+    const navFramed = vi.fn();
+    const cFramed = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navFramed,
+    });
+    await cFramed.start();
+    expect(fetchFramed).not.toHaveBeenCalled();
+    expect(navFramed).not.toHaveBeenCalled();
+    if (originalTop) {
+      Object.defineProperty(window, 'top', originalTop);
     }
   });
 
@@ -1141,8 +1183,21 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(fakeSessionStorage.getItem(storageKey)).toBe(validStored);
     expect(fetchMock).not.toHaveBeenCalled();
 
-    setWindowUrl('https://admin.example.com/home');
     await cMismatch.onClientUpdate(
+      makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    expect(fakeSessionStorage.getItem(storageKey)).toBe(validStored);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    setWindowUrl('https://admin.example.com/home');
+    const cInterrupted = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+    });
+    await cInterrupted.onClientUpdate(
       makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
     );
     expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('failed');
@@ -1254,6 +1309,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       configurable: true,
       writable: true,
     });
+    setDocumentReferrer('https://admin.example.com/settings');
     const missingKeyLoc = setWindowUrl(
       'https://app.example.com/?stay=1#__clerk_key_ticket=ticket_missing_key&frag=keep',
     );
@@ -1303,6 +1359,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
 
     const res = await discoverBrowserDeviceBinding(fapiClient, signer, {
       ticket: secretTicket,
+      requestingOrigin: 'https://admin.example.com',
       requireExistingKey: true,
     });
     expect(res).toEqual({ ok: false, result: { action: 'unavailable' } });
@@ -1392,7 +1449,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
         expiresAt: nowMs + 60_000,
       }),
     );
-    setWindowUrl('https://admin.example.com/?__clerk_key_state=replaced_key_state_123456');
+    setWindowUrl('https://admin.example.com/#__clerk_key_state=replaced_key_state_123456&__clerk_key_code=code_123');
     const c1 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
       frontendApi: FRONTEND_API,
       isEnabled: () => true,
@@ -1401,6 +1458,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     });
     await c1.start();
     expect(navigate).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('failed');
 
     fakeSessionStorage.setItem(
@@ -1411,13 +1469,13 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
         jkt,
         returnUrl: 'https://evil.com/steal',
         phase: 'awaiting_sponsor',
-        sponsorAttempted: true,
-        approvalAttempted: false,
         createdAt: nowMs - 1_000,
         expiresAt: nowMs + 60_000,
       }),
     );
-    const tamperedLoc = setWindowUrl('https://admin.example.com/?__clerk_key_state=tampered_return_state_1234');
+    const tamperedLoc = setWindowUrl(
+      'https://admin.example.com/#__clerk_key_state=tampered_return_state_1234&__clerk_key_error=unproven',
+    );
     const c2 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
       frontendApi: FRONTEND_API,
       isEnabled: () => true,
@@ -1523,5 +1581,646 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(nativeDiscover).toEqual({ ok: false, result: { action: 'unavailable' } });
     expect(navigate).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('classifies cold bound client during real Clerk.load and enters discovery on unknown origin while preserving enrolled fast path', async () => {
+    const makeEnvJson = (mode: 'enforce' | 'observe' | 'off') => ({
+      object: 'environment',
+      id: 'env_1',
+      auth_config: { object: 'auth_config', single_session_mode: true },
+      display_config: {
+        object: 'display_config',
+        id: 'disp_1',
+        instance_environment_type: 'production',
+        application_name: 'Test',
+        home_url: 'https://admin.example.com',
+        sign_in_url: 'https://admin.example.com/sign-in',
+        sign_up_url: 'https://admin.example.com/sign-up',
+      },
+      user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+      organization_settings: { object: 'organization_settings', enabled: false },
+      web_device_binding: mode,
+    });
+    const makeClientJson = (id: string, key: 'none' | 'unknown' | 'enrolled', frontendApiKey = false) => ({
+      object: 'client',
+      id,
+      sessions: [
+        {
+          object: 'session',
+          id: 'sess_cold_1',
+          status: 'active',
+          expire_at: Date.now() + 60_000,
+          abandon_at: Date.now() + 60_000,
+          created_at: Date.now(),
+          updated_at: Date.now(),
+          last_active_at: Date.now(),
+        },
+      ],
+      sign_in: null,
+      sign_up: null,
+      last_active_session_id: 'sess_cold_1',
+      last_authentication_strategy: 'password',
+      cookie_expires_at: Date.now() + 86_400_000,
+      device_binding: { key, frontend_api_key: frontendApiKey },
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    });
+
+    const locB = setWindowUrl('https://admin.example.com/dashboard?x=a%20b#sec', { tab: 'main' });
+    const seenUrls: URL[] = [];
+    const fetchB = vi.fn(async (input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      seenUrls.push(url);
+      if (url.pathname.endsWith('/environment')) {
+        return makeJsonResponse(makeEnvJson('enforce'));
+      }
+      if (url.pathname.endsWith('/client')) {
+        const proof = url.searchParams.get(DEVICE_BINDING_QUERY_PARAM);
+        if (proof) {
+          await verifyEs384Proof(proof, 'GET', `https://${FRONTEND_API}/v1/client`);
+          return makeJsonResponse({ response: makeClientJson('client_cold_b', 'unknown', true) });
+        }
+        return makeJsonResponse({ response: makeClientJson('client_cold_b', 'none', true) });
+      }
+      if (url.pathname.endsWith(DEVICE_BINDING_DISCOVER_PATH)) {
+        const proof = url.searchParams.get(DEVICE_BINDING_QUERY_PARAM)!;
+        await verifyEs384Proof(proof, 'POST', `https://${FRONTEND_API}/v1${DEVICE_BINDING_DISCOVER_PATH}`);
+        return makeJsonResponse({ object: 'device_binding_discovery', action: 'unavailable' });
+      }
+      return makeJsonResponse({ response: {} });
+    });
+    globalThis.fetch = fetchB as unknown as typeof fetch;
+
+    const clerkB = new Clerk(PUBLISHABLE_KEY);
+    await clerkB.load({ ui: {} });
+    await vi.waitFor(() => {
+      expect(seenUrls.some(u => u.pathname.endsWith(DEVICE_BINDING_DISCOVER_PATH))).toBe(true);
+    });
+    expect(clerkB.client?.deviceBinding?.key).toBe('unknown');
+    expect(seenUrls.filter(u => u.pathname.endsWith('/client'))).toHaveLength(2);
+    expect(locB.replaceState).not.toHaveBeenCalled();
+
+    Client.clearInstance();
+    Environment.getInstance().fromJSON(null);
+    fakeSessionStorage.clear();
+    const locA = setWindowUrl('https://app.example.com/home?x=a%20b&__clerk_key_relink=1#frag', { page: 1 });
+    const seenA: URL[] = [];
+    const fetchA = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      seenA.push(url);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnvJson('enforce')));
+      }
+      if (url.pathname.endsWith('/client')) {
+        const hasProof = url.searchParams.has(DEVICE_BINDING_QUERY_PARAM);
+        return Promise.resolve(
+          makeJsonResponse({ response: makeClientJson('client_cold_a', hasProof ? 'enrolled' : 'none', false) }),
+        );
+      }
+      return Promise.resolve(makeJsonResponse({ response: {} }));
+    });
+    globalThis.fetch = fetchA as unknown as typeof fetch;
+
+    const clerkA = new Clerk(PUBLISHABLE_KEY);
+    await clerkA.load({ ui: {} });
+    await flushMicrotasks();
+    expect(clerkA.client?.deviceBinding?.key).toBe('enrolled');
+    expect(seenA.some(u => u.pathname.includes('/device_binding/'))).toBe(false);
+    expect(locA.replaceState).not.toHaveBeenCalled();
+    expect(locA.locationObj.href).toBe('https://app.example.com/home?x=a%20b&__clerk_key_relink=1#frag');
+
+    Client.clearInstance();
+    Environment.getInstance().fromJSON(null);
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
+    setWindowUrl('https://admin.example.com/dashboard');
+    const seenBroken: URL[] = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      seenBroken.push(url);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(makeJsonResponse(makeEnvJson('enforce')));
+      }
+      return Promise.resolve(makeJsonResponse({ response: makeClientJson('client_broken_idb', 'none', false) }));
+    }) as unknown as typeof fetch;
+    const clerkBroken = new Clerk(PUBLISHABLE_KEY);
+    await clerkBroken.load({ ui: {} });
+    await flushMicrotasks();
+    expect(seenBroken.filter(u => u.pathname.endsWith('/client'))).toHaveLength(1);
+    expect(seenBroken.some(u => u.pathname.includes('/device_binding/'))).toBe(false);
+  });
+
+  it('redacts startup diagnostics and strips callback secrets before async bootstrap work while preserving unrelated URL bytes and disabled parity', async () => {
+    const secretCode = 'cb_code_secret_987654321';
+    const secretState = 'cb_state_secret_123456789';
+    const loc = setWindowUrl(
+      `https://admin.example.com/settings?x=a%20b&flag&__clerk_key_code=${secretCode}&y=1%2B2&__clerk_key_state=${secretState}#sec%201`,
+      { init: true },
+    );
+
+    const originalDigest = globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle);
+    let digestCalls = 0;
+    vi.spyOn(globalThis.crypto.subtle, 'digest').mockImplementation((...args) => {
+      digestCalls++;
+      if (digestCalls === 1) {
+        return Promise.reject(new Error('insecure context digest failure'));
+      }
+      return originalDigest(...args);
+    });
+    const logOnceSpy = vi.spyOn(logger, 'logOnce').mockImplementation(() => {});
+
+    const locationAtFetch: Array<{ path: string; href: string }> = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      locationAtFetch.push({ path: url.pathname, href: window.location.href });
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            object: 'environment',
+            id: 'env_1',
+            auth_config: { object: 'auth_config', single_session_mode: true },
+            display_config: {
+              object: 'display_config',
+              id: 'disp_1',
+              instance_environment_type: 'production',
+              application_name: 'Test',
+              home_url: 'https://admin.example.com',
+              sign_in_url: 'https://admin.example.com/sign-in',
+              sign_up_url: 'https://admin.example.com/sign-up',
+            },
+            user_settings: {
+              object: 'user_settings',
+              attributes: {},
+              social: {},
+              actions: {},
+              sign_in: {},
+              sign_up: {},
+            },
+            organization_settings: { object: 'organization_settings', enabled: false },
+            web_device_binding: 'enforce',
+          }),
+        );
+      }
+      return Promise.resolve(
+        makeJsonResponse({
+          response: {
+            object: 'client',
+            id: 'client_cb_1',
+            sessions: [],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: null,
+            last_authentication_strategy: null,
+            cookie_expires_at: null,
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          },
+        }),
+      );
+    }) as unknown as typeof fetch;
+
+    const clerk = new Clerk(PUBLISHABLE_KEY);
+    await clerk.load({ ui: {} });
+    await flushMicrotasks();
+
+    expect(logOnceSpy).toHaveBeenCalled();
+    const logged = JSON.stringify(logOnceSpy.mock.calls);
+    expect(logged).not.toContain(secretCode);
+    expect(logged).not.toContain(secretState);
+    expect(logged).not.toContain('__clerk_key_code');
+    expect(logged).not.toContain('__clerk_key_state');
+    expect(locationAtFetch.length).toBeGreaterThanOrEqual(2);
+    for (const entry of locationAtFetch) {
+      expect(entry.href).toBe('https://admin.example.com/settings?x=a%20b&flag&y=1%2B2#sec%201');
+      expect(entry.href).not.toContain(secretCode);
+      expect(entry.href).not.toContain(secretState);
+    }
+    expect(loc.locationObj.href).toBe('https://admin.example.com/settings?x=a%20b&flag&y=1%2B2#sec%201');
+    expect(loc.getState()).toEqual({ init: true });
+
+    Client.clearInstance();
+    Environment.getInstance().fromJSON(null);
+    logOnceSpy.mockClear();
+    const offLoc = setWindowUrl('https://admin.example.com/app?x=a%20b&__clerk_key_relink=1#frag', { stay: 1 });
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      if (url.pathname.endsWith('/environment')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            object: 'environment',
+            id: 'env_off',
+            auth_config: { object: 'auth_config', single_session_mode: true },
+            display_config: {
+              object: 'display_config',
+              id: 'disp_off',
+              instance_environment_type: 'production',
+              application_name: 'Test',
+              home_url: 'https://admin.example.com',
+              sign_in_url: 'https://admin.example.com/sign-in',
+              sign_up_url: 'https://admin.example.com/sign-up',
+            },
+            user_settings: {
+              object: 'user_settings',
+              attributes: {},
+              social: {},
+              actions: {},
+              sign_in: {},
+              sign_up: {},
+            },
+            organization_settings: { object: 'organization_settings', enabled: false },
+            web_device_binding: 'off',
+          }),
+        );
+      }
+      return Promise.resolve(
+        makeJsonResponse({
+          response: {
+            object: 'client',
+            id: 'client_off_load',
+            sessions: [],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: null,
+            last_authentication_strategy: null,
+            cookie_expires_at: null,
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          },
+        }),
+      );
+    }) as unknown as typeof fetch;
+
+    const clerkOff = new Clerk(PUBLISHABLE_KEY);
+    await clerkOff.load({ ui: {} });
+    await flushMicrotasks();
+    expect(offLoc.replaceState).not.toHaveBeenCalled();
+    expect(offLoc.locationObj.href).toBe('https://admin.example.com/app?x=a%20b&__clerk_key_relink=1#frag');
+    expect(fakeSessionStorage.length).toBe(0);
+  });
+
+  it('suppresses fresh automatic enrollment on callback documents even when tab state is lost or key is absent', async () => {
+    const callbackUrls = [
+      'https://admin.example.com/?__clerk_key_state=lost&__clerk_key_error=unproven',
+      'https://admin.example.com/?__clerk_key_state=lost&__clerk_key_code=orphan_code',
+      'https://admin.example.com/#__clerk_key_state=lost&__clerk_key_code=orphan_fragment_code',
+      'https://app.example.com/#__clerk_key_ticket=orphan_ticket',
+    ];
+
+    for (const callbackUrl of callbackUrls) {
+      fakeIdb = createFakeIndexedDB();
+      fakeSessionStorage = createFakeStorage();
+      Object.defineProperty(globalThis, 'indexedDB', { value: fakeIdb.factory, configurable: true, writable: true });
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        value: fakeSessionStorage,
+        configurable: true,
+        writable: true,
+      });
+
+      const loc = setWindowUrl(callbackUrl);
+      const navigate = vi.fn();
+      const fetchMock = vi.fn(() =>
+        Promise.resolve(makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' })),
+      );
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+      const fapiClient = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => 'sess_1',
+      });
+      const signer = attachBrowserDeviceBinding(fapiClient, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        navigate,
+      });
+      if (!callbackUrl.includes('__clerk_key_ticket')) {
+        await signer.ensureKey();
+      }
+      await flushMicrotasks();
+
+      signer.onClientUpdate(makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: true } }));
+      await flushMicrotasks();
+      await flushMicrotasks();
+
+      expect(loc.locationObj.search).toBe('');
+      expect(loc.locationObj.hash).toBe('');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+      if (callbackUrl.includes('__clerk_key_ticket')) {
+        expect(await signer.loadExistingKey()).toBeNull();
+      }
+    }
+  });
+
+  it('stops before navigating when history.state cannot be faithfully restored or exceeds storage quota', async () => {
+    const circular: Record<string, unknown> = { ok: true };
+    circular.self = circular;
+    const unfaithfulStates: unknown[] = [
+      new Date('2026-12-15T00:00:00Z'),
+      new Map([['a', 1]]),
+      { nested: undefined },
+      { badNum: Number.NaN },
+      { negZero: -0 },
+      circular,
+      Object.assign(Object.create(null), { nullProto: true }),
+    ];
+
+    for (let i = 0; i < unfaithfulStates.length; i++) {
+      fakeSessionStorage = createFakeStorage();
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        value: fakeSessionStorage,
+        configurable: true,
+        writable: true,
+      });
+      setWindowUrl('https://admin.example.com/settings?x=a%20b', unfaithfulStates[i]);
+      const navigate = vi.fn();
+      const fetchMock = vi.fn(() =>
+        Promise.resolve(makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' })),
+      );
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+      const fapiClient = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => 'sess_1',
+      });
+      const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+      await signer.ensureKey();
+
+      const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        navigate,
+      });
+      await controller.onClientUpdate(
+        makeClient({ id: `client_unfaithful_${i}`, deviceBinding: { key: 'unknown', frontend_api_key: true } }),
+      );
+      expect(navigate).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+
+    setWindowUrl('https://admin.example.com/settings', { big: 'x'.repeat(256) });
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: {
+        get length() {
+          return 0;
+        },
+        key: () => null,
+        getItem: () => null,
+        setItem: () => {
+          throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+        },
+        removeItem: () => {},
+        clear: () => {},
+      },
+      configurable: true,
+      writable: true,
+    });
+    const navigateQuota = vi.fn();
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' })),
+    ) as unknown as typeof fetch;
+    const fapiQuota = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signerQuota = attachBrowserDeviceBinding(fapiQuota, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    await signerQuota.ensureKey();
+    const cQuota = createBrowserDeviceEnrollmentController(fapiQuota, signerQuota, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navigateQuota,
+    });
+    await cQuota.onClientUpdate(
+      makeClient({ id: 'client_quota', deviceBinding: { key: 'unknown', frontend_api_key: true } }),
+    );
+    expect(navigateQuota).not.toHaveBeenCalled();
+
+    setWindowUrl('https://admin.example.com/settings', { ok: true });
+    Object.defineProperty(window, 'history', {
+      value: {
+        get state() {
+          throw new Error('blocked history state');
+        },
+        replaceState: vi.fn(),
+        pushState: vi.fn(),
+      },
+      configurable: true,
+      writable: true,
+    });
+    const navigateThrow = vi.fn();
+    const cThrow = createBrowserDeviceEnrollmentController(fapiQuota, signerQuota, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navigateThrow,
+    });
+    await cThrow.onClientUpdate(
+      makeClient({ id: 'client_throw_history', deviceBinding: { key: 'unknown', frontend_api_key: true } }),
+    );
+    expect(navigateThrow).not.toHaveBeenCalled();
+  });
+
+  it('cancels in-flight discovery and callback flows when disabled or when client switches', async () => {
+    const nowMs = 1_797_292_800_000;
+    setWindowUrl('https://admin.example.com/settings?x=a%20b', { page: 'settings' });
+    let enabled = true;
+    let resolveDiscover!: (resp: Response) => void;
+    const discoverPromise = new Promise<Response>(resolve => {
+      resolveDiscover = resolve;
+    });
+    globalThis.fetch = vi.fn(() => discoverPromise) as unknown as typeof fetch;
+    const navigate = vi.fn();
+
+    const fapi1 = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer1 = attachBrowserDeviceBinding(fapi1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => enabled,
+      now: () => nowMs,
+    });
+    await signer1.ensureKey();
+    const c1 = createBrowserDeviceEnrollmentController(fapi1, signer1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => enabled,
+      now: () => nowMs,
+      navigate,
+    });
+
+    const pendingUpdate = c1.onClientUpdate(
+      makeClient({ id: 'client_1', deviceBinding: { key: 'unknown', frontend_api_key: true } }),
+    );
+    await flushMicrotasks();
+    enabled = false;
+    resolveDiscover(makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' }));
+    await pendingUpdate;
+    expect(navigate).not.toHaveBeenCalled();
+    expect(fakeSessionStorage.length).toBe(0);
+
+    const settled = await signer1.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'sponsor_switch_state_1234',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/old-client',
+        clientId: 'client_old',
+        hasHistoryState: true,
+        historyState: { old: true },
+        phase: 'awaiting_sponsor',
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    const locSponsorSwitch = setWindowUrl(
+      'https://admin.example.com/#__clerk_key_state=sponsor_switch_state_1234&__clerk_key_code=stale_sponsor_code',
+      {
+        newClient: true,
+      },
+    );
+    const navSponsorSwitch = vi.fn();
+    const fetchSponsorSwitch = vi.fn();
+    globalThis.fetch = fetchSponsorSwitch as unknown as typeof fetch;
+    let currentClient: ClientResource | null = makeClient({
+      id: 'client_new',
+      deviceBinding: { key: 'unknown', frontend_api_key: true },
+    });
+    const cSponsorSwitch = createBrowserDeviceEnrollmentController(fapi1, signer1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: navSponsorSwitch,
+      getClient: () => currentClient,
+    });
+    await cSponsorSwitch.start();
+    expect(navSponsorSwitch).not.toHaveBeenCalled();
+    expect(fetchSponsorSwitch).not.toHaveBeenCalled();
+    expect(fakeSessionStorage.getItem(storageKey)).toBeNull();
+    expect(locSponsorSwitch.locationObj.href).toBe('https://admin.example.com/');
+    expect(locSponsorSwitch.getState()).toEqual({ newClient: true });
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'approve_switch_state_1234',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/old-client',
+        clientId: 'client_old',
+        hasHistoryState: true,
+        historyState: { old: true },
+        phase: 'awaiting_approval',
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    const locApproveSwitch = setWindowUrl(
+      'https://admin.example.com/?__clerk_key_code=stale_code_123&__clerk_key_state=approve_switch_state_1234',
+      { newClient: 2 },
+    );
+    const fetchApproveSwitch = vi.fn();
+    globalThis.fetch = fetchApproveSwitch as unknown as typeof fetch;
+    const onEnrolledSwitch = vi.fn();
+    const cApproveSwitch = createBrowserDeviceEnrollmentController(fapi1, signer1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: vi.fn(),
+      onEnrolled: onEnrolledSwitch,
+      getClient: () => currentClient,
+    });
+    await cApproveSwitch.start();
+    expect(fetchApproveSwitch).not.toHaveBeenCalled();
+    expect(onEnrolledSwitch).not.toHaveBeenCalled();
+    expect(fakeSessionStorage.getItem(storageKey)).toBeNull();
+    expect(locApproveSwitch.locationObj.href).toBe('https://admin.example.com/');
+    expect(locApproveSwitch.getState()).toEqual({ newClient: 2 });
+
+    let ticketEnabled = true;
+    let resolveTicketDiscover!: (resp: Response) => void;
+    const ticketDiscoverPromise = new Promise<Response>(resolve => {
+      resolveTicketDiscover = resolve;
+    });
+    globalThis.fetch = vi.fn(() => ticketDiscoverPromise) as unknown as typeof fetch;
+    setDocumentReferrer('https://admin.example.com/settings');
+    setWindowUrl('https://app.example.com/#__clerk_key_ticket=ticket_cancel_123');
+    const navTicketCancel = vi.fn();
+    const cTicketCancel = createBrowserDeviceEnrollmentController(fapi1, signer1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => ticketEnabled,
+      now: () => nowMs,
+      navigate: navTicketCancel,
+    });
+    const pendingTicket = cTicketCancel.start();
+    await flushMicrotasks();
+    ticketEnabled = false;
+    resolveTicketDiscover(
+      makeJsonResponse({
+        object: 'device_binding_discovery',
+        action: 'return',
+        redirect_url: 'https://admin.example.com/#__clerk_key_state=state_cancel_123&__clerk_key_code=code_cancel_123',
+      }),
+    );
+    await pendingTicket;
+    expect(navTicketCancel).not.toHaveBeenCalled();
+
+    let keysEnabled = true;
+    let resolveKeys!: (resp: Response) => void;
+    const keysPromise = new Promise<Response>(resolve => {
+      resolveKeys = resolve;
+    });
+    globalThis.fetch = vi.fn(() => keysPromise) as unknown as typeof fetch;
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'keys_cancel_state_1234',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/settings?x=a%20b',
+        clientId: 'client_same',
+        hasHistoryState: true,
+        historyState: { restored: true },
+        phase: 'awaiting_approval',
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    currentClient = makeClient({ id: 'client_same', deviceBinding: { key: 'unknown', frontend_api_key: true } });
+    const locKeysCancel = setWindowUrl(
+      'https://admin.example.com/?__clerk_key_code=valid_code_123&__clerk_key_state=keys_cancel_state_1234',
+      null,
+    );
+    const onEnrolledCancel = vi.fn();
+    const cKeysCancel = createBrowserDeviceEnrollmentController(fapi1, signer1, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => keysEnabled,
+      now: () => nowMs,
+      navigate: vi.fn(),
+      onEnrolled: onEnrolledCancel,
+      getClient: () => currentClient,
+    });
+    const pendingKeys = cKeysCancel.start();
+    await flushMicrotasks();
+    keysEnabled = false;
+    resolveKeys(
+      makeJsonResponse({
+        object: 'device_binding_key',
+        jkt,
+        origin: 'https://admin.example.com',
+        enrolled: true,
+      }),
+    );
+    await pendingKeys;
+    expect(onEnrolledCancel).not.toHaveBeenCalled();
+    expect(locKeysCancel.locationObj.href).toBe('https://admin.example.com/');
   });
 });

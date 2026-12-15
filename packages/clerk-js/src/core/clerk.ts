@@ -184,7 +184,12 @@ import {
 import { memoizeListenerCallback } from '../utils/memoizeStateListenerCallback';
 import { AuthCookieService } from './auth/AuthCookieService';
 import { CaptchaHeartbeat } from './auth/CaptchaHeartbeat';
-import { attachBrowserDeviceBinding, isBrowserDeviceBindingRuntime } from './browserDeviceBinding';
+import {
+  attachBrowserDeviceBinding,
+  type BrowserDeviceBindingSigner,
+  captureDeviceBindingCallback,
+  isBrowserDeviceBindingRuntime,
+} from './browserDeviceBinding';
 import {
   clerkErrorInitFailed,
   clerkInvalidSignInUrlFormat,
@@ -298,7 +303,8 @@ export class Clerk implements ClerkInterface {
   #touchThrottledUntil = 0;
   #publicEventBus = createClerkEventBus();
   #moduleManager = new ModuleManager();
-  #onBrowserDeviceClientUpdate: ((client: ClientResource) => void) | null = null;
+  #browserDeviceSigner: BrowserDeviceBindingSigner | null = null;
+  #pendingDeviceBindingCallback: string | null = null;
 
   /**
    * Cross-bundle handle to the ModuleManager. clerk-js is loaded standalone
@@ -3398,23 +3404,32 @@ export class Clerk implements ClerkInterface {
   };
 
   #syncBrowserDeviceBinding = (): void => {
-    if (this.#onBrowserDeviceClientUpdate || !this.#isBrowserDeviceBindingEnabled()) {
+    if (!this.#isBrowserDeviceBindingEnabled()) {
+      this.#pendingDeviceBindingCallback = null;
       return;
     }
-    const signer = attachBrowserDeviceBinding(this.#fapiClient, {
+    if (this.#browserDeviceSigner) {
+      return;
+    }
+    const initialCallbackHref = this.#pendingDeviceBindingCallback ?? undefined;
+    this.#pendingDeviceBindingCallback = null;
+    this.#browserDeviceSigner = attachBrowserDeviceBinding(this.#fapiClient, {
       frontendApi: this.frontendApi,
       isEnabled: this.#isBrowserDeviceBindingEnabled,
-      navigate: url => windowNavigate(url, { allowedProtocols: ['https:'] }),
-      onEnrolled: () => {
-        void Client.getOrCreateInstance()
+      navigate: (url, opts) =>
+        opts?.replace && url.protocol === 'https:'
+          ? window.location.replace(url.href)
+          : windowNavigate(url, { allowedProtocols: ['https:'] }),
+      refreshClient: () =>
+        Client.getOrCreateInstance()
           .fetch()
           .then(res => this.updateClient(res))
-          .catch(noop);
-      },
+          .catch(noop),
+      getClient: () => this.client,
+      initialCallbackHref,
     });
-    this.#onBrowserDeviceClientUpdate = client => signer.onClientUpdate(client);
     if (this.client) {
-      signer.onClientUpdate(this.client);
+      this.#browserDeviceSigner.onClientUpdate(this.client);
     }
   };
 
@@ -3491,7 +3506,7 @@ export class Clerk implements ClerkInterface {
       this.#emit();
     }
 
-    this.#onBrowserDeviceClientUpdate?.(newClient);
+    this.#browserDeviceSigner?.onClientUpdate(newClient);
   };
 
   get __internal_environment(): EnvironmentResource | null | undefined {
@@ -3648,6 +3663,15 @@ export class Clerk implements ClerkInterface {
   };
 
   #loadInStandardBrowser = async (): Promise<void> => {
+    if (
+      this.#instanceType === 'production' &&
+      !this.isSatellite &&
+      isBrowserDeviceBindingRuntime() &&
+      this.environment?.webDeviceBinding !== 'off'
+    ) {
+      this.#pendingDeviceBindingCallback = captureDeviceBindingCallback();
+    }
+
     /**
      * 0. Init auth service and setup dev browser
      * This is not needed for production instances hence the .clear()
@@ -3790,6 +3814,8 @@ export class Clerk implements ClerkInterface {
             throw e;
           }
         }
+
+        await this.#browserDeviceSigner?.pendingClassification;
 
         this.#authService?.setClientUatCookieForDevelopmentInstances();
 
