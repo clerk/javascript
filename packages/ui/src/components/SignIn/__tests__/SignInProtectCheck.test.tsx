@@ -661,6 +661,33 @@ describe('SignInProtectCheck', () => {
       expect(mockExecute).not.toHaveBeenCalled();
     });
 
+    it('starts over on the first retry when the check expired while its script was still running', async () => {
+      // The script fails with its own error code here, not `protect_check_timed_out`.
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.startSignInWithProtectCheck({ expiresAt: Date.now() + 60_000 });
+      });
+      const reloadMock = vi.fn().mockResolvedValue(fixtures.signIn);
+      (fixtures.signIn as any).reload = reloadMock;
+      fixtures.router.currentPath = '/sign-in/protect-check';
+      fixtures.router.indexPath = '/sign-in';
+      mockExecute.mockImplementationOnce(() => {
+        (fixtures.signIn as any).protectCheck.expiresAt = Date.now() - 1;
+        return Promise.reject(
+          new ClerkRuntimeError('Protect check script execution failed', {
+            code: 'protect_check_execution_failed',
+          }),
+        );
+      });
+
+      const { findByRole } = render(<SignInProtectCheck />, { wrapper });
+
+      fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('/sign-in'));
+      expect(mockExecute).toHaveBeenCalledTimes(1);
+      expect(reloadMock).not.toHaveBeenCalled();
+    });
+
     it('retries any other failure in place and shows its code', async () => {
       const { wrapper, fixtures } = await createFixtures(f => {
         f.startSignInWithProtectCheck();

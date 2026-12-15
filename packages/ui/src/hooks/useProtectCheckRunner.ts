@@ -255,7 +255,11 @@ export function useProtectCheckRunner<TResource extends { id?: string }>(
   }, [token, retryNonce]);
 
   const retry = React.useCallback(() => {
-    const expired = errorCode === ERROR_CODES.PROTECT_CHECK_TIMED_OUT;
+    // A check can also expire while its script is still running. The script then fails with its own
+    // error code, so look at `expiresAt` as well.
+    const expiresAt = paramsRef.current.getProtectCheck()?.expiresAt;
+    const expired =
+      errorCode === ERROR_CODES.PROTECT_CHECK_TIMED_OUT || (expiresAt !== undefined && expiresAt < Date.now());
     card.setError('');
     isRunningRef.current = false;
     reloadCountRef.current = 0;
