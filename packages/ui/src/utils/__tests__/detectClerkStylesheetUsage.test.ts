@@ -12,10 +12,11 @@ function createMockStyleRule(selectorText: string, cssText?: string): CSSStyleRu
 }
 
 // Helper to create a mock CSSStyleSheet
-function createMockStyleSheet(rules: CSSRule[], href: string | null = null): CSSStyleSheet {
+function createMockStyleSheet(rules: CSSRule[], href: string | null = null, ownerNode?: Element): CSSStyleSheet {
   return {
     href,
     cssRules: rules as unknown as CSSRuleList,
+    ownerNode,
   } as CSSStyleSheet;
 }
 
@@ -175,6 +176,17 @@ describe('detectStructuralClerkCss', () => {
       const hits = detectStructuralClerkCss();
       expect(hits[0].stylesheetHref).toBe('https://example.com/styles.css');
     });
+  });
+
+  test('ignores marked Mosaic stylesheets while detecting structural CSS in other sheets', () => {
+    const mosaicStyle = document.createElement('style');
+    mosaicStyle.setAttribute('data-clerk-mosaic-css', '');
+    mockStyleSheets([
+      createMockStyleSheet([createMockStyleRule('.cl-profile-layout > div')], null, mosaicStyle),
+      createMockStyleSheet([createMockStyleRule('.cl-card > div')]),
+    ]);
+
+    expect(detectStructuralClerkCss().map(hit => hit.selector)).toEqual(['.cl-card > div']);
   });
 
   describe('should NOT flag .cl-internal-* classes', () => {

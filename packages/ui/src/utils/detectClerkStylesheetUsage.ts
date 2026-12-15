@@ -144,6 +144,10 @@ export function detectStructuralClerkCss(): ClerkStructuralHit[] {
 
   const hits: ClerkStructuralHit[] = [];
   for (const sheet of Array.from(document.styleSheets)) {
+    if (sheet.ownerNode instanceof Element && sheet.ownerNode.hasAttribute('data-clerk-mosaic-css')) {
+      continue;
+    }
+
     const rules = safeGetCssRules(sheet);
     if (!rules) {
       continue; // cross-origin / blocked
