@@ -10,7 +10,7 @@ Today FAPI sends `status`, `missing_fields` and `unverified_fields`, not a step.
 
 Sign-up's `continue` screen asks for what FAPI lists in `missing_fields`, not for what the instance's settings would require, so the client never re-derives a rule FAPI already applied (`continueFields` in `mosaic/src/features/sign-up/sign-up.utils.ts`). A missing email, phone or username that FAPI also lists in `optional_fields` is a choice, so the form asks for one of them, with the email/phone switch when both are allowed. An email or phone FAPI lists in `unverified_fields` stays on the form, prefilled, so Edit on a verify screen reached from `continue` has an address to change. FAPI drops the old verification whenever an update sends the address, changed or not, so the verify screen sends a new code. Requirements another step owns, such as `enterprise_sso`, don't appear. A missing `oauth_*` provider shows that provider's button, and only the missing ones, since another provider can't satisfy it; the user links the rest from their profile. When FAPI lists a requirement `continue` can't ask for, such as a provider that can't sign the user in, the step is `unknown` and the user sees Start over instead of a form that can't finish. `start` has no sign-up yet, so it reads the instance's settings.
 
-There is no step machine and no local copy of the step. What the step can't say lives either in the route, such as whether a sign-up verify screen was reached from `continue`, or in a screen's own controller state, such as the selected method, method picker and help overlay on sign-in's `factor-one` route.
+There is no step machine and no local copy of the step. What the step can't say lives either in the route, such as whether a sign-up verify screen was reached from `continue`, or in controller state, such as the selected method, method picker and help overlay that sign-in's flow machine keeps on the `factor-one` route.
 
 ## Pick the screen
 
@@ -106,7 +106,7 @@ Sign-in:
 - `client_trust` → `clientTrust`
 - `new_password` → `resetPassword`
 
-Today sign-in's table has `start` and `factorOne` (`factor-one`), and every other step stays on the screen that submitted it ([Sign-in](#sign-in)). Factor-one keeps its selected method, alternative-methods list and help screen in controller state on `factor-one` with no `:factor` param, matching `ui`, so a reload returns to the starting method.
+Today sign-in's table has `start` and `factorOne` (`factor-one`), and every other step stays on the screen that submitted it ([Sign-in](#sign-in)). The flow machine keeps factor-one's selected method, alternative-methods list and help screen on `factor-one` with no `:factor` param, matching `ui`, so a reload returns to the starting method.
 
 Sign-up:
 

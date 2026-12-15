@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { signInMessages } from '../sign-in.messages';
 import type { SignInCodeMethod, SignInMethod, SignInOverlay, SignInScreen } from '../sign-in.types';
 import type { FirstFactorVerificationState } from '../sign-in.utils';
-import { initialPreparedMethodId, methodLabel, needsFirstFactorCode, signInScreen } from '../sign-in.utils';
+import {
+  initialPreparedMethodId,
+  methodLabel,
+  needsFirstFactorCode,
+  otherMethods,
+  signInScreen,
+} from '../sign-in.utils';
 
 const PASSWORD: SignInMethod = { id: 'password', strategy: 'password' };
 const EMAIL_A: SignInCodeMethod = {
@@ -125,6 +131,16 @@ describe('signInScreen', () => {
 
   it('shows start on the start route whatever factor-one holds', () => {
     expect(signInScreen('start', EMAIL_A, ['methods'], false)).toBe('start');
+  });
+});
+
+describe('otherMethods', () => {
+  it.each<[string, SignInMethod | null, readonly SignInMethod[]]>([
+    ['drops the card method and keeps the rest in order', EMAIL_A, [EMAIL_B, PHONE, PASSWORD]],
+    ['keeps a second email address, matched by id', EMAIL_B, [EMAIL_A, PHONE, PASSWORD]],
+    ['keeps every method when there is no card method', null, [EMAIL_A, EMAIL_B, PHONE, PASSWORD]],
+  ])('%s', (_name, method, expected) => {
+    expect(otherMethods([EMAIL_A, EMAIL_B, PHONE, PASSWORD], method)).toEqual(expected);
   });
 });
 

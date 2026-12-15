@@ -243,6 +243,10 @@ describe('signing in with an email code', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it.todo(
+    'keeps the Resend countdown running when Back from the methods list returns to a code card whose code is out',
+  );
+
   it('keeps Resend locked for 30 seconds, then sends a new code to the same sign-in', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onTestFinished(() => void vi.useRealTimers());
@@ -673,6 +677,21 @@ describe('switching first-factor methods', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
+  it('leaves Use another method enabled while a code is being sent, as legacy does', async () => {
+    const { user } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: ALL_METHODS },
+    });
+    const send = holdRequests('post', CODE_SEND, {}, { once: true });
+    await submitIdentifier(user);
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: 'Use another method' })).toBeEnabled();
+
+    send.release();
+    await codeSent();
+  });
+
   it('opens Get help from the methods list, emails support, and goes back to the list', async () => {
     const navigations = captureNavigations();
     const { user } = await renderSignIn({
@@ -706,6 +725,10 @@ describe('switching first-factor methods', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(await passwordHeading()).toBeInTheDocument();
   });
+
+  it.todo(
+    'shows Use another method, not Get help, to a password-only user when a social provider is enabled, as ui counts it',
+  );
 
   it('shows Get help instead of an empty list when the only other factor is not built yet', async () => {
     const { user } = await renderSignIn({
