@@ -68,6 +68,9 @@ interface FlowContext {
   finish: (sessionId: string) => Promise<void>;
   sessionId: string;
   frozenModel: SignInReadyModel | null;
+  // The reset's success message is a flag beside the `resetSucceeded` state, where `docs/controllers.md` (Machines)
+  // keeps a phase the user sees in a named state. The message outlasts that state. It stays up through `finishing`,
+  // which every finish shares, until the session is active or activating fails.
   showsResetSuccess: boolean;
   error: ErrorDescription | undefined;
   /** Factor-one as the model had it on arrival. */

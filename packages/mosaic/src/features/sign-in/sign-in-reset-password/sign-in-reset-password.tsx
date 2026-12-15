@@ -111,6 +111,9 @@ export function SignInResetPasswordView({
   );
 }
 
+// A copy of `PasswordField` in `task-reset-password.view.tsx`, with sign-in's value names and messages. Sign-up's
+// details form and the user profile's password dialog each write the field out too. AGENTS.md (Reuse before you write)
+// asks for one shared answer, and the field has no shared home yet.
 function PasswordField({
   form,
   name,

@@ -71,6 +71,8 @@ export function correctRoute(
   if (route === 'factorOne') {
     return result.status !== 'identifier' && hasScreen('factorOne', result) ? 'factorOne' : 'start';
   }
+  // A hold `STATUS_NEXT` does not express, like `factorOne`'s above. Sign-up's `correctRoute` holds its email route the
+  // same way while a link is out (`waitsOnEmailLink` in `sign-up.routes.ts`).
   if (route === 'resetPassword' && result.status === 'second_factor' && result.isResettingPassword) {
     return 'resetPassword';
   }

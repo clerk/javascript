@@ -271,6 +271,8 @@ export function useSignInModel({ redirects, routing }: SignInModelOptions): Sign
   const locale = useLocale();
   const passwordSettings = environment?.userSettings.passwordSettings;
   const moduleManager = clerk.__internal_moduleManager;
+  // The same function as `validatePassword` in sign-up's and task-reset-password's models. AGENTS.md (Reuse before you
+  // write) asks for one shared answer, and this one has no shared home yet.
   const validatePassword = useMemo(
     () =>
       async (password: string): Promise<FieldFeedback | undefined> => {
