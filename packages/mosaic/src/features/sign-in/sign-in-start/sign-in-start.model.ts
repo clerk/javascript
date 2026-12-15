@@ -43,7 +43,6 @@ function signedInWith(sessionId: string): SignInResult {
   };
 }
 
-/** The instance's social providers, in `ui`'s order: by name, with a custom provider sorted by its key. */
 function oauthProviders(userSettings: UserSettingsResource): SignInProvider[] {
   return userSettings.authenticatableSocialStrategies
     .flatMap((strategy): SignInProvider[] => {

@@ -14,7 +14,6 @@ import type { SignInResult } from './sign-in.types';
 export type SignInProviderProps = Pick<ClerkSignInProps, 'oidcPrompt' | 'transferable' | 'unsafeMetadata'>;
 
 interface SignInUrls extends Omit<SignInRedirects, 'returnParams'> {
-  /** The URL a provider sends the browser back to. Call it from an event handler or an effect, where the page has a window. */
   callback: () => string;
 }
 

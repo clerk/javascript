@@ -7,7 +7,6 @@ import type { SignInSsoCallbackModel } from '../sign-in.model';
 import type { SignInModelScope } from '../sign-in.scope.model';
 import type { SignInReturned } from '../sign-in.types';
 
-/** The errors of a provider's return that `ui`'s start shows as Clerk sent them. Any other shows the generic error. */
 const SHOWN_RETURN_ERRORS: readonly string[] = [
   ERROR_CODES.NOT_ALLOWED_TO_SIGN_UP,
   ERROR_CODES.OAUTH_ACCESS_DENIED,
