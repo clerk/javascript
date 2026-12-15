@@ -9,11 +9,30 @@ import { useAssertWrappedByClerkProvider } from '../hooks/useAssertWrappedByCler
 import type { RedirectToSignInProps, RedirectToSignUpProps, RedirectToTasksProps, WithClerkProp } from '../types';
 import { withClerk } from './withClerk';
 
+const useClerkStatusSnapshot = () => {
+  const isomorphicClerk = useIsomorphicClerkContext();
+  const snapshot = React.useSyncExternalStore(
+    React.useCallback(
+      (callback: () => void) => {
+        isomorphicClerk.on('status', callback);
+        return () => {
+          isomorphicClerk.off('status', callback);
+        };
+      },
+      [isomorphicClerk],
+    ),
+    React.useCallback(() => `${isomorphicClerk.status}:${isomorphicClerk.loaded}`, [isomorphicClerk]),
+    () => 'loading:false',
+  );
+  const [status, loaded] = snapshot.split(':');
+  return { status, loaded: loaded === 'true' };
+};
+
 export const ClerkLoaded = ({ children }: React.PropsWithChildren<unknown>) => {
   useAssertWrappedByClerkProvider('ClerkLoaded');
 
-  const isomorphicClerk = useIsomorphicClerkContext();
-  if (!isomorphicClerk.loaded) {
+  const { loaded } = useClerkStatusSnapshot();
+  if (!loaded) {
     return null;
   }
   return children;
@@ -22,8 +41,8 @@ export const ClerkLoaded = ({ children }: React.PropsWithChildren<unknown>) => {
 export const ClerkLoading = ({ children }: React.PropsWithChildren<unknown>) => {
   useAssertWrappedByClerkProvider('ClerkLoading');
 
-  const isomorphicClerk = useIsomorphicClerkContext();
-  if (isomorphicClerk.status !== 'loading') {
+  const { status } = useClerkStatusSnapshot();
+  if (status !== 'loading') {
     return null;
   }
   return children;
@@ -32,8 +51,8 @@ export const ClerkLoading = ({ children }: React.PropsWithChildren<unknown>) => 
 export const ClerkFailed = ({ children }: React.PropsWithChildren<unknown>) => {
   useAssertWrappedByClerkProvider('ClerkFailed');
 
-  const isomorphicClerk = useIsomorphicClerkContext();
-  if (isomorphicClerk.status !== 'error') {
+  const { status } = useClerkStatusSnapshot();
+  if (status !== 'error') {
     return null;
   }
   return children;
@@ -42,8 +61,8 @@ export const ClerkFailed = ({ children }: React.PropsWithChildren<unknown>) => {
 export const ClerkDegraded = ({ children }: React.PropsWithChildren<unknown>) => {
   useAssertWrappedByClerkProvider('ClerkDegraded');
 
-  const isomorphicClerk = useIsomorphicClerkContext();
-  if (isomorphicClerk.status !== 'degraded') {
+  const { status } = useClerkStatusSnapshot();
+  if (status !== 'degraded') {
     return null;
   }
   return children;
