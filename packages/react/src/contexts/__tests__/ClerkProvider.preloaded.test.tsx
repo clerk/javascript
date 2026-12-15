@@ -1,22 +1,24 @@
 import { createClerkEventBus } from '@clerk/shared/clerkEventBus';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import React from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ClerkLoaded, ClerkLoading } from '../../components/controlComponents';
+import { ClerkDegraded, ClerkFailed, ClerkLoaded, ClerkLoading } from '../../components/controlComponents';
 import { useAuth } from '../../hooks';
 import { ClerkProvider } from '../ClerkProvider';
 
 vi.mock('@clerk/shared/loadClerkJsScript', () => ({
-  loadClerkJSScript: vi.fn().mockResolvedValue(null),
-  loadClerkUIScript: vi.fn().mockResolvedValue(null),
+  loadClerkJSScript: vi.fn(() => new Promise<never>(() => {})),
+  loadClerkUIScript: vi.fn(() => new Promise<never>(() => {})),
 }));
 
 const publishableKey = 'pk_test_Y2xlcmsuY2xlcmsuZGV2JA';
 
-function createClerkInstance({ loaded }: { loaded: boolean }) {
+function createClerkInstance({ loaded, status }: { loaded: boolean; status?: string }) {
   const eventBus = createClerkEventBus();
-  eventBus.emit('status', loaded ? 'ready' : 'loading');
+  eventBus.emit('status', status ?? (loaded ? 'ready' : 'loading'));
   const client = { id: 'client_xxx' };
   const session = {
     id: 'sess_xxx',
@@ -33,7 +35,7 @@ function createClerkInstance({ loaded }: { loaded: boolean }) {
   const resources = { client, session, user, organization };
   return {
     loaded,
-    status: loaded ? 'ready' : 'loading',
+    status: status ?? (loaded ? 'ready' : 'loading'),
     client,
     session,
     user,
@@ -114,4 +116,62 @@ describe('ClerkProvider with a preloaded Clerk instance', () => {
     expect(screen.getByText('loading')).toBeTruthy();
     expect(screen.queryByText('loaded content')).toBeNull();
   });
+
+  it.each([
+    { status: 'ready', expected: 'loaded content', absent: ['degraded content', 'failed content'] },
+    { status: 'degraded', expected: 'degraded content', absent: ['failed content'] },
+    { status: 'error', expected: 'failed content', absent: ['degraded content'] },
+  ])(
+    'hydrates server-rendered loading output before showing the preloaded $status state',
+    ({ status, expected, absent }) => {
+      const controls = (
+        <>
+          <ClerkLoading>
+            <div>loading</div>
+          </ClerkLoading>
+          <ClerkLoaded>
+            <div>loaded content</div>
+          </ClerkLoaded>
+          <ClerkDegraded>
+            <div>degraded content</div>
+          </ClerkDegraded>
+          <ClerkFailed>
+            <div>failed content</div>
+          </ClerkFailed>
+        </>
+      );
+      const serverHtml = renderToString(<ClerkProvider publishableKey={publishableKey}>{controls}</ClerkProvider>);
+      expect(serverHtml).toContain('loading');
+      expect(serverHtml).not.toContain('loaded content');
+
+      const container = document.createElement('div');
+      container.innerHTML = serverHtml;
+      document.body.appendChild(container);
+      const onRecoverableError = vi.fn();
+      const clerk = createClerkInstance({ loaded: true, status });
+      let root: ReturnType<typeof hydrateRoot> | undefined;
+      try {
+        act(() => {
+          root = hydrateRoot(
+            container,
+            <ClerkProvider
+              publishableKey={publishableKey}
+              Clerk={clerk as any}
+            >
+              {controls}
+            </ClerkProvider>,
+            { onRecoverableError },
+          );
+        });
+
+        expect(onRecoverableError).not.toHaveBeenCalled();
+        expect(screen.getByText(expected)).toBeTruthy();
+        expect(screen.queryByText('loading')).toBeNull();
+        absent.forEach(text => expect(screen.queryByText(text)).toBeNull());
+      } finally {
+        act(() => root?.unmount());
+        container.remove();
+      }
+    },
+  );
 });
