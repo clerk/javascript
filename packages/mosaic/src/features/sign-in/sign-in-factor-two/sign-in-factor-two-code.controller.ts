@@ -39,6 +39,7 @@ export function useSignInFactorTwoCodeController({
     applicationName,
     form: code.form,
     isPending: code.isPending,
+    showsNewDeviceNotice: factorTwo.showsNewDeviceNotice,
     globalErrorMessage: code.globalErrorMessage,
     onResend: code.onResend,
     canResend: sendCode !== undefined && code.canResend,

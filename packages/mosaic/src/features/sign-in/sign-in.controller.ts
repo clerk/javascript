@@ -46,6 +46,7 @@ interface FactorState<Method> {
 
 type FactorOneState = FactorState<SignInMethod>;
 
+/** Factor-two's state serves `factor-two` and the new-device check, which a sign-in never needs both of. */
 type FactorTwoState = FactorState<SignInFactorTwoMethod>;
 
 /** The factor an overlay event is for. */

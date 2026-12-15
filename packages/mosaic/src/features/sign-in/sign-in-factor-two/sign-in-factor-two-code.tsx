@@ -54,7 +54,7 @@ function codeCard(
 }
 
 export function SignInFactorTwoCodeView(props: SignInFactorTwoCodeViewProps) {
-  const { form, isPending, globalErrorMessage, onUseAnotherMethod, onBack } = props;
+  const { form, isPending, showsNewDeviceNotice, globalErrorMessage, onUseAnotherMethod, onBack } = props;
   const m = useMessages('signIn');
   const { title, description, fieldLabel, sentTo } = codeCard(props, m);
   const code = form.registerValue('code');
@@ -79,6 +79,7 @@ export function SignInFactorTwoCodeView(props: SignInFactorTwoCodeViewProps) {
           />
         ) : undefined
       }
+      notice={showsNewDeviceNotice ? m.clientTrust.notice : undefined}
       value={code.value}
       onValueChange={code.onValueChange}
       errorMessage={feedback?.type === 'error' ? feedback.message : undefined}

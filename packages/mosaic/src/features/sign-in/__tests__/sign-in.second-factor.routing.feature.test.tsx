@@ -11,7 +11,9 @@ import {
   ACTIVATION,
   codeSent,
   EMAIL,
+  emailCodeHeading,
   enterSecondFactorCode,
+  NEW_DEVICE_NOTICE,
   PASSWORD,
   passwordHeading,
   phoneCodeHeading,
@@ -25,6 +27,7 @@ import {
 } from './sign-in.fixtures';
 
 const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
+const NEW_DEVICE = { secondFactors: ['email_code'], newDevice: 'needs_client_trust' } as const satisfies FakeSignInUser;
 
 async function passwordFor(user: FakeSignInUser) {
   visit('/sign-in');
@@ -107,9 +110,50 @@ describe('the second factor in path routing', () => {
   });
 });
 
-describe('opening /sign-in/factor-two with nothing pending', () => {
-  const url = '/sign-in/factor-two';
+describe('the new-device check in path routing', () => {
+  it('shows the check at /sign-in/client-trust, and a reload shows it again and sends no second code', async () => {
+    const { fapi, unmount } = await passwordFor(NEW_DEVICE);
+    await emailCodeHeading();
+    await codeSent();
+    expect(window.location.pathname).toBe('/sign-in/client-trust');
 
+    await reload(unmount);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
+    expect(await codeSent()).toBeDisabled();
+    expect(window.location.pathname).toBe('/sign-in/client-trust');
+    expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
+  });
+
+  it('shows the check at /sign-in/factor-two when it comes as a second factor, and a reload sends no second code', async () => {
+    const { fapi, unmount } = await passwordFor({ ...NEW_DEVICE, newDevice: 'needs_second_factor' });
+    await emailCodeHeading();
+    await codeSent();
+    expect(window.location.pathname).toBe('/sign-in/factor-two');
+
+    await reload(unmount);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
+    expect(await codeSent()).toBeDisabled();
+    expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
+  });
+
+  it('moves a visit to /sign-in/factor-two to the check the sign-in is waiting on', async () => {
+    const { fapi, unmount } = await passwordFor(NEW_DEVICE);
+    await emailCodeHeading();
+    await codeSent();
+
+    await reload(unmount, '/sign-in/factor-two');
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in/client-trust'));
+    expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
+  });
+});
+
+describe.each(['/sign-in/factor-two', '/sign-in/client-trust'])('opening %s with nothing pending', url => {
   it('replaces it with start for a signed-out visitor', async () => {
     visit(`${url}?keep=1`);
     const entries = window.history.length;

@@ -15,7 +15,7 @@ export type SignInMethod =
 
 export type SignInCodeMethod = Extract<SignInMethod, { strategy: 'email_code' | 'phone_code' }>;
 
-/** A second factor factor-two draws, with its identity and what its requests send. */
+/** A second factor factor-two or the new-device check draws, with its identity and what its requests send. */
 export type SignInFactorTwoMethod =
   | { id: string; strategy: 'totp' }
   | { id: string; strategy: 'backup_code' }
@@ -31,7 +31,7 @@ export type SignInResult = {
   methods: readonly SignInMethod[];
   /** True when the sign-in needs a first factor and FAPI listed none. A listed factor with no screen yet keeps it false. */
   noMethods: boolean;
-  /** The second factors factor-two draws, in legacy's list order, and the one it opens on. */
+  /** The second factors factor-two or the new-device check draws, in legacy's list order, and the one they open on. */
   factorTwo: { startingMethod: SignInFactorTwoMethod | null; methods: readonly SignInFactorTwoMethod[] };
 } & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 
@@ -42,7 +42,8 @@ export type SignInNext =
 
 /**
  * Sign-in's screens: start, then factor-one's card for its method, or the method list, help or no-methods screen, then
- * the same for factor-two. `loading` shows when a finished sign-in has no card to come back to.
+ * the same for factor-two and the new-device check, which share their screens. `loading` shows when a finished sign-in
+ * has no card to come back to.
  */
 export type SignInScreen =
   | 'start'
@@ -86,7 +87,10 @@ export interface SignInFactorOneScreen extends SignInFactorOneFlow {
   applicationName: string;
 }
 
-/** What the flow gives factor-two's cards. A card shows Use another method only when it gets the callback. */
+/**
+ * What the flow gives factor-two's cards, on `factor-two` and on the new-device check. A card shows Use another method
+ * only when it gets the callback.
+ */
 export interface SignInFactorTwoFlow extends SignInScreenFlow {
   onUseAnotherMethod?: () => void;
   /** Leaves the sign-in for start. */
@@ -166,6 +170,8 @@ export interface SignInFactorTwoCodeViewProps {
   applicationName: string;
   form: UseFormResult<SignInCodeValues>;
   isPending: boolean;
+  /** Says the sign-in comes from a new device, above the form. */
+  showsNewDeviceNotice: boolean;
   globalErrorMessage?: string;
   onResend: () => void;
   canResend: boolean;
