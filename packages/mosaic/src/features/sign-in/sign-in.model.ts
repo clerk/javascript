@@ -88,7 +88,11 @@ export interface SignInFactorTwoModel {
   needsCode: (method: SignInCodeMethod, preparedMethodId: string | null) => boolean;
   /** Sends a code for the method from the sign-in the identifier started. */
   send: (method: SignInCodeMethod) => Promise<void>;
-  /** Checks the code or backup code against the sign-in. A sign-in already complete is returned as it is. */
+  /**
+   * Checks the code or backup code against the sign-in. A sign-in already complete is returned as it is. It takes the
+   * strategy where factor-one's `verify` takes the method. The authenticator app and backup code cards hold no method,
+   * and the attempt sends only the strategy and the code.
+   */
   verify: (strategy: SignInFactorTwoMethod['strategy'], value: string) => Promise<SignInResult>;
 }
 

@@ -46,6 +46,8 @@ interface FactorState<Method> {
 
 type FactorOneState = FactorState<SignInMethod>;
 
+// This state and the `factorTwo` step serve `factor-two` and `client-trust` both, where `docs/features.md` gives each
+// screen its own part. A sign-in never waits on both, and the new-device check draws factor-two's code card.
 type FactorTwoState = FactorState<SignInFactorTwoMethod>;
 
 type FactorStep = 'factorOne' | 'factorTwo';

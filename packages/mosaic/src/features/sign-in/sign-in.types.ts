@@ -211,6 +211,8 @@ export interface SignInViewProps {
   factorTwoCode: ReactNode;
   factorTwoBackupCode: ReactNode;
   factorTwoMethods: SignInFactorTwoMethodsViewProps;
+  // Factor-two's help is drawn by factor-one's view and typed with its props, where `docs/features.md` keeps a screen's
+  // view in the screen's folder. The card is the same for both factors, Email support and Back.
   factorTwoHelp: SignInFactorOneHelpViewProps;
   applicationLogo?: ApplicationLogoProps;
   renderBranding: boolean;

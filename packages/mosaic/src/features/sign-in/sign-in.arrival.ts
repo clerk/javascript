@@ -31,6 +31,9 @@ export function signInArrival({ session, isSingleSession, route, status }: SignI
     isTaskLoaded: true,
     isSignedOutOnly: true,
   });
+  // Sign-up's arrival takes `leave` from `sessionOverride` alone. This rule sits beside it because the override reads
+  // the session and not the sign-in's status. A finished sign-in is no reason to leave, since its session's activation
+  // navigates.
   const isBeforeSecondFactor =
     session.type === 'active' &&
     (route === 'factorTwo' || route === 'clientTrust') &&
