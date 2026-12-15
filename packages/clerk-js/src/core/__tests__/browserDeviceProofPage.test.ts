@@ -269,6 +269,17 @@ describe('browserDeviceProofPage', () => {
     expect(replaceTimeout).toHaveBeenCalledWith(timedOutUrl);
   });
 
+  it('preserves empty query fields and detects encoded markers before reloading', async () => {
+    const replace = vi.fn();
+    const base = 'https://clerk.example.com/a%5Fb?x=a%20b&&flag&';
+    const options = { frontendApi: '', serverTime: 1_797_292_800, replace };
+    expect(await runProofPage({ ...options, url: base + '#frag' })).toBe(base + '&__clerk_dpop_none=1#frag');
+    for (const marker of ['%5F%5Fclerk_dpop_none=1', '__%63lerk_dpop=proof']) {
+      expect(await runProofPage({ ...options, url: base + marker + '#frag' })).toBeNull();
+    }
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
   it('executes the self-contained proof-page IIFE artifact without Clerk initialization or external runtime dependencies', async () => {
     const iifePath = path.resolve(__dirname, '../../../dist/browser-device-binding-proof-page.iife.js');
     if (!fs.existsSync(iifePath)) {

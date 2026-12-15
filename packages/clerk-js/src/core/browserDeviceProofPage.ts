@@ -22,28 +22,11 @@ export type ProofPageRunOptions = {
   replace?: (nextUrl: string) => void;
 };
 
-const PROOF_PARAM_RE = /^(?:__clerk_dpop|__clerk_dpop_none)(?:=|$)/;
-
-function hasProofParam(url: URL): boolean {
-  return (
-    url.search.length > 1 &&
-    url.search
-      .slice(1)
-      .split('&')
-      .some(part => PROOF_PARAM_RE.test(part))
-  );
-}
-
-function withProofParam(url: URL, name: string, value: string): string {
-  const kept =
-    url.search.length > 1
-      ? url.search
-          .slice(1)
-          .split('&')
-          .filter(part => part.length > 0 && !PROOF_PARAM_RE.test(part))
-      : [];
-  kept.push(`${name}=${encodeURIComponent(value)}`);
-  return `${url.origin}${url.pathname}?${kept.join('&')}${url.hash}`;
+function withProofParam(href: string, name: string, value: string): string {
+  const hash = href.indexOf('#');
+  const base = hash < 0 ? href : href.slice(0, hash);
+  const fragment = hash < 0 ? '' : href.slice(hash);
+  return `${base}${base.includes('?') ? '&' : '?'}${name}=${encodeURIComponent(value)}${fragment}`;
 }
 
 export async function loadProofPageKey(
@@ -93,7 +76,10 @@ export async function runProofPage(options: ProofPageRunOptions): Promise<string
   } catch {
     return null;
   }
-  if (hasProofParam(targetUrl)) {
+  if (
+    targetUrl.searchParams.has(DEVICE_BINDING_QUERY_PARAM) ||
+    targetUrl.searchParams.has(DEVICE_BINDING_NONE_QUERY_PARAM)
+  ) {
     return null;
   }
 
@@ -127,8 +113,8 @@ export async function runProofPage(options: ProofPageRunOptions): Promise<string
   }
 
   const nextUrl = proof
-    ? withProofParam(targetUrl, DEVICE_BINDING_QUERY_PARAM, proof)
-    : withProofParam(targetUrl, DEVICE_BINDING_NONE_QUERY_PARAM, DEVICE_BINDING_NONE_VALUE);
+    ? withProofParam(href, DEVICE_BINDING_QUERY_PARAM, proof)
+    : withProofParam(href, DEVICE_BINDING_NONE_QUERY_PARAM, DEVICE_BINDING_NONE_VALUE);
 
   try {
     if (options.replace) {
