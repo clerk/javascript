@@ -1,5 +1,6 @@
 import { globSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { sep } from 'node:path';
 
 import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect';
 import { describe, expect, test } from 'vitest';
@@ -15,7 +16,9 @@ describe('Mosaic rule configuration', () => {
   test('keeps new message catalogs inside features', () => {
     const catalogs = globSync('**/*.messages.ts', {
       cwd: new URL('../../src/', import.meta.url),
-    }).filter(path => !path.startsWith('features/'));
+    })
+      .map(path => path.split(sep).join('/'))
+      .filter(path => !path.startsWith('features/'));
     expect(catalogs.sort()).toEqual([
       'components/chart/chart.messages.ts',
       'components/form/form.messages.ts',
