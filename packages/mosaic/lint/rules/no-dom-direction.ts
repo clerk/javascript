@@ -74,6 +74,14 @@ export const noDomDirection = defineRule({
             return 'computedStyle';
           }
         }
+        if (
+          node.name === 'getComputedStyle' &&
+          definition.node.type === 'FunctionDeclaration' &&
+          definition.node.parent.type === 'ExportNamedDeclaration' &&
+          /\/src\/primitives\/utils\/dom\.ts$/.test(context.filename.replaceAll('\\', '/'))
+        ) {
+          return 'computedStyle';
+        }
         const name = definition.name;
         if (name.type === 'Identifier' && name.typeAnnotation) {
           const typed = declaredSource(name.typeAnnotation);

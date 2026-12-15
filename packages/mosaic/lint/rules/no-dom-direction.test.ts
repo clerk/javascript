@@ -57,3 +57,19 @@ ruleTester.run('no-dom-direction', plugin.rules['no-dom-direction'], {
     errors: [{ messageId: 'useContext' }],
   })),
 });
+
+ruleTester.run('no-dom-direction', plugin.rules['no-dom-direction'], {
+  valid: [
+    {
+      filename: '/repo/packages/mosaic/src/primitives/utils/dom.ts',
+      code: 'function read(getComputedStyle: (element: unknown) => { direction: string }) { return getComputedStyle(element).direction; }',
+    },
+  ],
+  invalid: [
+    {
+      filename: '/repo/packages/mosaic/src/primitives/utils/dom.ts',
+      code: 'export function getComputedStyle(element: Element) { return getWindow(element).getComputedStyle(element); } const style = getComputedStyle(element); style.direction;',
+      errors: [{ messageId: 'useContext' }],
+    },
+  ],
+});

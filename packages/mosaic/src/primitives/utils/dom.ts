@@ -150,6 +150,7 @@ export function canScrollToward(element: Element, deltaX: number, deltaY: number
     return false;
   }
   const scrollLeft = Math.abs(element.scrollLeft);
+  // eslint-disable-next-line mosaic/no-dom-direction -- Interpret physical scrollLeft and drag deltas using the scroll container's CSS direction.
   const towardStart = style.direction === 'rtl' ? deltaX < 0 : deltaX > 0;
   return towardStart ? scrollLeft > 0 : scrollLeft + element.clientWidth < element.scrollWidth - 1;
 }
