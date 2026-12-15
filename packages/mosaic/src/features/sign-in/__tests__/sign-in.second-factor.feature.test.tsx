@@ -223,13 +223,19 @@ describe('signing in with a password and an SMS code', () => {
 describe('choosing another second factor', () => {
   const ALL = { secondFactors: ['backup_code', 'phone_code', 'totp'] } as const satisfies FakeSignInUser;
 
-  it('opens on the authenticator app, lists the others in legacy order, and signs in with a backup code', async () => {
+  it('opens on the authenticator app, lists every method in legacy order, and signs in with a backup code', async () => {
     const { user, navigate, fapi } = await passwordFor(ALL);
     await totpHeading();
 
     await user.click(screen.getByRole('button', { name: 'Use another method' }));
     expect(await methodsHeading()).toBeInTheDocument();
-    expect(methodButtons()).toEqual([`Send SMS code to ${MASKED_PHONE}`, 'Use a backup code', 'Back', 'Get help']);
+    expect(methodButtons()).toEqual([
+      'Use your authenticator app',
+      `Send SMS code to ${MASKED_PHONE}`,
+      'Use a backup code',
+      'Back',
+      'Get help',
+    ]);
     await user.click(screen.getByRole('button', { name: 'Use a backup code' }));
 
     expect(await backupCodeHeading()).toBeInTheDocument();
@@ -282,10 +288,22 @@ describe('choosing another second factor', () => {
     ]);
 
     await openMethods(user);
-    expect(methodButtons()).toEqual(['Use your authenticator app', 'Use a backup code', 'Back', 'Get help']);
     await user.click(screen.getByRole('button', { name: 'Use a backup code' }));
     await backupCodeHeading();
     await openMethods(user);
+    await user.click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
+
+    expect(await phoneCodeHeading()).toBeInTheDocument();
+    expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
+  });
+
+  it('returns to the card and sends no second code when the user picks the method they are on, as legacy lists it', async () => {
+    const { user, fapi } = await passwordFor({ secondFactors: ['backup_code', 'phone_code'] });
+    await phoneCodeHeading();
+    await codeSent();
+
+    await openMethods(user);
+    expect(methodButtons()).toEqual([`Send SMS code to ${MASKED_PHONE}`, 'Use a backup code', 'Back', 'Get help']);
     await user.click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
 
     expect(await phoneCodeHeading()).toBeInTheDocument();
@@ -326,7 +344,7 @@ describe('choosing another second factor', () => {
     await codeSent();
 
     await openMethods(user);
-    expect(methodButtons()).toEqual([`Email code to ${workEmail}`, 'Back', 'Get help']);
+    expect(methodButtons()).toEqual([`Email code to ${EMAIL}`, `Email code to ${workEmail}`, 'Back', 'Get help']);
     await user.click(screen.getByRole('button', { name: `Email code to ${workEmail}` }));
 
     expect(await emailCodeHeading()).toBeInTheDocument();
@@ -405,7 +423,7 @@ describe('signing in from a new device', () => {
     await codeSent();
     await openMethods(user);
 
-    expect(methodButtons()).toEqual([`Email code to ${EMAIL}`, 'Back', 'Get help']);
+    expect(methodButtons()).toEqual([`Email code to ${EMAIL}`, `Send SMS code to ${MASKED_PHONE}`, 'Back', 'Get help']);
   });
 
   it('shows a wrong code under the field and keeps the screen and its notice', async () => {

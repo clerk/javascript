@@ -181,15 +181,17 @@ const factorEvents = {
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
 /**
- * Opening the methods list and picking a method. `failed` takes neither: its sign-in is complete, so a picked code
- * method would prepare on an empty sign-in, and the card only retries the session. `finishing` keeps them so the card's
- * link stays in place, disabled, while the session activates.
+ * Opening the methods list and picking a method. Factor-one's list leaves out the card's own method, so it needs
+ * another one. Factor-two's lists every method, as `ui`'s does, so it needs a second one. `failed` takes neither event:
+ * its sign-in is complete, so a picked code method would prepare on an empty sign-in, and the card only retries the
+ * session. `finishing` keeps them so the card's link stays in place, disabled, while the session activates.
  */
 const methodEvents = {
   SHOW_METHODS: {
     guard: (context, event) => {
       const { overlay, methods, method } = currentFactor(context, event.step);
-      return overlay.length === 0 && otherMethods(methods, method).length > 0;
+      const hasList = event.step === 'factorOne' ? otherMethods(methods, method).length > 0 : methods.length > 1;
+      return overlay.length === 0 && hasList;
     },
     actions: flow.assign((context, event) => changeFactor(context, event.step, () => ({ overlay: ['methods'] }), 1)),
   },
@@ -443,7 +445,7 @@ export function useSignInController(
     },
     factorTwoMethod: factorTwo.method,
     factorTwoMethods: {
-      methods: otherMethods(factorTwo.methods, factorTwo.method),
+      methods: factorTwo.methods,
       onSelectMethod: two.onSelectMethod,
       onShowHelp: two.onShowHelp,
       onBack: two.onBack,
