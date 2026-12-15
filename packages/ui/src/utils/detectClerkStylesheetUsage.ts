@@ -1,5 +1,7 @@
 import { CLERK_ATTR_RE, CLERK_CLASS_RE, CLERK_INTERNAL_CLASS_RE, HAS_RE, POSITIONAL_PSEUDO_RE } from './cssPatterns';
 
+const MOSAIC_TABLE_EMPTY_RE = /^\.x[a-z0-9]+:has\(\.cl-table-empty\)$/;
+
 type ClerkStructuralHit = {
   stylesheetHref: string | null;
   selector: string;
@@ -104,7 +106,7 @@ function walkRules(rules: CSSRuleList, sheet: CSSStyleSheet, out: ClerkStructura
       const styleRule = rule as CSSStyleRule;
       const selectorText = styleRule.selectorText || '';
       for (const selector of splitSelectorList(selectorText)) {
-        if (!isProbablyClerkSelector(selector)) {
+        if (MOSAIC_TABLE_EMPTY_RE.test(selector) || !isProbablyClerkSelector(selector)) {
           continue;
         }
 
