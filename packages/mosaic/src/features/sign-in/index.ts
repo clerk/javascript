@@ -4,6 +4,10 @@ export { SignInFactorOneCodeView } from './sign-in-factor-one/sign-in-factor-one
 export { SignInFactorOneHelpView, SignInFactorOneNoMethodsView } from './sign-in-factor-one/sign-in-factor-one-help';
 export { SignInFactorOneMethodsView } from './sign-in-factor-one/sign-in-factor-one-methods';
 export { SignInFactorOnePasswordView } from './sign-in-factor-one/sign-in-factor-one-password';
+export { SignInFactorTwoBackupCodeView } from './sign-in-factor-two/sign-in-factor-two-backup-code';
+export { SignInFactorTwoCodeView } from './sign-in-factor-two/sign-in-factor-two-code';
+export { SignInFactorTwoMethodsView } from './sign-in-factor-two/sign-in-factor-two-methods';
+export { SignInFactorTwoTotpView } from './sign-in-factor-two/sign-in-factor-two-totp';
 export { SignInStartView } from './sign-in-start/sign-in-start';
 export { SignInView } from './sign-in.view';
 export type {
@@ -14,6 +18,11 @@ export type {
   SignInFactorOneMethodsViewProps,
   SignInFactorOnePasswordValues,
   SignInFactorOnePasswordViewProps,
+  SignInFactorTwoBackupCodeViewProps,
+  SignInFactorTwoCodeViewProps,
+  SignInFactorTwoMethod,
+  SignInFactorTwoMethodsViewProps,
+  SignInFactorTwoTotpViewProps,
   SignInIdentifierField,
   SignInMethod,
   SignInScreen,

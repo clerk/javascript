@@ -10,6 +10,11 @@ import type {
   SignInFactorOneMethodsViewProps,
   SignInFactorOnePasswordValues,
   SignInFactorOnePasswordViewProps,
+  SignInFactorTwoBackupCodeViewProps,
+  SignInFactorTwoCodeViewProps,
+  SignInFactorTwoMethod,
+  SignInFactorTwoMethodsViewProps,
+  SignInFactorTwoTotpViewProps,
   SignInMethod,
   SignInScreen,
   SignInStartValues,
@@ -19,6 +24,9 @@ import type {
 import {
   SignInFactorOneCodeView,
   SignInFactorOnePasswordView,
+  SignInFactorTwoBackupCodeView,
+  SignInFactorTwoCodeView,
+  SignInFactorTwoTotpView,
   SignInStartView,
   SignInView,
 } from '@clerk/mosaic/features/sign-in';
@@ -57,6 +65,12 @@ const PHONE_CODE: SignInCodeMethod = {
   identifier: '+15555550100',
 };
 const ALL_METHODS: readonly SignInMethod[] = [EMAIL_CODE, PHONE_CODE, PASSWORD_METHOD];
+const MASKED_PHONE_CODE: SignInCodeMethod = { ...PHONE_CODE, identifier: '+*********00' };
+const SECOND_FACTORS: readonly SignInFactorTwoMethod[] = [
+  { id: 'totp', strategy: 'totp' },
+  MASKED_PHONE_CODE,
+  { id: 'backup_code', strategy: 'backup_code' },
+];
 const PENDING_MS = 1000;
 
 const noop = () => undefined;
@@ -78,6 +92,12 @@ const IDLE_METHODS: SignInFactorOneMethodsViewProps = {
   onBack: noop,
 };
 const IDLE_HELP: SignInFactorOneHelpViewProps = { onEmailSupport: noop, onBack: noop };
+const IDLE_SECOND_FACTORS: SignInFactorTwoMethodsViewProps = {
+  methods: SECOND_FACTORS,
+  onSelectMethod: noop,
+  onShowHelp: noop,
+  onBack: noop,
+};
 
 function Surface(props: Pick<SignInViewProps, 'screen'> & Partial<SignInViewProps>) {
   return (
@@ -89,6 +109,10 @@ function Surface(props: Pick<SignInViewProps, 'screen'> & Partial<SignInViewProp
       methods={IDLE_METHODS}
       help={IDLE_HELP}
       noMethods={IDLE_HELP}
+      factorTwoCode={null}
+      factorTwoBackupCode={null}
+      factorTwoMethods={IDLE_SECOND_FACTORS}
+      factorTwoHelp={IDLE_HELP}
       applicationLogo={APPLICATION_LOGO}
       renderBranding
       {...props}
@@ -168,6 +192,86 @@ function FactorOneCode({
           canResend={false}
           resendRemainingSeconds={27}
           onEditIdentifier={noop}
+          onUseAnotherMethod={noop}
+          {...overrides}
+        />
+      }
+    />
+  );
+}
+
+function FactorTwoTotp({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorTwoTotpViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInCodeValues>({
+    initialValues: { code: error ? '111111' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <Surface
+      screen='factorTwoCode'
+      factorTwoCode={
+        <SignInFactorTwoTotpView
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
+          onUseAnotherMethod={noop}
+          onExit={noop}
+          {...overrides}
+        />
+      }
+    />
+  );
+}
+
+function FactorTwoCode({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorTwoCodeViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInCodeValues>({
+    initialValues: { code: error ? '111111' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <Surface
+      screen='factorTwoCode'
+      factorTwoCode={
+        <SignInFactorTwoCodeView
+          method={MASKED_PHONE_CODE}
+          applicationName={APPLICATION_NAME}
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
+          showsNewDeviceNotice={false}
+          onResend={noop}
+          canResend={false}
+          resendRemainingSeconds={27}
+          onUseAnotherMethod={noop}
+          onExit={noop}
+          {...overrides}
+        />
+      }
+    />
+  );
+}
+
+function FactorTwoBackupCode({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorTwoBackupCodeViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInCodeValues>({
+    initialValues: { code: error ? 'not-a-code' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <Surface
+      screen='factorTwoBackupCode'
+      factorTwoBackupCode={
+        <SignInFactorTwoBackupCodeView
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
           onUseAnotherMethod={noop}
           {...overrides}
         />
@@ -365,4 +469,88 @@ export function FactorOneHelp() {
 
 export function FactorOneNoMethods() {
   return <Surface screen='noMethods' />;
+}
+
+export function FactorTwoAuthenticatorCode() {
+  return <FactorTwoTotp />;
+}
+
+export function FactorTwoAuthenticatorOnly() {
+  return <FactorTwoTotp onUseAnotherMethod={undefined} />;
+}
+
+export function FactorTwoAuthenticatorCodeError() {
+  return <FactorTwoTotp error='Incorrect code' />;
+}
+
+export function FactorTwoActivationError() {
+  return <FactorTwoTotp globalErrorMessage='The session could not be activated.' />;
+}
+
+export function FactorTwoPhoneCode() {
+  return <FactorTwoCode />;
+}
+
+export function FactorTwoEmailCode() {
+  return <FactorTwoCode method={EMAIL_CODE} />;
+}
+
+export function FactorTwoCodeResend() {
+  return (
+    <FactorTwoCode
+      canResend
+      resendRemainingSeconds={undefined}
+    />
+  );
+}
+
+export function FactorTwoCodeError() {
+  return <FactorTwoCode error='Incorrect code' />;
+}
+
+export function FactorTwoCodePending() {
+  return <FactorTwoCode isPending />;
+}
+
+export function FactorTwoBackupCodeCard() {
+  return <FactorTwoBackupCode />;
+}
+
+export function FactorTwoBackupCodeError() {
+  return <FactorTwoBackupCode error='Incorrect code' />;
+}
+
+export function FactorTwoAlternativeMethods() {
+  return <Surface screen='factorTwoMethods' />;
+}
+
+export function FactorTwoHelp() {
+  return <Surface screen='factorTwoHelp' />;
+}
+
+export function NewDeviceEmailCode() {
+  return (
+    <FactorTwoCode
+      method={EMAIL_CODE}
+      showsNewDeviceNotice
+      onUseAnotherMethod={undefined}
+    />
+  );
+}
+
+export function NewDevicePhoneCode() {
+  return <FactorTwoCode showsNewDeviceNotice />;
+}
+
+export function NewDeviceMethods() {
+  return (
+    <Surface
+      screen='factorTwoMethods'
+      factorTwoMethods={{ ...IDLE_SECOND_FACTORS, methods: [EMAIL_CODE, MASKED_PHONE_CODE] }}
+    />
+  );
+}
+
+export function Loading() {
+  return <Surface screen='loading' />;
 }
