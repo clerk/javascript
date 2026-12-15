@@ -1,13 +1,16 @@
 import type {
+  ClerkAPIErrorJSON,
   ClientJSON,
   SignInFirstFactorJSON,
   SignInJSON,
   SignInSecondFactorJSON,
   UserJSON,
+  VerificationJSON,
 } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 
-import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
+import type { FapiEnvironment } from '../fapi';
+import { fapiEmailAddress, fapiSession, fapiSignIn, fapiSignUp, fapiUser, fapiVerification } from '../fapi';
 import { envelope, missing, VERIFICATION_CODE } from './shared';
 
 export type FakeSignInFirstFactor =
@@ -58,9 +61,22 @@ export interface FakeSignInUser {
   requiresNewPassword?: boolean;
 }
 
+/**
+ * What a provider answers for the sign-in its button started: a seeded user, by identifier, who signs in or still owes
+ * a first factor, or the second factor or new password the user is seeded with, an account Clerk does not have yet, a
+ * session this client already holds, or a failure.
+ */
+export type FakeSignInOAuthAccount =
+  | { identifier: string; needsFirstFactor?: boolean }
+  | { newUser: { emailAddress: string; missingFields?: readonly string[] } }
+  | { signedInSession: string }
+  | { error: { code: string; message: string; meta?: ClerkAPIErrorJSON['meta'] } };
+
 export interface FakeSignInSeed {
   /** Users by the identifier typed on start, an email address or a username. */
   users?: Record<string, FakeSignInUser>;
+  /** What each provider answers, by strategy. */
+  oauth?: Record<string, FakeSignInOAuthAccount>;
 }
 
 export interface FakeSignInState {
@@ -75,6 +91,11 @@ export interface FakeSignInState {
   secondFactorPreparations: Array<{ signInId: string; strategy: string; identificationId: string }>;
   /** Every `reset_password` body this family answered, with the sign-in it was sent to. */
   passwordResets: Array<{ signInId: string; password: string; signOutOfOtherSessions: string | null }>;
+  oauth: Record<string, FakeSignInOAuthAccount>;
+  /** Every `POST /v1/client/sign_ups` body that transferred a provider's new account to a sign-up. */
+  transfers: URLSearchParams[];
+  /** Plays the provider sending the browser back: the sign-in on the client becomes what the provider's account leads to. */
+  returnFromOAuth: () => void;
 }
 
 export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
@@ -86,6 +107,11 @@ export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
     secondFactorAttempts: [],
     secondFactorPreparations: [],
     passwordResets: [],
+    oauth: seed.oauth ?? {},
+    transfers: [],
+    returnFromOAuth: () => {
+      throw new Error('The fake FAPI has not started');
+    },
   };
 }
 
@@ -256,14 +282,16 @@ const invalidStrategy = () =>
  * when the user has one, as FAPI answers it with enumeration protection off. A reset code answers `needs_new_password`,
  * and `reset_password` holds the new password until the sign-in creates its session, as FAPI does, and moves on to the
  * second factor or a session; it never asks for the new-device check, as FAPI does not after a reset. The right code
- * is `VERIFICATION_CODE`, and the right backup code is `BACKUP_CODE`. It answers only once `users` is seeded, and
- * leaves every other sign-in request to the sign-up family's wallet, One Tap and transfer handlers.
+ * is `VERIFICATION_CODE`, and the right backup code is `BACKUP_CODE`. A sign-in a provider's button starts gets a
+ * redirect to the provider, `returnFromOAuth()` plays the provider's answer, an empty create starts the sign-in over,
+ * and a provider's new account transfers to a sign-up. It answers only once `users` or `oauth` is seeded, and leaves
+ * every other sign-in request to the sign-up family's wallet, One Tap and transfer handlers.
  */
 export function signInHandlers(
-  state: { client: ClientJSON; signIn: FakeSignInState },
+  state: { client: ClientJSON; environment: FapiEnvironment; signIn: FakeSignInState },
   fapiUrl: (path: string) => string,
 ) {
-  const isSeeded = () => Object.keys(state.signIn.users).length > 0;
+  const isSeeded = () => Object.keys(state.signIn.users).length > 0 || Object.keys(state.signIn.oauth).length > 0;
   const current = (id: unknown) =>
     typeof id === 'string' && id.startsWith(ID_PREFIX) && state.client.sign_in?.id === id
       ? state.client.sign_in
@@ -283,14 +311,8 @@ export function signInHandlers(
     state.client = { ...state.client, sign_in: next };
     return envelope(next, state.client);
   };
-  const newPasswords = new Map<string, string>();
-  const completed = (signIn: SignInJSON) => {
-    const user = state.signIn.users[signIn.identifier];
-    const password = newPasswords.get(signIn.id);
-    if (user && password !== undefined) {
-      state.signIn.users = { ...state.signIn.users, [signIn.identifier]: { ...user, password } };
-    }
-    const session = fapiSession({ id: `sess_${signIn.id}`, user: userFor(signIn.identifier) });
+  const completedWith = (signIn: SignInJSON, user: UserJSON) => {
+    const session = fapiSession({ id: `sess_${signIn.id}`, user });
     const complete = {
       ...signIn,
       status: 'complete',
@@ -298,15 +320,139 @@ export function signInHandlers(
       supported_second_factors: null,
       created_session_id: session.id,
     };
-    state.client = { ...state.client, sessions: [...state.client.sessions, session], sign_in: null };
+    return { complete, sessions: [...state.client.sessions, session] };
+  };
+  const newPasswords = new Map<string, string>();
+  const completed = (signIn: SignInJSON) => {
+    const user = state.signIn.users[signIn.identifier];
+    const password = newPasswords.get(signIn.id);
+    if (user && password !== undefined) {
+      state.signIn.users = { ...state.signIn.users, [signIn.identifier]: { ...user, password } };
+    }
+    const { complete, sessions } = completedWith(signIn, userFor(signIn.identifier));
+    state.client = { ...state.client, sessions, sign_in: null };
     return envelope(complete, state.client);
+  };
+  const nextId = () => `${ID_PREFIX}${state.signIn.creations.length}`;
+  const store = (signIn: SignInJSON) => {
+    state.client = { ...state.client, sign_in: signIn };
+    return envelope(signIn, state.client);
+  };
+
+  const startOAuth = (body: URLSearchParams) => {
+    const strategy = body.get('strategy') ?? '';
+    const provider =
+      state.environment.user_settings.social[strategy as keyof FapiEnvironment['user_settings']['social']];
+    if (!provider?.enabled || !provider.authenticatable) {
+      return rejected('form_param_value_invalid', 'strategy does not match one of the allowed values.', 422, {
+        param_name: 'strategy',
+      });
+    }
+    if (!body.get('redirect_url')) {
+      return rejected('form_conditional_param_missing', 'redirect_url must be included.', 422, {
+        param_name: 'redirect_url',
+      });
+    }
+    return store(
+      fapiSignIn({
+        id: nextId(),
+        identifier: '',
+        status: 'needs_identifier',
+        first_factor_verification: fapiVerification(strategy, {
+          external_verification_redirect_url: `https://oauth.example/authorize?strategy=${strategy}`,
+        }),
+      }),
+    );
+  };
+
+  state.signIn.returnFromOAuth = () => {
+    const signIn = state.client.sign_in;
+    const verification = signIn?.first_factor_verification;
+    const account = verification ? state.signIn.oauth[verification.strategy] : undefined;
+    if (!signIn || !verification || !account) {
+      throw new Error('No OAuth sign-in to return from');
+    }
+    const { external_verification_redirect_url: _left, ...returned } = verification;
+    const withVerification = (changes: Partial<VerificationJSON>): SignInJSON => ({
+      ...signIn,
+      first_factor_verification: { ...returned, ...changes },
+    });
+    const failed = (status: VerificationJSON['status'], code: string, message: string, meta = {}) =>
+      withVerification({ status, error: { code, message, long_message: message, meta } });
+    if ('error' in account) {
+      const { code, message, meta } = account.error;
+      state.client = { ...state.client, sign_in: failed('unverified', code, message, meta) };
+      return;
+    }
+    if ('signedInSession' in account) {
+      state.client = {
+        ...state.client,
+        sign_in: failed('failed', 'identifier_already_signed_in', "You're already signed in.", {
+          session_id: account.signedInSession,
+        }),
+      };
+      return;
+    }
+    if ('newUser' in account) {
+      state.client = {
+        ...state.client,
+        sign_in: failed('transferable', 'external_account_not_found', 'The External Account was not found.'),
+      };
+      return;
+    }
+    const user = state.signIn.users[account.identifier];
+    const identified = { ...withVerification({ status: 'verified' }), identifier: account.identifier };
+    if (account.needsFirstFactor) {
+      state.client = {
+        ...state.client,
+        sign_in: {
+          ...identified,
+          status: 'needs_first_factor',
+          first_factor_verification: null,
+          supported_first_factors: (user?.firstFactors ?? ['password']).flatMap(strategy =>
+            firstFactorsFor(strategy, account.identifier, user ?? {}),
+          ),
+        },
+      };
+      return;
+    }
+    if (user?.requiresNewPassword) {
+      state.client = { ...state.client, sign_in: { ...identified, status: 'needs_new_password' } };
+      return;
+    }
+    if (user?.secondFactors?.length) {
+      state.client = {
+        ...state.client,
+        sign_in: {
+          ...identified,
+          status: 'needs_second_factor',
+          supported_second_factors: user.secondFactors.flatMap(secondFactor =>
+            secondFactorsFor(secondFactor, account.identifier, user),
+          ),
+        },
+      };
+      return;
+    }
+    const { complete, sessions } = completedWith(identified, userFor(account.identifier));
+    state.client = { ...state.client, sessions, sign_in: complete as unknown as SignInJSON };
   };
 
   return [
     http.post(fapiUrl('/v1/client/sign_ins'), async ({ request }) => {
       const body = new URLSearchParams(await request.clone().text());
       const identifier = body.get('identifier');
-      if (!isSeeded() || identifier === null || body.has('strategy') || body.has('transfer')) {
+      if (!isSeeded() || body.has('transfer')) {
+        return undefined;
+      }
+      if (body.get('strategy')?.startsWith('oauth_')) {
+        state.signIn.creations.push(body);
+        return startOAuth(body);
+      }
+      if (identifier === null && !body.has('strategy')) {
+        state.signIn.creations.push(body);
+        return store(fapiSignIn({ id: nextId(), identifier: '', status: 'needs_identifier' }));
+      }
+      if (identifier === null || body.has('strategy')) {
         return undefined;
       }
       state.signIn.creations.push(body);
@@ -322,7 +468,7 @@ export function signInHandlers(
         return rejected('form_identifier_not_found', "Couldn't find your account.", 422, { param_name: 'identifier' });
       }
       const signIn = fapiSignIn({
-        id: `${ID_PREFIX}${state.signIn.creations.length}`,
+        id: nextId(),
         identifier,
         supported_first_factors: (user.firstFactors ?? ['password']).flatMap(strategy =>
           firstFactorsFor(strategy, identifier, user),
@@ -468,6 +614,43 @@ export function signInHandlers(
         ...(signIn.client_trust_state ? { client_trust_state: 'known' as const } : {}),
         second_factor_verification: fapiVerification(strategy, { status: 'verified' }),
       });
+    }),
+    http.post(fapiUrl('/v1/client/sign_ups'), async ({ request }) => {
+      const body = new URLSearchParams(await request.clone().text());
+      const signIn = state.client.sign_in;
+      const verification = signIn?.first_factor_verification;
+      const account = verification ? state.signIn.oauth[verification.strategy] : undefined;
+      if (body.get('transfer') !== 'true' || verification?.status !== 'transferable' || !account) {
+        return undefined;
+      }
+      if (!('newUser' in account)) {
+        return rejected('form_param_missing', 'This sign-in has no account to transfer.', 422, {});
+      }
+      state.signIn.transfers.push(body);
+      const { emailAddress, missingFields = [] } = account.newUser;
+      const signUp = fapiSignUp({
+        id: `sua_transfer_${state.signIn.transfers.length}`,
+        email_address: emailAddress,
+        external_account_strategy: verification.strategy,
+        missing_fields: [...missingFields],
+        required_fields: [...missingFields],
+      });
+      if (missingFields.length > 0) {
+        state.client = { ...state.client, sign_in: null, sign_up: signUp };
+        return envelope(signUp, state.client);
+      }
+      const session = fapiSession({
+        id: `sess_${signUp.id}`,
+        user: fapiUser({
+          id: `user_${signUp.id}`,
+          email_addresses: [fapiEmailAddress({ id: EMAIL_ID, email_address: emailAddress })],
+        }),
+      });
+      state.client = { ...state.client, sessions: [...state.client.sessions, session], sign_in: null, sign_up: null };
+      return envelope(
+        { ...signUp, status: 'complete', created_session_id: session.id, created_user_id: session.user.id },
+        state.client,
+      );
     }),
   ];
 }
