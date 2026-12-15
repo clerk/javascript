@@ -3,7 +3,6 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { useMessages } from '../../localization';
 import { fill } from '../../localization/messages';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -41,18 +40,17 @@ export const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(function M
     value,
     max,
     onValueChange,
-    label: labelProp,
-    countLabel: countLabelProp,
-    stepLabel: stepLabelProp,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+    label = 'Step',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+    countLabel = '{step} of {total}',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+    stepLabel = 'Step {step}',
     xstyle,
     ...rest
   },
   ref,
 ) {
-  const m = useMessages('stepper');
-  const label = labelProp === undefined ? m.label : labelProp;
-  const countLabel = countLabelProp === undefined ? m.countLabel : countLabelProp;
-  const stepLabel = stepLabelProp === undefined ? m.stepLabel : stepLabelProp;
   const count = atLeastOne(max);
   const current = Math.min(atLeastOne(value), count);
   const steps = Array.from({ length: count }, (_, index) => index + 1);

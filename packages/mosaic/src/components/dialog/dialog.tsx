@@ -6,7 +6,6 @@ import React from 'react';
 import { useAccessibleDescriptionWarning } from '../../hooks/use-accessible-description-warning';
 import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import { X } from '../../icons/glyphs/x';
-import { useMessages } from '../../localization';
 import type {
   DialogFocusTarget,
   DialogHandle,
@@ -259,11 +258,10 @@ function useCloseButtonWarning(isAlert: boolean) {
  * choice away from the consumer.
  */
 const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function DialogCloseButton(
-  { 'aria-label': ariaLabelProp, xstyle, ...rest },
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+  { 'aria-label': ariaLabel = 'Close', xstyle, ...rest },
   ref,
 ) {
-  const m = useMessages('dialog');
-  const ariaLabel = ariaLabelProp === undefined ? m.close : ariaLabelProp;
   const surface = React.useContext(DialogContext);
   const showCloseButton = React.useContext(ShowCloseButtonContext);
   const { role } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');

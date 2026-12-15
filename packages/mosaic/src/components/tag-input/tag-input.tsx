@@ -4,7 +4,6 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { X } from '../../icons/glyphs/x';
-import { fill, useMessages } from '../../localization';
 import { useLayoutAnimation } from '../../primitives/hooks';
 import type {
   TagInputInputProps as PrimitiveTagInputInputProps,
@@ -41,6 +40,9 @@ export interface TagInputProps
     TagInputRootProps {
   removeLabel?: (value: string) => string;
 }
+
+// eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+const defaultRemoveLabel = (value: string) => `Remove ${value}`;
 
 type LayoutItemProps = ReturnType<typeof useLayoutAnimation>['itemProps'];
 
@@ -105,7 +107,7 @@ export const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(functi
     delimiters,
     name,
     form,
-    removeLabel: removeLabelProp,
+    removeLabel = defaultRemoveLabel,
     disabled: disabledProp,
     required: requiredProp,
     id,
@@ -117,8 +119,6 @@ export const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(functi
   },
   ref,
 ) {
-  const m = useMessages('tagInput');
-  const removeLabel = removeLabelProp ?? ((value: string) => fill(m.remove, { value }));
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,

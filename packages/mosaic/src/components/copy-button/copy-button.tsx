@@ -5,7 +5,6 @@ import React from 'react';
 
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { Clipboard } from '../../icons/glyphs/clipboard';
-import { useMessages } from '../../localization';
 import type { ToastSide } from '../../primitives/toast';
 import { Toast } from '../../primitives/toast';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -47,8 +46,10 @@ const CopyButtonTrigger = React.forwardRef<HTMLButtonElement, Omit<CopyButtonPro
   function CopyButtonTrigger(
     {
       value,
-      label: labelProp,
-      copiedLabel: copiedLabelProp,
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+      label = 'Copy',
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+      copiedLabel = 'Copied',
       side = 'top',
       onCopy,
       onCopyError,
@@ -61,9 +62,6 @@ const CopyButtonTrigger = React.forwardRef<HTMLButtonElement, Omit<CopyButtonPro
     },
     ref,
   ) {
-    const m = useMessages('copyButton');
-    const label = labelProp === undefined ? m.label : labelProp;
-    const copiedLabel = copiedLabelProp === undefined ? m.copiedLabel : copiedLabelProp;
     const manager = Toast.useToastManager();
 
     const copy = async (anchor: HTMLElement) => {

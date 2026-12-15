@@ -6,7 +6,6 @@ import React from 'react';
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { ChevronDown } from '../../icons/glyphs/chevron-down';
 import { X } from '../../icons/glyphs/x';
-import { useMessages } from '../../localization';
 import type { ComboboxProps } from '../../primitives/combobox';
 import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
 import { useRender } from '../../primitives/utils';
@@ -83,10 +82,8 @@ export const ComboboxClear = React.forwardRef<HTMLButtonElement, ComboboxClearPr
   { xstyle, render, children, ...rest },
   ref,
 ) {
-  const m = useMessages('combobox');
   return (
     <HeadlessCombobox.Clear
-      aria-label={m.clear}
       ref={ref}
       render={
         render ??

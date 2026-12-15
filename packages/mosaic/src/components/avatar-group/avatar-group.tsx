@@ -3,7 +3,6 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { useMessages } from '../../localization';
 import { fill } from '../../localization/messages';
 import { useRender } from '../../primitives/utils';
 import { Provider, useRequiredContext } from '../../primitives/utils/context';
@@ -67,9 +66,8 @@ export interface AvatarGroupOverflowProps extends MosaicComponentProps<'span'> {
 }
 
 const AvatarGroupOverflow = React.forwardRef<HTMLSpanElement, AvatarGroupOverflowProps>(
-  function MosaicAvatarGroupOverflow({ count, label: labelProp, render, children, xstyle, ...rest }, ref) {
-    const m = useMessages('avatarGroup');
-    const label = labelProp === undefined ? m.label : labelProp;
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+  function MosaicAvatarGroupOverflow({ count, label = '{count} more', render, children, xstyle, ...rest }, ref) {
     const group = useRequiredContext(AvatarGroupContext, 'AvatarGroup.Root');
     const { shape, size } = group;
     const interactive = Boolean(render);

@@ -1,3 +1,4 @@
+import { globSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect';
@@ -11,6 +12,19 @@ import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts'
 const testFiles = ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'];
 
 describe('Mosaic rule configuration', () => {
+  test('keeps new message catalogs inside features', () => {
+    const catalogs = globSync('**/*.messages.ts', {
+      cwd: new URL('../../src/', import.meta.url),
+    }).filter(path => !path.startsWith('features/'));
+    expect(catalogs.sort()).toEqual([
+      'components/chart/chart.messages.ts',
+      'components/form/form.messages.ts',
+      'components/profile/profile.messages.ts',
+      'localization/errors.messages.ts',
+      'localization/roles.messages.ts',
+    ]);
+  });
+
   test('registers the custom and third-party plugins', () => {
     expect(config.plugins).toEqual(expect.arrayContaining(['typescript', 'vitest']));
     expect(config.jsPlugins).toEqual(

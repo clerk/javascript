@@ -8,7 +8,6 @@ import React from 'react';
 
 import { ChevronDown } from '../../icons/glyphs/chevron-down';
 import { MagnifyingGlass } from '../../icons/glyphs/magnifying-glass';
-import { useMessages } from '../../localization';
 import { fill } from '../../localization/messages';
 import { Button } from '../../primitives/button';
 import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
@@ -87,8 +86,10 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
     countryTriggerLabel,
     countryPopupLabel,
     countrySearchLabel,
-    countrySearchPlaceholder: countrySearchPlaceholderProp,
-    noResultsMessage: noResultsMessageProp,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+    countrySearchPlaceholder = 'Search',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
+    noResultsMessage = 'No countries found',
     disabled: disabledProp,
     required: requiredProp,
     id,
@@ -106,10 +107,6 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
   },
   forwardedRef,
 ) {
-  const m = useMessages('phoneInput');
-  const countrySearchPlaceholder =
-    countrySearchPlaceholderProp === undefined ? m.countrySearchPlaceholder : countrySearchPlaceholderProp;
-  const noResultsMessage = noResultsMessageProp === undefined ? m.noResultsMessage : noResultsMessageProp;
   const inputDefaults = React.useContext(InputContext);
   const size = sizeProp ?? inputDefaults?.size ?? 'md';
   const field = React.useContext(FieldContext);
