@@ -2,14 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { signInMessages } from '../sign-in.messages';
 import type { SignInCodeMethod, SignInMethod, SignInOverlay, SignInScreen } from '../sign-in.types';
-import type { FirstFactorVerificationState } from '../sign-in.utils';
-import {
-  initialPreparedMethodId,
-  methodLabel,
-  needsFirstFactorCode,
-  otherMethods,
-  signInScreen,
-} from '../sign-in.utils';
+import type { FactorVerificationState } from '../sign-in.utils';
+import { initialPreparedMethodId, methodLabel, needsCodeSent, otherMethods, signInScreen } from '../sign-in.utils';
 
 const PASSWORD: SignInMethod = { id: 'password', strategy: 'password' };
 const EMAIL_A: SignInCodeMethod = {
@@ -38,7 +32,7 @@ describe('initialPreparedMethodId', () => {
     ).toBeNull();
   });
 
-  it.each<[string, SignInMethod | null, FirstFactorVerificationState, string | null]>([
+  it.each<[string, SignInMethod | null, FactorVerificationState, string | null]>([
     [
       'returns the starting code id when an unverified code is already out',
       EMAIL_A,
@@ -65,8 +59,8 @@ describe('initialPreparedMethodId', () => {
   });
 });
 
-describe('needsFirstFactorCode', () => {
-  it.each<[string, SignInCodeMethod, FirstFactorVerificationState, string | null, boolean]>([
+describe('needsCodeSent', () => {
+  it.each<[string, SignInCodeMethod, FactorVerificationState, string | null, boolean]>([
     ['sends when nothing has been prepared', EMAIL_A, { status: null, strategy: null }, null, true],
     [
       'skips when the same method is already unverified',
@@ -118,7 +112,7 @@ describe('needsFirstFactorCode', () => {
       true,
     ],
   ])('%s', (_name, method, verification, preparedMethodId, expected) => {
-    expect(needsFirstFactorCode(method, verification, preparedMethodId)).toBe(expected);
+    expect(needsCodeSent(method, verification, preparedMethodId)).toBe(expected);
   });
 });
 

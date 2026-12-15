@@ -89,14 +89,14 @@ export interface SignInFactorOnePasswordViewProps {
   onShowHelp?: () => void;
 }
 
-export interface SignInFactorOneCodeValues {
+export interface SignInCodeValues {
   code: string;
 }
 
 export interface SignInFactorOneCodeViewProps {
   method: SignInCodeMethod;
   applicationName: string;
-  form: UseFormResult<SignInFactorOneCodeValues>;
+  form: UseFormResult<SignInCodeValues>;
   isPending: boolean;
   canEditIdentifier: boolean;
   globalErrorMessage?: string;

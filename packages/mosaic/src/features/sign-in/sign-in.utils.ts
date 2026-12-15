@@ -6,7 +6,7 @@ import { formatPhoneIdentifier } from '../auth-flow/auth-flow.utils';
 import type { SignInRoute } from './sign-in.routes';
 import type { SignInCodeMethod, SignInMethod, SignInOverlay, SignInScreen } from './sign-in.types';
 
-export type FirstFactorVerificationState = Pick<VerificationResource, 'status' | 'strategy'>;
+export type FactorVerificationState = Pick<VerificationResource, 'status' | 'strategy'>;
 
 /**
  * The starting method's id when a code is already out on arrival, matching `ui`'s `lastPreparedFactorKeyRef`
@@ -17,7 +17,7 @@ export type FirstFactorVerificationState = Pick<VerificationResource, 'status' |
 export function initialPreparedMethodId(
   startingMethod: SignInMethod | null,
   methods: readonly SignInMethod[],
-  verification: FirstFactorVerificationState,
+  verification: FactorVerificationState,
 ): string | null {
   if (!startingMethod || startingMethod.strategy === 'password') {
     return null;
@@ -34,9 +34,9 @@ export function initialPreparedMethodId(
  * Whether opening `method` needs a code sent. Skips when this sign-in already prepared the same method (by id, so a
  * second email address still sends) and its verification is still pending or verified, as `ui`'s code form checks.
  */
-export function needsFirstFactorCode(
+export function needsCodeSent(
   method: SignInCodeMethod,
-  verification: FirstFactorVerificationState,
+  verification: FactorVerificationState,
   preparedMethodId: string | null,
 ): boolean {
   const active = verification.status === 'unverified' || verification.status === 'verified';

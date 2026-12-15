@@ -4,7 +4,7 @@ import type { UseFormResult } from '@clerk/mosaic/components/form';
 import { useForm } from '@clerk/mosaic/components/form';
 import type {
   SignInCodeMethod,
-  SignInFactorOneCodeValues,
+  SignInCodeValues,
   SignInFactorOneCodeViewProps,
   SignInFactorOneHelpViewProps,
   SignInFactorOneMethodsViewProps,
@@ -149,7 +149,7 @@ function FactorOneCode({
   error,
   ...overrides
 }: Partial<Omit<SignInFactorOneCodeViewProps, 'form'>> & { error?: string }) {
-  const form = useForm<SignInFactorOneCodeValues>({
+  const form = useForm<SignInCodeValues>({
     initialValues: { code: error ? '111111' : '' },
     onSubmit: () => Promise.resolve(),
   });
@@ -192,7 +192,7 @@ export function Default() {
     initialValues: { password: '' },
     onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
   });
-  const code = useForm<SignInFactorOneCodeValues>({
+  const code = useForm<SignInCodeValues>({
     initialValues: { code: '' },
     onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
   });

@@ -4,8 +4,8 @@ import type { SignInFactorOneModel } from '../sign-in.model';
 import type { SignInModelScope } from '../sign-in.scope.model';
 import { saved } from '../sign-in.scope.model';
 import type { SignInMethod } from '../sign-in.types';
-import type { FirstFactorVerificationState } from '../sign-in.utils';
-import { initialPreparedMethodId, needsFirstFactorCode } from '../sign-in.utils';
+import type { FactorVerificationState } from '../sign-in.utils';
+import { initialPreparedMethodId, needsCodeSent } from '../sign-in.utils';
 
 function attemptParams(method: SignInMethod, value: string): AttemptFirstFactorParams {
   switch (method.strategy) {
@@ -19,7 +19,7 @@ function attemptParams(method: SignInMethod, value: string): AttemptFirstFactorP
 
 export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
   const { clerk, signIn, result, supportEmail, next } = scope;
-  const verification: FirstFactorVerificationState = {
+  const verification: FactorVerificationState = {
     status: signIn.firstFactorVerification.status,
     strategy: signIn.firstFactorVerification.strategy,
   };
@@ -31,7 +31,7 @@ export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
     methods: result.methods,
     noMethods: result.noMethods,
     initialPreparedMethodId: initialPreparedMethodId(result.startingMethod, result.methods, verification),
-    needsCode: (method, preparedMethodId) => needsFirstFactorCode(method, verification, preparedMethodId),
+    needsCode: (method, preparedMethodId) => needsCodeSent(method, verification, preparedMethodId),
     send: async method => {
       await clerk.client.signIn.prepareFirstFactor(
         method.strategy === 'email_code'
