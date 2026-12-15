@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode } from 'react';
 
 import type { AdditionalOAuthScopes } from './user-profile-connected-accounts-section/user-profile-connected-accounts-section.model';
 
@@ -10,24 +10,14 @@ export interface UserProfileOptions {
    * @example { google: ['https://www.googleapis.com/auth/calendar.readonly'] }
    */
   additionalOAuthScopes?: AdditionalOAuthScopes;
-  mode?: 'modal' | 'mounted';
-  combined?: boolean;
 }
 
 export interface UserProfileProviderProps extends UserProfileOptions {
   children: ReactNode;
 }
 
-const UserProfileContext = createContext<UserProfileOptions>({});
+export const UserProfileContext = createContext<UserProfileOptions | null>(null);
 
-export function UserProfileProvider({ additionalOAuthScopes, mode, combined, children }: UserProfileProviderProps) {
-  return (
-    <UserProfileContext.Provider value={{ additionalOAuthScopes, mode, combined }}>
-      {children}
-    </UserProfileContext.Provider>
-  );
-}
-
-export function useUserProfileOptions(): UserProfileOptions {
-  return useContext(UserProfileContext);
+export function UserProfileProvider({ additionalOAuthScopes, children }: UserProfileProviderProps) {
+  return <UserProfileContext.Provider value={{ additionalOAuthScopes }}>{children}</UserProfileContext.Provider>;
 }

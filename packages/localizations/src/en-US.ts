@@ -1141,7 +1141,16 @@ export const enUS: LocalizationResource = {
   oauthConsent: {
     action__allow: 'Allow',
     action__deny: 'Deny',
+    clientIdentity: {
+      dynamic: '{{applicationName}} registered itself, so its name and logo are not verified.',
+      metadataDocument: 'Details published by {{metadataHost}}.',
+    },
     offlineAccessNotice: " You'll stay signed in until you sign out or revoke access.",
+    organizationSelect: {
+      limit: 'You can select up to {{limit}} organizations.',
+      placeholder: 'Select organizations',
+      selectedCount: '{{count}} organizations',
+    },
     redirectNotice: 'If you allow access, this app will redirect you to {{domainAction}}.',
     redirectUriModal: {
       subtitle: 'Make sure you trust {{applicationName}} and that this URL belongs to {{applicationName}}.',
@@ -1621,12 +1630,14 @@ export const enUS: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'List of all accounts',
     action__closeOrganizationSwitcher: 'Close organization switcher',
     action__createOrganization: 'Create organization',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Manage',
     action__openOrganizationSwitcher: 'Open organization switcher',
     action__suggestionsAccept: 'Request to join',
+    membershipListLabel: 'List of all organization memberships',
     notSelected: 'No organization selected',
     personalWorkspace: 'Personal account',
     suggestionsAcceptedLabel: 'Pending approval',
@@ -2140,6 +2151,7 @@ export const enUS: LocalizationResource = {
         infoText__unableToScan: 'Set up a new sign-in method in your authenticator and enter the Key provided below.',
         inputLabel__unableToScan1:
           'Make sure Time-based or One-time passwords is enabled, then finish linking your account.',
+        qrCodeLabel: 'Authenticator setup QR code',
       },
       success: {
         finishButton: 'Continue',
@@ -2237,6 +2249,10 @@ export const enUS: LocalizationResource = {
       requireUppercase: 'an uppercase letter',
       sentencePrefix: 'Your password must contain',
     },
+    password_confirmation_attempt_remaining: 'Incorrect password. You have 1 attempt remaining.',
+    password_confirmation_attempts_remaining: 'Incorrect password. You have {{remainingAttempts}} attempts remaining.',
+    password_confirmation_session_ended:
+      'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2261,6 +2277,7 @@ export const enUS: LocalizationResource = {
     too_many_requests: 'Too many requests. Please try again in a bit.',
     too_many_unverified_identifications:
       'Too many verifications are pending on this account. Remove an unverified email address, phone number, or wallet you no longer need, or wait a few minutes for an incomplete passkey setup to expire, then try again.',
+    verification_failed: undefined,
     web3_missing_identifier: 'A Web3 Wallet extension cannot be found. Please install one to continue.',
     web3_signature_request_rejected: 'You have rejected the signature request. Please try again to continue.',
     web3_solana_signature_generation_failed:
@@ -2438,6 +2455,9 @@ export const enUS: LocalizationResource = {
         successMessage: 'The email {{identifier}} has been added to your account.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'To verify this email address, open the link on the device and browser where you requested it',
+        },
         formHint: 'An email containing a verification link will be sent to this email address.',
         formSubtitle: 'Click on the verification link in the email sent to {{identifier}}',
         formTitle: 'Verification link',
@@ -2499,6 +2519,7 @@ export const enUS: LocalizationResource = {
           'Make sure Time-based or One-time passwords is enabled, then finish linking your account.',
         inputLabel__unableToScan2:
           'Alternatively, if your authenticator supports TOTP URIs, you can also copy the full URI.',
+        qrCodeLabel: 'Authenticator setup QR code',
       },
       removeResource: {
         messageLine1: 'Verification codes from this authenticator will no longer be required when signing in.',

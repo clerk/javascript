@@ -15,6 +15,7 @@ import { type ReactNode, useCallback, useId, useLayoutEffect, useMemo, useRef, u
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
+import { Provider } from '../utils/context';
 import { DialogContext, type DialogContextValue } from './dialog-context';
 import { createDialogHandle, type DialogHandle } from './dialog-handle';
 import { DialogNestingContext, useDialogNesting } from './dialog-nesting';
@@ -63,7 +64,7 @@ export interface DialogProps<Payload = unknown> {
   /** The popup's ARIA role. Default: `dialog` */
   role?: DialogRole;
   /**
-   * Connects this root to triggers rendered outside it. Create with `Dialog.createHandle()`
+   * Connects this root to triggers rendered outside it. Create with `Dialog.createDialogHandle()`
    * and pass the same handle to each `Dialog.Trigger`.
    */
   handle?: DialogHandle<Payload>;
@@ -271,9 +272,14 @@ function DialogInner<Payload>(props: DialogProps<Payload> & { isNested: boolean 
 
   return (
     <FloatingNode id={nodeId}>
-      <DialogContext.Provider value={contextValue}>
-        <DialogNestingContext.Provider value={nesting.context}>{content}</DialogNestingContext.Provider>
-      </DialogContext.Provider>
+      <Provider
+        values={[
+          [DialogContext, contextValue],
+          [DialogNestingContext, nesting.context],
+        ]}
+      >
+        {content}
+      </Provider>
     </FloatingNode>
   );
 }

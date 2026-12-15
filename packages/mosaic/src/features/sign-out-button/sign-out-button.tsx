@@ -28,7 +28,7 @@ export interface SignOutButtonProps extends SignOutButtonOptions, SignOutButtonE
  *
  * @example
  * ```tsx
- * import { SignOutButton } from '@clerk/mosaic/features/sign-out-button/sign-out-button';
+ * import { SignOutButton } from '@clerk/nextjs/preview';
  *
  * <SignOutButton />
  * ```

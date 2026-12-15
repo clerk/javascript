@@ -1,3 +1,5 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -143,9 +145,9 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
                   />
                   <Select.Popup>
                     {pageSizeItems.map(item => (
-                      <Select.Option
+                      <Select.Item
                         key={item.value}
-                        xstyle={styles.pageSizeOption}
+                        xstyle={styles.pageSizeItem}
                         {...item}
                       />
                     ))}
@@ -171,7 +173,6 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
               >
                 <Icon
                   glyph={ChevronDoubleLeft}
-                  size='md'
                   xstyle={rtl.mirror}
                 />
               </Button>
@@ -188,7 +189,6 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
             >
               <Icon
                 glyph={ChevronLeft}
-                size='md'
                 xstyle={rtl.mirror}
               />
             </Button>
@@ -214,7 +214,6 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
             >
               <Icon
                 glyph={ChevronRight}
-                size='md'
                 xstyle={rtl.mirror}
               />
             </Button>
@@ -231,7 +230,6 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
               >
                 <Icon
                   glyph={ChevronDoubleRight}
-                  size='md'
                   xstyle={rtl.mirror}
                 />
               </Button>

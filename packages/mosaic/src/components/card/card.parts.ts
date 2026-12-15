@@ -6,5 +6,6 @@ export {
   CardDescription as Description,
   CardBanner as Banner,
   CardContent as Content,
+  CardActions as Actions,
   CardFooter as Footer,
 } from './card';

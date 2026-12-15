@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode } from 'react';
 
 export interface OrganizationProfileOptions {
   /**
@@ -13,7 +13,7 @@ export interface OrganizationProfileProviderProps extends OrganizationProfileOpt
   children: ReactNode;
 }
 
-const OrganizationProfileContext = createContext<OrganizationProfileOptions>({});
+export const OrganizationProfileContext = createContext<OrganizationProfileOptions | null>(null);
 
 export function OrganizationProfileProvider({ afterLeaveOrganizationUrl, children }: OrganizationProfileProviderProps) {
   return (
@@ -21,8 +21,4 @@ export function OrganizationProfileProvider({ afterLeaveOrganizationUrl, childre
       {children}
     </OrganizationProfileContext.Provider>
   );
-}
-
-export function useOrganizationProfileOptions(): OrganizationProfileOptions {
-  return useContext(OrganizationProfileContext);
 }

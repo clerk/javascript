@@ -323,6 +323,48 @@ export class AuthCookieService {
     }
   }
 
+  public getBlockingActiveContext(): string | undefined {
+    if (document.hasFocus() || this.inVisibleCrossOriginIframe()) {
+      return undefined;
+    }
+
+    const activeContext = this.activeCookie.get();
+    const [activeSessionId] = activeContext?.split(':') ?? [];
+    return activeSessionId ? activeContext : undefined;
+  }
+
+  public writeActivationCookie(
+    token: string,
+    activation: { sessionId: string; organizationId: string; expectedContext: string },
+  ) {
+    const { sessionId, organizationId, expectedContext } = activation;
+    const [expectedSessionId] = expectedContext.split(':');
+    const signedInSessionIds = this.clerk.client?.signedInSessions.map(session => session.id) ?? [];
+    if (
+      this.activeCookie.get() !== expectedContext ||
+      signedInSessionIds.includes(expectedSessionId) ||
+      !signedInSessionIds.includes(sessionId)
+    ) {
+      return;
+    }
+
+    const incoming = this.#decodeToken(token);
+    if (
+      !incoming ||
+      tokenSid(incoming) !== sessionId ||
+      normalizeOrgId(tokenOrgId(incoming)) !== normalizeOrgId(organizationId)
+    ) {
+      return;
+    }
+
+    if (this.#shouldDropStaleToken(token)) {
+      return;
+    }
+
+    this.activeCookie.set(`${sessionId}:${organizationId}`);
+    this.sessionCookie.set(token);
+  }
+
   private inVisibleCrossOriginIframe() {
     return inCrossOriginIframe() && document.visibilityState === 'visible';
   }

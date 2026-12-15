@@ -3,14 +3,15 @@
 import React, { type CSSProperties, type FocusEvent, useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useToastContext } from './toast-context';
+import { useRequiredContext } from '../utils/context';
+import { ToastContext } from './toast-context';
 
 export type ToastViewportProps = ComponentProps<'div'>;
 
 export const ToastViewport = React.forwardRef<HTMLDivElement, ToastViewportProps>(function ToastViewport(props, ref) {
   const { render, ...otherProps } = props;
   const { toasts, expanded, frontmost, setHovering, setFocused, focusToast, viewportRef, prevFocusRef } =
-    useToastContext();
+    useRequiredContext(ToastContext, 'Toast.Provider');
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

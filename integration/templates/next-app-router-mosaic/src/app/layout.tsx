@@ -1,4 +1,4 @@
-import '@clerk/mosaic/styles.css';
+import '@clerk/nextjs/preview/styles.css';
 import { ClerkProvider } from '@clerk/nextjs';
 
 export const metadata = {

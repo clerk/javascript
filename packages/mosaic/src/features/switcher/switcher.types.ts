@@ -22,6 +22,8 @@ export interface SwitcherMembership {
   imageUrl?: string;
   membersCount?: number;
   planLabel?: string;
+  /** The signed-in user's role in this organization, as Clerk names it. */
+  roleName?: string;
 }
 
 export interface SwitcherSuggestion {
@@ -105,6 +107,8 @@ export interface SwitcherCallbacks {
 }
 
 export type SwitcherMode = 'combined' | 'user' | 'organization';
+
+export type SwitcherModePriority = 'organization' | 'user';
 
 /** Whether the surface signs itself with Clerk's mark. */
 export interface SwitcherBrandingProps {

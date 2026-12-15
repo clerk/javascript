@@ -7,13 +7,14 @@ Worked example: `src/primitives/select/` (`select-trigger.tsx` is the reference 
 ## Rules
 
 - A primitive emits no styles. Positioning, list navigation, focus, dismiss and ARIA come from `@floating-ui/react`, and roving-tabindex groups use `useComposite` with `useCompositeItem` (`src/primitives/hooks/use-composite.ts`). Appearance is applied from outside through `data-*` selectors and classes.
-- Import primitives by relative path inside Mosaic; there is no subpath export.
+- Import primitives by relative path inside Mosaic. Consumers import each one from `@clerk/mosaic/primitives/<name>`, whose `index.ts` exports only what its doc lists, plus types. A compound primitive exports one namespace, and a helper a caller needs is a member of it, such as `Flow.useFlowAutoFocus`. A primitive without parts exports its names directly, such as `Portal`, `PortalProvider` and `useGetPortalContainer`.
+- `index.ts` and `parts.ts` have no `'use client'`; a part file that `parts.ts` re-exports starts with it when it imports React or any other package ([Agent docs → Publishing a unit](agent-docs.md#publishing-a-unit)).
 - Every part that renders a DOM element calls `useRender` (`src/primitives/utils/use-render.tsx`) instead of returning JSX, is a `React.forwardRef`, and passes its `ref` to `useRender` (`mosaic/forward-ref-parts` enforces this).
 - Type authored defaults with `ownProps satisfies DefaultProps<Tag>`, not `as`.
 - `mergeProps(internal, consumer)`: internal first. Handlers chain (internal, then consumer), `style` shallow-merges, `className` concatenates, and the consumer overwrites anything else, ARIA included.
 - `index.ts` re-exports every public prop type, or a `.d.ts` rollup of a consumer hits TS2742 (`src/primitives/README.md`).
 - A part with an exit transition freezes its children while closed ([Exiting content must be frozen](#exiting-content-must-be-frozen)).
-- Read direction with `useDirection()`, never from the DOM ([Reading direction](#reading-direction)).
+- Read logical reading direction with `useContext(DirectionContext)`, never from the DOM ([Reading direction](#reading-direction)).
 
 ## Consuming a primitive
 
@@ -35,7 +36,7 @@ Mirror `src/primitives/select/`:
 
 - `<name>-root.tsx`, the context provider
 - one `<name>-<part>.tsx` per part
-- `<name>-context.ts`, with a guard hook that throws outside `Root`
+- `<name>-context.ts`, which exports the context; parts read it with `useRequiredContext` ([Component contexts](contexts.md))
 - `parts.ts`, aliasing each part
 - `index.ts`, exporting the namespace and every public prop type
 - a test and a `README.md`
@@ -66,7 +67,9 @@ Either way:
 
 ## Reading direction
 
-Read the direction with `useDirection()` from `src/primitives/direction-provider`, never from the DOM `dir` attribute or computed style. It returns `ltr` outside a `DirectionProvider`. Use `readingDirectionKeys(direction)` for the previous and next arrow keys, or pass `rtl: direction === 'rtl'` to `useComposite` or floating-ui's `useListNavigation` (`tabs/tabs-list.tsx`). `MosaicProvider` renders the `DirectionProvider` from its `direction` prop.
+Read logical reading direction with `useContext(DirectionContext)` from `src/primitives/direction-provider`, never from the DOM `dir` attribute or computed style. It returns `ltr` outside a `DirectionProvider`. Use `readingDirectionKeys(direction)` for the previous and next arrow keys, or pass `rtl: direction === 'rtl'` to `useComposite` or floating-ui's `useListNavigation` (`tabs/tabs-list.tsx`). `MosaicProvider` renders the `DirectionProvider` from its `direction` prop.
+
+Physical DOM geometry is separate: scroll-boundary calculations must use the scroll container’s actual CSS direction to interpret `scrollLeft`. Keep that read at the DOM boundary with a reasoned lint exception.
 
 ## Testing
 

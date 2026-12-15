@@ -8,12 +8,13 @@ import { CopyButton } from '../../components/copy-button';
 import type { DialogFocusTarget } from '../../components/dialog';
 import { Dialog } from '../../components/dialog';
 import { Field } from '../../components/field';
-import { Flow, useFlowAutoFocus } from '../../components/flow';
+import { Flow } from '../../components/flow';
 import type { UseFormResult } from '../../components/form';
 import { Input } from '../../components/input';
 import { InputGroup } from '../../components/input-group';
 import { Select } from '../../components/select';
 import { fill } from '../../localization';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 import { truncationStyles } from '../../styles/typography.styles';
 import type { APIKeysTableMessages } from './api-keys-table.types';
@@ -54,10 +55,7 @@ export function CreateAPIKeyDialog(props: CreateAPIKeyDialogProps) {
         initialFocus={props.secret ? undefined : nameInput}
         finalFocus={props.finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Flow.Root
             value={props.secret ? 'copy' : 'create'}
             state={props}
@@ -158,7 +156,7 @@ function CreateKeyStep(props: CreateAPIKeyDialogProps & { inputRef: Ref<HTMLInpu
           </Field.Root>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           form={form.id}
           isPending={form.isSubmitting}
@@ -167,7 +165,7 @@ function CreateKeyStep(props: CreateAPIKeyDialogProps & { inputRef: Ref<HTMLInpu
         >
           {m.add}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -219,9 +217,9 @@ function CopyKeyStep(props: CreateAPIKeyDialogProps) {
           </InputGroup.Root>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton form={formId}>{m.copyAndClose}</SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

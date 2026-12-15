@@ -23,7 +23,7 @@ export interface SignInButtonProps extends SignInButtonOptions, SignInButtonElem
  *
  * @example
  * ```tsx
- * import { SignInButton } from '@clerk/mosaic/features/sign-in-button/sign-in-button';
+ * import { SignInButton } from '@clerk/nextjs/preview';
  *
  * <SignInButton />
  * ```

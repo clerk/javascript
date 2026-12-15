@@ -24,7 +24,7 @@ export const signInMessages = {
     searchCountries: 'Search countries',
     countrySearchPlaceholder: 'Search',
     noCountries: 'No countries found',
-    usePasskey: 'Use passkey instead',
+    usePasskey: 'Continue with a passkey',
     signUpPrompt: 'Don’t have an account?',
     signUpLink: 'Sign up',
     waitlistPrompt: 'Want early access?',
@@ -58,7 +58,6 @@ export const signInMessages = {
     title: 'Forgot password',
     description: 'We’ll send a one-time code to {identifier}',
     pending: 'Sending code',
-    back: 'Back to sign in',
   },
   noAvailableMethods: {
     title: 'Cannot sign in',
@@ -74,6 +73,7 @@ export const signInMessages = {
     title: 'Something went wrong',
     description: 'We couldn’t continue signing you in. Start over to try again.',
     action: 'Start over',
+    pending: 'Starting over',
   },
   actionBlocked: {
     title: 'We couldn’t complete this request',
@@ -179,7 +179,7 @@ export const signInMessages = {
   },
   emailCode: {
     title: 'Check your email',
-    description: 'Enter the verification code to continue to {applicationName}',
+    description: 'to continue to {applicationName}',
     descriptionSentTo: 'Enter the verification code sent to {identifier}',
     label: 'Verification code',
     resendText: 'Didn’t receive a code?',
@@ -188,7 +188,7 @@ export const signInMessages = {
   },
   phoneCode: {
     title: 'Check your phone',
-    description: 'Enter the verification code to continue to {applicationName}',
+    description: 'to continue to {applicationName}',
     descriptionSentTo: 'Enter the verification code sent to {identifier}',
     label: 'Verification code',
     resendText: 'Didn’t receive a code?',
@@ -281,7 +281,8 @@ export const signInMessages = {
     resend: 'Resend',
     resendCountdown: 'Resend ({seconds})',
   },
-  editIdentifier: 'Edit email address',
+  editIdentifier: 'Edit identifier',
+  editEmailAddress: 'Edit email address',
   editPhoneNumber: 'Edit phone number',
   continue: 'Continue',
   verifying: 'Verifying',

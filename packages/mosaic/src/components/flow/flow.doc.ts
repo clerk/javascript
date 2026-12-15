@@ -14,11 +14,11 @@ export default {
   practices: [
     {
       do: true,
-      text: 'Mark the element a step should focus when it enters with `useFlowAutoFocus`, exported from this unit.',
+      text: 'Mark the element a step should focus when it enters with `Flow.useFlowAutoFocus`.',
     },
     {
       do: true,
-      text: 'Keep the surface outside the flow and render one `Flow.Root` per surface. The rules are in the Views guide (`mosaic guides inspect views`).',
+      text: 'Keep the surface outside the flow and render one `Flow.Root` per surface.',
     },
     {
       do: false,
@@ -71,5 +71,8 @@ export default {
 `,
     },
   ],
-  related: ['Card', 'Dialog', 'useFlowAutoFocus'],
+  related: ['Card', 'Dialog', 'Flow.useFlowAutoFocus'],
+  exports: {
+    'Flow.useFlowAutoFocus': { description: 'Returns a ref for the element a step focuses when it enters.' },
+  },
 } satisfies ComponentDoc<{ 'Flow.Root': FlowRootProps<unknown>; 'Flow.Step': FlowStepProps }>;

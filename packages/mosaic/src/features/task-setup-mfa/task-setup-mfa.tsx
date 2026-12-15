@@ -1,15 +1,17 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import type { CardElevationProps } from '../../components/card';
+import { CardContext } from '../../components/card';
 import type { TaskSetupMfaReadyModel } from './task-setup-mfa.controller';
 import { useTaskSetupMfaController } from './task-setup-mfa.controller';
 import type { TaskSetupMfaModelOptions } from './task-setup-mfa.model';
 import { useTaskSetupMfaModel } from './task-setup-mfa.model';
 import { TaskSetupMfaView } from './task-setup-mfa.view';
 
-export interface TaskSetupMFAProps extends TaskSetupMfaModelOptions {
+export interface TaskSetupMFAProps extends TaskSetupMfaModelOptions, CardElevationProps {
   /** Rendered while Clerk loads. */
   fallback?: ReactNode;
 }
@@ -27,8 +29,9 @@ export interface TaskSetupMFAProps extends TaskSetupMfaModelOptions {
  * <TaskSetupMFA redirectUrlComplete='/dashboard' />
  * ```
  */
-export function TaskSetupMFA({ fallback, ...options }: TaskSetupMFAProps = {}): ReactElement | null {
+export function TaskSetupMFA({ fallback, elevation, ...options }: TaskSetupMFAProps = {}): ReactElement | null {
   const model = useTaskSetupMfaModel(options);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
@@ -39,10 +42,12 @@ export function TaskSetupMFA({ fallback, ...options }: TaskSetupMFAProps = {}): 
   }
 
   return (
-    <StartedTaskSetupMfa
-      key={`${model.userId}:${model.sessionId}`}
-      model={model}
-    />
+    <CardContext.Provider value={cardDefaults}>
+      <StartedTaskSetupMfa
+        key={`${model.userId}:${model.sessionId}`}
+        model={model}
+      />
+    </CardContext.Provider>
   );
 }
 

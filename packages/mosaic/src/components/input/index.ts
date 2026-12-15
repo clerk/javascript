@@ -1,4 +1,2 @@
-'use client';
-
-export { Input } from './input';
+export { Input, InputContext } from './input';
 export type { InputProps, InputVariant } from './input';

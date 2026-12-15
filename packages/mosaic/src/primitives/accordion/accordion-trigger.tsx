@@ -4,15 +4,19 @@ import React from 'react';
 
 import { useCompositeItem } from '../hooks/use-composite';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useAccordionContext, useAccordionItemContext } from './accordion-context';
+import { useRequiredContext } from '../utils/context';
+import { AccordionContext, AccordionItemContext } from './accordion-context';
 
 export type AccordionTriggerProps = ComponentProps<'button'>;
 
 export const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTriggerProps>(
   function AccordionTrigger(props, ref) {
     const { render, ...otherProps } = props;
-    const ctx = useAccordionContext();
-    const { itemValue, open, disabled, triggerId, panelId } = useAccordionItemContext();
+    const ctx = useRequiredContext(AccordionContext, 'Accordion.Root');
+    const { itemValue, open, disabled, triggerId, panelId } = useRequiredContext(
+      AccordionItemContext,
+      'Accordion.Item',
+    );
 
     const compositeItem = useCompositeItem();
 

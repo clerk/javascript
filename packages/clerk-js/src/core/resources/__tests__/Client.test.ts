@@ -18,6 +18,17 @@ afterAll(() => {
 });
 
 describe('Client Singleton', () => {
+  it('moves the revision when marked stale and stays stale across fromJSON', () => {
+    const revision = Client.getRevision();
+
+    Client.markClientStale();
+    expect(Client.getRevision()).toBeGreaterThan(revision);
+
+    Client.getOrCreateInstance().fromJSON({ object: 'client', id: 'client_1', sessions: [] } as any);
+    expect(Client.isClientStale()).toBe(true);
+    Client.clearInstance();
+  });
+
   describe('__internal_sendCaptchaToken', () => {
     it('sends captcha token', async () => {
       const user = createUser({ first_name: 'John', last_name: 'Doe', id: 'user_1' });
@@ -147,6 +158,65 @@ describe('Client Singleton', () => {
       method: 'DELETE',
       path: `/client`,
     });
+  });
+
+  it('moves the client revision on every write of the singleton', async () => {
+    const clientObjectJSON = {
+      object: 'client',
+      id: 'test_id',
+      sessions: [],
+      sign_in: null,
+      sign_up: null,
+      last_active_session_id: null,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    } as unknown as ClientJSON;
+    // @ts-expect-error This is a private method that we are mocking
+    BaseResource._fetch = vi.fn().mockResolvedValue(null);
+
+    const client = Client.getOrCreateInstance();
+    let revision = Client.getRevision();
+
+    client.fromJSON(null);
+    expect(Client.getRevision()).toBe(revision);
+
+    client.fromJSON(clientObjectJSON);
+    expect(Client.getRevision()).toBeGreaterThan(revision);
+    revision = Client.getRevision();
+
+    await client.destroy();
+    expect(Client.getRevision()).toBeGreaterThan(revision);
+    revision = Client.getRevision();
+
+    Client.clearInstance();
+    expect(Client.getRevision()).toBeGreaterThan(revision);
+  });
+
+  it('replaces the session list when a reload applies a response and keeps it when the reload resolves with nothing', async () => {
+    const clientObjectJSON = {
+      object: 'client',
+      id: 'test_id',
+      sessions: [],
+      sign_in: null,
+      sign_up: null,
+      last_active_session_id: null,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    } as unknown as ClientJSON;
+    const client = Client.getOrCreateInstance().fromJSON(clientObjectJSON);
+    let sessions = client.sessions;
+
+    BaseResource._fetch = vi.fn().mockResolvedValue({ response: clientObjectJSON });
+    await client.reload();
+    expect(client.sessions).not.toBe(sessions);
+    sessions = client.sessions;
+
+    BaseResource._fetch = vi.fn().mockResolvedValue(null);
+    Client.markClientStale();
+    await client.reload();
+    expect(client.sessions).toBe(sessions);
+
+    Client.clearInstance();
   });
 
   describe('__internal_signOut', () => {

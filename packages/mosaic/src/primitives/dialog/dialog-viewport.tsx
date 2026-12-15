@@ -5,7 +5,8 @@ import React from 'react';
 
 import { useScrollLock } from '../hooks/use-scroll-lock';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useDialogContext } from './dialog-context';
+import { useRequiredContext } from '../utils/context';
+import { DialogContext } from './dialog-context';
 
 /** Props for {@link DialogViewport}. */
 export interface DialogViewportProps extends ComponentProps<'div'> {
@@ -29,7 +30,7 @@ export interface DialogViewportProps extends ComponentProps<'div'> {
 export const DialogViewport = React.forwardRef<HTMLDivElement, DialogViewportProps>(
   function DialogViewport(props, ref) {
     const { render, lockScroll = true, overlay = true, ...otherProps } = props;
-    const { open, mounted, isNested, transitionProps, modal } = useDialogContext();
+    const { open, mounted, isNested, transitionProps, modal } = useRequiredContext(DialogContext, 'Dialog.Root');
     useScrollLock(mounted && overlay && lockScroll);
 
     const state = { open, nested: isNested };

@@ -24,6 +24,8 @@ export class FakeNativeClerk {
   client: FakeServerClientJSON | null = null;
   isConfigured = false;
   clientRefreshCount = 0;
+  deviceTokenWritesFail = false;
+  deviceTokenReadFailures = 0;
   #listeners = new Set<NativeClientChangeListener>();
   #heldChanges: Array<[NativeClientChange, NativeChangeOrigin]> | null = null;
   #startupGate: Promise<void> | null = null;
@@ -38,6 +40,10 @@ export class FakeNativeClerk {
 
   get activeSessionId(): string | null {
     return this.client?.lastActiveSessionId ?? null;
+  }
+
+  get activeOrganizationId(): string | null {
+    return this.client?.sessions.find(session => session.id === this.activeSessionId)?.lastActiveOrganizationId ?? null;
   }
 
   get sessionIds(): string[] {
@@ -111,12 +117,27 @@ export class FakeNativeClerk {
     await this.#observe(() => this.server.touchSession('native', this.token, sessionId));
   }
 
+  async setActiveOrganization(organizationId: string | null): Promise<void> {
+    const sessionId = this.activeSessionId;
+    if (!sessionId) {
+      throw new Error('Native has no active session to switch the organization of.');
+    }
+    await this.#observe(() => this.server.touchSession('native', this.token, sessionId, organizationId));
+  }
+
   async signOutSession(sessionId: string): Promise<void> {
     await this.#observe(() => this.server.removeSession('native', this.token, sessionId));
   }
 
   async signOut(): Promise<void> {
     await this.#observe(() => this.server.removeAllSessions('native', this.token));
+  }
+
+  /** Native signs out on the device after the sign-out request failed, so the server session stays active. */
+  signOutOnDevice(): void {
+    this.token = null;
+    this.client = null;
+    this.emitChange({ client: true, deviceToken: true }, { kind: 'native' });
   }
 
   async refresh(): Promise<void> {
@@ -128,6 +149,10 @@ export class FakeNativeClerk {
       this.server.rotateTokenOnNextResponse(this.token);
     }
     await this.#observe(() => this.server.getClient('native', this.token));
+  }
+
+  restoreClientFromKeychain(client: FakeServerClientJSON | null): void {
+    this.client = client;
   }
 
   /** Native ends up on a brand new client with no sessions, e.g. after losing its keychain entry. */

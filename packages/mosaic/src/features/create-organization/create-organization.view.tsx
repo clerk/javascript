@@ -6,12 +6,13 @@ import { Banner } from '../../components/banner';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Field } from '../../components/field';
-import { Flow, useFlowAutoFocus } from '../../components/flow';
+import { Flow } from '../../components/flow';
 import type { UseFormResult } from '../../components/form';
 import { Input } from '../../components/input';
 import type { LocalizableError } from '../../localization';
 import { useErrorText, useMessages } from '../../localization';
 import { FileUpload } from '../../primitives/file-upload';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 import { AVATAR_REJECTION_ERRORS } from '../../utils/avatar-upload';
 import type { InviteMembersForm } from '../organization-profile/organization-profile-members-panel/organization-profile-invite-members.controller';
@@ -134,7 +135,7 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
           </Field.Root>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             variant='outline'
@@ -153,7 +154,7 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
         >
           {m.create.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -245,7 +246,7 @@ function InviteStep({ invite, onFinish }: CreateOrganizationStepsProps) {
           invite={invite}
         />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           variant='outline'
           color='neutral'
@@ -262,7 +263,7 @@ function InviteStep({ invite, onFinish }: CreateOrganizationStepsProps) {
         >
           {m.invite.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -277,14 +278,14 @@ function SentStep({ onFinish }: CreateOrganizationStepsProps) {
         <Card.Title>{m.sent.title}</Card.Title>
         <Card.Description>{m.sent.description}</Card.Description>
       </Card.Header>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           ref={finishButton}
           onClick={onFinish}
         >
           {m.sent.finish}
         </Button>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

@@ -50,7 +50,11 @@ export class FakePersistentTokenCache implements TokenCache {
     return this.#values.get(key) ?? null;
   }
 
-  getToken = (key: string): Promise<string | undefined | null> => Promise.resolve(this.#values.get(key) ?? null);
+  /** The keychain is unreadable, as during an iOS background launch before the first unlock. */
+  locked = false;
+
+  getToken = (key: string): Promise<string | undefined | null> =>
+    this.locked ? Promise.reject(new Error('The keychain is locked.')) : Promise.resolve(this.#values.get(key) ?? null);
 
   saveToken = (key: string, token: string): Promise<void> => {
     this.#values.set(key, token);

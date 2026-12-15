@@ -1,23 +1,16 @@
 export * as Select from './select.parts';
-export {
-  SelectContent,
-  SelectDescription,
-  SelectLabel,
-  SelectMedia,
-  SelectOption,
-  SelectPopup,
-  SelectRoot,
-  SelectTrigger,
-} from './select';
 export type {
   SelectContentProps,
   SelectDescriptionProps,
   SelectItem,
+  SelectItemIndicatorProps,
+  SelectItemProps,
   SelectLabelProps,
   SelectMediaProps,
-  SelectOptionProps,
   SelectPopupProps,
   SelectProps,
+  SelectSelectAllProps,
+  SelectSeparatorProps,
   SelectTriggerProps,
   SelectTriggerVariant,
 } from './select';

@@ -7,10 +7,11 @@ import { Card } from '../../../components/card';
 import type { DialogTriggerProps } from '../../../components/dialog';
 import { Dialog } from '../../../components/dialog';
 import { Field } from '../../../components/field';
-import { Flow, useFlowAutoFocus } from '../../../components/flow';
+import { Flow } from '../../../components/flow';
 import type { UseFormResult } from '../../../components/form';
 import { Input } from '../../../components/input';
 import { useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
 import type { ReverificationController } from '../../reverification';
 import { Reverification } from '../../reverification';
@@ -68,7 +69,7 @@ export function UserProfileEditUsernameDialog({
           inputRef={usernameRef}
         />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -87,7 +88,7 @@ export function UserProfileEditUsernameDialog({
         >
           {m.save}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 
@@ -103,10 +104,7 @@ export function UserProfileEditUsernameDialog({
         variant='card'
         initialFocus={usernameRef}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           {reverification ? (
             <Flow.Root
               value={step}

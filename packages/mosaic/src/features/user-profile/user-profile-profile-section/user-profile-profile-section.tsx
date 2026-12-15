@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { Button } from '../../../components/button';
 import { useMessages } from '../../../localization';
 import type { UserProfileEditNameControllerOptions } from './user-profile-edit-name.controller';
@@ -11,9 +13,28 @@ import { useUserProfileProfileSectionModel } from './user-profile-profile-sectio
 import type { ReadyProfileSectionModel, UserProfileNameAttribute } from './user-profile-profile-section.types';
 import { UserProfileProfileSectionView } from './user-profile-profile-section.view';
 
-export function UserProfileProfileSection() {
+/** Everything `<UserProfileProfileSection />` takes. */
+export interface UserProfileProfileSectionProps {
+  /** Rendered while Clerk is loading. */
+  fallback?: ReactNode;
+}
+
+/**
+ * The user's profile image, name and username, with ways to change each one the instance allows.
+ * It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk answers,
+ * and nothing at all when nobody is signed in.
+ *
+ * @example
+ * ```tsx
+ * <UserProfileProfileSection />
+ * ```
+ */
+export function UserProfileProfileSection({ fallback = null }: UserProfileProfileSectionProps = {}) {
   const model = useUserProfileProfileSectionModel();
 
+  if (model.status === 'loading') {
+    return fallback;
+  }
   if (model.status !== 'ready') {
     return null;
   }

@@ -16,7 +16,7 @@ export default {
       text: 'Pass a primitive or memoized `value`. It is compared with `Object.is`, so an object built during render restarts the debounce every render.',
     },
     { do: true, text: 'Forward `signal` to the request so a superseded check is cancelled.' },
-    { do: false, text: 'Debounce with `setTimeout` in a feature. Use this hook instead.' },
+    { do: false, text: 'Debounce with `setTimeout` by hand. Use this hook instead.' },
   ],
   options: {
     delayMs: { type: 'number', doc: 'Wait this long after the last change before running.' },

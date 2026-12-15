@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement, ReactNode, RefObject } from 'react';
 import React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Autocomplete } from '../autocomplete';
 import { Combobox } from '../combobox';
@@ -272,6 +272,156 @@ describe.each([
     outer.remove();
     inner.remove();
   });
+});
+
+function AnchoredToast() {
+  const manager = React.useMemo(() => Toast.createToastManager(), []);
+  React.useEffect(() => {
+    manager.add({ title: 'Copied', positionerProps: { anchor: document.body } });
+  }, [manager]);
+  return (
+    <Toast.Provider toastManager={manager}>
+      <Toast.Portal>
+        <Toast.Viewport>
+          <AnchoredToastList />
+        </Toast.Viewport>
+      </Toast.Portal>
+    </Toast.Provider>
+  );
+}
+
+function AnchoredToastList() {
+  const { toasts } = Toast.useToastManager();
+  return toasts.map(toast => (
+    <Toast.Positioner
+      key={toast.id}
+      toast={toast}
+      data-testid='positioner'
+    />
+  ));
+}
+
+const positioners: Array<[string, () => ReactElement]> = [
+  [
+    'select',
+    () => (
+      <Select.Root defaultOpen>
+        <Select.Portal>
+          <Select.Positioner data-testid='positioner' />
+        </Select.Portal>
+      </Select.Root>
+    ),
+  ],
+  [
+    'popover',
+    () => (
+      <Popover.Root defaultOpen>
+        <Popover.Portal>
+          <Popover.Positioner data-testid='positioner' />
+        </Popover.Portal>
+      </Popover.Root>
+    ),
+  ],
+  [
+    'menu',
+    () => (
+      <Menu.Root defaultOpen>
+        <Menu.Portal>
+          <Menu.Positioner data-testid='positioner' />
+        </Menu.Portal>
+      </Menu.Root>
+    ),
+  ],
+  [
+    'tooltip',
+    () => (
+      <Tooltip.Root defaultOpen>
+        <Tooltip.Portal>
+          <Tooltip.Positioner data-testid='positioner' />
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    ),
+  ],
+  [
+    'combobox',
+    () => (
+      <Combobox.Root defaultOpen>
+        <Combobox.Portal>
+          <Combobox.Positioner data-testid='positioner' />
+        </Combobox.Portal>
+      </Combobox.Root>
+    ),
+  ],
+  [
+    'autocomplete',
+    () => (
+      <Autocomplete.Root defaultOpen>
+        <Autocomplete.Portal>
+          <Autocomplete.Positioner data-testid='positioner' />
+        </Autocomplete.Portal>
+      </Autocomplete.Root>
+    ),
+  ],
+  ['toast', () => <AnchoredToast />],
+];
+
+describe.each(positioners)('%s positioner strategy', (_name, renderPositioner) => {
+  let container: HTMLElement;
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+  afterEach(() => container.remove());
+
+  it('positions absolute by default', async () => {
+    render(<PortalProvider container={container}>{renderPositioner()}</PortalProvider>);
+
+    expect(await screen.findByTestId('positioner')).toHaveStyle({ position: 'absolute' });
+  });
+
+  it('positions fixed when the provider sets it', async () => {
+    render(
+      <PortalProvider
+        container={container}
+        strategy='fixed'
+      >
+        {renderPositioner()}
+      </PortalProvider>,
+    );
+
+    expect(await screen.findByTestId('positioner')).toHaveStyle({ position: 'fixed' });
+  });
+
+  it('uses the innermost provider, which defaults to absolute', async () => {
+    render(
+      <PortalProvider
+        container={container}
+        strategy='fixed'
+      >
+        <PortalProvider container={container}>{renderPositioner()}</PortalProvider>
+      </PortalProvider>,
+    );
+
+    expect(await screen.findByTestId('positioner')).toHaveStyle({ position: 'absolute' });
+  });
+});
+
+it('keeps the provider strategy for a select inside a dialog', async () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  render(
+    <PortalProvider
+      container={container}
+      strategy='fixed'
+    >
+      <Dialog.Root defaultOpen>
+        <Dialog.Portal>{positioners[0][1]()}</Dialog.Portal>
+      </Dialog.Root>
+    </PortalProvider>,
+  );
+
+  expect(await screen.findByTestId('positioner')).toHaveStyle({ position: 'fixed' });
+  container.remove();
 });
 
 describe('useGetPortalContainer', () => {

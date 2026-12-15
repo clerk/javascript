@@ -67,6 +67,46 @@ export function CombinedIconTrigger(_args: Record<string, unknown>) {
   );
 }
 
+export function CombinedUserPriority(_args: Record<string, unknown>) {
+  const prototype = usePrototype({ hidePersonal: true });
+
+  return (
+    <SwitcherView
+      {...prototype}
+      mode='combined'
+      modePriority='user'
+      triggerVariant='full'
+    />
+  );
+}
+
+export function CombinedUserPriorityCondensedTrigger(_args: Record<string, unknown>) {
+  const prototype = usePrototype({ hidePersonal: true });
+
+  return (
+    <SwitcherView
+      {...prototype}
+      mode='combined'
+      modePriority='user'
+      triggerVariant='condensed'
+    />
+  );
+}
+
+export function CombinedUserPriorityIconTrigger(_args: Record<string, unknown>) {
+  const prototype = usePrototype({ hidePersonal: true });
+
+  return (
+    <SwitcherView
+      {...prototype}
+      mode='combined'
+      modePriority='user'
+      triggerVariant='full'
+      showTriggerLabel={false}
+    />
+  );
+}
+
 export function CombinedSingleAccount(_args: Record<string, unknown>) {
   const prototype = usePrototype({ organizations: nestLabsWithClerkApp, singleSession: true, hidePersonal: true });
 
@@ -209,12 +249,7 @@ export function CustomMenuItems(_args: Record<string, unknown>) {
         {
           id: 'app-settings',
           label: 'App settings',
-          icon: (
-            <Icon
-              glyph={Cog6Teeth}
-              size='md'
-            />
-          ),
+          icon: <Icon glyph={Cog6Teeth} />,
           onClick: () => {},
         },
         // `icon` takes any node, so an app brings its own glyph rather than picking from Mosaic's set.

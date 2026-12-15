@@ -6,10 +6,16 @@ import React from 'react';
 import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import type { PopoverProps as HeadlessPopoverProps } from '../../primitives/popover';
 import { Popover as Primitive } from '../../primitives/popover';
+import { Provider } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
-import { ButtonContext, NO_BUTTON_DEFAULTS } from '../button/button.context';
+import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
+import { CardContext } from '../card/card.context';
+import { InputContext } from '../input';
+import { InputGroupContext } from '../input-group/input-group.context';
+import { TextContext } from '../text/text';
 import { sizes, styles } from './popover.styles';
 
 export type PopoverSize = 'sm' | 'md' | 'lg' | 'anchor';
@@ -66,7 +72,7 @@ const Description = React.forwardRef<HTMLParagraphElement, PopoverDescriptionPro
 
 function Positioner({ children, ...rest }: React.ComponentPropsWithoutRef<typeof Primitive.Positioner>) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null);
-  useAccessibleNameWarning(node, 'Popover');
+  useAccessibleNameWarning(node, { part: 'Popover.Popup', roles: ['dialog', 'alertdialog'], title: 'Popover.Title' });
 
   return (
     <Primitive.Positioner
@@ -101,7 +107,18 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         {...(ariaLabel == null ? {} : { 'aria-label': ariaLabel })}
         {...(ariaLabelledby == null ? {} : { 'aria-labelledby': ariaLabelledby })}
       >
-        <ButtonContext.Provider value={NO_BUTTON_DEFAULTS}>
+        <Provider
+          values={[
+            [InputContext, null],
+            [InputGroupContext, null],
+            [ButtonContext, null],
+            [CardContext, null],
+            [InternalButtonContext, null],
+            [AvatarContext, null],
+            [InternalAvatarStylesContext, null],
+            [TextContext, null],
+          ]}
+        >
           <Primitive.Popup
             ref={ref}
             {...mergeStyleProps(
@@ -110,7 +127,7 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
               rest,
             )}
           />
-        </ButtonContext.Provider>
+        </Provider>
       </Positioner>
     </Primitive.Portal>
   );

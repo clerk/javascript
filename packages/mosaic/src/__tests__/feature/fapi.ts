@@ -13,6 +13,7 @@ import type {
   EnvironmentJSON,
   ExternalAccountJSON,
   OAuthConsentInfoJSON,
+  OAuthDeviceVerificationInfoJSON,
   OAuthProviders,
   OrganizationJSON,
   OrganizationMembershipJSON,
@@ -24,6 +25,9 @@ import type {
   PublicOrganizationDataJSON,
   SessionJSON,
   SessionVerificationJSON,
+  SignInJSON,
+  SignUpJSON,
+  SignUpVerificationJSON,
   TokenJSON,
   UserJSON,
   UserOrganizationInvitationJSON,
@@ -35,8 +39,9 @@ import type {
 
 type Settings<T> = Omit<T, 'id' | 'object'>;
 
-type FapiWeb3Attribute = Omit<AttributeDataJSON, 'first_factors'> & {
+type FapiWeb3Attribute = Omit<AttributeDataJSON, 'first_factors' | 'verifications'> & {
   first_factors: Array<AttributeDataJSON['first_factors'][number] | Web3Strategy>;
+  verifications: Array<AttributeDataJSON['verifications'][number] | Web3Strategy>;
 };
 
 export type FapiUserSettings = Omit<Settings<UserSettingsJSON>, 'social' | 'attributes'> & {
@@ -167,6 +172,7 @@ export function fapiEnvironment(overrides: FapiEnvironmentOverrides = {}): FapiE
       home_url: '',
       instance_environment_type: 'production',
       logo_image_url: '',
+      logomark_image_url: '',
       favicon_image_url: '',
       preferred_sign_in_strategy: 'password',
       sign_in_url: '/sign-in',
@@ -492,6 +498,69 @@ export function fapiClient(sessions: SessionJSON[] = []): ClientJSON {
   };
 }
 
+export function fapiUnpreparedVerification(): SignUpVerificationJSON {
+  return {
+    ...fapiVerification(''),
+    strategy: null,
+    status: null,
+    next_action: 'needs_prepare',
+    supported_strategies: [],
+  } as SignUpVerificationJSON;
+}
+
+const signInFieldsFapiStillSends = { supported_identifiers: [] };
+
+export function fapiSignIn(overrides: Partial<SignInJSON> & Pick<SignInJSON, 'id' | 'identifier'>): SignInJSON {
+  return {
+    ...signInFieldsFapiStillSends,
+    object: 'sign_in',
+    status: 'needs_first_factor',
+    user_data: { image_url: '', has_image: false },
+    supported_first_factors: [],
+    supported_second_factors: [],
+    first_factor_verification: null,
+    second_factor_verification: null,
+    created_session_id: null,
+    timezone: null,
+    ...overrides,
+  };
+}
+
+export function fapiSignUp(overrides: Partial<SignUpJSON> = {}): SignUpJSON {
+  return {
+    object: 'sign_up',
+    id: 'sua_seeded',
+    status: 'missing_requirements',
+    required_fields: [],
+    optional_fields: [],
+    missing_fields: [],
+    unverified_fields: [],
+    username: null,
+    first_name: null,
+    last_name: null,
+    email_address: null,
+    phone_number: null,
+    web3_wallet: null,
+    external_account_strategy: null,
+    external_account: null,
+    has_password: false,
+    unsafe_metadata: {},
+    created_session_id: null,
+    created_user_id: null,
+    abandon_at: createdAt + 86_400_000,
+    legal_accepted_at: null,
+    locale: null,
+    timezone: null,
+    verifications: {
+      email_address: fapiUnpreparedVerification(),
+      phone_number: fapiUnpreparedVerification(),
+      web3_wallet: fapiUnpreparedVerification(),
+      external_account: fapiUnpreparedVerification(),
+    },
+    ...overrides,
+  };
+}
+
 export function fapiOrganization(
   overrides: Partial<OrganizationJSON> & Pick<OrganizationJSON, 'id' | 'name'>,
 ): OrganizationJSON {
@@ -605,6 +674,20 @@ export function fapiOAuthConsentInfo(
     state: '',
     redirect_domain: null,
     scopes: [],
+    ...overrides,
+  };
+}
+
+export function fapiOAuthDeviceVerificationInfo(
+  overrides: Partial<OAuthDeviceVerificationInfoJSON> = {},
+): OAuthDeviceVerificationInfoJSON {
+  return {
+    oauth_application_name: 'TV App',
+    oauth_application_logo_url: null,
+    client_id: 'client_device',
+    scopes: [],
+    status: 'pending',
+    expires_at: 4_102_444_800_000,
     ...overrides,
   };
 }

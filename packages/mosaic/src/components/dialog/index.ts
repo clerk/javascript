@@ -6,7 +6,7 @@
  * <Dialog.Root>
  *   <Dialog.Trigger render={<Button />}>Open</Dialog.Trigger>
  *   <Dialog.Popup>
- *     <Card.Root elevation='overlay'>
+ *     <Card.Root>
  *       <Card.Header>
  *         <Card.Title>…</Card.Title>
  *         <Card.Description>…</Card.Description>
@@ -18,7 +18,7 @@
  *
  * The dialog brings the geometry, the motion and the floating tree; the SURFACE comes from what
  * is rendered inside it — a `Card` for a `card`, a `Profile` for a `profile`. Those surfaces read
- * `DialogContext`, so `Card.Title` names the dialog and `Card.Header` carries its dismiss without
+ * `DialogContext`, so `Card.Title` names the dialog and `Card.Root` carries its dismiss without
  * either knowing it is in one.
  *
  * `Dialog.Popup` renders the portal, the scrim and the centering viewport itself, so those are
@@ -31,12 +31,10 @@
  * management, scroll lock, and ARIA wiring.
  */
 export * as Dialog from './dialog.parts';
-export { DialogContext, isInDialog } from './dialog';
 export type { DialogFocusTarget, DialogHandle, DialogOpenChangeDetails, DialogRole } from '../../primitives/dialog';
 export type {
   DialogCloseButtonProps,
   DialogCloseProps,
-  DialogContextValue,
   DialogCompactPlacement,
   DialogPopupProps,
   DialogRootProps,

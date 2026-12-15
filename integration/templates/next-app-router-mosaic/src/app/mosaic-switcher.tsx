@@ -1,11 +1,11 @@
 'use client';
 
-import { Switcher, MosaicProvider } from '@clerk/mosaic';
+import { Switcher, UIProvider } from '@clerk/nextjs/preview';
 
 export function MosaicSwitcher() {
   return (
-    <MosaicProvider experimental={{ newProfiles: true }}>
+    <UIProvider experimental={{ newProfiles: true }}>
       <Switcher />
-    </MosaicProvider>
+    </UIProvider>
   );
 }

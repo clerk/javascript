@@ -1,10 +1,10 @@
 'use client';
 
-import { Switcher, MosaicProvider } from '@clerk/mosaic';
+import { Switcher, UIProvider } from '@clerk/nextjs/preview';
 
 export default function Page() {
   return (
-    <MosaicProvider
+    <UIProvider
       experimental={{ newProfiles: true }}
       profile={{
         userProfileProps: {
@@ -13,6 +13,6 @@ export default function Page() {
       }}
     >
       <Switcher customMenuItems={[{ id: 'custom-link', label: 'Custom link', href: '/custom/link-target' }]} />
-    </MosaicProvider>
+    </UIProvider>
   );
 }

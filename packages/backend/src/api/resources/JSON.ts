@@ -272,6 +272,9 @@ export interface JwksKeyJSON {
   alg: string;
   n: string;
   e: string;
+  crv?: string;
+  x?: string;
+  y?: string;
 }
 
 export interface JwtTemplateJSON extends ClerkResourceJSON {
@@ -824,9 +827,18 @@ export interface DeletedDirectoryGroupMembershipWebhookEventJSON extends Directo
   cause: 'group_deleted' | 'member_removed';
 }
 
+export interface PaginationCursorJSON {
+  starting_after: string | null;
+  ending_before: string | null;
+  has_next_page: boolean;
+  remaining_count_exact?: number;
+  remaining_count_at_least?: number;
+}
+
 export interface PaginatedResponseJSON {
   data: object[];
   total_count?: number;
+  cursor?: PaginationCursorJSON;
 }
 
 export interface EnterpriseConnectionSamlConnectionLoginHintJSON {
@@ -1041,12 +1053,19 @@ export interface IdPOAuthAccessTokenJSON extends ClerkResourceJSON {
   updated_at: number;
   aud?: string[];
   act?: IdPOAuthAccessTokenActorJSON;
+  org_id?: string;
+  granted_orgs?: IdPOAuthAccessTokenGrantedOrgJSON[];
 }
 
 export interface IdPOAuthAccessTokenActorJSON {
   iss?: string;
   sub: string;
   act?: IdPOAuthAccessTokenActorJSON;
+}
+
+export interface IdPOAuthAccessTokenGrantedOrgJSON {
+  id: string;
+  name: string;
 }
 
 export interface BillingPayerJSON extends ClerkResourceJSON {

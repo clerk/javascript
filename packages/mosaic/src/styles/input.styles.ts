@@ -66,7 +66,7 @@ export const inputStyles = stylex.create({
       ':has(input:focus-visible, textarea:focus-visible)': hoverBorderColor,
       ':has(input:focus-visible, textarea:focus-visible):where([data-invalid])': colorVars['--cl-color-negative'],
       '@media (hover: hover)': {
-        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"], :has(input:read-only)):not([data-invalid])':
+        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"], :has(input:not([type="hidden"]):read-only)):not([data-invalid])':
           hoverBorderColor,
       },
     },
@@ -81,7 +81,8 @@ export const inputStyles = stylex.create({
     },
     backgroundColor: {
       default: colorVars['--cl-color-input'],
-      ':has(input:read-only:not(:disabled, [aria-disabled="true"]))': colorVars['--cl-color-surface-subtle'],
+      ':has(input:not([type="hidden"]):read-only:not(:disabled, [aria-disabled="true"]))':
+        colorVars['--cl-color-surface-subtle'],
     },
     boxShadow: {
       default: null,
@@ -101,7 +102,7 @@ export const inputStyles = stylex.create({
       ':has(input:focus-visible, textarea:focus-visible):where([data-invalid])': durationVars['--cl-duration-base'],
       '@media (hover: hover)': {
         default: null,
-        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"], :has(input:read-only)):not([data-invalid])':
+        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"], :has(input:not([type="hidden"]):read-only)):not([data-invalid])':
           durationVars['--cl-duration-instant'],
       },
     },

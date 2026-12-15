@@ -23,7 +23,7 @@ export interface SignUpButtonProps extends SignUpButtonOptions, SignUpButtonElem
  *
  * @example
  * ```tsx
- * import { SignUpButton } from '@clerk/mosaic/features/sign-up-button/sign-up-button';
+ * import { SignUpButton } from '@clerk/nextjs/preview';
  *
  * <SignUpButton />
  * ```

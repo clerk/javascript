@@ -13,7 +13,7 @@ export default {
     'A modal surface over the page. The popup holds a `Card` or a `Profile`, and owns focus, scroll lock and the backdrop.',
   useFor: [
     'a modal over the page',
-    'a dialog opened from a trigger elsewhere in the tree, with `createHandle`',
+    'a dialog opened from a trigger elsewhere in the tree, with `createDialogHandle`',
     'an alert that needs an answer',
   ],
   keywords: ['dialog', 'modal', 'alertdialog', 'overlay', 'sheet', 'popup'],
@@ -24,10 +24,6 @@ export default {
       text: "Use `role='alertdialog'` for a question the user must answer. It never closes on an outside press.",
     },
     { do: true, text: 'Pass `shouldCloseOnInteractOutside={false}` when an accidental press would throw work away.' },
-    {
-      do: false,
-      text: 'Build a confirm dialog by hand. Use `useConfirmController` with `Confirmation` or `Destructive`.',
-    },
   ],
   parts: {
     'Dialog.Root': {
@@ -55,7 +51,7 @@ export default {
       props: {
         handle: {
           type: 'DialogHandle<Payload>',
-          doc: 'Connects a trigger to a root rendered elsewhere. Create with `Dialog.createHandle()`.',
+          doc: 'Connects a trigger to a root rendered elsewhere. Create with `Dialog.createDialogHandle()`.',
         },
         payload: { type: 'Payload', doc: "Delivered to the root's children-as-function as `{ payload }`." },
       },
@@ -95,7 +91,7 @@ export default {
       code: `
 <Dialog.Root open={open} onOpenChange={onOpenChange}>
   <Dialog.Popup>
-    <Card.Root elevation='overlay'>
+    <Card.Root>
       <Card.Header>
         <Card.Title>{m.title}</Card.Title>
       </Card.Header>
@@ -105,7 +101,12 @@ export default {
 `,
     },
   ],
-  related: ['Card', 'useConfirmController', 'Drawer'],
+  related: ['Card', 'Drawer'],
+  exports: {
+    'Dialog.createDialogHandle': {
+      description: 'Creates a handle that connects a `Dialog.Root` to triggers rendered outside it.',
+    },
+  },
 } satisfies ComponentDoc<{
   'Dialog.Root': DialogRootProps;
   'Dialog.Trigger': DialogTriggerProps;

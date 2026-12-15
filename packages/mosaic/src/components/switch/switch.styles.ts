@@ -92,22 +92,19 @@ export const styles = stylex.create({
 
 export const sizes = stylex.create({
   sm: {
+    '--_cl-icon-size': space['3.5'],
     '--_cl-switch-stretch': '3px',
     '--_cl-switch-thumb': `calc(${space['3.5']} - 2 * ${thumbInset})`,
     '--_cl-switch-travel': `calc(${space['6']} - ${space['3.5']})`,
-    height: space['3.5'],
+    height: 'var(--_cl-icon-size)',
     width: space['6'],
   },
   md: {
+    '--_cl-icon-size': space['4.5'],
     '--_cl-switch-stretch': '4px',
     '--_cl-switch-thumb': `calc(${space['4.5']} - 2 * ${thumbInset})`,
     '--_cl-switch-travel': `calc(${space['8']} - ${space['4.5']})`,
-    height: space['4.5'],
+    height: 'var(--_cl-icon-size)',
     width: space['8'],
   },
-});
-
-export const firstLine = stylex.create({
-  sm: { marginTop: `max(0px, calc((1lh - ${space['3.5']}) / 2))` },
-  md: { marginTop: `max(0px, calc((1lh - ${space['4.5']}) / 2))` },
 });

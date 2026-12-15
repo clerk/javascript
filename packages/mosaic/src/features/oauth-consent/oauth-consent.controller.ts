@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { fill } from '../../localization';
 import type { OAuthConsentMessages, OAuthConsentReadyModel, OAuthConsentViewProps } from './oauth-consent.types';
-
-const PRIVATE_METADATA_SCOPE = 'private_metadata';
+import { OFFLINE_ACCESS_SCOPE, PRIVATE_METADATA_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
 
 export function useOAuthConsentController(
-  { status: _status, scopes, defaultOrganizationId, ...model }: OAuthConsentReadyModel,
+  { status: _status, scopes, organizations, defaultOrganizationId, maxOrganizations, ...model }: OAuthConsentReadyModel,
   messages: OAuthConsentMessages,
 ): OAuthConsentViewProps {
-  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string | null>(null);
+  const [uncheckedScopes, setUncheckedScopes] = useState<readonly string[]>([]);
+  const [selectedOrganizationIds, setSelectedOrganizationIds] = useState<string[] | null>(null);
   const [isRedirectUrlOpen, setIsRedirectUrlOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<'allow' | 'deny'>();
+  const formId = useId();
 
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -23,18 +24,50 @@ export function useOAuthConsentController(
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
 
+  const checked = scopes
+    .map(item => item.scope)
+    .filter(scope => scope === OFFLINE_ACCESS_SCOPE || !uncheckedScopes.includes(scope));
+  const sharesOrganizations = checked.includes(USER_ORG_READ_SCOPE);
+  const pickedOrganizationIds =
+    selectedOrganizationIds ?? (defaultOrganizationId === null ? [] : [defaultOrganizationId]);
+  const organizationIds = sharesOrganizations
+    ? organizations
+        .map(organization => organization.value)
+        .filter(id => pickedOrganizationIds.includes(id))
+        .sort((a, b) => Number(b === defaultOrganizationId) - Number(a === defaultOrganizationId))
+    : [];
+
   return {
     ...model,
     messages,
+    formId,
     scopes: scopes.map(({ scope, description }) => ({
       scope,
       label:
         scope === PRIVATE_METADATA_SCOPE
           ? fill(messages.privateMetadata, { applicationName: model.applicationName })
           : description || scope,
+      required: scope === OFFLINE_ACCESS_SCOPE,
     })),
-    organizationId: selectedOrganizationId ?? defaultOrganizationId,
-    onOrganizationChange: setSelectedOrganizationId,
+    scopeSelection: {
+      checked,
+      onCheckedChange: (scope, isChecked) =>
+        setUncheckedScopes(current => (isChecked ? current.filter(item => item !== scope) : [...current, scope])),
+    },
+    scope: checked.join(' ') || OFFLINE_ACCESS_SCOPE,
+    organizations: sharesOrganizations ? organizations : [],
+    organizationSelection:
+      maxOrganizations > 1
+        ? {
+            multiple: true,
+            organizationIds,
+            onOrganizationIdsChange: setSelectedOrganizationIds,
+            limit: maxOrganizations,
+          }
+        : {
+            organizationId: sharesOrganizations ? (organizationIds[0] ?? defaultOrganizationId) : null,
+            onOrganizationIdChange: organizationId => setSelectedOrganizationIds([organizationId]),
+          },
     isRedirectUrlOpen,
     onRedirectUrlOpenChange: setIsRedirectUrlOpen,
     pendingAction,

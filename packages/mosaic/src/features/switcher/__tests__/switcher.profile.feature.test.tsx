@@ -17,7 +17,7 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { useVirtualEntries, useVirtualWrite } from '../../../routing/virtual-store';
+import { useVirtualEntries, useVirtualWrite } from '../../../routing/owner-registry';
 import { OrganizationProfile } from '../../organization-profile/organization-profile';
 import { OrganizationSwitcher } from '../../organization-switcher/organization-switcher';
 import { Profile } from '../../profile/profile';
@@ -221,7 +221,7 @@ describe('the profile the switchers open', () => {
   it('routes the one profile with a URL, and opens the other as a modal', async () => {
     const { navigate } = await renderWithProfile(<Switcher />, { userProfileUrl: '/account' });
 
-    await chooseSetting(buttonTrigger, 'Manage profile');
+    await chooseSetting(buttonTrigger, 'Manage account');
     expect(navigate).toHaveBeenCalledWith('/account');
 
     await chooseSetting(buttonTrigger, 'Manage organization');

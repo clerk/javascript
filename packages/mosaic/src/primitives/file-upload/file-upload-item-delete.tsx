@@ -3,15 +3,16 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useFileUploadContext, useFileUploadItemContext } from './file-upload-context';
+import { useRequiredContext } from '../utils/context';
+import { FileUploadContext, FileUploadItemContext } from './file-upload-context';
 
 export type FileUploadItemDeleteProps = ComponentProps<'button'>;
 
 export const FileUploadItemDelete = React.forwardRef<HTMLButtonElement, FileUploadItemDeleteProps>(
   function FileUploadItemDelete(props, ref) {
     const { render, ...otherProps } = props;
-    const { disabled } = useFileUploadContext();
-    const { remove } = useFileUploadItemContext();
+    const { disabled } = useRequiredContext(FileUploadContext, 'FileUpload.Root');
+    const { remove } = useRequiredContext(FileUploadItemContext, 'FileUpload.Item');
 
     const state = { disabled };
 

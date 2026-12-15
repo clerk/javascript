@@ -12,12 +12,12 @@ import { truncationStyles } from '../../styles/typography.styles';
 import { Badge } from '../badge';
 import { Icon } from '../icon';
 import { Popover } from '../popover';
-import { useInSwitcherRoot, useSlot } from './switcher.context';
+import { SwitcherRootContext, SwitcherSurfaceContext } from './switcher.context';
 import { styles } from './switcher-trigger.styles';
 
 function triggerStyles(showLabel: boolean, shape: 'circle' | 'square') {
   return [
-    focusOutline.visible,
+    showLabel ? focusOutline.visible : styles.triggerRinglessAvatar,
     styles.trigger,
     showLabel ? styles.triggerLabelled : styles.triggerAvatarOnly,
     !showLabel && shape === 'circle' ? styles.triggerRound : null,
@@ -28,29 +28,48 @@ function SwitcherTriggerContent({
   avatar,
   showLabel,
   name,
+  description,
   badge,
   badgeId,
 }: {
   avatar: ReactNode;
   showLabel: boolean;
   name?: string;
+  description?: string;
   badge?: string;
   badgeId?: string;
 }): ReactElement {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
+  const label = (
+    <span
+      {...mergeStyleProps(
+        themeProps(`${surface}-trigger-label`),
+        stylex.props(styles.triggerLabel, truncationStyles.singleLine),
+      )}
+    >
+      {name}
+    </span>
+  );
   return (
     <>
       {avatar}
       {showLabel ? (
         <>
-          <span
-            {...mergeStyleProps(
-              themeProps(slot('trigger-label')),
-              stylex.props(styles.triggerName, truncationStyles.singleLine),
-            )}
-          >
-            {name}
-          </span>
+          {description ? (
+            <span {...mergeStyleProps(themeProps(`${surface}-trigger-content`), stylex.props(styles.triggerContent))}>
+              {label}
+              <span
+                {...mergeStyleProps(
+                  themeProps(`${surface}-trigger-description`),
+                  stylex.props(styles.triggerDescription, truncationStyles.singleLine),
+                )}
+              >
+                {description}
+              </span>
+            </span>
+          ) : (
+            label
+          )}
           {typeof badge === 'string' ? (
             <Badge
               color='neutral'
@@ -61,7 +80,6 @@ function SwitcherTriggerContent({
           ) : null}
           <Icon
             glyph={ChevronDown}
-            size='md'
             xstyle={styles.triggerCaret}
           />
         </>
@@ -75,6 +93,8 @@ export interface SwitcherTriggerProps extends Omit<MosaicElementProps<'button'>,
   avatar: ReactNode;
   /** The lead's name. Leave it out for the avatar-only trigger. */
   name?: string;
+  /** A second line under the name, such as the organization the account is on. Needs `name`. */
+  description?: string;
   /** A plan or status label beside the name. */
   badge?: string;
   /** Set as `data-badge-id` on the badge. */
@@ -94,17 +114,18 @@ export type SwitcherTriggerVariant = 'full' | 'condensed';
 
 /** Opens the popup. */
 export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTriggerProps>(function SwitcherTrigger(
-  { avatar, name, badge, badgeId, shape = 'square', variant = 'condensed', xstyle, ...rest },
+  { avatar, name, description, badge, badgeId, shape = 'square', variant = 'condensed', xstyle, ...rest },
   ref,
 ) {
-  const slot = useSlot();
-  const inRoot = useInSwitcherRoot();
+  const surface = React.useContext(SwitcherSurfaceContext);
+  const inRoot = React.useContext(SwitcherRootContext);
   const showLabel = name !== undefined;
   const content = (
     <SwitcherTriggerContent
       avatar={avatar}
       showLabel={showLabel}
       name={name}
+      description={description}
       badge={badge}
       badgeId={badgeId}
     />
@@ -114,7 +135,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
     return (
       <Popover.Trigger
         ref={ref}
-        {...themeProps(slot('trigger'), { variant })}
+        {...themeProps(`${surface}-trigger`, { variant })}
         xstyle={[...triggerStyles(showLabel, shape), xstyle]}
         {...rest}
       >
@@ -130,7 +151,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
       ref={ref}
       type='button'
       {...mergeStyleProps(
-        themeProps(slot('trigger'), { variant }),
+        themeProps(`${surface}-trigger`, { variant }),
         stylex.props(...triggerStyles(showLabel, shape), xstyle),
         rest,
       )}

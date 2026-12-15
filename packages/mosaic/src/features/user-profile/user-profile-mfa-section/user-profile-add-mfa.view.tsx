@@ -1,5 +1,4 @@
 import { Card } from '../../../components/card';
-import { useFlowAutoFocus } from '../../../components/flow';
 import { Icon, IconFrame } from '../../../components/icon';
 import { Item } from '../../../components/item';
 import { Spinner } from '../../../components/spinner';
@@ -8,6 +7,7 @@ import { Numbers } from '../../../icons/glyphs/numbers';
 import { SecurityLockSquare } from '../../../icons/glyphs/security-lock-square';
 import { SecurityPhone } from '../../../icons/glyphs/security-phone';
 import { useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import type { UserProfileMfaAddableMethod } from './user-profile-mfa-section.view';
 
 export interface UserProfileAddMfaViewProps {
@@ -32,13 +32,13 @@ export function UserProfileAddMfaView({ methods, onSelect, pendingMethod, errorM
         <Card.Title>{m.addDialog.title}</Card.Title>
         <Card.Description>{m.addDialog.description}</Card.Description>
       </Card.Header>
+      <Card.Banner
+        role='alert'
+        color='negative'
+      >
+        {errorMessage}
+      </Card.Banner>
       <Card.Content>
-        <Card.Banner
-          role='alert'
-          color='negative'
-        >
-          {errorMessage}
-        </Card.Banner>
         <Item.Group>
           {methods.map((type, index) => (
             <Item.Root

@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 
+import { ApplicationLogo, type ApplicationLogoProps } from '../../blocks/application-logo';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
-import { Flow, useFlowAutoFocus } from '../../components/flow';
+import { Flow } from '../../components/flow';
 import { Icon } from '../../components/icon';
 import { Text } from '../../components/text';
 import { Plus } from '../../icons/glyphs/plus';
 import { fill, useMessages } from '../../localization';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import type { OrganizationListRowsProps } from '../organization-list/organization-list.view';
 import { OrganizationListRows } from '../organization-list/organization-list.view';
 import { styles } from './task-choose-organization.styles';
@@ -18,6 +20,7 @@ export interface TaskChooseOrganizationViewProps extends Omit<
 > {
   step: TaskChooseOrganizationStep;
   renderBranding?: boolean;
+  applicationLogo?: ApplicationLogoProps;
   identifier?: string;
   error?: string;
   createSteps?: ReactNode;
@@ -27,19 +30,39 @@ export interface TaskChooseOrganizationViewProps extends Omit<
 
 type ChooseStepProps = Omit<
   TaskChooseOrganizationViewProps,
-  'step' | 'renderBranding' | 'identifier' | 'createSteps' | 'onSignOut'
+  'step' | 'renderBranding' | 'applicationLogo' | 'identifier' | 'createSteps' | 'onSignOut'
 >;
 
 export function TaskChooseOrganizationView({
-  step,
   renderBranding = true,
+  applicationLogo,
+  ...props
+}: TaskChooseOrganizationViewProps) {
+  return (
+    <Card.Root
+      density='relaxed'
+      renderBranding={renderBranding}
+    >
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
+      <TaskChooseOrganizationSteps {...props} />
+    </Card.Root>
+  );
+}
+
+export type TaskChooseOrganizationStepsProps = Omit<
+  TaskChooseOrganizationViewProps,
+  'renderBranding' | 'applicationLogo'
+>;
+
+export function TaskChooseOrganizationSteps({
+  step,
   identifier,
   createSteps,
   onSignOut,
   ...props
-}: TaskChooseOrganizationViewProps) {
+}: TaskChooseOrganizationStepsProps) {
   return (
-    <Card.Root renderBranding={renderBranding}>
+    <>
       <Flow.Root
         value={step === 'create' && !createSteps ? 'choose' : step}
         direction={step === 'create' ? 1 : -1}
@@ -62,7 +85,7 @@ export function TaskChooseOrganizationView({
         disabled={Boolean(props.pendingKey)}
         onSignOut={onSignOut}
       />
-    </Card.Root>
+    </>
   );
 }
 
@@ -96,7 +119,7 @@ function ChooseStep({ error, onCreateOrganization, ...rows }: ChooseStepProps) {
         />
       </Card.Content>
       {onCreateOrganization ? (
-        <Card.Footer>
+        <Card.Actions>
           <Button
             ref={createButton}
             variant='outline'
@@ -109,7 +132,7 @@ function ChooseStep({ error, onCreateOrganization, ...rows }: ChooseStepProps) {
             <Icon glyph={Plus} />
             {m.createOrganization}
           </Button>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
     </>
   );
@@ -137,16 +160,10 @@ export function TaskChooseOrganizationSignOut({
   const m = useMessages('taskChooseOrganization').signOut;
   return (
     <Card.Footer xstyle={styles.footer}>
-      <Text
-        size='xs'
-        color='foreground-secondary'
-        xstyle={styles.signOut}
-      >
+      <Text xstyle={styles.signOut}>
         {identifier ? (
           <Text
             render={<span />}
-            size='xs'
-            color='foreground-secondary'
             xstyle={styles.identifier}
           >
             {fill(m.signedInAs, { identifier })}

@@ -1105,7 +1105,16 @@ export const esCR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1580,12 +1589,14 @@ export const esCR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista de todas las cuentas',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Crear Organización',
     action__invitationAccept: 'Unirse',
     action__manageOrganization: 'Administrar Organización',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Solicitar unirse',
+    membershipListLabel: 'Lista de todas las membresías de organizaciones',
     notSelected: 'Ninguna organización seleccionada',
     personalWorkspace: 'Espacio personal',
     suggestionsAcceptedLabel: 'Pendiente de aprobación',
@@ -2092,6 +2103,7 @@ export const esCR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2187,6 +2199,10 @@ export const esCR: LocalizationResource = {
       requireUppercase: 'al menos una letra mayúscula',
       sentencePrefix: 'Tu contraseña debe contener',
     },
+    password_confirmation_attempt_remaining: 'Contraseña incorrecta. Te queda 1 intento.',
+    password_confirmation_attempts_remaining: 'Contraseña incorrecta. Te quedan {{remainingAttempts}} intentos.',
+    password_confirmation_session_ended:
+      'Tu sesión finalizó porque alcanzaste el límite de intentos de confirmación de contraseña. Tu cuenta está bloqueada. Contacta a soporte para desbloquearla.',
     phone_number_exists: 'Este número de telefónico ya está en uso.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2205,6 +2221,7 @@ export const esCR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'No se puede encontrar la extension de la billetera Web3. Instala una para continuar',
     web3_signature_request_rejected: 'Has rechazado la solicitud de firma. Inténtalo de nuevo para continuar.',
     web3_solana_signature_generation_failed:
@@ -2382,6 +2399,10 @@ export const esCR: LocalizationResource = {
         successMessage: 'El correo electrónico {{identifier}} se ha agregado a tu cuenta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar esta dirección de correo electrónico, abre el enlace en el dispositivo y navegador donde lo solicitaste',
+        },
         formHint:
           'Se enviará un correo electrónico con un enlace de verificación a esta dirección de correo electrónico.',
         formSubtitle: 'Haz clic en el enlace de verificación en el correo electrónico enviado a {{identifier}}',
@@ -2445,6 +2466,7 @@ export const esCR: LocalizationResource = {
           'Asegúrate de que las contraseñas de Un-Solo-Uso o Por-Tiempo estén habilitadas, luego finaliza la vinculación con tu cuenta.',
         inputLabel__unableToScan2:
           'Alternativamente, si tu autenticador admite URIs TOTP, también puedes copiar la URI completa.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'El código de verificación de este autenticador ya no será necesario al iniciar sesión.',

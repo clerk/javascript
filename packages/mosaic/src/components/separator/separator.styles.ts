@@ -8,6 +8,13 @@ export const styles = stylex.create({
     height: '1px',
     width: '100%',
   },
+  label: {
+    // eslint-disable-next-line @stylexjs/valid-styles -- `text-box-edge` postdates StyleX's property allowlist; it compiles and emits correctly.
+    textBoxEdge: 'cap alphabetic',
+    // eslint-disable-next-line @stylexjs/valid-styles -- `text-box-trim` postdates StyleX's property allowlist; it compiles and emits correctly.
+    textBoxTrim: 'trim-both',
+    display: 'block',
+  },
   labelled: {
     gap: space['4'],
     alignItems: 'center',

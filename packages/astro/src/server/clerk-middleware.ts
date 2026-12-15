@@ -15,7 +15,6 @@ import {
   signedOutAuthObject,
   TokenType,
 } from '@clerk/backend/internal';
-import { htmlSafeJson } from '@clerk/shared/htmlSafeJson';
 import { isDevelopmentFromSecretKey } from '@clerk/shared/keys';
 import { handleNetlifyCacheInDevInstance } from '@clerk/shared/netlifyCacheHandler';
 import { patchRequest } from '@clerk/shared/patchRequest';
@@ -28,10 +27,11 @@ import type { APIContext } from 'astro';
 import { authAsyncStorage } from '#async-local-storage';
 
 import { canUseKeyless } from '../utils/feature-flags';
-import { buildClerkHotloadScript } from './build-clerk-hotload-script';
+import { buildClerkHeadTags } from './build-clerk-head-tags';
 import { clerkClient } from './clerk-client';
 import { createCurrentUser } from './current-user';
-import { getClientSafeEnv, getSafeEnv, initCloudflareEnv } from './get-safe-env';
+import { getSafeEnv, initCloudflareEnv } from './get-safe-env';
+import { createHeadInjector } from './head-injector';
 import { resolveKeysWithKeylessFallback } from './keyless/utils';
 import { serverRedirectWithAuth } from './server-redirect-with-auth';
 import type {
@@ -133,10 +133,16 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
         publishableKey: requestState.publishableKey,
       });
 
+      excludeFromRouteCache(context);
+
       const res = new Response(null, { status: 307, headers: requestState.headers });
       return decorateResponseWithObservabilityHeaders(res, requestState);
     } else if (requestState.status === AuthStatus.Handshake) {
       throw new Error('Clerk: handshake status without redirect');
+    }
+
+    if (requestState.isAuthenticated) {
+      excludeFromRouteCache(context);
     }
 
     const authObjectFn = (opts?: PendingSessionOptions) => requestState.toAuth(opts);
@@ -186,6 +192,10 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
         handlerResult = handleControlFlowErrors(e, clerkRequest, requestState, context);
       }
 
+      if (isClerkRedirect(handlerResult)) {
+        excludeFromRouteCache(context);
+      }
+
       if (isRedirect(handlerResult)) {
         return serverRedirectWithAuth(context, clerkRequest, handlerResult, options);
       }
@@ -204,13 +214,19 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
   return astroMiddleware;
 };
 
+const ignoreCacheOptions = () => {};
+
+const excludeFromRouteCache = (context: APIContext) => {
+  if ('cache' in context && context.cache.enabled) {
+    context.cache.set(false);
+    context.cache.set = ignoreCacheOptions;
+  }
+};
+
+const isClerkRedirect = (res: Response) => res.headers.get(constants.Headers.ClerkRedirectTo) === 'true';
+
 const isPrerenderedPage = (context: APIContext) => {
-  return (
-    // for Astro v5
-    ('isPrerendered' in context && context.isPrerendered) ||
-    // for Astro v4
-    ('_isPrerendered' in context && context._isPrerendered)
-  );
+  return 'isPrerendered' in context && context.isPrerendered;
 };
 
 // TODO-SHARED: Duplicate from '@clerk/nextjs'
@@ -233,6 +249,7 @@ export const createAuthenticateRequestOptions = (
     ...options,
     secretKey: options.secretKey || getSafeEnv(context).sk,
     publishableKey: options.publishableKey || getSafeEnv(context).pk,
+    jwtKey: options.jwtKey || getSafeEnv(context).jwtKey,
     signInUrl: options.signInUrl || getSafeEnv(context).signInUrl,
     signUpUrl: options.signUpUrl || getSafeEnv(context).signUpUrl,
     ...handleMultiDomainAndProxy(clerkRequest, options, context),
@@ -366,65 +383,21 @@ function decorateAstroLocal(
   context.locals.currentUser = createCurrentUser(context);
 }
 
-/**
- * Find the index of the closing head tag in the chunk.
- *
- * Note: This implementation uses a simple approach that works for most of our
- * current use cases.
- */
-function findClosingHeadTagIndex(chunk: Uint8Array, endHeadTag: Uint8Array) {
-  return chunk.findIndex((_, i) => endHeadTag.every((value, j) => value === chunk[i + j]));
-}
-
 function decorateRequest(locals: APIContext['locals'], res: Response): Response {
   /**
    * Populate every page with the authObject. This allows for SSR to work properly
    * without sucrificing DX and having developers wrap each page with a Layout that would handle this.
    */
   if (res.headers.get('content-type') === 'text/html') {
-    const encoder = new TextEncoder();
-    const closingHeadTag = encoder.encode('</head>');
-    const clerkAstroData = encoder.encode(
-      `<script id="__CLERK_ASTRO_DATA__" type="application/json">${htmlSafeJson(locals.auth())}</script>\n`,
-    );
-    const clerkSafeEnvVariables = encoder.encode(
-      `<script id="__CLERK_ASTRO_SAFE_VARS__" type="application/json">${htmlSafeJson(getClientSafeEnv(locals))}</script>\n`,
-    );
-    const hotloadScript = encoder.encode(buildClerkHotloadScript(locals));
-
+    const clerkTags = new TextEncoder().encode(buildClerkHeadTags(locals));
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const stream = res.body!.pipeThrough(
-      new TransformStream({
-        transform(chunk, controller) {
-          const index = findClosingHeadTagIndex(chunk, closingHeadTag);
-          const isClosingHeadTagFound = index !== -1;
+    const stream = res.body!.pipeThrough(createHeadInjector(clerkTags));
 
-          /**
-           * Hijack html response to position `__CLERK_ASTRO_DATA__` before the closing `head` html tag
-           */
-          if (isClosingHeadTagFound) {
-            controller.enqueue(chunk.slice(0, index));
-            controller.enqueue(clerkAstroData);
-            controller.enqueue(clerkSafeEnvVariables);
-
-            controller.enqueue(hotloadScript);
-
-            controller.enqueue(closingHeadTag);
-            controller.enqueue(chunk.slice(index + closingHeadTag.length));
-          } else {
-            controller.enqueue(chunk);
-          }
-        },
-      }),
-    );
-
-    const modifiedResponse = new Response(stream, {
+    return new Response(stream, {
       status: res.status,
       statusText: res.statusText,
       headers: res.headers,
     });
-
-    return modifiedResponse;
   }
   return res;
 }

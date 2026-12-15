@@ -8,11 +8,11 @@ import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Dialog } from '../../components/dialog';
 import { Field } from '../../components/field';
-import { useFlowAutoFocus } from '../../components/flow';
 import { Otp } from '../../components/otp';
 import type { CountryIso } from '../../components/phone-input';
 import { PhoneInput } from '../../components/phone-input';
 import { fill, rich, useMessages } from '../../localization';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 import { tabularNumbersStyle } from '../../styles/typography.styles';
 import { CODE_LENGTH } from '../../utils/verification';
@@ -79,7 +79,7 @@ export function EnterPhoneStep(props: EnterPhoneStepProps) {
           </Field.Message>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {props.secondaryAction}
         <SubmitButton
           form={phoneFormId}
@@ -89,7 +89,7 @@ export function EnterPhoneStep(props: EnterPhoneStepProps) {
         >
           {m.phone.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -185,7 +185,7 @@ export function VerifyPhoneStep(props: VerifyPhoneStepProps) {
           </Field.Description>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {props.secondaryAction ?? (
           <Dialog.Close
             disabled={props.isPending || props.isResending}
@@ -207,7 +207,7 @@ export function VerifyPhoneStep(props: VerifyPhoneStepProps) {
         >
           {m.verify.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { determineStartingSignInFactor } from '@clerk/shared/internal/clerk-js/startingSignInFactor';
 import { useClerk } from '@clerk/shared/react';
 import type { SignInFactor } from '@clerk/shared/types';
 import React from 'react';
@@ -26,7 +27,7 @@ import { SignInFactorOnePasswordCard } from './SignInFactorOnePasswordCard';
 import { SignInFactorOnePhoneCodeCard } from './SignInFactorOnePhoneCodeCard';
 import { SignInFactorOneSSOBypass } from './SignInFactorOneSSOBypass';
 import { useResetPasswordFactor } from './useResetPasswordFactor';
-import { determineStartingSignInFactor, factorHasLocalStrategy } from './utils';
+import { factorHasLocalStrategy } from './utils';
 
 const factorKey = (factor: SignInFactor | null | undefined) => {
   if (!factor) {
@@ -86,8 +87,7 @@ function SignInFactorOneInternal(): JSX.Element {
   const card = useCardState();
   const { supportedFirstFactors, firstFactorVerification } = useCoreSignIn();
 
-  const lastPreparedFactorKeyRef = React.useRef('');
-  const [{ currentFactor }, setFactor] = React.useState<{
+  const [{ currentFactor, prevCurrentFactor }, setFactor] = React.useState<{
     currentFactor: SignInFactor | undefined | null;
     prevCurrentFactor: SignInFactor | undefined | null;
   }>(() => {
@@ -111,6 +111,10 @@ function SignInFactorOneInternal(): JSX.Element {
       prevCurrentFactor: undefined,
     };
   });
+
+  const lastPreparedFactorKeyRef = React.useRef(
+    firstFactorVerification.status === 'unverified' ? factorKey(currentFactor) : '',
+  );
 
   const { hasAnyStrategy } = useAlternativeStrategies({
     filterOutFactor: currentFactor,
@@ -246,6 +250,7 @@ function SignInFactorOneInternal(): JSX.Element {
       return (
         <SignInFactorOneEmailCodeCard
           factorAlreadyPrepared={lastPreparedFactorKeyRef.current === factorKey(currentFactor)}
+          isInitialFactor={!prevCurrentFactor}
           onFactorPrepare={handleFactorPrepare}
           factor={currentFactor}
           onShowAlternativeMethodsClicked={toggleAllStrategies}
@@ -267,6 +272,7 @@ function SignInFactorOneInternal(): JSX.Element {
         return (
           <SignInFactorOnePhoneCodeCard
             factorAlreadyPrepared={lastPreparedFactorKeyRef.current === factorKey(currentFactor)}
+            isInitialFactor={!prevCurrentFactor}
             onFactorPrepare={handleFactorPrepare}
             factor={currentFactor}
             onShowAlternativeMethodsClicked={toggleAllStrategies}
@@ -287,6 +293,7 @@ function SignInFactorOneInternal(): JSX.Element {
       return (
         <SignInFactorOneForgotPasswordCard
           factorAlreadyPrepared={lastPreparedFactorKeyRef.current === factorKey(currentFactor)}
+          isInitialFactor={!prevCurrentFactor}
           onFactorPrepare={handleFactorPrepare}
           factor={currentFactor}
           onShowAlternativeMethodsClicked={toggleAllStrategies}
@@ -305,6 +312,7 @@ function SignInFactorOneInternal(): JSX.Element {
       return (
         <SignInFactorOneForgotPasswordCard
           factorAlreadyPrepared={lastPreparedFactorKeyRef.current === factorKey(currentFactor)}
+          isInitialFactor={!prevCurrentFactor}
           onFactorPrepare={handleFactorPrepare}
           factor={currentFactor}
           onShowAlternativeMethodsClicked={toggleAllStrategies}

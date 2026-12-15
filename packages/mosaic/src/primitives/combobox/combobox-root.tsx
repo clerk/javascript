@@ -18,22 +18,24 @@ import {
   useListNavigation,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
+import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import {
   ComboboxContext,
   type ComboboxContextValue,
   ComboboxHighlightContext,
   type ComboboxHighlightContextValue,
-  ComboboxOptionsContext,
-  type ComboboxOptionsContextValue,
+  ComboboxItemsContext,
+  type ComboboxItemsContextValue,
 } from './combobox-context';
 
 interface ComboboxItemsProps<Item> {
-  /** Every option's item. `Collection` renders the ones that match the search and `Empty` shows when none do. */
+  /** Every item. `Collection` renders the ones that match the search and `Empty` shows when none do. */
   items: readonly Item[];
   itemToStringLabel: (item: Item) => string;
 }
@@ -143,7 +145,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [inputGroup, setInputGroup] = useState<HTMLElement | null>(null);
   const valuesByIndexRef = useRef<Map<number, string>>(new Map());
-  const registerOption = useCallback((index: number) => {
+  const registerItem = useCallback((index: number) => {
     if (index === 0 && highlightFirstRef.current) {
       highlightFirstRef.current = false;
       setActiveIndex(0);
@@ -173,6 +175,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     placement,
   } = useFloating<HTMLInputElement>({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,
@@ -339,16 +342,16 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     ],
   );
 
-  const optionsContextValue = useMemo<ComboboxOptionsContextValue>(
+  const itemsContextValue = useMemo<ComboboxItemsContextValue>(
     () => ({
       getItemProps,
       handleSelect,
       refs,
       valuesByIndexRef,
       registerSelectedIndex,
-      registerOption,
+      registerItem,
     }),
-    [getItemProps, handleSelect, refs, registerSelectedIndex, registerOption],
+    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
   );
 
   const highlightContextValue = useMemo<ComboboxHighlightContextValue>(
@@ -358,13 +361,15 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
 
   return (
     <FloatingNode id={nodeId}>
-      <ComboboxContext.Provider value={contextValue}>
-        <ComboboxOptionsContext.Provider value={optionsContextValue}>
-          <ComboboxHighlightContext.Provider value={highlightContextValue}>
-            {children}
-          </ComboboxHighlightContext.Provider>
-        </ComboboxOptionsContext.Provider>
-      </ComboboxContext.Provider>
+      <Provider
+        values={[
+          [ComboboxContext, contextValue],
+          [ComboboxItemsContext, itemsContextValue],
+          [ComboboxHighlightContext, highlightContextValue],
+        ]}
+      >
+        {children}
+      </Provider>
     </FloatingNode>
   );
 }

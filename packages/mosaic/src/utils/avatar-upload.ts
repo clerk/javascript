@@ -1,6 +1,7 @@
 import type { LocalizableError } from '../localization';
 import type { FileRejectionReason } from '../primitives/file-upload';
-import { type Crop, cropImage } from '../primitives/image-cropper';
+import type { Crop } from '../primitives/image-cropper';
+import { cropImage } from '../primitives/image-cropper/crop-image';
 import { SaveError } from './errors';
 
 export const AVATAR_UPLOAD = {
@@ -15,9 +16,15 @@ const AVATAR_CROP = { maxSide: 4096, attempts: 3 } as const;
 /**
  * Crops the picked image in its own format and at its own resolution. A JPEG zoomed out past the
  * frame is saved as PNG, because JPEG would fill the empty frame around it with black. A crop that encodes over
- * `AVATAR_UPLOAD.maxSize` is drawn smaller until it fits, or fails with the size error after `AVATAR_CROP.attempts` tries.
+ * `maxSize` (`AVATAR_UPLOAD.maxSize` unless given) is drawn smaller until it fits, or fails with the size error after
+ * `AVATAR_CROP.attempts` tries.
  */
-export async function cropAvatar(src: string, crop: Crop, type: string): Promise<Blob> {
+export async function cropAvatar(
+  src: string,
+  crop: Crop,
+  type: string,
+  { maxSize = AVATAR_UPLOAD.maxSize }: { maxSize?: number } = {},
+): Promise<Blob> {
   const output = crop.zoom < 1 && type === 'image/jpeg' ? 'image/png' : type;
   let scale = 1;
   for (let attempt = 1; ; attempt++) {
@@ -25,13 +32,13 @@ export async function cropAvatar(src: string, crop: Crop, type: string): Promise
       type: output,
       size: side => Math.min(side, AVATAR_CROP.maxSide) * scale,
     });
-    if (blob.size <= AVATAR_UPLOAD.maxSize) {
+    if (blob.size <= maxSize) {
       return blob;
     }
     if (attempt === AVATAR_CROP.attempts) {
       throw new SaveError({ global: AVATAR_REJECTION_ERRORS.size });
     }
-    scale *= Math.sqrt(AVATAR_UPLOAD.maxSize / blob.size) * 0.9;
+    scale *= Math.sqrt(maxSize / blob.size) * 0.9;
   }
 }
 

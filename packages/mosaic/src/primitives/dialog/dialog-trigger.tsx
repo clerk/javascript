@@ -3,7 +3,7 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useOptionalDialogContext } from './dialog-context';
+import { DialogContext } from './dialog-context';
 import type { DialogHandle } from './dialog-handle';
 
 export type TriggerPayloadRequirement<Payload> = [Payload] extends [void]
@@ -16,7 +16,7 @@ export type TriggerPayloadRequirement<Payload> = [Payload] extends [void]
 export type DialogTriggerProps<Payload = unknown> = ComponentProps<'button'> & {
   /**
    * Connects this trigger to a root rendered elsewhere in the tree. Create with
-   * `Dialog.createHandle()` and pass the same handle to the `Dialog.Root`. A trigger nested
+   * `Dialog.createDialogHandle()` and pass the same handle to the `Dialog.Root`. A trigger nested
    * inside a root needs no handle.
    */
   handle?: DialogHandle<Payload>;
@@ -38,7 +38,7 @@ export type DialogTriggerProps<Payload = unknown> = ComponentProps<'button'> & {
 export const DialogTrigger = React.forwardRef<HTMLButtonElement, DialogTriggerProps>(
   function DialogTrigger(props, ref) {
     const { render, handle, payload, ...otherProps } = props;
-    const ctx = useOptionalDialogContext();
+    const ctx = React.useContext(DialogContext);
     const store = handle ?? ctx?.store;
     if (!store) {
       throw new Error('<Dialog.Trigger> must be nested in a <Dialog.Root> or given a `handle`.');

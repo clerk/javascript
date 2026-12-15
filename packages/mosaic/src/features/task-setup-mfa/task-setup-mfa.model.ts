@@ -4,6 +4,7 @@ import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
 import type { PhoneNumberResource, TaskSetupMFAProps, UserResource } from '@clerk/shared/types';
 
+import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { allowsIdentificationCreation } from '../../utils/allows-identification-creation';
@@ -103,6 +104,7 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
     isOnTask: Boolean(task) && (task?.key === 'setup-mfa' || clerk.__internal_setActiveInProgress),
     onLeave: () => void router.navigate(redirectUrlComplete),
     renderBranding: environment.displayConfig.branded,
+    applicationLogo: applicationLogo(environment.displayConfig),
     applicationName: environment.displayConfig.applicationName,
     identifier: getIdentifier(user),
     methods,

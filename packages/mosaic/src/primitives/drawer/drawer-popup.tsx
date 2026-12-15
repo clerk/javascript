@@ -4,9 +4,18 @@ import { FloatingFocusManager } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type FocusTarget, useFinalFocus } from '../hooks/use-focus-target';
-import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import {
+  acquireKeyboardInset,
+  type ComponentProps,
+  type DefaultProps,
+  guardKeyboardFocus,
+  guardKeyboardTouch,
+  mergeProps,
+  useRender,
+} from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DrawerAttrs, DrawerCssVars } from './css-vars';
-import { useDrawerContext } from './drawer-context';
+import { DrawerContext } from './drawer-context';
 
 /** Props for {@link DrawerPopup}. */
 export interface DrawerPopupProps extends ComponentProps<'div'> {
@@ -38,12 +47,13 @@ export const DrawerPopup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(fu
     transitionProps,
     drag,
     autoFocus,
+    repositionInputs,
     snapPoints,
     activeSnapPointIndex,
     snapRestOffset,
     isNested,
     nestedOpenCount,
-  } = useDrawerContext();
+  } = useRequiredContext(DrawerContext, 'Drawer.Root');
 
   // The nested-child count is a raw CSS input for the styled stack math. Written
   // imperatively (a `--*` custom property) rather than via React inline style.
@@ -59,6 +69,21 @@ export const DrawerPopup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(fu
     }
     popupRef.current?.style.setProperty(DrawerCssVars.snapOffset, `${snapRestOffset}px`);
   }, [popupRef, snapRestOffset]);
+
+  useEffect(() => {
+    const popup = popupRef.current;
+    if (!repositionInputs || !mounted || !popup) {
+      return;
+    }
+    const releaseInset = acquireKeyboardInset();
+    const releaseTouch = guardKeyboardTouch(popup);
+    const releaseFocus = guardKeyboardFocus(popup);
+    return () => {
+      releaseFocus();
+      releaseTouch();
+      releaseInset();
+    };
+  }, [popupRef, repositionInputs, mounted]);
 
   const ownProps = {
     tabIndex: -1,

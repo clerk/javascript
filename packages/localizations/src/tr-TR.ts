@@ -1103,7 +1103,16 @@ export const trTR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1576,12 +1585,14 @@ export const trTR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Tüm hesapların listesi',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Organizasyon oluştur',
     action__invitationAccept: 'Katıl',
     action__manageOrganization: 'Organizasyonu yönet',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Katılmak için talepte bulun',
+    membershipListLabel: 'Tüm organizasyon üyeliklerinin listesi',
     notSelected: 'Organizasyon seçilmedi',
     personalWorkspace: 'Kişisel Çalışma Alanı',
     suggestionsAcceptedLabel: 'Onay bekleniyor',
@@ -2085,6 +2096,7 @@ export const trTR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2179,6 +2191,10 @@ export const trTR: LocalizationResource = {
       requireUppercase: 'bir büyük harf içermeli',
       sentencePrefix: 'Şifreniz;',
     },
+    password_confirmation_attempt_remaining: 'Hatalı şifre. 1 deneme hakkınız kaldı.',
+    password_confirmation_attempts_remaining: 'Hatalı şifre. {{remainingAttempts}} deneme hakkınız kaldı.',
+    password_confirmation_session_ended:
+      'Şifre doğrulama deneme sınırına ulaştığınız için oturumunuz sona erdi. Hesabınız kilitlendi. Kilidi açmak için destek ekibiyle iletişime geçin.',
     phone_number_exists: 'Bu telefon numarası zaten kullanılıyor. Lütfen başka bir numara deneyin.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2197,6 +2213,7 @@ export const trTR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 için tanımlayıcı eksik.',
     web3_signature_request_rejected: 'İmza isteğini reddettiniz. Devam etmek için lütfen tekrar deneyin.',
     web3_solana_signature_generation_failed:
@@ -2374,6 +2391,9 @@ export const trTR: LocalizationResource = {
         successMessage: '{{identifier}} adresi hesabınıza eklendi.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Bu e-posta adresini doğrulamak için bağlantıyı talep ettiğiniz cihaz ve tarayıcıda açın',
+        },
         formHint: 'Doğrulama bağlantısını içeren bir e-posta belirttiğiniz adrese gönderilecektir.',
         formSubtitle: '{{identifier}} adresine gönderilen doğrulama bağlantısını tıklayınız',
         formTitle: 'Doğrulama bağlantısı',
@@ -2435,6 +2455,7 @@ export const trTR: LocalizationResource = {
           'Zaman bazlı veya tek seferlik şifrelerin etkinleştirildiğinden emin olun, ardından hesabınızı bağlamayı tamamlayın.',
         inputLabel__unableToScan2:
           'Alternatif olarak doğrulayıcınız TOTP URI’leri destekliyorsa, tam URI’yi de kopyalayabilirsiniz.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: "Artık giriş yaparken authenticator'dan gelecek doğrulama kodları gerekmeyecektir.",

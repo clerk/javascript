@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ButtonContext } from '../button.context';
 import { SubmitButton } from '../submit-button';
 
 const consumerAtoms = stylex.create({
@@ -22,6 +23,22 @@ const atoms = (el: Element | null | undefined) => el?.className.split(' ').filte
 const isSupersetOf = (all: string[], some: string[]) => some.every(atom => all.includes(atom));
 
 describe('Mosaic SubmitButton', () => {
+  it('lets its own disabled win over ButtonContext', () => {
+    render(
+      <ButtonContext.Provider value={{ disabled: true }}>
+        <SubmitButton>Inherited</SubmitButton>
+        <SubmitButton disabled={false}>Own</SubmitButton>
+      </ButtonContext.Provider>,
+    );
+    expect(screen.getByRole('button', { name: 'Inherited' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Own' })).toBeEnabled();
+  });
+
+  it('gives the text label a class consumers can target', () => {
+    render(<SubmitButton>Save</SubmitButton>);
+    expect(screen.getByText('Save')).toHaveClass('cl-button-label');
+  });
+
   it('renders a submit button with its children', () => {
     render(<SubmitButton>Save</SubmitButton>);
     const button = screen.getByRole('button', { name: 'Save' });

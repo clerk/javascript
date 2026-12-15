@@ -21,5 +21,5 @@ export const verifyJwt: (token: string, options: VerifyJwtOptions) => Promise<Jw
 export const decodeJwt: (token: string) => Jwt = withLegacySyncReturn(_decodeJwt);
 
 export const signJwt = withLegacyReturn(_signJwt);
-export const hasValidSignature: (jwt: Jwt, key: JsonWebKey | string) => Promise<boolean> =
+export const hasValidSignature: (jwt: Jwt, key: JsonWebKey | string | string[]) => Promise<boolean> =
   withLegacyReturn(_hasValidSignature);

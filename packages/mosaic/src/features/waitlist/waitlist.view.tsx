@@ -1,13 +1,15 @@
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Field } from '../../components/field';
-import { Flow, useFlowAutoFocus } from '../../components/flow';
+import { Flow } from '../../components/flow';
 import type { UseFormResult } from '../../components/form';
 import { Input } from '../../components/input';
 import { Spinner } from '../../components/spinner';
 import { Text } from '../../components/text';
 import { useMessages } from '../../localization';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { styles } from './waitlist.styles';
 import type { WaitlistStep, WaitlistValues } from './waitlist.types';
 
@@ -23,7 +25,10 @@ export function WaitlistView({ step, form, renderBranding, isRedirecting, onSign
   const m = useMessages('waitlist');
 
   return (
-    <Card.Root renderBranding={renderBranding}>
+    <Card.Root
+      align='center'
+      renderBranding={renderBranding}
+    >
       <Flow.Root
         value={step}
         direction={1}
@@ -40,18 +45,13 @@ export function WaitlistView({ step, form, renderBranding, isRedirecting, onSign
           </>
         )}
       </Flow.Root>
-      <Card.Footer xstyle={styles.footer}>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-          xstyle={styles.footerText}
-        >
+      <Card.Footer>
+        <Text>
           {m.signIn.text}{' '}
           <Button
             type='button'
             variant='link'
             size='sm'
-            fullWidth={false}
             onClick={onSignIn}
           >
             {m.signIn.action}
@@ -86,8 +86,10 @@ function WaitlistFormStep({ form }: { form: UseFormResult<WaitlistValues> }) {
         }
       >
         <EmailAddressField form={form} />
+      </Card.Content>
+      <Card.Actions>
         <SubmitButton
-          fullWidth
+          form={form.id}
           isPending={form.isSubmitting}
           pendingLabel={m.pending}
           disabled={!form.canSubmit}
@@ -95,7 +97,7 @@ function WaitlistFormStep({ form }: { form: UseFormResult<WaitlistValues> }) {
         >
           {m.submit}
         </SubmitButton>
-      </Card.Content>
+      </Card.Actions>
     </>
   );
 }
@@ -142,7 +144,10 @@ function WaitlistJoinedStep({ isRedirecting }: { isRedirecting: boolean }) {
           role='status'
           xstyle={styles.redirecting}
         >
-          <Spinner size='sm' />
+          <Spinner
+            size='sm'
+            xstyle={iconAlign.text}
+          />
           <Text color='foreground-secondary'>{m.redirecting}</Text>
         </Card.Content>
       ) : null}

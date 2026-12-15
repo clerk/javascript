@@ -743,7 +743,7 @@ describe('pattern: reactive value auto-switch (replaces useLayoutEffect + hasSwi
                 const shouldSwitch =
                   phoneEnabled && e.value.startsWith('+') && ctx.fieldType !== 'phone' && !ctx.hasAutoSwitched;
                 if (shouldSwitch) {
-                  return { value: e.value, fieldType: 'phone' as FieldType, hasAutoSwitched: true };
+                  return { value: e.value, fieldType: 'phone', hasAutoSwitched: true };
                 }
                 return { value: e.value };
               }),
@@ -751,7 +751,7 @@ describe('pattern: reactive value auto-switch (replaces useLayoutEffect + hasSwi
             SWITCH_FIELD: {
               // Manual switch resets the auto-switch guard so autofill can trigger once more.
               actions: assign(ctx => ({
-                fieldType: (ctx.fieldType === 'text' ? 'phone' : 'text') as FieldType,
+                fieldType: ctx.fieldType === 'text' ? 'phone' : 'text',
                 hasAutoSwitched: false,
               })),
             },

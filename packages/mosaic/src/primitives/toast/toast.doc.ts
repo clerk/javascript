@@ -38,7 +38,7 @@ export default {
     },
     {
       do: false,
-      text: 'Use a toast for something the user must answer. Use `Dialog`, or `useConfirmController` for a confirm step.',
+      text: 'Use a toast for something the user must answer. Use `Dialog` instead.',
     },
     { do: false, text: 'Render `Toast.Arrow` outside `Toast.Positioner`. It throws.' },
   ],
@@ -152,6 +152,15 @@ manager
     },
   ],
   related: ['Portal', 'Dialog'],
+  exports: {
+    'Toast.useToastManager': {
+      description: 'Returns the toasts and the `add`, `update`, `close` and `promise` actions.',
+    },
+    'Toast.createToastManager': { description: 'Creates a manager for adding toasts outside React.' },
+    'Toast.isAnchored': {
+      description: 'Whether a toast is anchored to an element, for filtering into a `Toast.Positioner`.',
+    },
+  },
 } satisfies ComponentDoc<{
   'Toast.Provider': ToastProviderProps;
   'Toast.Portal': ToastPortalProps;

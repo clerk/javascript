@@ -3,9 +3,9 @@ import { useId } from 'react';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
-import { useFlowAutoFocus } from '../../../components/flow';
 import { Otp } from '../../../components/otp';
 import { useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
 import { styles } from './user-profile-add-authenticator.styles';
 import { UserProfileAuthenticatorSetupView } from './user-profile-authenticator-setup.view';
@@ -55,13 +55,14 @@ export function UserProfileAddAuthenticatorView({
         }
       >
         <Field.Root
+          align='center'
           required
           disabled={isPending}
           focusableWhenDisabled
           invalid={Boolean(errorMessage)}
           xstyle={styles.field}
         >
-          <Field.Label xstyle={styles.label}>{m.codeLabel}</Field.Label>
+          <Field.Label visuallyHidden>{m.codeLabel}</Field.Label>
           <Otp
             ref={inputRef}
             name='code'
@@ -74,7 +75,7 @@ export function UserProfileAddAuthenticatorView({
           </Field.Message>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           type='button'
           variant='outline'
@@ -95,7 +96,7 @@ export function UserProfileAddAuthenticatorView({
         >
           {m.verify}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

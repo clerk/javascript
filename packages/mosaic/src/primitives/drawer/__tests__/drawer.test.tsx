@@ -9,7 +9,7 @@ import { axe } from '../../test-utils/axe';
 import { OPEN_GRACE_PERIOD } from '../constants';
 import { DrawerCssVars } from '../css-vars';
 import { getSnapPointSwipeMovement, safeCapture } from '../helpers';
-import { createDrawerHandle, Drawer } from '../index';
+import { Drawer } from '../index';
 
 // happy-dom does not implement pointer capture; the engine's safeCapture already
 // try/catches, but stub so nothing throws and the calls are observable.
@@ -190,14 +190,6 @@ function selectText(el: HTMLElement) {
 
 function stubHeight(el: HTMLElement, height: number) {
   vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ height } as DOMRect);
-}
-
-// A `getBoundingClientRect` that reflects an applied `style.height` cap the way a
-// real browser does, so tests can exercise the read-back-what-you-just-set path.
-function stubMeasuredHeight(el: HTMLElement, naturalHeight: number) {
-  vi.spyOn(el, 'getBoundingClientRect').mockImplementation(
-    () => ({ height: el.style.height ? parseFloat(el.style.height) : naturalHeight }) as DOMRect,
-  );
 }
 
 function makeScrollable(
@@ -387,7 +379,7 @@ describe('Drawer', () => {
 
   describe('detached handle', () => {
     function DetachedFixture(
-      handle: ReturnType<typeof createDrawerHandle>,
+      handle: ReturnType<typeof Drawer.createDrawerHandle>,
       props: Partial<React.ComponentProps<typeof Drawer.Root>> = {},
     ) {
       return (
@@ -418,7 +410,7 @@ describe('Drawer', () => {
 
     it('a trigger outside Root opens the drawer via a shared handle', async () => {
       const user = userEvent.setup();
-      const handle = createDrawerHandle();
+      const handle = Drawer.createDrawerHandle();
       render(DetachedFixture(handle));
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -432,7 +424,7 @@ describe('Drawer', () => {
 
     it('handle.close() closes the drawer and updates the trigger', async () => {
       const user = userEvent.setup();
-      const handle = createDrawerHandle();
+      const handle = Drawer.createDrawerHandle();
       render(DetachedFixture(handle));
 
       await user.click(screen.getByTestId('ext-trigger'));
@@ -445,7 +437,7 @@ describe('Drawer', () => {
     it('fires onOpenChange for handle-driven transitions', async () => {
       const user = userEvent.setup();
       const onOpenChange = vi.fn();
-      const handle = createDrawerHandle();
+      const handle = Drawer.createDrawerHandle();
       render(DetachedFixture(handle, { onOpenChange }));
 
       await user.click(screen.getByTestId('ext-trigger'));
@@ -456,7 +448,7 @@ describe('Drawer', () => {
     });
 
     it('honors defaultOpen when a handle is provided', () => {
-      const handle = createDrawerHandle();
+      const handle = Drawer.createDrawerHandle();
       render(DetachedFixture(handle, { defaultOpen: true }));
 
       expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -464,7 +456,7 @@ describe('Drawer', () => {
     });
 
     it('honors a controlled open prop when a handle is provided', () => {
-      const handle = createDrawerHandle();
+      const handle = Drawer.createDrawerHandle();
       const { rerender } = render(DetachedFixture(handle, { open: false }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
@@ -474,7 +466,7 @@ describe('Drawer', () => {
     });
 
     it('adopts an imperative open requested before the root mounts', () => {
-      const handle = createDrawerHandle();
+      const handle = Drawer.createDrawerHandle();
       handle.open(); // called before render/connect
       render(DetachedFixture(handle));
 
@@ -1460,7 +1452,9 @@ describe('Drawer', () => {
 
   describe('virtual keyboard (repositionInputs)', () => {
     class FakeVisualViewport extends EventTarget {
-      height = 800;
+      height = window.innerHeight;
+      offsetTop = 0;
+      scale = 1;
     }
     const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
 
@@ -1468,112 +1462,76 @@ describe('Drawer', () => {
       Object.defineProperty(window, 'visualViewport', { value, configurable: true, writable: true });
     }
 
-    beforeEach(() => {
-      Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true, writable: true });
-    });
+    function keyboardInset() {
+      return document.documentElement.style.getPropertyValue('--_cl-keyboard-inset');
+    }
+
     afterEach(() => {
       if (original) {
         Object.defineProperty(window, 'visualViewport', original);
+      } else {
+        Reflect.deleteProperty(window, 'visualViewport');
       }
     });
 
-    it('is inert (no crash, no inline offset) when visualViewport is unavailable', () => {
+    it('is inert when visualViewport is unavailable', () => {
       setVisualViewport(null);
       render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
-      expect(popup.style.bottom).toBe('');
+
+      expect(keyboardInset()).toBe('');
     });
 
-    it('lifts and caps the popup when the keyboard opens over a focused field', () => {
-      const vv = new FakeVisualViewport();
-      setVisualViewport(vv);
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
-      stubHeight(popup, 900); // taller than the shrunken viewport
+    it('publishes the keyboard inset while open, and stops once closed', async () => {
+      setVisualViewport(new FakeVisualViewport());
+      const { rerender } = render(<DrawerFixture open />);
 
-      screen.getByTestId('field').focus();
-      vv.height = 500; // keyboard takes 300px
-      vv.dispatchEvent(new Event('resize'));
+      expect(keyboardInset()).toBe('0px');
 
-      expect(popup.style.bottom).toBe('300px');
-      expect(popup.style.height).toBe('500px');
+      rerender(<DrawerFixture open={false} />);
+
+      await waitFor(() => expect(keyboardInset()).toBe(''));
     });
 
-    it('keeps the height cap stable across repeated resizes while the keyboard stays open', () => {
-      const vv = new FakeVisualViewport();
-      setVisualViewport(vv);
+    it('focuses a tapped field without the browser reveal pan', () => {
+      setVisualViewport(new FakeVisualViewport());
       render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
-      stubMeasuredHeight(popup, 900); // natural height, taller than the shrunken viewport
-
-      screen.getByTestId('field').focus();
-      vv.height = 500;
-      vv.dispatchEvent(new Event('resize'));
-      expect(popup.style.height).toBe('500px');
-
-      // iOS fires `resize` repeatedly while the keyboard is open. The cap must not
-      // flip off just because the popup now measures at the capped height.
-      vv.dispatchEvent(new Event('resize'));
-      expect(popup.style.height).toBe('500px');
-    });
-
-    it('drops the lift when the keyboard closes', () => {
-      const vv = new FakeVisualViewport();
-      setVisualViewport(vv);
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
-      stubHeight(popup, 900);
-
       const field = screen.getByTestId('field');
-      field.focus();
-      vv.height = 500;
-      vv.dispatchEvent(new Event('resize'));
-      expect(popup.style.bottom).toBe('300px');
 
-      // Keyboard dismissed: focus falls back to `body` and the viewport grows again.
-      field.blur();
-      vv.height = 800;
-      vv.dispatchEvent(new Event('resize'));
+      const start = touchOn(field, 'touchstart');
+      const end = touchOn(field, 'touchend');
 
-      expect(popup.style.bottom).toBe('');
-      expect(popup.style.height).toBe('');
+      expect(start.defaultPrevented).toBe(false);
+      expect(end.defaultPrevented).toBe(true);
+      expect(field).toHaveFocus();
     });
 
-    it('does nothing when the focused element is not a text field', () => {
-      const vv = new FakeVisualViewport();
-      setVisualViewport(vv);
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
-
-      screen.getByRole('button', { name: 'Close' }).focus();
-      vv.height = 500;
-      vv.dispatchEvent(new Event('resize'));
-
-      expect(popup.style.bottom).toBe('');
-    });
-
-    it('restores inline styles when repositioning is disabled', () => {
-      const vv = new FakeVisualViewport();
-      setVisualViewport(vv);
-      const { rerender } = render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
-      stubHeight(popup, 900);
-
-      screen.getByTestId('field').focus();
-      vv.height = 500;
-      vv.dispatchEvent(new Event('resize'));
-      expect(popup.style.bottom).toBe('300px');
-
-      rerender(
+    it('leaves the keyboard to the browser when repositionInputs is off', () => {
+      setVisualViewport(new FakeVisualViewport());
+      render(
         <DrawerFixture
           defaultOpen
           repositionInputs={false}
         />,
       );
+      const field = screen.getByTestId('field');
 
-      expect(popup.style.bottom).toBe('');
-      expect(popup.style.height).toBe('');
+      touchOn(field, 'touchstart');
+      const end = touchOn(field, 'touchend');
+
+      expect(keyboardInset()).toBe('');
+      expect(end.defaultPrevented).toBe(false);
     });
+
+    function touchOn(target: Element, type: 'touchstart' | 'touchend'): Event {
+      const point = { clientX: 10, clientY: 100 };
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        touches: { value: type === 'touchend' ? [] : [point] },
+        changedTouches: { value: [point] },
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
   });
 
   describe('nested drawers', () => {
@@ -1769,12 +1727,12 @@ describe('Drawer', () => {
                   </Select.Trigger>
                   <Select.Positioner>
                     <Select.Popup>
-                      <Select.Option
+                      <Select.Item
                         value='a'
                         label='A'
                       >
                         A
-                      </Select.Option>
+                      </Select.Item>
                     </Select.Popup>
                   </Select.Positioner>
                 </Select.Root>
