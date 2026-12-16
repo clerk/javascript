@@ -54,6 +54,7 @@ export const ProviderButton = React.forwardRef<HTMLButtonElement, ProviderButton
     shortLabel,
     badge,
     isPending = false,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     pendingLabel = 'pending',
     spinDelay,
     size: sizeProp,

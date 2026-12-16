@@ -18,6 +18,7 @@ export const TagInputTagRemove = React.forwardRef<HTMLButtonElement, TagInputTag
       type: 'button',
       tabIndex: -1,
       disabled,
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone primitives have no localization provider; the styled component supplies localized copy.
       'aria-label': `Remove ${tagValue}`,
       onClick: () => {
         if (!disabled) {

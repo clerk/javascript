@@ -87,7 +87,9 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
     countryTriggerLabel,
     countryPopupLabel,
     countrySearchLabel,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     countrySearchPlaceholder = 'Search',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     noResultsMessage = 'No countries found',
     disabled: disabledProp,
     required: requiredProp,

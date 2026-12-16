@@ -58,6 +58,7 @@ const spinnerSizes = { xs: 'sm', sm: 'sm', md: 'md', lg: 'md' } as const;
 export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProps>(function MosaicSubmitButton(
   {
     isPending = false,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     pendingLabel = 'pending',
     size: sizeProp,
     spinDelay,
