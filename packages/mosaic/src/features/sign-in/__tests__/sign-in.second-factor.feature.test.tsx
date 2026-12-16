@@ -8,6 +8,7 @@ import { fapiEnvironment } from '../../../__tests__/feature/fapi';
 import type { SignInProps } from '../sign-in';
 import {
   ACTIVATION,
+  activeStep,
   backupCodeHeading,
   codeField,
   codeSent,
@@ -393,10 +394,11 @@ describe('signing in from a new device', () => {
       newDevice: 'needs_client_trust',
     });
 
-    expect(await emailCodeHeading()).toBeInTheDocument();
+    const heading = await emailCodeHeading();
+    expect(heading).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     expect(screen.getByText('to continue to Acme')).toBeInTheDocument();
-    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    expect(within(activeStep(heading)).getByText(EMAIL)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit email address' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
@@ -486,8 +488,9 @@ describe('signing in from a new device', () => {
       emails: [EMAIL, 'ada.work@example.com'],
     });
 
-    expect(await emailCodeHeading()).toBeInTheDocument();
-    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    const heading = await emailCodeHeading();
+    expect(heading).toBeInTheDocument();
+    expect(within(activeStep(heading)).getByText(EMAIL)).toBeInTheDocument();
     await codeSent();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
     expect(fapi.signIn.secondFactorPreparations.map(({ identificationId }) => identificationId)).toEqual([EMAIL_ID]);

@@ -45,6 +45,18 @@ export function visit(url: string) {
   onTestFinished(() => window.history.replaceState(null, '', original));
 }
 
+/**
+ * The step a heading belongs to, the one the user sees. A step the flow leaves stays mounted, hidden and inert,
+ * until its exit transition ends, so a query of the whole screen can still find the leaving step's text.
+ */
+export function activeStep(heading: HTMLElement): HTMLElement {
+  const step = heading.closest<HTMLElement>('[data-step]');
+  if (!step || step.closest('[aria-hidden="true"]')) {
+    throw new Error(`"${heading.textContent}" is not in the active step`);
+  }
+  return step;
+}
+
 export const startHeading = () => screen.findByRole('heading', { name: 'Sign in to Acme' });
 export const passwordHeading = () => screen.findByRole('heading', { name: 'Enter your password' });
 export const passwordField = () => screen.getByLabelText('Password', { selector: 'input' });
