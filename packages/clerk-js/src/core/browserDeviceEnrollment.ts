@@ -43,7 +43,8 @@ const HOLD_OFF_MAX_MS = 300_000;
 const IDLE_GAP_MS = 15_000;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const IPV4_RE = /^\d+(?:\.\d+){3}$/;
-const APPROVE_URL_RE = /^https:\/\/[^\s/?#@\\]+(\/[^\s?#\\]+)$/i;
+const APPROVE_URL_RE = /^https:\/\/([^\s/?#@%\\]+)(\/[^\s?#\\]+)$/i;
+const INVALID_APPROVE_PATH_RE = /\/\/|%(?:2f|5c)|%(?![\da-f]{2})/i;
 const PHASES = /^(?:awaiting_(?:sponsor|approval)|redeeming|completed|failed)$/;
 const TOKENS_PATH_RE = /^\/client\/sessions\/[^/]+\/tokens\/?$/;
 const SIGN_IN_PATH_RE = /^\/client\/sign_(?:ins|ups)\/?$/;
@@ -302,9 +303,13 @@ export async function computeBrowserDeviceKeyJkt(jwk: BrowserDevicePublicJwk): P
   );
 }
 
-async function parseApproveUrl(raw: string): Promise<URL | null> {
-  const path = APPROVE_URL_RE.exec(raw)?.[1];
-  if (!path?.endsWith(`/v1${DEVICE_BINDING_APPROVE_PATH}`)) {
+function parseApproveUrl(raw: string): URL | null {
+  const [, authority, path] = APPROVE_URL_RE.exec(raw) ?? [];
+  if (
+    !path?.endsWith(`/v1${DEVICE_BINDING_APPROVE_PATH}`) ||
+    authority.endsWith(':') ||
+    INVALID_APPROVE_PATH_RE.test(path)
+  ) {
     return null;
   }
   const url = tryOr(() => new URL(raw), null);
@@ -312,19 +317,10 @@ async function parseApproveUrl(raw: string): Promise<URL | null> {
   if (!url || url.pathname !== path || protocol !== 'https:' || hostname.endsWith('.') || url.hostname.endsWith('.')) {
     return null;
   }
-  const { parse } = await timeLimit(import('tldts'), REQUEST_LIMIT_MS);
-  const options = { allowPrivateDomains: true };
-  const site = parse(hostname, options);
-  const target = parse(url.hostname, options);
-  return (site.isIcann || site.isPrivate) &&
-    (target.isIcann || target.isPrivate) &&
-    site.domain &&
-    site.domain === target.domain
-    ? url
-    : null;
+  return url;
 }
 
-async function parseDiscoveryResult(payload: unknown, expectTicket: boolean): Promise<BrowserDeviceDiscoveryResult> {
+function parseDiscoveryResult(payload: unknown, expectTicket: boolean): BrowserDeviceDiscoveryResult {
   const d = unwrapFapiObject(payload);
   if (d?.object !== 'device_binding_discovery') {
     return UNAVAILABLE;
@@ -334,7 +330,7 @@ async function parseDiscoveryResult(payload: unknown, expectTicket: boolean): Pr
     return { action, sessionId: sid };
   }
   if (action === 'approve' && isStr(au) && Object.keys(d).length === 3) {
-    const approveUrl = await parseApproveUrl(au);
+    const approveUrl = parseApproveUrl(au);
     return approveUrl ? { action, approveUrl } : UNAVAILABLE;
   }
   if (action === 'reset' && Object.keys(d).length === 2) {
@@ -416,7 +412,7 @@ export async function discoverBrowserDeviceBinding(
     if (!res.ok || res.status !== 200) {
       return { ok: false, status: res.status, errorCode: res.payload?.errors?.[0]?.code, result: UNAVAILABLE };
     }
-    const result = await parseDiscoveryResult(res.payload, params.state !== undefined);
+    const result = parseDiscoveryResult(res.payload, params.state !== undefined);
     return active() ? { ok: true, status: 200, result } : DISCOVERY_FAIL;
   } catch {
     return DISCOVERY_FAIL;

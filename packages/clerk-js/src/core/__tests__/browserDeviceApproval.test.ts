@@ -45,6 +45,7 @@ class Origin {
   showsEnrolled = false;
   losesRedemption = false;
   discoveryFailures = 0;
+  discoveryStatus = 200;
   answer: Record<string, unknown>;
 
   constructor(readonly holder: string) {
@@ -124,7 +125,7 @@ class Origin {
           this.discoveryFailures--;
           return refuse('service_unavailable', 503);
         }
-        return reply(this.answer);
+        return reply(this.answer, this.discoveryStatus);
       case 'POST /client/device_binding/keys': {
         const code = body.get('code') ?? '';
         const granted = this.codes.get(code);
@@ -345,9 +346,10 @@ const setups: Array<[string, Setup]> = [
 ];
 const [, [, proxied]] = setups;
 
-const openWith = async (answer: Record<string, unknown>) => {
+const openWith = async (answer: Record<string, unknown>, status = 200) => {
   origin = new Origin(HOSTED);
   origin.answer = answer;
+  origin.discoveryStatus = status;
   vi.stubGlobal('fetch', origin.fetch);
   return openPage(proxied.page, proxied);
 };
@@ -359,7 +361,9 @@ describe('the approval trip', () => {
 
     expect(target.href.split('?')[0]).toBe(`${setup.holder}${APPROVE_PATH}`);
     expect([...target.searchParams.keys()]).toEqual(['jkt', 'redirect_url', '__clerk_key_state']);
-    expect(jkt).toBe(jktOf(origin.calls.find(call => call.name === DISCOVER)!.url.searchParams.get('__clerk_dpop')!));
+    const discovery = origin.calls.find(call => call.name === DISCOVER)!;
+    expect(discovery.base).toBe(setup.proxyUrl ?? HOSTED);
+    expect(jkt).toBe(jktOf(discovery.url.searchParams.get('__clerk_dpop')!));
     expect(redirect_url).toBe(setup.page.split('?')[0]);
     expect(__clerk_key_state).toMatch(/^[\w-]{32}$/);
     expect(target.hash).toBe('');
@@ -567,32 +571,14 @@ describe('an approve answer', () => {
     expect(navigations.map(target => target.href.split('?')[0])).toEqual([valid]);
   });
 
-  it('waits for a successful resolver load before starting an approval', async () => {
-    vi.doMock('tldts', () => {
-      throw new Error('Could not load the domain resolver');
-    });
-    let clerk;
-    try {
-      clerk = await openWith(new Origin(HOSTED).answer);
-      expect(navigations).toHaveLength(0);
-      expect(sessionStorage.length).toBe(0);
-    } finally {
-      vi.doUnmock('tldts');
-    }
-
-    origin.refusesKey = true;
-    await clerk.session!.getToken({ skipCache: true }).catch(() => null);
-    expect(navigations.map(url => url.href.split('?')[0])).toEqual([valid]);
-    expect(origin.count(RESET)).toBe(0);
-  });
-
   it.each([
     valid,
     'https://example.com/v1/client/device_binding/approve',
     'https://example.com/__clerk/v1/client/device_binding/approve',
     'https://api.example.com/a/b/v1/client/device_binding/approve',
+    'https://api.example.com/a%20b/v1/client/device_binding/approve',
     'https://app.example.com:8443/__clerk/v1/client/device_binding/approve',
-  ])('leads to %s', async url => {
+  ])('follows the server-issued URL %s', async url => {
     await openWith(new Origin(HOSTED).approve(url));
     expect(navigations.map(target => target.href.split('?')[0])).toEqual([url]);
   });
@@ -648,17 +634,15 @@ describe('an approve answer', () => {
     'https://clerk.example.com/proxy/../v1/client/device_binding/approve',
     'https://clerk.example.com/proxy/%2e%2e/v1/client/device_binding/approve',
     'https://clerk.example.com/v1/client/device_binding/discover',
-    'https://clerk.example.net/v1/client/device_binding/approve',
-    'https://com/v1/client/device_binding/approve',
-    'https://evilexample.com/v1/client/device_binding/approve',
-    'https://clerk.example.com.evil.net/v1/client/device_binding/approve',
-    'https://clerk.example.com%2eevil.net/v1/client/device_binding/approve',
-    'https://evil.net/clerk.example.com/v1/client/device_binding/approve',
-    'https://evil.net\\.example.com/v1/client/device_binding/approve',
+    'https://clerk.example.com/proxy/./v1/client/device_binding/approve',
+    'https://clerk.example.com/proxy//v1/client/device_binding/approve',
+    'https://clerk.example.com/proxy%2Fpath/v1/client/device_binding/approve',
+    'https://clerk.example.com/proxy%5Cpath/v1/client/device_binding/approve',
+    'https://clerk.example.com/proxy%xx/v1/client/device_binding/approve',
+    'https://clerk.example.com/proxy"/v1/client/device_binding/approve',
+    'https://clerk%2eexample.com/v1/client/device_binding/approve',
     'https://clerk.example.com./v1/client/device_binding/approve',
-    'https://127.0.0.1/v1/client/device_binding/approve',
-    'https://[::1]/v1/client/device_binding/approve',
-    'https://localhost/v1/client/device_binding/approve',
+    'https://clerk.example.com:/v1/client/device_binding/approve',
     'https://clerk.example.com:99999/v1/client/device_binding/approve',
   ].map((url): [string, Record<string, unknown>] => [
     `points to ${JSON.stringify(url)}`,
@@ -690,27 +674,29 @@ describe('an approve answer', () => {
   });
 
   it.each([
-    ['example.co.uk', 'https://clerk.example.co.uk', 1],
-    ['example.co.uk', 'https://clerk.other.co.uk', 0],
-    ['example.co.uk', 'https://co.uk', 0],
-    ['example.github.io', 'https://clerk.example.github.io', 1],
-    ['example.github.io', 'https://clerk.other.github.io', 0],
-    ['example.github.io', 'https://github.io', 0],
-    ['amazonaws.com', 'https://clerk.amazonaws.com', 1],
-    ['amazonaws.com', 'https://clerk.example.s3.amazonaws.com', 0],
-    ['example.s3.amazonaws.com', 'https://clerk.example.s3.amazonaws.com', 1],
-    ['example.s3.amazonaws.com', 'https://clerk.other.s3.amazonaws.com', 0],
-    ['example.unknown-suffix', 'https://clerk.example.unknown-suffix', 0],
-  ])('from %s to %s starts %i approval trips', async (site, base, expected) => {
-    origin = new Origin(base);
-    vi.stubGlobal('fetch', origin.fetch);
-    await openPage(`https://app.${site}/inbox`, {
-      frontendApi: `clerk.${site}`,
-      proxyUrl: `https://app.${site}/__clerk`,
-    });
+    ['unavailable', 200],
+    ['confirm_reset', 200],
+    ['approve', 403],
+    ['approve', 201],
+  ])('stays on the page when the server returns %s with HTTP %i', async (action, status) => {
+    const answer = action === 'approve' ? new Origin(HOSTED).answer : { object: 'device_binding_discovery', action };
+    const clerk = await openWith(answer, status);
 
     expect(origin.count(DISCOVER)).toBe(1);
-    expect(navigations).toHaveLength(expected);
+    expect(navigations).toEqual([]);
+    expect(sessionStorage.length).toBe(0);
+    expect(origin.count(RESET)).toBe(0);
+    expect(clerk.client?.id).toBe('client_1');
+  });
+
+  it('does not start an approval from an HTTP app', async () => {
+    origin = new Origin(HOSTED);
+    vi.stubGlobal('fetch', origin.fetch);
+    await openPage(proxied.page.replace('https:', 'http:'), proxied);
+
+    expect(origin.count(DISCOVER)).toBe(0);
+    expect(navigations).toEqual([]);
+    expect(sessionStorage.length).toBe(0);
     expect(origin.count(RESET)).toBe(0);
   });
 });
