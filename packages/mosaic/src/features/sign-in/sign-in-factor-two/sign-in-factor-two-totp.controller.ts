@@ -8,6 +8,7 @@ import type {
 
 export function useSignInFactorTwoTotpController({
   factorTwo,
+  showsNewDeviceNotice,
   isPending,
   globalErrorMessage,
   onSubmit,
@@ -27,6 +28,7 @@ export function useSignInFactorTwoTotpController({
   return {
     form,
     isPending: form.isSubmitting || isPending,
+    showsNewDeviceNotice,
     globalErrorMessage: form.error ?? globalErrorMessage,
     onUseAnotherMethod,
     onExit,

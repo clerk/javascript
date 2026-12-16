@@ -28,7 +28,11 @@ const resultOf = (
     startingMethod,
     methods: startingMethod ? [startingMethod] : [],
     noMethods,
-    factorTwo: { startingMethod: secondFactor, methods: secondFactor ? [secondFactor] : [] },
+    factorTwo: {
+      startingMethod: secondFactor,
+      methods: secondFactor ? [secondFactor] : [],
+      showsNewDeviceNotice: false,
+    },
   };
   return status === 'complete' ? { status, sessionId, ...factors } : { status, ...factors };
 };

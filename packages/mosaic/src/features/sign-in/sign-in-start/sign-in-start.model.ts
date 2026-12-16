@@ -49,7 +49,7 @@ export function signInStart(scope: SignInModelScope): SignInStartModel {
               startingMethod: null,
               methods: [],
               noMethods: false,
-              factorTwo: { startingMethod: null, methods: [] },
+              factorTwo: { startingMethod: null, methods: [], showsNewDeviceNotice: false },
             };
           }
         },

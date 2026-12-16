@@ -48,7 +48,10 @@ type FactorOneState = FactorState<SignInMethod>;
 
 // This state and the `factorTwo` step serve `factor-two` and `client-trust` both, where `docs/features.md` gives each
 // screen its own part. A sign-in never waits on both, and the new-device check draws factor-two's code card.
-type FactorTwoState = FactorState<SignInFactorTwoMethod>;
+type FactorTwoState = FactorState<SignInFactorTwoMethod> & {
+  /** Kept from the sign-in the second factor started with. A complete sign-in no longer says the device is new. */
+  showsNewDeviceNotice: boolean;
+};
 
 type FactorStep = 'factorOne' | 'factorTwo';
 
@@ -74,7 +77,12 @@ type FlowEvent =
   | Finish
   | { type: 'DISMISS' }
   | { type: 'START_FACTOR_ONE'; method: SignInMethod | null; methods: readonly SignInMethod[] }
-  | { type: 'START_FACTOR_TWO'; method: SignInFactorTwoMethod | null; methods: readonly SignInFactorTwoMethod[] }
+  | {
+      type: 'START_FACTOR_TWO';
+      method: SignInFactorTwoMethod | null;
+      methods: readonly SignInFactorTwoMethod[];
+      showsNewDeviceNotice: boolean;
+    }
   | { type: 'SHOW_METHODS'; step: FactorStep }
   | { type: 'SHOW_HELP'; step: FactorStep }
   | { type: 'SELECT_METHOD'; step: FactorStep; id: string }
@@ -149,6 +157,7 @@ const factorEvents = {
         preparedMethodId: null,
         lastSendId: null,
         overlay: [],
+        showsNewDeviceNotice: event.showsNewDeviceNotice,
       },
       direction: 1 as const,
     })),
@@ -219,7 +228,14 @@ const flowMachine = flow.createMachine({
     error: undefined,
     arrivalFactorOne: { method: null, methods: [], preparedMethodId: null, lastSendId: null, overlay: [] },
     factorOne: null,
-    arrivalFactorTwo: { method: null, methods: [], preparedMethodId: null, lastSendId: null, overlay: [] },
+    arrivalFactorTwo: {
+      method: null,
+      methods: [],
+      preparedMethodId: null,
+      lastSendId: null,
+      overlay: [],
+      showsNewDeviceNotice: false,
+    },
     factorTwo: null,
     direction: 1,
   },
@@ -328,6 +344,7 @@ export function useSignInController(
     preparedMethodId: liveModel.factorTwo.initialPreparedMethodId,
     lastSendId: null,
     overlay: [],
+    showsNewDeviceNotice: liveModel.result.factorTwo.showsNewDeviceNotice,
   }));
   const [snapshot, send, actor] = useMachine(flowMachine, {
     context: {
@@ -370,7 +387,12 @@ export function useSignInController(
         send(
           next.route === 'factorOne'
             ? { type: 'START_FACTOR_ONE', method: result.startingMethod, methods: result.methods }
-            : { type: 'START_FACTOR_TWO', method: result.factorTwo.startingMethod, methods: result.factorTwo.methods },
+            : {
+                type: 'START_FACTOR_TWO',
+                method: result.factorTwo.startingMethod,
+                methods: result.factorTwo.methods,
+                showsNewDeviceNotice: result.factorTwo.showsNewDeviceNotice,
+              },
         );
         moveTo(next.route, undefined);
         return;
@@ -436,6 +458,7 @@ export function useSignInController(
       onUseAnotherMethod: two.onUseAnotherMethod,
       onExit: onEditIdentifier,
       preparedMethodId: factorTwo.preparedMethodId,
+      showsNewDeviceNotice: factorTwo.showsNewDeviceNotice,
       sendCode: codeSender('factorTwo', model.factorTwo.send),
     },
     factorTwoMethod: factorTwo.method,

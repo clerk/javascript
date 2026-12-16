@@ -28,8 +28,15 @@ export type SignInResult = {
   methods: readonly SignInMethod[];
   /** True when the sign-in needs a first factor and FAPI listed none. A listed factor with no screen yet keeps it false. */
   noMethods: boolean;
-  /** The second factors factor-two or the new-device check draws, in legacy's list order, and the one they open on. */
-  factorTwo: { startingMethod: SignInFactorTwoMethod | null; methods: readonly SignInFactorTwoMethod[] };
+  /**
+   * The second factors factor-two or the new-device check draws, in legacy's list order, the one they open on, and
+   * whether their cards say the sign-in comes from a new device.
+   */
+  factorTwo: {
+    startingMethod: SignInFactorTwoMethod | null;
+    methods: readonly SignInFactorTwoMethod[];
+    showsNewDeviceNotice: boolean;
+  };
 } & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 
 export type SignInNext =
@@ -94,6 +101,8 @@ export interface SignInFactorTwoFlow extends SignInScreenFlow {
   onExit: () => void;
   /** The code method whose second-factor code the sign-in holds, or null while a send is out. */
   preparedMethodId: string | null;
+  /** Whether the card says the sign-in comes from a new device, as the sign-in said when the second factor started. */
+  showsNewDeviceNotice: boolean;
   /** Sends a code for the method once any earlier send settles. Absent once the sign-in is complete. */
   sendCode?: (method: SignInCodeMethod) => Promise<void>;
 }
@@ -165,6 +174,8 @@ export interface SignInFactorOneHelpViewProps {
 export interface SignInFactorTwoTotpViewProps {
   form: UseFormResult<SignInCodeValues>;
   isPending: boolean;
+  /** Says the sign-in comes from a new device, above the form. */
+  showsNewDeviceNotice: boolean;
   globalErrorMessage?: string;
   onUseAnotherMethod?: () => void;
   onExit: () => void;
