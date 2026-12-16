@@ -119,7 +119,7 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
   const onDrag = useCallback(
     (dist: number): void => {
       // 1:1 with the finger, except past the fully-open edge where the movement
-      // is square-root damped so the sheet resists overshooting.
+      // is damped so the sheet resists overshooting.
       setSwipe(getSnapPointSwipeMovement(offset(activeIndex), dist));
     },
     [offset, activeIndex, setSwipe],

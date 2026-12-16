@@ -1485,9 +1485,9 @@ describe('Drawer', () => {
       expect(getSnapPointSwipeMovement(100, -100)).toBe(-100);
     });
 
-    it('square-root damps the movement once the drag overshoots the open edge', () => {
-      expect(getSnapPointSwipeMovement(0, -150)).toBeCloseTo(-Math.sqrt(150));
-      expect(getSnapPointSwipeMovement(100, -250)).toBeCloseTo(-Math.sqrt(150) - 100);
+    it('resists only the distance past the open edge', () => {
+      expect(getSnapPointSwipeMovement(0, -120)).toBeCloseTo(-20);
+      expect(getSnapPointSwipeMovement(100, -220)).toBeCloseTo(-120);
     });
   });
 

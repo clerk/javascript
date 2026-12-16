@@ -85,8 +85,8 @@ transition fires `onOpenChange` just like a click or dismissal.
 Control the active point with `activeSnapPoint` / `onActiveSnapPointChange`. A slow release settles to
 the nearest point; a fast flick steps one point (up = larger, down = smaller, or dismiss from the
 first point when `dismissible`). An uncontrolled drawer returns to its default snap point when it
-closes, so the next open starts fresh. Dragging past the fully-open edge is square-root damped so the
-sheet resists overshooting.
+closes, so the next open starts fresh. Past the fully open position, the sheet resists upward pulls
+with the same 24px limit as a drawer without snap points.
 
 ### Handle-only dragging
 

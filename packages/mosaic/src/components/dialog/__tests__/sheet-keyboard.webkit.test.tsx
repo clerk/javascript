@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 
 import { OPEN_GRACE_PERIOD } from '../../../primitives/drawer/constants';
 import { Card } from '../../card';
+import { Drawer } from '../../drawer';
 import { Dialog } from '..';
 
 const KEYBOARD = 336;
@@ -30,6 +31,43 @@ afterEach(() => {
 });
 
 describe('touch dismissal of compact dialogs', () => {
+  it.each(['dialog', 'drawer', 'snap drawer'])('resists upward pulls and settles back on the %s', async kind => {
+    render(
+      kind === 'dialog' ? (
+        <Sheet spacer={0} />
+      ) : (
+        <Drawer.Root
+          defaultOpen
+          snapPoints={kind === 'snap drawer' ? [1] : undefined}
+        >
+          <Drawer.Popup>
+            <Drawer.Title>Change password</Drawer.Title>
+          </Drawer.Popup>
+        </Drawer.Root>
+      ),
+    );
+    await settle();
+    await new Promise(resolve => setTimeout(resolve, OPEN_GRACE_PERIOD));
+    const popup = screen.getByRole('dialog');
+    const title = screen.getByText('Change password');
+    const top = popup.getBoundingClientRect().top;
+    const touch = { pointerId: 1, pointerType: 'touch', isPrimary: true, clientY: top + 30 };
+
+    fireEvent.pointerDown(title, touch);
+    fireEvent.pointerMove(title, { ...touch, clientY: touch.clientY - 120 });
+    await expect.poll(() => top - popup.getBoundingClientRect().top).toBeCloseTo(20, 0);
+    expect(getComputedStyle(popup).transitionDuration).toBe('0s');
+    fireEvent.pointerMove(title, { ...touch, clientY: touch.clientY - 480 });
+    await new Promise(requestAnimationFrame);
+    const bounds = popup.getBoundingClientRect();
+    expect(top - bounds.top).toBeGreaterThan(20);
+    expect(top - bounds.top).toBeLessThanOrEqual(24);
+    expect(bounds.bottom).toBeGreaterThanOrEqual(window.innerHeight);
+    fireEvent.pointerUp(title, { ...touch, clientY: touch.clientY - 480 });
+    await settle();
+    expect(popup.getBoundingClientRect().top).toBeCloseTo(top, 0);
+  });
+
   it('tracks the finger, returns on cancellation and closes on release', async () => {
     render(<Sheet spacer={0} />);
     await settle();

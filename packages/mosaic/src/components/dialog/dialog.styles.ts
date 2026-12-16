@@ -40,6 +40,7 @@ const WIDE = '@container cl-dialog (width >= 90rem)';
 // Narrower than `PHONE` so a portrait small tablet keeps the centered card. A media query, so the
 // overlay's scrollbar cannot split the viewport and the popup across it. `card.styles.ts` repeats it.
 const SHEET = '@media (width < 40rem)';
+const SHEET_BLEED = space['6'];
 export const sheetQuery = SHEET.slice('@media '.length);
 
 export const styles = stylex.create({
@@ -482,14 +483,15 @@ export const compactPlacements = stylex.create({
     // A block box, not the flex column: WebKit leaves a flex container's end padding out of its
     // scroll range, which would strand the bottom of a tall sheet under the keyboard.
     display: { [SHEET]: 'block', default: 'flex' },
+    marginBlockEnd: { [SHEET]: `calc(-1 * ${SHEET_BLEED})`, default: null },
     // Tops the card rows' `space['4']` block padding up to their `space['5']` inline padding. The
     // keyboard inset carries the sheet down to the keyboard, address bar included.
     paddingBlockEnd: {
-      [SHEET]: `calc(${space['1']} + max(env(safe-area-inset-bottom, 0px), var(--_cl-keyboard-inset, 0px)))`,
+      [SHEET]: `calc(${SHEET_BLEED} + ${space['1']} + max(env(safe-area-inset-bottom, 0px), var(--_cl-keyboard-inset, 0px)))`,
       default: null,
     },
     paddingBlockStart: { [SHEET]: space['1'], default: null },
-    maxHeight: { [SHEET]: '100%', default: null },
+    maxHeight: { [SHEET]: `calc(100% + ${SHEET_BLEED})`, default: null },
     overflowY: { [SHEET]: 'auto', default: null },
     width: { [SHEET]: '100%', default: 'fit-content' },
   },
@@ -757,7 +759,7 @@ export const popupMotion = stylex.create({
         '@media (prefers-reduced-motion: no-preference)': {
           default: null,
           ':where([data-starting-style], [data-ending-style])': '0 100%',
-          ':where([data-swiping])': '0 max(0px, var(--cl-drawer-swipe-movement-y, 0px))',
+          ':where([data-swiping])': `0 max(calc(-1 * ${SHEET_BLEED}), var(--cl-drawer-swipe-movement-y, 0px))`,
         },
       },
       default: null,

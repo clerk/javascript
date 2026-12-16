@@ -7,27 +7,24 @@
  * the snap offset and any nested `scale()`, so reading it back would be wrong.
  */
 
-/** Logarithmic rubber-banding for over-drag past the open position. (vaul `dampenValue`) */
-export const dampen = (v: number): number => 12 * Math.log1p(v / 12);
+const MAX_OVERDRAG = 24;
+export const dampen = (v: number): number => (MAX_OVERDRAG * v) / (MAX_OVERDRAG + v);
 
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
 
 /**
- * Resolves the vertical swipe movement for a snap point, applying square-root
- * damping once the drag overshoots the fully-open edge (`nextOffset < 0`) so the
+ * Resolves the vertical swipe movement for a snap point, applying damping
+ * once the drag overshoots the fully-open edge (`nextOffset < 0`) so the
  * sheet resists travelling past it. `baseOffset` is the resting offset of the
  * active snap point (>= 0); `movementValue` is the signed live drag delta
  * (positive downward). Returns the movement to add on top of `baseOffset`.
- *
- * A distinct formula from {@link dampen}: snap drawers use square-root overshoot
- * damping (base-ui) while the plain rubber-band uses logarithmic damping (vaul).
  */
 export function getSnapPointSwipeMovement(baseOffset: number, movementValue: number): number {
   const nextOffset = baseOffset + movementValue;
   if (nextOffset >= 0) {
     return movementValue;
   }
-  return -Math.sqrt(-nextOffset) - baseOffset;
+  return -dampen(-nextOffset) - baseOffset;
 }
 
 /**
