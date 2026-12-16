@@ -24,6 +24,7 @@ import { fill, useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../../props';
 import { iconAlign } from '../../../styles/icon-align.styles';
+import { truncationStyles } from '../../../styles/typography.styles';
 import { AccessProviderIcon } from './access-connection-name.view';
 import { AddDomainDialog, VerifyAssociationDialog, VerifyOwnershipDialog } from './access-policy-dialogs.view';
 import type { AccessPolicyFormController } from './access-policy-form.controller';
@@ -244,17 +245,13 @@ function ConnectionSlotRow({
   const { pending } = controller;
   const options = controller.getConnectionsForSlot(index);
   const selected = options.find(item => item.id === selectedId);
-  const selectItems = options.map(item => ({
-    value: item.id,
-    label: item.active ? item.name : `${item.name} (${access.inactive})`,
-  }));
 
   return (
     <div {...stylex.props(styles.connectionSlotRow)}>
       <div {...stylex.props(styles.connectionSlotSelect)}>
         <Select.Root
           value={selectedId || null}
-          items={selectItems}
+          items={options.map(item => ({ value: item.id, label: item.name }))}
           onValueChange={next => {
             if (next) {
               controller.setConnectionSlot(index, next);
@@ -267,17 +264,15 @@ function ConnectionSlotRow({
             disabled={pending}
             xstyle={styles.fullWidth}
           >
-            {selected
-              ? () => (
-                  <span {...stylex.props(styles.connectionName)}>
-                    <AccessProviderIcon
-                      provider={selected.provider}
-                      logoPublicUrl={selected.logoPublicUrl}
-                    />
-                    <span>{selected.name}</span>
-                  </span>
-                )
-              : undefined}
+            {selected ? (
+              <Select.Media>
+                <AccessProviderIcon
+                  provider={selected.provider}
+                  logoPublicUrl={selected.logoPublicUrl}
+                />
+              </Select.Media>
+            ) : null}
+            <Select.Value />
           </Select.Trigger>
           <Select.Popup>
             {options.map(item => (
@@ -286,15 +281,17 @@ function ConnectionSlotRow({
                 value={item.id}
                 label={item.active ? item.name : `${item.name} (${access.inactive})`}
               >
+                <Select.Media>
+                  <AccessProviderIcon
+                    provider={item.provider}
+                    logoPublicUrl={item.logoPublicUrl}
+                  />
+                </Select.Media>
                 <Select.Content>
-                  <span {...stylex.props(styles.connectionName)}>
-                    <AccessProviderIcon
-                      provider={item.provider}
-                      logoPublicUrl={item.logoPublicUrl}
-                    />
-                    <span>{item.name}</span>
+                  <Select.Label xstyle={styles.connectionName}>
+                    <span {...stylex.props(truncationStyles.singleLine)}>{item.name}</span>
                     {!item.active ? <Badge color='neutral'>{access.inactive}</Badge> : null}
-                  </span>
+                  </Select.Label>
                 </Select.Content>
                 <Select.ItemIndicator />
               </Select.Item>
@@ -349,7 +346,7 @@ function SsoConnectionsControls({
   const slots = controller.hasMoreConnections ? [...selectedIds, ''] : selectedIds;
 
   return (
-    <div {...stylex.props(styles.radioNested)}>
+    <>
       {slots.length === 0 ? (
         onAddSso ? (
           <div {...stylex.props(styles.row)}>
@@ -406,7 +403,7 @@ function SsoConnectionsControls({
           <Banner.Label>{m.inactiveConnectionNote}</Banner.Label>
         </Banner.Root>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -421,7 +418,6 @@ function AccessPolicyAuthSection({
 }) {
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending } = controller;
-  const isSso = form.values.authKind === 'sso';
 
   return (
     <div {...stylex.props(styles.policySection)}>
@@ -448,22 +444,20 @@ function AccessPolicyAuthSection({
               </Field.Root>
             ) : null}
             {controller.canSelectSso ? (
-              <div>
-                <Field.Root orientation='horizontal'>
-                  <Radio.Item value='sso' />
-                  <Field.Content>
-                    <Field.Label>{m.ssoAuthLabel}</Field.Label>
-                    <Field.Description>{m.ssoAuthDescription}</Field.Description>
-                  </Field.Content>
-                </Field.Root>
-                {isSso ? (
-                  <SsoConnectionsControls
-                    controller={controller}
-                    onAddSso={onAddSso}
-                    onManageSso={onManageSso}
-                  />
-                ) : null}
-              </div>
+              <Field.Root orientation='horizontal'>
+                <Radio.Item value='sso' />
+                <Field.Content>
+                  <Field.Label>{m.ssoAuthLabel}</Field.Label>
+                  <Field.Description>{m.ssoAuthDescription}</Field.Description>
+                  <Field.Details>
+                    <SsoConnectionsControls
+                      controller={controller}
+                      onAddSso={onAddSso}
+                      onManageSso={onManageSso}
+                    />
+                  </Field.Details>
+                </Field.Content>
+              </Field.Root>
             ) : null}
           </Radio.Group>
         </Section.Row>
@@ -490,26 +484,24 @@ function DirectoryEnrollmentControls({
       return null;
     }
     return (
-      <div {...stylex.props(styles.radioNested)}>
-        <div {...stylex.props(styles.row)}>
-          <Button
-            type='button'
-            size='sm'
-            variant='outline'
-            color='neutral'
-            disabled={pending}
-            onClick={() => onAddDirectory(controller.selectCreatedDirectory)}
-          >
-            <Icon glyph={Plus} />
-            {m.addDirectory}
-          </Button>
-        </div>
+      <div {...stylex.props(styles.row)}>
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          color='neutral'
+          disabled={pending}
+          onClick={() => onAddDirectory(controller.selectCreatedDirectory)}
+        >
+          <Icon glyph={Plus} />
+          {m.addDirectory}
+        </Button>
       </div>
     );
   }
 
   return (
-    <div {...stylex.props(styles.radioNested)}>
+    <>
       <Text
         size='sm'
         xstyle={styles.nestedFieldLabel}
@@ -533,14 +525,12 @@ function DirectoryEnrollmentControls({
               disabled={pending}
               xstyle={styles.fullWidth}
             >
-              {selectedDirectory
-                ? () => (
-                    <span {...stylex.props(styles.connectionName)}>
-                      <AccessProviderIcon provider={selectedDirectory.provider} />
-                      <span>{selectedDirectory.name}</span>
-                    </span>
-                  )
-                : undefined}
+              {selectedDirectory ? (
+                <Select.Media>
+                  <AccessProviderIcon provider={selectedDirectory.provider} />
+                </Select.Media>
+              ) : null}
+              <Select.Value />
             </Select.Trigger>
             <Select.Popup>
               {availableDirectories.map(dir => (
@@ -549,11 +539,11 @@ function DirectoryEnrollmentControls({
                   value={dir.id}
                   label={dir.name}
                 >
+                  <Select.Media>
+                    <AccessProviderIcon provider={dir.provider} />
+                  </Select.Media>
                   <Select.Content>
-                    <span {...stylex.props(styles.connectionName)}>
-                      <AccessProviderIcon provider={dir.provider} />
-                      <span>{dir.name}</span>
-                    </span>
+                    <Select.Label>{dir.name}</Select.Label>
                   </Select.Content>
                   <Select.ItemIndicator />
                 </Select.Item>
@@ -601,7 +591,7 @@ function DirectoryEnrollmentControls({
           <Field.Label>{m.fallbackRequestAccess}</Field.Label>
         </Field.Root>
       </Radio.Group>
-    </div>
+    </>
   );
 }
 
@@ -643,22 +633,20 @@ function AccessPolicyEnrollmentSection({
                 </Field.Content>
               </Field.Root>
               {controller.canSelectDirectory ? (
-                <div>
-                  <Field.Root orientation='horizontal'>
-                    <Radio.Item value='directory' />
-                    <Field.Content>
-                      <Field.Label>{access.directory}</Field.Label>
-                      <Field.Description>{m.syncFromDirectoryDescription}</Field.Description>
-                    </Field.Content>
-                  </Field.Root>
-                  {form.values.ssoProvisioning === 'directory' ? (
-                    <DirectoryEnrollmentControls
-                      controller={controller}
-                      onAddDirectory={onAddDirectory}
-                      onManageDirectory={onManageDirectory}
-                    />
-                  ) : null}
-                </div>
+                <Field.Root orientation='horizontal'>
+                  <Radio.Item value='directory' />
+                  <Field.Content>
+                    <Field.Label>{access.directory}</Field.Label>
+                    <Field.Description>{m.syncFromDirectoryDescription}</Field.Description>
+                    <Field.Details>
+                      <DirectoryEnrollmentControls
+                        controller={controller}
+                        onAddDirectory={onAddDirectory}
+                        onManageDirectory={onManageDirectory}
+                      />
+                    </Field.Details>
+                  </Field.Content>
+                </Field.Root>
               ) : (
                 <Tooltip.Root>
                   <Tooltip.Trigger

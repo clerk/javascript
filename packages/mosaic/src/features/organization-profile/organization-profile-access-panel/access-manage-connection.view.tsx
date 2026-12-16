@@ -5,6 +5,7 @@ import { Confirmation } from '../../../blocks/confirmation';
 import { Button, SubmitButton } from '../../../components/button';
 import { EmptyState } from '../../../components/empty-state';
 import { Field } from '../../../components/field';
+import { IconFrame } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { Panel } from '../../../components/panel';
 import { Section } from '../../../components/section';
@@ -41,7 +42,12 @@ function ProviderSummaryCard({ provider, label, action }: { provider: string; la
       <Section.Row>
         <div {...stylex.props(styles.providerCard)}>
           <span {...stylex.props(styles.connectionName)}>
-            <AccessProviderIcon provider={provider} />
+            <IconFrame
+              filled
+              size='sm'
+            >
+              <AccessProviderIcon provider={provider} />
+            </IconFrame>
             <Text size='sm'>{label}</Text>
           </span>
           {action}

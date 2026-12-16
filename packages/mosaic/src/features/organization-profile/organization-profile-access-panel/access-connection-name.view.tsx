@@ -2,8 +2,10 @@ import { iconImageUrl } from '@clerk/shared/constants';
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Icon } from '../../../components/icon';
 import { Key } from '../../../icons/glyphs/key';
+import { isMonochromeProvider } from '../../../utils/provider';
 import { styles } from './organization-profile-access-panel.styles';
 
 function resolveProviderIconId(provider: string): string | null {
@@ -31,15 +33,17 @@ function resolveProviderIconId(provider: string): string | null {
 
 export function AccessProviderIcon({ provider, logoPublicUrl }: { provider: string; logoPublicUrl?: string | null }) {
   const iconId = resolveProviderIconId(provider);
-  const src = logoPublicUrl || (iconId ? iconImageUrl(iconId) : null);
-  if (!src) {
+  const defaultIconUrl = iconId ? iconImageUrl(iconId) : null;
+  const iconUrl = logoPublicUrl?.trim() || defaultIconUrl;
+  if (!iconUrl) {
     return <Icon glyph={Key} />;
   }
   return (
-    <img
-      src={src}
-      alt=''
-      {...stylex.props(styles.providerIcon)}
+    <ProviderIcon
+      id={iconId ?? provider}
+      name={provider}
+      iconUrl={iconUrl}
+      monochromeIcon={iconUrl === defaultIconUrl && isMonochromeProvider(iconId ?? provider)}
     />
   );
 }
@@ -54,10 +58,12 @@ export function AccessConnectionName({
   return (
     <span {...stylex.props(styles.connectionName)}>
       {prefix}
-      <AccessProviderIcon
-        provider={connection.provider}
-        logoPublicUrl={connection.logoPublicUrl}
-      />
+      <span {...stylex.props(styles.connectionIcon)}>
+        <AccessProviderIcon
+          provider={connection.provider}
+          logoPublicUrl={connection.logoPublicUrl}
+        />
+      </span>
       {connection.name}
     </span>
   );

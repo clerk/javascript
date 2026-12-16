@@ -169,16 +169,14 @@ export const styles = stylex.create({
     display: 'flex',
     flexWrap: 'wrap',
   },
+  connectionIcon: {
+    display: 'flex',
+    flexShrink: 0,
+  },
   connectionName: {
     gap: space['2'],
     alignItems: 'center',
-    display: 'inline-flex',
-  },
-  providerIcon: {
-    flexShrink: 0,
-    objectFit: 'contain',
-    height: space['4'],
-    width: space['4'],
+    display: 'flex',
   },
   policySection: {
     gap: space['2'],
@@ -258,13 +256,6 @@ export const styles = stylex.create({
   },
   domainNoticeIcon: {
     flexShrink: 0,
-  },
-  radioNested: {
-    gap: space['2.5'],
-    display: 'flex',
-    flexDirection: 'column',
-    paddingInlineStart: space['6'],
-    marginTop: space['2.5'],
   },
   connectionSlotRow: {
     gap: space['2'],
