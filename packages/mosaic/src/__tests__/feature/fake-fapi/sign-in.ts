@@ -102,7 +102,7 @@ function emailId(index: number): string {
 }
 
 /**
- * The code a `prepare_first_factor` sends to an email address or phone number. Each email address after the first gets
+ * The code a `prepare_first_factor` or `prepare_second_factor` sends to an email address or phone number. Each email address after the first gets
  * its own, so a test can tell which address the sign-in's code went to.
  */
 export function signInCodeFor(identificationId: string): string {
@@ -369,7 +369,14 @@ export function signInHandlers(
       if (strategy in CODE_PARAM && signIn.second_factor_verification?.strategy !== strategy) {
         return rejected('verification_missing', 'This verification is missing.', 400, {});
       }
-      if (body.get('code') !== (strategy === 'backup_code' ? BACKUP_CODE : VERIFICATION_CODE)) {
+      const target = state.signIn.secondFactorPreparations.findLast(preparation => preparation.signInId === signIn.id);
+      const code =
+        strategy === 'backup_code'
+          ? BACKUP_CODE
+          : strategy in CODE_PARAM
+            ? signInCodeFor(target?.identificationId ?? '')
+            : VERIFICATION_CODE;
+      if (body.get('code') !== code) {
         return rejected('form_code_incorrect', 'Incorrect code', 422, { param_name: 'code' });
       }
       return completed({

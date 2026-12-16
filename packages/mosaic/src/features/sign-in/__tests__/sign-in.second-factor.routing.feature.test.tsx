@@ -47,7 +47,7 @@ async function reload(unmount: () => void, url?: string) {
   if (url) {
     visit(url);
   }
-  await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+  return renderWithClerk(<SignIn {...PATH_ROUTING} />);
 }
 
 describe('the second factor in path routing', () => {
@@ -81,7 +81,7 @@ describe('the second factor in path routing', () => {
     expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
   });
 
-  it('sends the first email address a new code after a reload on the second, since FAPI names only the strategy', async () => {
+  it('sends the first email address a new code after a reload on the second, since FAPI names only the strategy, and signs in with it', async () => {
     const workEmail = 'ada.work@example.com';
     const { user, fapi, unmount } = await passwordFor({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
     await emailCodeHeading();
@@ -90,7 +90,7 @@ describe('the second factor in path routing', () => {
     await user.click(await screen.findByRole('button', { name: `Email code to ${workEmail}` }));
     await waitFor(() => expect(fapi.signIn.secondFactorPreparations).toHaveLength(2));
 
-    await reload(unmount);
+    const { navigate } = await reload(unmount);
 
     expect(await emailCodeHeading()).toBeInTheDocument();
     expect(screen.getByText(EMAIL)).toBeInTheDocument();
@@ -101,6 +101,11 @@ describe('the second factor in path routing', () => {
         'idn_sign_in_email',
       ]),
     );
+
+    await codeSent();
+    await enterSecondFactorCode(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
   it('returns to the starting method after a reload on a method the user switched to', async () => {
