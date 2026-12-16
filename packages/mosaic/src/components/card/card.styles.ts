@@ -113,6 +113,7 @@ export const header = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     flexGrow: '1',
+    overflowWrap: 'anywhere',
     rowGap: HEADER_ROW_GAP,
     minWidth: 0,
   },
@@ -234,7 +235,7 @@ export const content = stylex.create({
 export const actions = stylex.create({
   base: {
     gap: space['2'],
-    paddingBlock: HALF_GAP,
+    paddingBlock: `calc(${HALF_GAP} + ${space['0.5']})`,
     paddingInline: INSET_INLINE,
     display: 'flex',
     flexShrink: 0,

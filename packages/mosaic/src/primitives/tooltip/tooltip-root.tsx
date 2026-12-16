@@ -23,6 +23,7 @@ import { type ReactNode, useContext, useMemo, useRef } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
 import { cssVars } from '../utils/css-vars';
 import { TooltipContext, type TooltipContextValue } from './tooltip-context';
 import { TooltipGroupContext } from './tooltip-group';
@@ -57,6 +58,7 @@ function TooltipInner(props: TooltipProps) {
     placement,
   } = useFloating({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,

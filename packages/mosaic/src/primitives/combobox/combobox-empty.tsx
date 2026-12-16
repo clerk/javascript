@@ -3,7 +3,8 @@
 import React, { useEffect, useRef } from 'react';
 
 import { type ComponentProps, type DefaultProps, isIOS, mergeProps, useRender } from '../utils';
-import { useComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../utils/context';
+import { ComboboxContext } from './combobox-context';
 
 export type ComboboxEmptyProps = ComponentProps<'div'>;
 
@@ -16,7 +17,7 @@ const MARKER_DELAY_MS = 200;
  */
 export const ComboboxEmpty = React.forwardRef<HTMLDivElement, ComboboxEmptyProps>(function ComboboxEmpty(props, ref) {
   const { render, children, ...otherProps } = props;
-  const { filteredItems } = useComboboxContext();
+  const { filteredItems } = useRequiredContext(ComboboxContext, 'Combobox.Root');
   const markerRef = useInitialTextMutation();
 
   const ownProps = {

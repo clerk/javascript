@@ -3,15 +3,16 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { type Crop, type Size, turned } from './crop';
-import { useImageCropperContext } from './image-cropper-context';
+import { ImageCropperContext } from './image-cropper-context';
 
 export type ImageCropperImageProps = ComponentProps<'img'>;
 
 export const ImageCropperImage = React.forwardRef<HTMLImageElement, ImageCropperImageProps>(
   function ImageCropperImage(props, ref) {
     const { render, ...otherProps } = props;
-    const { src, crop, size, setSize } = useImageCropperContext();
+    const { src, crop, size, setSize } = useRequiredContext(ImageCropperContext, 'ImageCropper.Root');
     const readLoaded = React.useCallback(
       (image: HTMLImageElement | null) => {
         if (image?.complete && image.naturalWidth > 0) {

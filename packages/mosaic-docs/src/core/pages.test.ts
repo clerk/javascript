@@ -15,12 +15,24 @@ void test('parses a title, a description and an optional order', () => {
   });
 });
 
+void test('parses an optional group', () => {
+  assert.deepEqual(parseMetadata('contexts', { title: 'Contexts', description: 'Set defaults.', group: 'Guides' }), {
+    title: 'Contexts',
+    description: 'Set defaults.',
+    group: 'Guides',
+  });
+});
+
 void test('names the page when its metadata is missing or wrong', () => {
   assert.throws(() => parseMetadata('setup', undefined), /setup: export metadata with a title and a description/);
   assert.throws(() => parseMetadata('setup', { title: 'Setup' }), /setup: metadata\.description must be a string/);
   assert.throws(
     () => parseMetadata('setup', { title: 'Setup', description: 'Install it.', order: '1' }),
     /setup: metadata\.order must be a number/,
+  );
+  assert.throws(
+    () => parseMetadata('setup', { title: 'Setup', description: 'Install it.', group: 1 }),
+    /setup: metadata\.group must be a string/,
   );
 });
 

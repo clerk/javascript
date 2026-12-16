@@ -2011,16 +2011,35 @@ export class Clerk implements ClerkInterface {
         );
       }
 
+      const blockingActiveContext = this.session === null ? this.#authService?.getBlockingActiveContext() : undefined;
+      let clientRefreshed = false;
+      const refreshClient = async () => {
+        const sessionsBeforeReload = this.client?.sessions;
+        await this.client?.reload();
+        clientRefreshed = this.client?.sessions !== sessionsBeforeReload;
+      };
+
       if (typeof session === 'string') {
         const sessionId = session;
         const findSession = () =>
           (this.client?.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? null;
         session = findSession();
         if (!session) {
-          await this.client.reload();
+          await refreshClient();
           session = findSession();
         }
       }
+
+      if (session && blockingActiveContext && !clientRefreshed) {
+        const sessionId = session.id;
+        await refreshClient().catch(error => {
+          debugLogger.warn('Client reload failed when setting active session', { error, sessionId }, 'clerk');
+        });
+        session =
+          (this.client.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? session;
+      }
+
+      const activationContext = session && clientRefreshed ? blockingActiveContext : undefined;
 
       const onBeforeSetActive: SetActiveHook =
         typeof window !== 'undefined' && typeof window.__internal_onBeforeSetActive === 'function'
@@ -2129,6 +2148,12 @@ export class Clerk implements ClerkInterface {
         const token = await newSession?.getToken();
         if (!token) {
           eventBus.emit(events.TokenUpdate, { token: null });
+        } else if (newSession && activationContext) {
+          this.#authService?.writeActivationCookie(token, {
+            sessionId: newSession.id,
+            organizationId: newSession.lastActiveOrganizationId || '',
+            expectedContext: activationContext,
+          });
         }
       } catch (error) {
         if (ClerkOfflineError.is(error)) {

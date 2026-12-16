@@ -3,13 +3,14 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TableRowContext, useCellIndex, useTableContext } from './table-context';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, TableRowContext, useCellIndex } from './table-context';
 
 export type TableCellProps = ComponentProps<'td'>;
 
 export const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(function TableCell(props, ref) {
   const { render, ...otherProps } = props;
-  const { rowHeaderColumns } = useTableContext();
+  const { rowHeaderColumns } = useRequiredContext(TableContext, 'Table.Root');
   const [elementRef, index] = useCellIndex();
   const rowHeader = rowHeaderColumns.includes(index);
   const registerRowHeader = React.useContext(TableRowContext)?.registerRowHeader;

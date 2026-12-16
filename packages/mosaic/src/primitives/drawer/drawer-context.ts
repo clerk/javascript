@@ -1,7 +1,7 @@
 'use client';
 
 import type { UseInteractionsReturn } from '@floating-ui/react';
-import { createContext, type PointerEventHandler, useContext } from 'react';
+import { createContext, type PointerEventHandler } from 'react';
 
 import type { DialogContextValue } from '../dialog/dialog-context';
 
@@ -37,7 +37,7 @@ export interface NestedDrawerCallbacks {
 // from. Inheriting them would oblige every drawer root to publish two values no drawer part uses.
 export interface DrawerContextValue extends Omit<
   DialogContextValue,
-  'isStacked' | 'stackedChildCount' | 'store' | 'role'
+  'isStacked' | 'stackedChildCount' | 'store' | 'role' | 'closedBy'
 > {
   getReferenceProps: UseInteractionsReturn['getReferenceProps'];
   backdropRef: React.RefObject<HTMLDivElement | null>;
@@ -63,16 +63,3 @@ export interface DrawerContextValue extends Omit<
 }
 
 export const DrawerContext = createContext<DrawerContextValue | null>(null);
-
-export function useDrawerContext(): DrawerContextValue {
-  const ctx = useContext(DrawerContext);
-  if (!ctx) {
-    throw new Error('Drawer compound components must be used within <Drawer.Root>');
-  }
-  return ctx;
-}
-
-/** Reads the parent drawer context without throwing — `null` when not nested. */
-export function useParentDrawerContext(): DrawerContextValue | null {
-  return useContext(DrawerContext);
-}

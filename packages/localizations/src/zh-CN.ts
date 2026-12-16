@@ -2081,6 +2081,7 @@ export const zhCN: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2418,6 +2419,7 @@ export const zhCN: LocalizationResource = {
         infoText__unableToScan: '在验证器中设置一个新的登录方法，并输入下面提供的 Key。',
         inputLabel__unableToScan1: '确保启用了基于时间或一次性密码，然后完成链接您的账户。',
         inputLabel__unableToScan2: '或者，如果您的验证器支持 TOTP URIs，您也可以复制完整的 URI。',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: '登录时，将不再需要来自此验证器的验证码。',

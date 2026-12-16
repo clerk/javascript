@@ -70,12 +70,13 @@ function spkiBodyFromPem(pem: string): string {
 }
 
 type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
-  pem?: string;
+  pem?: string | string[];
 };
 
-export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string> {
+export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string[]> {
   const { pem, ...remoteOptions } = params;
-  return pem ? spkiBodyFromPem(pem) : loadClerkJWKFromRemote(remoteOptions);
+  const pems = [pem ?? []].flat().join(',').split(',').filter(Boolean);
+  return pems.length ? pems.map(spkiBodyFromPem) : loadClerkJWKFromRemote(remoteOptions);
 }
 
 /**

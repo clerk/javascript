@@ -474,8 +474,8 @@ describe('Menu', () => {
 
     it('throws when an indicator or radio item is used outside its owner', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      expect(() => render(<Menu.CheckboxItemIndicator />)).toThrow('must be used within <Menu.CheckboxItem>');
-      expect(() => render(<Menu.RadioItemIndicator />)).toThrow('must be used within <Menu.RadioItem>');
+      expect(() => render(<Menu.CheckboxItemIndicator />)).toThrow('Must be rendered inside <Menu.CheckboxItem>.');
+      expect(() => render(<Menu.RadioItemIndicator />)).toThrow('Must be rendered inside <Menu.RadioItem>.');
       expect(() =>
         render(
           <Menu.Root defaultOpen>
@@ -492,7 +492,7 @@ describe('Menu', () => {
             </Menu.Positioner>
           </Menu.Root>,
         ),
-      ).toThrow('must be used within <Menu.RadioGroup>');
+      ).toThrow('Must be rendered inside <Menu.RadioGroup>.');
       vi.mocked(console.error).mockRestore();
     });
 

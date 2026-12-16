@@ -531,6 +531,25 @@ describe('HandshakeService', () => {
       expect(result).toBe(false);
       expect(headers.get('Set-Cookie')).toContain('__clerk_redirect_count=1');
     });
+
+    it('should set Secure on the cookie over https', () => {
+      const headers = new Headers();
+      mockAuthenticateContext.handshakeRedirectLoopCounter = 0;
+
+      handshakeService.checkAndTrackRedirectLoop(headers);
+
+      expect(headers.get('Set-Cookie')).toBe('__clerk_redirect_count=1; SameSite=Lax; HttpOnly; Max-Age=2; Secure');
+    });
+
+    it('should not set Secure on the cookie over http', () => {
+      const headers = new Headers();
+      mockAuthenticateContext.handshakeRedirectLoopCounter = 0;
+      mockAuthenticateContext.clerkUrl = new URL('http://localhost:3000');
+
+      handshakeService.checkAndTrackRedirectLoop(headers);
+
+      expect(headers.get('Set-Cookie')).toBe('__clerk_redirect_count=1; SameSite=Lax; HttpOnly; Max-Age=2');
+    });
   });
 
   describe('getHandshakePayload', () => {

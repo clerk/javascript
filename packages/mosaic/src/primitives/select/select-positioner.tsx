@@ -5,8 +5,9 @@ import React from 'react';
 
 import { useScrollLock } from '../hooks/use-scroll-lock';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
-import { useSelectContext } from './select-context';
+import { SelectContext } from './select-context';
 
 export type SelectPositionerProps = ComponentProps<'div'>;
 
@@ -26,7 +27,7 @@ export const SelectPositioner = React.forwardRef<HTMLDivElement, SelectPositione
       setActiveIndex,
       alignItemWithTrigger,
       multiple,
-    } = useSelectContext();
+    } = useRequiredContext(SelectContext, 'Select.Root');
     useScrollLock(mounted && alignItemWithTrigger);
 
     const side = alignItemWithTrigger ? 'none' : parsePlacement(placement).side;

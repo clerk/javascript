@@ -55,7 +55,7 @@ describe('session override', () => {
       { type: 'leave' },
     ],
     [
-      'does not leave when the visitor arrived signed in for a result, in single-session mode',
+      'hides the flow without leaving when the visitor arrived signed in for a result, in single-session mode',
       { session: { type: 'active' }, sessionOnArrival: 'active', arrivedForResult: true, isSingleSession: true },
       { type: 'done' },
     ],

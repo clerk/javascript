@@ -17,9 +17,28 @@ export const signUpRoutes = {
   protectCheck: 'protect-check',
   continueProtectCheck: 'continue/protect-check',
   taskChooseOrganization: 'tasks/choose-organization',
+  ssoCallback: 'sso-callback',
+  verify: 'verify',
 } as const;
 
 export type SignUpRoute = RouteName<typeof signUpRoutes>;
+
+export type SignUpReturnRoute = 'ssoCallback' | 'verify';
+
+export type SignUpScreenRoute = Exclude<SignUpRoute, SignUpReturnRoute>;
+
+const RETURN_LANDINGS = {
+  ssoCallback: 'start',
+  verify: 'verifyEmail',
+} as const satisfies Record<SignUpReturnRoute, SignUpScreenRoute>;
+
+export function isReturnRoute(route: SignUpRoute): route is SignUpReturnRoute {
+  return Object.hasOwn(RETURN_LANDINGS, route);
+}
+
+export function landingRoute(route: SignUpRoute): SignUpScreenRoute {
+  return isReturnRoute(route) ? RETURN_LANDINGS[route] : route;
+}
 
 export function detailsRouteFor(route: SignUpRoute): 'start' | 'continue' {
   return route === 'continue' ||
@@ -67,7 +86,7 @@ export interface SignUpRouteFacts {
   canChooseWallet: boolean;
 }
 
-function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }: SignUpRouteFacts): boolean {
+export function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean {
   if (route === 'start' || route === 'wallets' || step.type === 'complete' || step.type === 'transfer') {
     return true;
   }
@@ -77,17 +96,18 @@ function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }
   ) {
     return true;
   }
-  if (hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail')) {
-    return true;
-  }
   return route === routeFor(step, route);
+}
+
+function waitsOnEmailLink(route: SignUpRoute, { hasEmailLink }: SignUpRouteFacts): boolean {
+  return hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail');
 }
 
 function stepRoute(route: SignUpRoute, step: SignUpNextStep, facts: SignUpRouteFacts): SignUpRoute | undefined {
   if (step.type === 'unknown') {
     return undefined;
   }
-  return allowedRoute(route, step, facts) ? route : routeFor(step, route);
+  return allowedRoute(route, step) || waitsOnEmailLink(route, facts) ? route : routeFor(step, route);
 }
 
 export function correctRoute(
@@ -98,7 +118,7 @@ export function correctRoute(
 ): SignUpRoute | undefined {
   switch (override.type) {
     case 'none':
-      return stepRoute(route === 'wallets' && !facts.canChooseWallet ? 'start' : route, step, facts);
+      return stepRoute(route === 'wallets' && !facts.canChooseWallet ? 'start' : landingRoute(route), step, facts);
     case 'task':
       return 'taskChooseOrganization';
     case 'hold':

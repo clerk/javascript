@@ -81,6 +81,7 @@ export const AddAuthenticatorApp = withCardStateProvider((props: AddAuthenticato
               <QRCode
                 justify='center'
                 url={totp.uri || ''}
+                label={localizationKeys('userProfile.mfaTOTPPage.authenticatorApp.qrCodeLabel')}
               />
             )}
 

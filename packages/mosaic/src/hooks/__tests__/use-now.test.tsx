@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MosaicProvider } from '../../mosaic-provider';
-import { MosaicNowProvider, useNow } from '../use-now';
+import { MosaicNowContext, useNow } from '../use-now';
 
 describe('useNow', () => {
   beforeEach(() => {
@@ -94,7 +94,7 @@ describe('useNow', () => {
   it('starts from the provider time instead of reading the clock', () => {
     const providerNow = new Date('2025-06-01T00:00:00Z');
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <MosaicNowProvider value={providerNow}>{children}</MosaicNowProvider>
+      <MosaicNowContext.Provider value={providerNow}>{children}</MosaicNowContext.Provider>
     );
 
     const { result } = renderHook(() => useNow(), { wrapper });
@@ -104,7 +104,7 @@ describe('useNow', () => {
 
   it('ticks forward from the provider time', async () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <MosaicNowProvider value={new Date('2025-06-01T00:00:00Z')}>{children}</MosaicNowProvider>
+      <MosaicNowContext.Provider value={new Date('2025-06-01T00:00:00Z')}>{children}</MosaicNowContext.Provider>
     );
 
     const { result } = renderHook(() => useNow({ updateInterval: 1_000 }), { wrapper });

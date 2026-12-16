@@ -6,6 +6,7 @@ import { Icon } from '../../../components/icon';
 import { Section } from '../../../components/section';
 import { CreditCard } from '../../../icons/glyphs/credit-card';
 import { Plus } from '../../../icons/glyphs/plus';
+import { fill, useMessages } from '../../../localization';
 import { UserProfileProviderIcon } from '../user-profile-provider-icon';
 
 export interface UserProfilePaymentMethod {
@@ -29,24 +30,25 @@ export function UserProfilePaymentMethodsSectionView({
   onMakeDefault,
   onRemove,
 }: UserProfilePaymentMethodsSectionViewProps) {
+  const m = useMessages('userProfile').paymentMethods;
   return (
     <Section.Root>
       <Section.Group>
         <Section.Header>
           <Section.Content>
-            <Section.Title>Payment methods</Section.Title>
+            <Section.Title>{m.title}</Section.Title>
           </Section.Content>
           {onAdd ? (
             <Section.Actions>
               <Button
-                aria-label='Add payment method'
+                aria-label={m.addLabel}
                 color='neutral'
                 size='sm'
                 variant='outline'
                 onClick={onAdd}
               >
                 <Icon glyph={Plus} />
-                Add
+                {m.add}
               </Button>
             </Section.Actions>
           ) : null}
@@ -65,7 +67,7 @@ export function UserProfilePaymentMethodsSectionView({
             ) : (
               <Section.Item>
                 <Section.Content>
-                  <Section.Description>No payment methods added</Section.Description>
+                  <Section.Description>{m.empty}</Section.Description>
                 </Section.Content>
               </Section.Item>
             )}
@@ -85,13 +87,14 @@ function PaymentMethodItem({
   onMakeDefault?: (id: string) => void;
   onRemove?: (id: string) => void;
 }) {
+  const m = useMessages('userProfile').paymentMethods;
   const actions: ActionMenuAction[] = [];
 
   if (!paymentMethod.isDefault && onMakeDefault) {
-    actions.push({ label: 'Make default', onClick: () => onMakeDefault(paymentMethod.id) });
+    actions.push({ label: m.makeDefault, onClick: () => onMakeDefault(paymentMethod.id) });
   }
   if (paymentMethod.isRemovable !== false && onRemove) {
-    actions.push({ label: 'Remove payment method', color: 'negative', onClick: () => onRemove(paymentMethod.id) });
+    actions.push({ label: m.remove, color: 'negative', onClick: () => onRemove(paymentMethod.id) });
   }
 
   return (
@@ -99,14 +102,14 @@ function PaymentMethodItem({
       <UserProfileProviderIcon glyph={CreditCard} />
       <Section.Content>
         <Section.Label>
-          {paymentMethod.label} {paymentMethod.isDefault ? <Badge color='neutral'>Default</Badge> : null}
+          {paymentMethod.label} {paymentMethod.isDefault ? <Badge color='neutral'>{m.defaultBadge}</Badge> : null}
         </Section.Label>
         {paymentMethod.expiryLabel ? <Section.Description>{paymentMethod.expiryLabel}</Section.Description> : null}
       </Section.Content>
       <Section.Actions>
         <ActionMenu
           actions={actions}
-          label={`Manage ${paymentMethod.label}`}
+          label={fill(m.manage, { name: paymentMethod.label })}
         />
       </Section.Actions>
     </Section.Item>

@@ -4,7 +4,9 @@ import { colorVars, durationVars } from '../tokens.stylex';
 
 // Focus is marked with a border colour change and a soft box-shadow rather than the
 // system focus ring, so a text-entry field reads as a field rather than a control.
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing field focus treatment; no current color or shadow token has this value.
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing field focus treatment; no current color or shadow token has this value.
 const focusShadow = '0 0 0 3px light-dark(rgb(23 23 23 / 8%), rgb(255 255 255 / 8%))';
 const invalidFocusShadow = `0 0 0 3px ${colorVars['--cl-color-negative-alpha-300']}`;
 const disabledBackgroundColor = `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 5%, transparent)`;

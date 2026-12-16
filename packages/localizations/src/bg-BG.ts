@@ -2097,6 +2097,7 @@ export const bgBG: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2452,6 +2453,7 @@ export const bgBG: LocalizationResource = {
           'Уверете се, че времевите или еднократните пароли са активирани, след което завършете свързването на вашия акаунт.',
         inputLabel__unableToScan2:
           'Алтернативно, ако вашият удостоверител поддържа TOTP URI, можете също да копирате пълния URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Кодовете за потвърждение от този удостоверител вече няма да са необходими при влизане.',

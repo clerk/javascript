@@ -20,7 +20,13 @@ export type { BadgeProps } from '../components/badge';
 export { Banner } from '../components/banner';
 export { Branding } from '../components/branding';
 export type { BrandingProps } from '../components/branding';
-export type { BannerDescriptionProps, BannerLabelProps, BannerRootProps } from '../components/banner';
+export type {
+  BannerActionsProps,
+  BannerContentProps,
+  BannerDescriptionProps,
+  BannerLabelProps,
+  BannerRootProps,
+} from '../components/banner';
 export { Button, SubmitButton } from '../components/button';
 export type { ButtonProps, SpinDelayOptions, SubmitButtonProps } from '../components/button';
 export { Captcha } from '../components/captcha';
@@ -184,6 +190,8 @@ export { Spinner } from '../components/spinner';
 export type { SpinnerProps } from '../components/spinner';
 export { Text, TextContext } from '../components/text';
 export type { TextProps } from '../components/text';
+export { Textarea } from '../components/textarea';
+export type { TextareaProps } from '../components/textarea';
 export { useToastManager } from '../components/toast';
 export type { ToastType } from '../components/toast';
 export { Tooltip } from '../components/tooltip';
@@ -217,11 +225,14 @@ export type {
 // Aliased: `Switcher` below is the feature.
 export { Switcher as SwitcherParts } from '../components/switcher';
 export { OAuthConsent } from '../features/oauth-consent/oauth-consent';
+export { OAuthDeviceVerification } from '../features/oauth-device-verification/oauth-device-verification';
 export { CreateOrganization } from '../features/create-organization/create-organization';
 export { OrganizationList } from '../features/organization-list/organization-list';
 export { OrganizationSwitcher } from '../features/organization-switcher/organization-switcher';
+export { SignUp } from '../features/sign-up/sign-up';
 export { Switcher } from '../features/switcher/switcher';
 export { TaskChooseOrganization } from '../features/task-choose-organization/task-choose-organization';
+export { TaskResetPassword } from '../features/task-reset-password/task-reset-password';
 export { TaskSetupMFA } from '../features/task-setup-mfa/task-setup-mfa';
 export { UserButton } from '../features/user-button/user-button';
 export { Waitlist } from '../features/waitlist/waitlist';

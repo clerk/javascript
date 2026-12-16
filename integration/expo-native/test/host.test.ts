@@ -11,9 +11,11 @@ import { selectBackend } from '@clerk/internal-mobile-e2e/core/devices';
 import { encodeLaunchArguments } from '@clerk/internal-mobile-e2e/specs/support/launch';
 import {
   VerifyFailure,
+  type BuildKey,
   type LaunchId,
   type PublishableKey,
   type RunId,
+  type ScratchPath,
   type StorageScope,
 } from '@clerk/internal-mobile-e2e/core/types';
 import { localAndroidBackend } from '../src/platform/android/local.ts';
@@ -250,5 +252,43 @@ describe('withCleanup', () => {
       ),
     );
     assert.deepEqual(stopped, []);
+  });
+});
+
+describe('VERIFY_PREBUILT_APP', () => {
+  it('copies a prebuilt app bundle without running fixture builds', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'verify-expo-prebuilt-'));
+    const prebuilt = join(work, 'ClerkExpoNativeBuildFixture.app');
+    mkdirSync(prebuilt, { recursive: true });
+    writeFileSync(join(prebuilt, 'main.jsbundle'), 'fake-bundle');
+    const before = process.env.VERIFY_PREBUILT_APP;
+    process.env.VERIFY_PREBUILT_APP = prebuilt;
+    try {
+      const built = await host.build('ios', 'ios-0000' as BuildKey, join(work, 'out') as ScratchPath, () => undefined);
+      assert.equal(built.platform, 'ios');
+      assert.ok(built.path !== null);
+      assert.equal(readFileSync(join(built.path, 'main.jsbundle'), 'utf8'), 'fake-bundle');
+    } finally {
+      if (before === undefined) delete process.env.VERIFY_PREBUILT_APP;
+      else process.env.VERIFY_PREBUILT_APP = before;
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  it('fails with NOT_READY when VERIFY_PREBUILT_APP does not exist', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'verify-expo-prebuilt-missing-'));
+    const missing = join(work, 'missing.apk');
+    const before = process.env.VERIFY_PREBUILT_APP;
+    process.env.VERIFY_PREBUILT_APP = missing;
+    try {
+      await assert.rejects(
+        host.build('android', 'android-0000' as BuildKey, join(work, 'out') as ScratchPath, () => undefined),
+        (error: VerifyFailure) => error.code === 'NOT_READY' && error.message.includes(missing),
+      );
+    } finally {
+      if (before === undefined) delete process.env.VERIFY_PREBUILT_APP;
+      else process.env.VERIFY_PREBUILT_APP = before;
+      rmSync(work, { recursive: true, force: true });
+    }
   });
 });

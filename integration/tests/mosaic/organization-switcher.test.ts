@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import type { FakeUser } from '../../testUtils';
 import { createTestUtils, testAgainstRunningApps } from '../../testUtils';
 
-testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.*'] })(
+testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withCustomRoles'] })(
   'Mosaic OrganizationSwitcher @mosaic',
   ({ app }) => {
     test.describe.configure({ mode: 'serial' });

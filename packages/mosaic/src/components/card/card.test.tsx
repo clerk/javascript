@@ -9,11 +9,13 @@ import { ButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
 import { Flow } from '../flow';
 import { Input, InputContext } from '../input';
+import { InputGroup } from '../input-group';
 import { PasswordInput } from '../password-input';
 import { PhoneInput } from '../phone-input';
+import { Popover } from '../popover';
 import { ProviderButton, ProviderButtonGroup } from '../provider-button';
 import { Text } from '../text';
-import { Card } from '.';
+import { Card, CardContext } from '.';
 
 const compactCard = '@container card (max-width: 20rem)' as const;
 
@@ -231,6 +233,76 @@ describe('Mosaic Card', () => {
 
     expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'overlay');
     expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'overlay');
+  });
+
+  describe('CardContext', () => {
+    it('takes its elevation from the context', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Card.Root data-testid='root'>
+            <Card.Footer data-testid='footer' />
+          </Card.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'flush');
+      expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'flush');
+    });
+
+    it('lets an elevation set on the card win over the context', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Card.Root
+            elevation='card'
+            data-testid='root'
+          />
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'card');
+    });
+
+    it('does not pass its defaults to a nested card', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Card.Root>
+            <Card.Root data-testid='nested' />
+          </Card.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('nested')).toHaveAttribute('data-elevation', 'card');
+    });
+
+    it('does not reach a card in a dialog', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Dialog.Root defaultOpen>
+            <Dialog.Popup>
+              <Card.Root data-testid='root'>
+                <Card.Title>Title</Card.Title>
+              </Card.Root>
+            </Dialog.Popup>
+          </Dialog.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'overlay');
+    });
+
+    it('does not reach a card in a popover', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Popover.Root defaultOpen>
+            <Popover.Popup aria-label='Panel'>
+              <Card.Root data-testid='root' />
+            </Popover.Popup>
+          </Popover.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'card');
+    });
   });
 
   it('reflects the size on the root', () => {
@@ -1152,6 +1224,27 @@ describe('Relaxed card controls', () => {
     expect(document.querySelector('.cl-phone-input')).toHaveAttribute('data-size', 'lg');
     expect(document.querySelector('.cl-password-input')).toHaveAttribute('data-size', 'lg');
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'lg');
+  });
+
+  it('sizes groups from card density while preserving explicit sizes and nested resets', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <InputGroup.Root>
+          <InputGroup.Input aria-label='Relaxed group' />
+        </InputGroup.Root>
+        <InputGroup.Root size='sm'>
+          <InputGroup.Input aria-label='Explicit group' />
+        </InputGroup.Root>
+        <Card.Root>
+          <InputGroup.Root>
+            <InputGroup.Input aria-label='Default group' />
+          </InputGroup.Root>
+        </Card.Root>
+      </Card.Root>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Relaxed group' })).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('textbox', { name: 'Explicit group' })).toHaveAttribute('data-size', 'sm');
+    expect(screen.getByRole('textbox', { name: 'Default group' })).toHaveAttribute('data-size', 'md');
   });
 
   it('lets a control keep its own size', () => {

@@ -26,6 +26,8 @@ export const metadata = {
 
 `order` is optional. Guides with an order come first, then the rest by title.
 
+A guide is listed under Get started unless it sets `group`, such as `group: 'Guides'`. Those groups come after Components and Primitives.
+
 ## Layout
 
 The site is split into layers so the docs system can be reused. `src/layers.test.ts` enforces the import rules.

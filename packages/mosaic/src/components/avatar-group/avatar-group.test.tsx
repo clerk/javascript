@@ -128,7 +128,7 @@ describe('Mosaic AvatarGroup', () => {
 
   it('throws when the overflow is rendered outside <AvatarGroup.Root>', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<AvatarGroup.Overflow count={2} />)).toThrow(/must be rendered inside <AvatarGroup.Root>/);
+    expect(() => render(<AvatarGroup.Overflow count={2} />)).toThrow(/Must be rendered inside <AvatarGroup.Root>/);
   });
 
   it('forwards its ref to the group element', () => {
