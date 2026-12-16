@@ -8,8 +8,8 @@ export interface SignInArrivalFacts {
   isSingleSession: boolean;
   route: SignInRoute;
   status: SignInStatus;
-  /** A provider's answer left an error on the sign-in. */
-  hasReturnError: boolean;
+  /** A provider's answer refused the sign-in, leaving nothing to settle but its error. */
+  isReturnRefused: boolean;
   /** `setActive` is running. It starts before `session` says the session is activating. */
   isSetActiveRunning: boolean;
 }
@@ -19,10 +19,10 @@ export interface SignInArrival {
    * `leave` sends a visitor who is signed in away without showing the flow: on a single-session instance, and on any
    * instance when they land on factor-two, the new-device check or the new password form with a sign-in that has not
    * passed its first factor, as `ui`'s `SignInFactorTwo` sends them on. `return` settles a provider's return: on
-   * `sso-callback`, and on start when the sign-in holds the provider's error, where `ui`'s start reports it. Start
-   * settles it because virtual routing lands a return's link after the mount, so that mount can be the return itself.
-   * A `setActive` that is running, or a session that is activating, keeps a return from being settled again, as
-   * `ui`'s `SSOCallback` waits on `setActive`.
+   * `sso-callback`, and on start when the provider refused the sign-in, where `ui`'s start reports it. Start cannot
+   * tell a return whose link virtual routing lands after the mount from an answer an earlier visit left, so it settles
+   * only a refusal, and a session or a transfer waits for `sso-callback`. A `setActive` that is running, or a session
+   * that is activating, keeps a return from being settled again, as `ui`'s `SSOCallback` waits on `setActive`.
    */
   intent: 'visit' | 'leave' | 'return';
   route: SignInRoute;
@@ -34,7 +34,7 @@ export function signInArrival({
   isSingleSession,
   route,
   status,
-  hasReturnError,
+  isReturnRefused,
   isSetActiveRunning,
 }: SignInArrivalFacts): SignInArrival {
   const override = sessionOverride({
@@ -60,6 +60,6 @@ export function signInArrival({
   const isReturn =
     override.type === 'none' &&
     !isSetActiveRunning &&
-    (route === 'ssoCallback' || (route === 'start' && hasReturnError));
+    (route === 'ssoCallback' || (route === 'start' && isReturnRefused));
   return { intent: isReturn ? 'return' : 'visit', route, sessionOnArrival: session.type };
 }

@@ -205,10 +205,20 @@ export async function returnFromGoogle(
   ui: ReactElement = <SignIn {...props} />,
 ) {
   const callback = new URL(fapi.signIn.creations.at(-1)?.get('redirect_url') ?? '');
+  return openAfterGoogle({ fapi, unmount }, `${callback.pathname}${callback.search}${callback.hash}`, options, ui);
+}
+
+/** Plays the provider's answer reaching the sign-in, then a new page on `url`, which need not be the return URL. */
+export async function openAfterGoogle(
+  { fapi, unmount }: Pick<Rendered, 'fapi' | 'unmount'>,
+  url: string,
+  options?: Parameters<typeof renderWithClerk>[1],
+  ui: ReactElement = <SignIn />,
+) {
   unmount();
   resetAuthSignals();
   fapi.signIn.returnFromOAuth();
-  visit(`${callback.pathname}${callback.search}${callback.hash}`);
+  visit(url);
   const view = await renderWithClerk(ui, options);
   return { ...view, fapi, user: userEvent.setup() };
 }

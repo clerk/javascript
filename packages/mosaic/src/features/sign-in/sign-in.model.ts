@@ -144,10 +144,10 @@ export interface SignInResetPasswordModel {
   resetPassword: (values: { password: string; signOutOfOtherSessions: boolean }) => Promise<SignInResult>;
 }
 
-/** A provider's return, on `sso-callback` and wherever the sign-in still holds the provider's error. */
+/** A provider's return, on `sso-callback`, and its refusal on start. */
 export interface SignInSsoCallbackModel {
-  /** True when the provider's answer left an error on the sign-in. */
-  hasError: boolean;
+  /** True when the provider's answer left an error and no session, transfer or signed-in account to settle instead. */
+  isRefused: boolean;
   /**
    * Settles the return in the order of `clerk-js`'s `_handleRedirectCallback`. A provider's new account becomes a
    * sign-up, and a sign-up that needs more leaves for the sign-up URL. An error the provider left, or a failure here,

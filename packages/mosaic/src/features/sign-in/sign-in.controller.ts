@@ -37,6 +37,7 @@ import type {
   SignInResetMethod,
   SignInResetPasswordFlow,
   SignInResult,
+  SignInReturned,
   SignInScreen,
   SignInScreenFlow,
   SignInStartFlow,
@@ -69,9 +70,13 @@ type FactorStep = 'factorOne' | 'factorTwo';
 
 interface FlowContext {
   arrivalIntent: SignInArrival['intent'];
+  /** The instance has social providers, which factor-one's methods list offers as `ui`'s does. */
+  hasProviders: boolean;
+  /** `completingReturn` has finished, so a `return` arrival is no reason to hold the route. */
+  isReturnSettled: boolean;
   leave: () => void;
   redirect: (providerId: string) => Promise<void>;
-  completeReturn: () => Promise<void>;
+  completeReturn: () => Promise<SignInReturned['type']>;
   finish: (sessionId: string, landing: SignInLanding) => Promise<void>;
   providerId: string | undefined;
   sessionId: string;
@@ -287,14 +292,18 @@ const factorEvents = {
  * Opening the methods list, the forgot-password list or a rejected password's list, and picking from it. `failed` takes
  * none of these: its sign-in is complete, so a picked code method or reset code would prepare on an empty sign-in, and
  * the card only retries the session. `finishing` keeps them so the card's link stays in place, disabled, while the session activates. A reset
- * code card offers no other method, as `ui`'s forgot-password card does not.
+ * code card offers no other method, as `ui`'s forgot-password card does not. Factor-one's list opens for the social
+ * providers alone, as `ui`'s does.
  */
 const methodEvents = {
   SHOW_METHODS: {
     guard: (context, event) => {
       const { overlay, methods, method } = currentFactor(context, event.step);
       const isResetCard = method !== null && isResetStrategy(method.strategy);
-      return overlay.length === 0 && !isResetCard && otherMethods<{ id: string }>(methods, method).length > 0;
+      const hasOthers =
+        otherMethods<{ id: string }>(methods, method).length > 0 ||
+        (event.step === 'factorOne' && context.hasProviders);
+      return overlay.length === 0 && !isResetCard && hasOthers;
     },
     actions: flow.assign((context, event) => changeFactor(context, event.step, () => ({ overlay: ['methods'] }), 1)),
   },
@@ -399,9 +408,11 @@ const flowMachine = flow.createMachine({
   initial: context => FIRST_STATE[context.arrivalIntent],
   context: {
     arrivalIntent: 'visit',
+    hasProviders: false,
+    isReturnSettled: false,
     leave: () => {},
     redirect: () => Promise.resolve(),
-    completeReturn: () => Promise.resolve(),
+    completeReturn: () => Promise.resolve('place'),
     finish: () => Promise.resolve(),
     providerId: undefined,
     sessionId: '',
@@ -436,10 +447,14 @@ const flowMachine = flow.createMachine({
     completingReturn: {
       on: startFinishing,
       invoke: flow.fromPromise(context => context.completeReturn(), {
-        onDone: { target: 'signingIn' },
+        onDone: [{ target: 'handedOff', guard: (_, event) => event.output === 'leave' }, { target: 'signingIn' }],
         onError: fail,
       }),
+      exit: flow.assign(() => ({ isReturnSettled: true })),
     },
+    // The sign-up URL takes over, and the loading card stays until the browser leaves for it, as on `ui`'s `SSOCallback`.
+    // A `REDIRECT_HOLD_MS` wait, as a provider click has, would bring the start card back while a slow sign-up page loads.
+    handedOff: {},
     finishing: {
       on: { ...factorEvents, ...methodEvents },
       invoke: flow.fromPromise(context => context.finish(context.sessionId, context.landing), {
@@ -463,6 +478,7 @@ const FINALIZE_STATUS: Record<FlowState, AuthFinalizeStatus> = {
   resetSucceeded: 'running',
   redirecting: 'idle',
   completingReturn: 'idle',
+  handedOff: 'idle',
   finishing: 'running',
   failed: 'failed',
   signedIn: 'succeeded',
@@ -497,6 +513,7 @@ const STATE_OVERRIDE: Partial<Record<FlowState, AuthSessionOverride<never>>> = {
   leaving: { type: 'leave' },
   redirecting: { type: 'hold' },
   completingReturn: { type: 'hold' },
+  handedOff: { type: 'hold' },
 };
 
 function useArrival(route: SignInRoute, decide: () => SignInArrival): SignInArrival {
@@ -542,7 +559,7 @@ export function useSignInController(
       isSingleSession: liveModel.isSingleSession,
       route,
       status: liveModel.result.status,
-      hasReturnError: liveModel.ssoCallback.hasError,
+      isReturnRefused: liveModel.ssoCallback.isRefused,
       isSetActiveRunning: liveModel.isSetActiveRunning,
     }),
   );
@@ -564,6 +581,7 @@ export function useSignInController(
   const [snapshot, send, actor] = useMachine(flowMachine, {
     context: {
       arrivalIntent: arrival.intent,
+      hasProviders: liveModel.start.providers.length > 0,
       leave: liveModel.leave,
       redirect: async providerId => {
         const provider = liveModel.start.providers.find(candidate => candidate.id === providerId);
@@ -579,24 +597,22 @@ export function useSignInController(
       },
       completeReturn: async () => {
         const returned = await liveModel.ssoCallback.complete();
-        switch (returned.type) {
-          case 'finish':
-            flushSync(() => send({ ...returned, type: 'FINISH', afterReset: false, frozenModel: liveModel }));
-            return;
-          case 'leave':
-            await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
-            return;
-          case 'place':
-            return;
+        if (returned.type === 'finish') {
+          flushSync(() => send({ ...returned, type: 'FINISH', afterReset: false, frozenModel: liveModel }));
         }
+        return returned.type;
       },
       finish: liveModel.finish,
       arrivalFactorOne,
       arrivalFactorTwo,
     },
   });
+  // Virtual routing lands a return's link after the mount, and the machine hears it from an effect. Until it has
+  // settled that return, the route is held, so the guard cannot correct `sso-callback` before the return starts.
+  const awaitsReturn =
+    arrival.intent === 'return' && snapshot.value === 'signingIn' && !snapshot.context.isReturnSettled;
   const override: AuthSessionOverride<never> =
-    STATE_OVERRIDE[snapshot.value] ??
+    (awaitsReturn ? { type: 'hold' } : STATE_OVERRIDE[snapshot.value]) ??
     sessionOverride({
       session: liveModel.session,
       sessionOnArrival: arrival.sessionOnArrival,

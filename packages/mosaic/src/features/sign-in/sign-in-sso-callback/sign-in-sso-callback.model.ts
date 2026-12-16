@@ -47,6 +47,8 @@ export function signInSsoCallback({
   result,
 }: SignInModelScope): SignInSsoCallbackModel {
   const failure = signIn.firstFactorVerification.error;
+  const transfers = result.status === 'transfer' && provider.transferable !== false;
+  const signedIn = signIn.existingSession?.sessionId;
 
   const transfer = async (): Promise<SignInReturned> => {
     const signUp = await clerk.client.signUp.create({ transfer: true, unsafeMetadata: provider.unsafeMetadata });
@@ -68,10 +70,9 @@ export function signInSsoCallback({
     if (result.status === 'complete') {
       return { type: 'finish', sessionId: result.sessionId, landing: 'afterSignIn' };
     }
-    if (result.status === 'transfer' && provider.transferable !== false) {
+    if (transfers) {
       return transfer();
     }
-    const signedIn = signIn.existingSession?.sessionId;
     if (signedIn) {
       return { type: 'finish', sessionId: signedIn, landing: 'afterSignIn' };
     }
@@ -82,7 +83,7 @@ export function signInSsoCallback({
   };
 
   return {
-    hasError: Boolean(failure),
+    isRefused: Boolean(failure) && result.status !== 'complete' && !transfers && !signedIn,
     complete: async () => {
       try {
         return await settle();

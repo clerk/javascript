@@ -36,7 +36,10 @@ export function useSignInStartController({
     isDisabled,
     providers: start.providers,
     pendingProviderId,
-    onSelectProvider,
+    onSelectProvider: id => {
+      form.reset(values => values);
+      onSelectProvider(id);
+    },
     globalErrorMessage: form.error ?? globalErrorMessage,
     onSignUp: start.signUp,
     onJoinWaitlist: start.joinWaitlist,

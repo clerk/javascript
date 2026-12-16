@@ -71,7 +71,7 @@ describe('signInArrival', () => {
         isSingleSession,
         route,
         status,
-        hasReturnError: false,
+        isReturnRefused: false,
         isSetActiveRunning: false,
       }),
     ).toEqual({ intent, route, sessionOnArrival: session });
@@ -120,14 +120,14 @@ describe('signInArrival', () => {
       true,
       'leave',
     ],
-  ])('%s', (_name, session, isSingleSession, route, status, hasReturnError, intent) => {
+  ])('%s', (_name, session, isSingleSession, route, status, isReturnRefused, intent) => {
     expect(
       signInArrival({
         session: { type: session } as AuthSessionPhase<never>,
         isSingleSession,
         route,
         status,
-        hasReturnError,
+        isReturnRefused,
         isSetActiveRunning: false,
       }),
     ).toEqual({ intent, route, sessionOnArrival: session });
@@ -136,14 +136,14 @@ describe('signInArrival', () => {
   it.each<[string, SignInRoute, boolean]>([
     ['sso-callback', 'ssoCallback', false],
     ['start with an error', 'start', true],
-  ])('does not settle a return on %s while setActive is running', (_name, route, hasReturnError) => {
+  ])('does not settle a return on %s while setActive is running', (_name, route, isReturnRefused) => {
     expect(
       signInArrival({
         session: { type: 'none' },
         isSingleSession: true,
         route,
         status: 'complete',
-        hasReturnError,
+        isReturnRefused,
         isSetActiveRunning: true,
       }),
     ).toEqual({ intent: 'visit', route, sessionOnArrival: 'none' });
