@@ -44,6 +44,29 @@ describe('Mosaic Select', () => {
     expect(screen.getByRole('combobox').querySelector('.cl-select-value')).toHaveTextContent('Choose a role');
   });
 
+  it('keeps focus when switching between default and composed trigger content', () => {
+    const select = (children?: React.ReactNode) => (
+      <Select.Root
+        items={roles}
+        defaultValue='all'
+      >
+        <Select.Trigger>{children}</Select.Trigger>
+        <Select.Popup />
+      </Select.Root>
+    );
+    const { rerender } = render(select());
+    const trigger = screen.getByRole('combobox');
+    trigger.focus();
+
+    rerender(select(<Select.Value />));
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAccessibleName('All roles');
+
+    rerender(select());
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAccessibleName('All roles');
+  });
+
   it('keeps trigger media separate from the selected label and accessible name', async () => {
     const user = userEvent.setup();
     render(

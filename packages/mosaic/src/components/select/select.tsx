@@ -185,7 +185,7 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
       />
     </Primitive.Trigger>
   );
-  return content == null ? element : <TriggerContext.Provider value={context}>{element}</TriggerContext.Provider>;
+  return <TriggerContext.Provider value={content == null ? null : context}>{element}</TriggerContext.Provider>;
 });
 
 export type SelectValueProps = Omit<MosaicComponentProps<'span'>, 'children'> & {
