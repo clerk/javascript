@@ -1,3 +1,4 @@
+import type { AuthenticateRequestOptions } from '@clerk/backend/internal';
 import type { InternalClerkScriptProps, Without } from '@clerk/shared/types';
 import type { PluginOptions } from '@clerk/vue';
 import {
@@ -15,6 +16,7 @@ import {
 export type ModuleOptions = Without<PluginOptions, 'routerPush' | 'routerReplace' | 'publishableKey' | 'initialState'> &
   InternalClerkScriptProps & {
     publishableKey?: string;
+    poppy?: true | Required<Extract<AuthenticateRequestOptions['poppy'], object>>;
     /**
      * Skip the automatic server middleware registration. When enabled, you'll need to
      * register the middleware manually in your application.
@@ -44,7 +46,7 @@ export default defineNuxtModule<ModuleOptions>({
       nuxt: '>=4.0.0',
     },
   },
-  setup(options, nuxt) {
+  setup({ poppy, ...options }, nuxt) {
     // These values must be set (even as undefined) to allow runtime config to work properly.
     // In Nuxt, having these keys defined (even as undefined) allows them to be overridden
     // by environment variables following the pattern NUXT_PUBLIC_CLERK_* (e.g. NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY).
@@ -84,6 +86,7 @@ export default defineNuxtModule<ModuleOptions>({
       },
       // Private keys available only on within server-side
       clerk: {
+        poppy,
         secretKey: undefined,
         machineSecretKey: undefined,
         jwtKey: undefined,
