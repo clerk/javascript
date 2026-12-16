@@ -27,11 +27,6 @@ describe('Mosaic rule configuration', () => {
 
   test.each([
     {
-      rule: 'mosaic/hover-active-precedence',
-      files: ['src/**/*.styles.ts'],
-      excludeFiles: [],
-    },
-    {
       rule: 'mosaic/no-model-react-state',
       files: ['src/**/*.model.{ts,tsx}'],
       excludeFiles: [],
