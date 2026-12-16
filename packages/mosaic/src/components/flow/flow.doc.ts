@@ -4,7 +4,7 @@ import type { FlowRootProps, FlowStepProps } from './flow';
 export default {
   name: 'Flow',
   description:
-    'One screen replacing another on the same card or dialog. The surface stays put, its height animates, and the outgoing step stays mounted, inert, until its exit finishes. Wraps the headless `Flow` primitive.',
+    'One screen replacing another on the same card or dialog. The surface stays put, its height animates by default, and the outgoing step stays mounted, inert, until its exit finishes. Wraps the headless `Flow` primitive.',
   useFor: [
     'one screen replacing another on the same card or dialog',
     'a multi-step flow on one surface',
@@ -33,6 +33,11 @@ export default {
       props: {
         value: { type: 'string', doc: 'The active state. Selects the step whose `ids` include it.' },
         direction: { type: 'FlowDirection', doc: '`1` forward or `-1` back, for the step transition.', default: '1' },
+        animation: {
+          type: "'scale' | 'none'",
+          doc: 'Use `none` to skip the built-in height, fade and scale transitions while keeping the data attributes for custom CSS.',
+          default: "'scale'",
+        },
         state: {
           type: 'State',
           doc: 'Passed to `children`, so an exiting step keeps the content of its last active render.',

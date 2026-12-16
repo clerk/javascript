@@ -5,6 +5,7 @@ import React from 'react';
 
 import type { SpinDelayOptions } from '../../hooks/use-spin-delay';
 import { useSpinDelay } from '../../hooks/use-spin-delay';
+import { useContextProps } from '../../primitives/utils/context';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
@@ -64,9 +65,7 @@ export const ProviderButton = React.forwardRef<HTMLButtonElement, ProviderButton
   },
   ref,
 ) {
-  const defaults = React.useContext(ButtonContext);
-  const size = sizeProp ?? defaults?.size ?? 'md';
-  const disabled = disabledProp ?? defaults?.disabled ?? false;
+  const { size = 'md', disabled = false } = useContextProps({ size: sizeProp, disabled: disabledProp }, ButtonContext);
   const showPending = useSpinDelay(isPending || null, spinDelay) !== null;
 
   return (

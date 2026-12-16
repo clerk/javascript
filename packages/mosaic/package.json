@@ -1,6 +1,6 @@
 {
   "name": "@clerk/mosaic",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Clerk Mosaic UI components",
   "keywords": [
     "clerk",
@@ -281,6 +281,11 @@
       "types": "./dist/components/text.d.ts",
       "import": "./dist/components/text.js",
       "default": "./dist/components/text.js"
+    },
+    "./components/textarea": {
+      "types": "./dist/components/textarea.d.ts",
+      "import": "./dist/components/textarea.js",
+      "default": "./dist/components/textarea.js"
     },
     "./components/tooltip": {
       "types": "./dist/components/tooltip.d.ts",

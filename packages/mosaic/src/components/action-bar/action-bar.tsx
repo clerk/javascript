@@ -293,7 +293,7 @@ const Action = React.forwardRef<HTMLButtonElement, ActionBarActionProps>(functio
       {...rest}
       color={color}
       ref={mergedRef}
-      xstyle={[color === 'negative' && styles.destructive, xstyle]}
+      xstyle={[styles.action, color === 'negative' && styles.destructive, xstyle]}
     />
   );
 });

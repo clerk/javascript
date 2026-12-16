@@ -78,7 +78,7 @@ export const cursorStyles = stylex.create({
     borderLeftStyle: 'solid',
     // eslint-disable-next-line mosaic/no-physical-properties -- The cursor follows physical chart x coordinates rather than text direction.
     borderLeftWidth: 1,
-    // eslint-disable-next-line mosaic/no-physical-properties -- The cursor follows physical chart x coordinates rather than text direction.
+    // eslint-disable-next-line mosaic/no-physical-properties, mosaic/use-style-tokens -- Center the one-pixel cursor on its physical chart x coordinate with a half-pixel offset.
     marginLeft: '-0.5px',
   },
 });

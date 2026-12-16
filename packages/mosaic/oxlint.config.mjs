@@ -577,6 +577,7 @@ export default defineConfig({
         '@stylexjs/sort-keys': 'error',
         '@stylexjs/valid-shorthands': 'error',
         '@stylexjs/valid-styles': 'error',
+        'mosaic/use-style-tokens': 'error',
         'eslint-compat/no-restricted-syntax': ['error', ...jsxGuards],
       },
     },
@@ -629,6 +630,11 @@ export default defineConfig({
           },
         ],
       },
+    },
+    {
+      files: ['src/primitives/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: { 'mosaic/no-dom-direction': 'error' },
     },
     {
       files: ['src/primitives/**/*'],
@@ -690,6 +696,7 @@ export default defineConfig({
       files: ['src/**/*.{ts,tsx}'],
       rules: {
         'mosaic/no-provider-alias': 'error',
+        'mosaic/default-context-ownership': 'error',
       },
     },
     {

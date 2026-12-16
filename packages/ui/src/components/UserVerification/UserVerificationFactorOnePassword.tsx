@@ -92,18 +92,21 @@ export function UserVerificationFactorOnePasswordCard(props: UserVerificationFac
               gap={8}
             >
               {/* For password managers */}
-              {/*<input*/}
-              {/*  readOnly*/}
-              {/*  id='identifier-field'*/}
-              {/*  name='identifier'*/}
-              {/*  value={signIn.identifier || ''}*/}
-              {/*  style={{ display: 'none' }}*/}
-              {/*/>*/}
+              <input
+                readOnly
+                data-testid='hidden-identifier'
+                id='identifier-field'
+                name='identifier'
+                autoComplete='username'
+                value={session?.publicUserData.identifier || ''}
+                style={{ display: 'none' }}
+              />
 
               <Form.ControlRow elementId={passwordControl.id}>
                 <Form.PasswordInput
                   {...passwordControl.props}
                   autoFocus
+                  autoComplete='current-password'
                 />
               </Form.ControlRow>
               <Form.SubmitButton hasArrow />
