@@ -25,7 +25,6 @@ export {
   clerkUIScriptUrl,
   buildClerkUIScriptAttributes,
   setClerkJSLoadingErrorPackageName,
-  // Deprecated aliases - will be removed in a future major version
   clerkJsScriptUrl,
   buildClerkJsScriptAttributes,
   setClerkJsLoadingErrorPackageName,

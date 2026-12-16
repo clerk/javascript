@@ -1,129 +1,122 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as nativeUnsupported from '../components/nativeUnsupported';
+const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-const srcDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const packageDir = resolve(srcDir, '..');
-
-const resolveRelative = (fromFile: string, specifier: string): string | null => {
-  const base = resolve(dirname(fromFile), specifier);
-  const candidates = [
-    base,
-    `${base}.ts`,
-    `${base}.tsx`,
-    `${base}.js`,
-    `${base}.mjs`,
-    join(base, 'index.ts'),
-    join(base, 'index.tsx'),
-    join(base, 'index.js'),
-  ];
-  return candidates.find(candidate => existsSync(candidate) && statSync(candidate).isFile()) ?? null;
-};
-
-const collectBareSpecifiers = (entryFile: string): Set<string> => {
-  const bare = new Set<string>();
-  const visited = new Set<string>();
-  const queue = [entryFile];
-
-  while (queue.length > 0) {
-    const file = queue.pop() as string;
-    if (visited.has(file)) {
-      continue;
-    }
-    visited.add(file);
-    const source = readFileSync(file, 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '');
-    const pattern = /(?:import|export)\s+(type\s+)?(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]/g;
-    for (const match of source.matchAll(pattern)) {
-      if (match[1]) {
-        continue;
-      }
-      const specifier = match[2];
-      if (specifier.startsWith('.')) {
-        const resolved = resolveRelative(file, specifier);
-        if (resolved && !visited.has(resolved)) {
-          queue.push(resolved);
-        }
-      } else {
-        bare.add(specifier);
-      }
-    }
+const ownStaticComponentProps = (value: unknown): string[] => {
+  if (typeof value !== 'function' && (typeof value !== 'object' || value === null)) {
+    return [];
   }
-
-  return bare;
+  return Object.keys(value)
+    .filter(key => key !== 'displayName')
+    .sort();
 };
 
 describe('react-native entry', () => {
-  it('resolves the root and internal entries to native builds under the react-native condition', () => {
+  afterEach(() => {
+    vi.doUnmock('react-dom');
+    vi.doUnmock('react-dom/client');
+    vi.resetModules();
+  });
+
+  it('exposes react-native conditions first for the root and internal entries', () => {
     const pkg = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
 
     expect(Object.keys(pkg.exports['.'])[0]).toBe('react-native');
     expect(pkg.exports['.']['react-native']).toEqual({
-      types: './dist/index.d.mts',
+      import: {
+        types: './dist/index.d.mts',
+        default: './dist/index.native.mjs',
+      },
+      require: {
+        types: './dist/index.d.cts',
+        default: './dist/index.native.cjs',
+      },
       default: './dist/index.native.cjs',
     });
+
     expect(Object.keys(pkg.exports['./internal'])[0]).toBe('react-native');
     expect(pkg.exports['./internal']['react-native']).toEqual({
-      types: './dist/internal.d.mts',
+      import: {
+        types: './dist/internal.d.mts',
+        default: './dist/internal.native.mjs',
+      },
+      require: {
+        types: './dist/internal.d.cts',
+        default: './dist/internal.native.cjs',
+      },
       default: './dist/internal.native.cjs',
     });
-
-    const tsdownConfig = readFileSync(join(packageDir, 'tsdown.config.mts'), 'utf8');
-    expect(tsdownConfig).toContain("'index.native': 'src/index.native.ts'");
-    expect(tsdownConfig).toContain("'internal.native': 'src/internal.native.ts'");
   });
 
-  it('keeps @clerk/ui/register and react-dom out of the native entry graphs', () => {
-    for (const entry of ['index.native.ts', 'internal.native.ts']) {
-      const entryFile = join(srcDir, entry);
-      expect(existsSync(entryFile), `${entry} should exist`).toBe(true);
-      const bare = collectBareSpecifiers(entryFile);
-      expect([...bare]).not.toContain('@clerk/ui/register');
-      expect([...bare]).not.toContain('react-dom');
-      expect([...bare]).not.toContain('react-dom/client');
+  it('loads native and experimental entries without importing react-dom or registering shared UI modules', async () => {
+    const previousSharedModules = globalThis.__clerkSharedModules;
+    delete globalThis.__clerkSharedModules;
+
+    vi.resetModules();
+    vi.doMock('react-dom', () => {
+      throw new Error('react-dom must not be imported on React Native');
+    });
+    vi.doMock('react-dom/client', () => {
+      throw new Error('react-dom/client must not be imported on React Native');
+    });
+
+    try {
+      const nativeIndex = await import('../index.native');
+      const nativeInternal = await import('../internal.native');
+      const experimental = await import('../experimental');
+
+      expect(nativeIndex.ClerkProvider).toBeDefined();
+      expect(nativeInternal.InternalClerkProvider).toBeDefined();
+      expect(experimental.CheckoutButton).toBeDefined();
+      expect(globalThis.__clerkSharedModules).toBeUndefined();
+    } finally {
+      globalThis.__clerkSharedModules = previousSharedModules;
     }
   });
 
-  it('keeps web-only component names exported on native, as components that throw when rendered', () => {
-    const webOnly = [
-      'APIKeys',
-      'CreateOrganization',
-      'GoogleOneTap',
-      'OAuthConsent',
-      'OAuthDeviceVerification',
-      'OrganizationList',
-      'OrganizationProfile',
-      'OrganizationSwitcher',
-      'PricingTable',
-      'SignIn',
-      'SignUp',
-      'TaskChooseOrganization',
-      'TaskResetPassword',
-      'TaskSetupMFA',
-      'UserAvatar',
-      'UserButton',
-      'UserProfile',
-      'Waitlist',
-      'InviteMembersButton',
-      'SignInButton',
-      'SignInWithMetamaskButton',
-      'SignOutButton',
-      'SignUpButton',
-    ];
-    for (const name of webOnly) {
-      expect(nativeUnsupported).toHaveProperty(name);
+  it('matches web runtime exports and compound component properties on native', async () => {
+    const webIndex = await import('../index');
+    const nativeIndex = await import('../index.native');
+    const webInternal = await import('../internal');
+    const nativeInternal = await import('../internal.native');
+
+    expect(Object.keys(nativeIndex).sort()).toEqual(Object.keys(webIndex).sort());
+    expect(Object.keys(nativeInternal).sort()).toEqual(Object.keys(webInternal).sort());
+
+    for (const key of Object.keys(webIndex)) {
+      const webProps = ownStaticComponentProps(webIndex[key as keyof typeof webIndex]);
+      if (webProps.length > 0) {
+        expect(ownStaticComponentProps(nativeIndex[key as keyof typeof nativeIndex])).toEqual(webProps);
+      }
     }
-    expect(nativeUnsupported.SignIn.displayName).toBe('SignIn');
-    expect(() => nativeUnsupported.SignIn({})).toThrow('<SignIn /> is not supported in React Native environments.');
+
+    expect(nativeIndex.SignIn.displayName).toBe('SignIn');
+    expect(() => nativeIndex.SignIn({})).toThrow('<SignIn /> is not supported in React Native environments.');
+    expect(nativeIndex.UserButton.MenuItems.displayName).toBe('UserButton.MenuItems');
+    expect(() => nativeIndex.UserButton.MenuItems({})).toThrow(
+      '<UserButton.MenuItems /> is not supported in React Native environments.',
+    );
+    expect(() => nativeInternal.OAuthConsent({})).toThrow(
+      '<OAuthConsent /> is not supported in React Native environments.',
+    );
   });
 
-  it('still registers shared modules from the web entry', () => {
-    const bare = collectBareSpecifiers(join(srcDir, 'index.ts'));
-    expect([...bare]).toContain('@clerk/ui/register');
+  it('registers shared modules from the web entry', async () => {
+    const previousSharedModules = globalThis.__clerkSharedModules;
+    delete globalThis.__clerkSharedModules;
+
+    vi.resetModules();
+    try {
+      await import('../index');
+      expect(globalThis.__clerkSharedModules).toBeDefined();
+      expect(globalThis.__clerkSharedModules?.['react-dom']).toBeDefined();
+      expect(globalThis.__clerkSharedModules?.['react-dom/client']).toBeDefined();
+    } finally {
+      globalThis.__clerkSharedModules = previousSharedModules;
+    }
   });
 });

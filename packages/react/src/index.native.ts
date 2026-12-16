@@ -1,26 +1,2 @@
 export * from './index.shared';
-export {
-  APIKeys,
-  CreateOrganization,
-  GoogleOneTap,
-  OAuthConsent,
-  OAuthDeviceVerification,
-  OrganizationList,
-  OrganizationProfile,
-  OrganizationSwitcher,
-  PricingTable,
-  SignIn,
-  SignUp,
-  TaskChooseOrganization,
-  TaskResetPassword,
-  TaskSetupMFA,
-  UserAvatar,
-  UserButton,
-  UserProfile,
-  Waitlist,
-  InviteMembersButton,
-  SignInButton,
-  SignInWithMetamaskButton,
-  SignOutButton,
-  SignUpButton,
-} from './components/nativeUnsupported';
+export * from './components/nativeUnsupported';

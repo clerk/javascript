@@ -44,12 +44,12 @@ import type {
   UserProfilePageProps,
   WithClerkProp,
 } from '../types';
+import { useUserButtonCustomMenuItems } from '../utils/useCustomMenuItems';
 import {
   useOrganizationProfileCustomPages,
   useSanitizedChildren,
-  useUserButtonCustomMenuItems,
   useUserProfileCustomPages,
-} from '../utils';
+} from '../utils/useCustomPages';
 import { useWaitForComponentMount } from '../utils/useWaitForComponentMount';
 import { ClerkHostRenderer } from './ClerkHostRenderer';
 import { withClerk } from './withClerk';
