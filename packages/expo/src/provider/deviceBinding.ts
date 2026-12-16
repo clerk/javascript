@@ -26,7 +26,7 @@ type FapiResponseLike = {
 export type DeviceBinding = {
   /**
    * Sets this attempt's `DPoP` header whenever the native SDK signs it, whatever the token, since a request
-   * may replace its client. Rejects only when a bound token's proof cannot be signed.
+   * may replace its client. Rejects when a bound token would go unsigned, so it is never sent without a proof.
    */
   beforeFetch: (attempt: FetchAttempt) => Promise<void>;
   /** Resolves true when the attempt should be fetched once more with a new proof. */
@@ -75,17 +75,19 @@ export function createDeviceBinding(
   return {
     beforeFetch: async ({ url, method, headers }) => {
       const token = headers.get(AUTHORIZATION_HEADER) || null;
-      let proof: string | null;
+      let proof: string | null = null;
+      let signingError: unknown;
       try {
         proof = await native.createDpopProof(method, url.toString(), token);
       } catch (error) {
-        if (token && isDeviceBound(token)) {
-          throw error;
-        }
-        return;
+        signingError = error;
       }
       if (proof) {
         headers.set(DPOP_HEADER, proof);
+      } else if (token && isDeviceBound(token)) {
+        throw signingError instanceof Error
+          ? signingError
+          : new Error('The native Clerk SDK did not sign a request whose client is bound to it.');
       }
     },
 

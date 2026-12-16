@@ -142,14 +142,45 @@ describe('beforeFetch', () => {
     expect(fetchAttempt.headers.has('dpop')).toBe(false);
   });
 
-  test('sends the request unsigned when native decides it goes unsigned', async () => {
+  test('sends a request with an unbound token unsigned when native decides it goes unsigned', async () => {
     const native = nativeModule();
     native.createDpopProof.mockResolvedValue(null);
-    const fetchAttempt = attempt({ authorization: BOUND });
+    const fetchAttempt = attempt({ authorization: UNBOUND });
 
     await createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt);
 
     expect(fetchAttempt.headers.has('dpop')).toBe(false);
+  });
+
+  test('fails the request when native decides a bound token goes unsigned', async () => {
+    const native = nativeModule();
+    native.createDpopProof.mockResolvedValue(null);
+    const fetchAttempt = attempt({ authorization: BOUND });
+
+    await expect(createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt)).rejects.toThrow();
+    expect(fetchAttempt.headers.has('dpop')).toBe(false);
+  });
+
+  test('sends no attempt of a bound request when native stops signing after failing to', async () => {
+    const native = nativeModule();
+    native.createDpopProof
+      .mockRejectedValueOnce(new Error('E_DPOP_PROOF_FAILED'))
+      .mockRejectedValueOnce(new Error('E_DPOP_PROOF_FAILED'))
+      .mockRejectedValueOnce(new Error('E_DPOP_PROOF_FAILED'))
+      .mockResolvedValueOnce(null);
+    const binding = createDeviceBinding(native, vi.fn());
+    const sent: FetchAttempt[] = [];
+
+    for (let retry = 0; retry < 4; retry++) {
+      const fetchAttempt = attempt({ authorization: BOUND });
+      await binding.beforeFetch(fetchAttempt).then(
+        () => sent.push(fetchAttempt),
+        () => undefined,
+      );
+    }
+
+    expect(native.createDpopProof).toHaveBeenCalledTimes(4);
+    expect(sent).toEqual([]);
   });
 });
 
