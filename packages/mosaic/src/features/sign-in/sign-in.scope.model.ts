@@ -11,6 +11,7 @@ export interface SignInModelScope {
   signIn: SignInFutureResource;
   router: MosaicRouter;
   urls: SignInRedirects;
+  supportEmail: string;
   result: SignInResult;
   next: (resource: SignInFutureResource) => SignInResult;
 }

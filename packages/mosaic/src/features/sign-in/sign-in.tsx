@@ -12,7 +12,8 @@ import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRoutes } from './sign-in.routes';
 import { SignInView } from './sign-in.view';
-import { SignInFactorOne } from './sign-in-factor-one/sign-in-factor-one';
+import { SignInFactorOneCode } from './sign-in-factor-one/sign-in-factor-one-code';
+import { SignInFactorOnePassword } from './sign-in-factor-one/sign-in-factor-one-password';
 import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
@@ -98,10 +99,12 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
   }
 
   const { app, start, factorOne } = controller.model;
+  const { codeMethod } = controller;
 
   return (
     <SignInView
       screen={controller.screen}
+      direction={controller.direction}
       start={
         <SignInStart
           {...controller.start}
@@ -109,14 +112,28 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
           applicationName={app.applicationName}
         />
       }
-      factorOne={
-        <SignInFactorOne
+      password={
+        <SignInFactorOnePassword
           key={factorOne.signInId}
           {...controller.factorOne}
           factorOne={factorOne}
           applicationName={app.applicationName}
         />
       }
+      code={
+        codeMethod ? (
+          <SignInFactorOneCode
+            key={`${factorOne.signInId}:${codeMethod.id}`}
+            {...controller.factorOne}
+            factorOne={factorOne}
+            applicationName={app.applicationName}
+            method={codeMethod}
+          />
+        ) : null
+      }
+      methods={controller.methods}
+      help={controller.help}
+      noMethods={controller.noMethods}
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />
