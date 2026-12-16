@@ -26,6 +26,7 @@ describe('Mosaic rule configuration', () => {
   });
 
   test.each([
+    { rule: 'mosaic/default-context-ownership', files: ['src/**/*.{ts,tsx}'], excludeFiles: [] },
     {
       rule: 'mosaic/no-dom-direction',
       files: ['src/primitives/**/*.{ts,tsx}'],

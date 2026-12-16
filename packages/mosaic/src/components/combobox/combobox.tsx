@@ -9,6 +9,7 @@ import { X } from '../../icons/glyphs/x';
 import type { ComboboxProps } from '../../primitives/combobox';
 import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
 import { useRender } from '../../primitives/utils';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { listItem } from '../../styles/list-item.styles';
@@ -110,9 +111,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   { size: sizeProp, variant: variantProp, render, xstyle, ...rest },
   ref,
 ) {
-  const inputDefaults = React.useContext(InputContext);
-  const variant = variantProp ?? inputDefaults?.variant ?? 'default';
-  const size = sizeProp ?? inputDefaults?.size ?? 'md';
+  const { variant = 'default', size = 'md' } = useContextProps({ variant: variantProp, size: sizeProp }, InputContext);
 
   return (
     <HeadlessCombobox.Input

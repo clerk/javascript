@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
@@ -21,8 +22,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(fun
   { size: sizeProp, rows = 4, render, xstyle, ...props },
   ref,
 ) {
-  const input = React.useContext(InputContext);
-  const size = sizeProp ?? input?.size ?? 'md';
+  const { size = 'md' } = useContextProps({ size: sizeProp }, InputContext);
   const field = useOptionalFieldControlProps({
     id: props.id,
     disabled: props.disabled,

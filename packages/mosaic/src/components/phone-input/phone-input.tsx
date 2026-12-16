@@ -12,6 +12,7 @@ import { fill } from '../../localization/messages';
 import { Button } from '../../primitives/button';
 import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
 import { useFormattedInput } from '../../primitives/hooks';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -105,8 +106,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
   },
   forwardedRef,
 ) {
-  const inputDefaults = React.useContext(InputContext);
-  const size = sizeProp ?? inputDefaults?.size ?? 'md';
+  const { size = 'md' } = useContextProps({ size: sizeProp }, InputContext);
   const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);

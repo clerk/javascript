@@ -14,7 +14,7 @@ import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.con
 import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { CardContext } from '../card/card.context';
 import { InputContext } from '../input';
-import { InputGroupContext } from '../input-group/input-group.context';
+import { InputGroupContext, InternalInputGroupContext } from '../input-group/input-group.context';
 import { TextContext } from '../text/text';
 import { sizes, styles } from './popover.styles';
 
@@ -110,6 +110,7 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         <Provider
           values={[
             [InputContext, null],
+            [InternalInputGroupContext, null],
             [InputGroupContext, null],
             [ButtonContext, null],
             [CardContext, null],

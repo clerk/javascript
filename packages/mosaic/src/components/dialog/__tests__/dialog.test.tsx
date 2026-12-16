@@ -441,6 +441,9 @@ describe('button defaults', () => {
             <Surface title='Nested' />
             <Button>Inside popup</Button>
             <Input aria-label='Inside popup' />
+            <InputGroup.Root>
+              <InputGroup.Input aria-label='Popup group' />
+            </InputGroup.Root>
           </Dialog.Popup>
         </Dialog.Root>
       </Card.Root>,
@@ -448,6 +451,7 @@ describe('button defaults', () => {
 
     expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
     expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('textbox', { name: 'Popup group' })).toHaveAttribute('data-size', 'md');
   });
 
   it('does not join an input group it is opened from', () => {

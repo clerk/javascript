@@ -680,6 +680,7 @@ export default defineConfig({
       files: ['src/**/*.{ts,tsx}'],
       rules: {
         'mosaic/no-provider-alias': 'error',
+        'mosaic/default-context-ownership': 'error',
       },
     },
     {

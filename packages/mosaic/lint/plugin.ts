@@ -1,3 +1,4 @@
+import { defaultContextOwnership } from './rules/default-context-ownership.ts';
 import { contextExports } from './rules/context-exports.ts';
 import { forwardRefParts } from './rules/forward-ref-parts.ts';
 import { noClassnameClobber } from './rules/no-classname-clobber.ts';
@@ -15,6 +16,7 @@ import { stylexCreateFile } from './rules/stylex-create-file.ts';
 
 export default {
   rules: {
+    'default-context-ownership': defaultContextOwnership,
     'context-exports': contextExports,
     'forward-ref-parts': forwardRefParts,
     'no-classname-clobber': noClassnameClobber,
