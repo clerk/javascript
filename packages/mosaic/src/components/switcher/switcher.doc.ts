@@ -111,7 +111,11 @@ export default {
         name: { type: 'string', doc: 'The name the initials come from.' },
         imageUrl: { type: 'string', doc: 'The image.' },
         shape: { type: "'circle' | 'square'", doc: 'Circle for a person, square for an organization.' },
-        size: { type: "'xs' | 'sm' | 'md' | 'lg' | 'fit'", doc: 'Box size. `fit` fills the parent.', default: "'md'" },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg' | 'fit'",
+          doc: 'Box size. Media slots such as `Menu.Media` default to `fit`, which fills the slot. Set `size` to override it.',
+          default: "'md'",
+        },
         focusRing: {
           type: 'boolean',
           doc: 'Draws the keyboard focus ring around the avatar while the `Switcher.Trigger` it sits in has focus. Set it in a trigger with no `name`.',
