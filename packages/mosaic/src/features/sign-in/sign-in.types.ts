@@ -186,6 +186,7 @@ export interface SignInFactorTwoCodeViewProps {
   applicationName: string;
   form: UseFormResult<SignInCodeValues>;
   isPending: boolean;
+  canExit: boolean;
   /** Says the sign-in comes from a new device, above the form. */
   showsNewDeviceNotice: boolean;
   globalErrorMessage?: string;

@@ -42,7 +42,7 @@ interface VerificationCodeProps {
   onSubmit: () => void;
   onCancel?: () => void;
   /** A way out of the flow the code belongs to, drawn beside the secondary action. */
-  exit?: { label: string; onClick: () => void };
+  exit?: { label: string; onClick: () => void; disabled?: boolean };
   focusRef?: Ref<HTMLElement>;
 }
 
@@ -103,7 +103,7 @@ export function VerificationCode({
       type='button'
       variant='outline'
       color='neutral'
-      disabled={isPending}
+      disabled={isPending || exit.disabled}
       onClick={exit.onClick}
     >
       {exit.label}
