@@ -1,22 +1,14 @@
-import type { ReactNode } from 'react';
-
-import type { UserProfileOptions } from '../user-profile.provider';
 import { useUserProfileConnectedAccountsController } from './user-profile-connected-accounts-section.controller';
 import type { UserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
 import { useUserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
+import type { UserProfileConnectedAccountsSectionProps } from './user-profile-connected-accounts-section.types';
 import { UserProfileConnectedAccountsSectionView } from './user-profile-connected-accounts-section.view';
-
-/** Everything `<UserProfileConnectedAccountsSection />` takes. */
-export interface UserProfileConnectedAccountsSectionProps extends Pick<UserProfileOptions, 'additionalOAuthScopes'> {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The social accounts connected to the user's account, with ways to connect another provider,
  * reconnect and remove them. It reads the user from Clerk, so it takes no data. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in or the instance
- * enables no social providers.
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in or your app
+ * turns on no social providers.
  *
  * @example
  * ```tsx

@@ -1,24 +1,13 @@
-import type { ReactNode } from 'react';
-
 import { useConfirmController } from '../../../blocks/confirm';
-import type { OrganizationProfileOptions } from '../organization-profile.provider';
 import type { OrganizationProfileDangerSectionModel } from './organization-profile-danger-section.model';
 import { useOrganizationProfileDangerSectionModel } from './organization-profile-danger-section.model';
+import type { OrganizationProfileDangerSectionProps } from './organization-profile-danger-section.types';
 import { OrganizationProfileDangerSectionView } from './organization-profile-danger-section.view';
 
-/** Everything `<OrganizationProfileDangerSection />` takes. */
-export interface OrganizationProfileDangerSectionProps extends Pick<
-  OrganizationProfileOptions,
-  'afterLeaveOrganizationUrl'
-> {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
-
 /**
- * The active organization's danger zone: leave the organization, and delete it when the user may and
- * the instance allows it. It reads the organization from Clerk, so it takes no data. It renders
- * `fallback` until Clerk answers, and nothing at all when there is no active organization.
+ * The active Organization's danger zone: leave the Organization, and delete it when the user can and
+ * your app allows it. It reads the Organization from Clerk, so it takes no data. It renders
+ * `fallback` until Clerk loads, and nothing at all when there's no active Organization.
  *
  * @example
  * ```tsx
@@ -26,7 +15,7 @@ export interface OrganizationProfileDangerSectionProps extends Pick<
  * ```
  *
  * @example
- * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the organization.
+ * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the Organization.
  * ```tsx
  * <OrganizationProfileDangerSection afterLeaveOrganizationUrl='/organizations' />
  * ```

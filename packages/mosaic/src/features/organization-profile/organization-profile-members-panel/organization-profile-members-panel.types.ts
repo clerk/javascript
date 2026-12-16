@@ -1,0 +1,6 @@
+import type { ReactNode } from 'react';
+
+export interface OrganizationProfileMembersPanelProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if there's no active Organization, or if the user can't read or manage its members. */
+  fallback?: ReactNode;
+}

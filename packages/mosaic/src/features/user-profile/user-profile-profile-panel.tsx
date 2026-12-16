@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-
+import type { UserProfileProfilePanelProps } from './user-profile.types';
 import { UserProfileConnectedAccountsSection } from './user-profile-connected-accounts-section/user-profile-connected-accounts-section';
 import { UserProfileDangerSection } from './user-profile-danger-section/user-profile-danger-section';
 import { UserProfileEmailSection } from './user-profile-email-section/user-profile-email-section';
@@ -10,16 +9,10 @@ import { UserProfileProfileSection } from './user-profile-profile-section/user-p
 import { useUserProfileUserModel } from './user-profile-user.model';
 import { UserProfileWeb3WalletsSection } from './user-profile-web3-wallets-section/user-profile-web3-wallets-section';
 
-/** Everything `<UserProfileProfilePanel />` takes. */
-export interface UserProfileProfilePanelProps {
-  /** The sections to render, in order, in place of the default ones. */
-  children?: ReactNode;
-}
-
 /**
  * The Account page of `<UserProfile />` on its own: a titled panel with the profile, email, phone, connected
  * accounts, enterprise accounts, Web3 wallets and danger sections. Pass sections as `children` to choose which
- * ones it shows and in what order. Each section reads the user from Clerk and hides itself when the instance turns
+ * ones it shows and in what order. Each section reads the user from Clerk and hides itself when your app turns
  * its feature off. The panel renders nothing when nobody is signed in.
  *
  * @example

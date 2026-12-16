@@ -1,21 +1,14 @@
-import type { ReactNode } from 'react';
-
 import { useUserProfileActiveDevicesController } from './user-profile-active-devices-section.controller';
 import type { ReadyActiveDevicesModel } from './user-profile-active-devices-section.model';
 import { useUserProfileActiveDevicesModel } from './user-profile-active-devices-section.model';
 import { UserProfileActiveDevicesSectionSkeleton } from './user-profile-active-devices-section.skeleton';
+import type { UserProfileActiveDevicesSectionProps } from './user-profile-active-devices-section.types';
 import { UserProfileActiveDevicesSectionView } from './user-profile-active-devices-section.view';
-
-/** Everything `<UserProfileActiveDevicesSection />` takes. */
-export interface UserProfileActiveDevicesSectionProps {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The devices signed in to the user's account, with a way to sign out of each one but the current
  * device. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers, and nothing at all when nobody is signed in.
+ * loads, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx
