@@ -1,4 +1,10 @@
-import type { ClientJSON, SignInFirstFactorJSON, SignInJSON, UserJSON } from '@clerk/shared/types';
+import type {
+  ClientJSON,
+  SignInFirstFactorJSON,
+  SignInJSON,
+  SignInSecondFactorJSON,
+  UserJSON,
+} from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 
 import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
@@ -12,15 +18,37 @@ export type FakeSignInFirstFactor =
   | 'phone_code'
   | 'oauth_google';
 
+export type FakeSignInSecondFactor = 'totp' | 'backup_code' | 'phone_code' | 'email_code' | 'email_link' | 'passkey';
+
+/** The backup code `attempt_second_factor` accepts. */
+export const BACKUP_CODE = 'backup-code-1';
+
 export interface FakeSignInUser {
   password?: string;
   /** What `supported_first_factors` lists for this user. Default `['password']`. */
   firstFactors?: readonly FakeSignInFirstFactor[];
-  /** A user with a second factor gets `needs_second_factor` for the right first factor instead of a session. */
-  secondFactors?: readonly 'totp'[];
+  /**
+   * A user with a second factor gets `needs_second_factor` for the right first factor instead of a session. FAPI lists
+   * them in the order given here.
+   */
+  secondFactors?: readonly FakeSignInSecondFactor[];
+  /**
+   * Set for a browser Clerk has not seen. The right first factor answers with `client_trust_state: 'new'` and this
+   * status, listing `secondFactors`. Unless the user `hasTwoFactor`, FAPI's `ClientTrustIdentifications` picks the
+   * channels: the email code goes to the address typed, or to the first address for a username, and there is no SMS
+   * code.
+   */
+  newDevice?: 'needs_client_trust' | 'needs_second_factor';
+  /** The user turned on two-step verification, so a new device gets the user's own second factors as listed. */
+  hasTwoFactor?: boolean;
+  /**
+   * The instance's `client_trust_all_channels` flag. The new-device check then also offers the first email address and
+   * the phone number.
+   */
+  clientTrustAllChannels?: boolean;
   /** Email addresses for `email_code` and `email_link` factors. Defaults to the identifier. */
   emails?: readonly string[];
-  /** The number the `phone_code` factor sends to. Default `+15555550100`. */
+  /** The number the `phone_code` factor sends to. Default `+15555550100`. A second factor lists it masked. */
   phoneNumber?: string;
 }
 
@@ -36,10 +64,20 @@ export interface FakeSignInState {
   attempts: Array<{ signInId: string; strategy: string }>;
   /** Every code `prepare_first_factor` sent, with the id of the email address or phone number it went to. */
   preparations: Array<{ signInId: string; strategy: string; identificationId: string }>;
+  secondFactorAttempts: Array<{ signInId: string; strategy: string }>;
+  /** Every code `prepare_second_factor` sent, with the id of the email address or phone number it went to. */
+  secondFactorPreparations: Array<{ signInId: string; strategy: string; identificationId: string }>;
 }
 
 export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
-  return { users: seed.users ?? {}, creations: [], attempts: [], preparations: [] };
+  return {
+    users: seed.users ?? {},
+    creations: [],
+    attempts: [],
+    preparations: [],
+    secondFactorAttempts: [],
+    secondFactorPreparations: [],
+  };
 }
 
 const ID_PREFIX = 'sia_identifier_';
@@ -64,7 +102,7 @@ function emailId(index: number): string {
 }
 
 /**
- * The code a `prepare_first_factor` sends to an email address or phone number. Each email address after the first gets
+ * The code a `prepare_first_factor` or `prepare_second_factor` sends to an email address or phone number. Each email address after the first gets
  * its own, so a test can tell which address the sign-in's code went to.
  */
 export function signInCodeFor(identificationId: string): string {
@@ -94,8 +132,50 @@ function firstFactorsFor(
   return [{ strategy }];
 }
 
+function maskedPhone(phoneNumber: string): string {
+  return `+${'*'.repeat(phoneNumber.length - 3)}${phoneNumber.slice(-2)}`;
+}
+
+function listsNewDeviceChannels(user: FakeSignInUser): boolean {
+  return Boolean(user.newDevice) && !user.hasTwoFactor;
+}
+
+function newDeviceEmail(email: string, index: number, identifier: string, user: FakeSignInUser): boolean {
+  const typed = isEmailAddress(identifier) ? email === identifier : index === 0;
+  return typed || (index === 0 && Boolean(user.clientTrustAllChannels));
+}
+
+function secondFactorsFor(
+  strategy: FakeSignInSecondFactor,
+  identifier: string,
+  user: FakeSignInUser,
+): SignInSecondFactorJSON[] {
+  if (strategy === 'email_code' || strategy === 'email_link') {
+    const emails = user.emails?.length ? user.emails : [identifier];
+    return emails.flatMap((email, index) =>
+      !listsNewDeviceChannels(user) || newDeviceEmail(email, index, identifier, user)
+        ? [{ strategy, email_address_id: emailId(index), safe_identifier: email, primary: index === 0 }]
+        : [],
+    );
+  }
+  if (strategy === 'phone_code') {
+    if (listsNewDeviceChannels(user) && !user.clientTrustAllChannels) {
+      return [];
+    }
+    return [
+      {
+        strategy,
+        phone_number_id: PHONE_ID,
+        safe_identifier: maskedPhone(user.phoneNumber ?? '+15555550100'),
+        primary: true,
+      },
+    ];
+  }
+  return [{ strategy }];
+}
+
 function matchingFactorId(
-  factors: SignInFirstFactorJSON[] | null,
+  factors: SignInFirstFactorJSON[] | SignInSecondFactorJSON[] | null,
   strategy: string,
   param: 'email_address_id' | 'phone_number_id',
   id: string | null,
@@ -130,14 +210,19 @@ function signedInAs(client: ClientJSON, identifier: string) {
   );
 }
 
+function needsSecondFactor(signIn: SignInJSON): boolean {
+  return signIn.status === 'needs_second_factor' || signIn.status === 'needs_client_trust';
+}
+
 const invalidStrategy = () =>
   rejected('strategy_for_user_invalid', 'This strategy is not valid for this account.', 422, {
     param_name: 'strategy',
   });
 
 /**
- * Sign-in with an identifier, then a password or an email or SMS code, as FAPI answers it with enumeration protection
- * off. The right code is `VERIFICATION_CODE`. It answers only once `users` is seeded, and leaves every other sign-in
+ * Sign-in with an identifier, then a password or an email or SMS code, then a second factor or the new-device check
+ * when the user has one, as FAPI answers it with enumeration protection off. The right code is `VERIFICATION_CODE`,
+ * and the right backup code is `BACKUP_CODE`. It answers only once `users` is seeded, and leaves every other sign-in
  * request to the sign-up family's wallet, One Tap and transfer handlers.
  */
 export function signInHandlers(
@@ -149,6 +234,18 @@ export function signInHandlers(
     typeof id === 'string' && id.startsWith(ID_PREFIX) && state.client.sign_in?.id === id
       ? state.client.sign_in
       : undefined;
+  const completed = (signIn: SignInJSON) => {
+    const session = fapiSession({ id: `sess_${signIn.id}`, user: userFor(signIn.identifier) });
+    const complete = {
+      ...signIn,
+      status: 'complete',
+      supported_first_factors: null,
+      supported_second_factors: null,
+      created_session_id: session.id,
+    };
+    state.client = { ...state.client, sessions: [...state.client.sessions, session], sign_in: null };
+    return envelope(complete, state.client);
+  };
 
   return [
     http.post(fapiUrl('/v1/client/sign_ins'), async ({ request }) => {
@@ -227,23 +324,66 @@ export function signInHandlers(
       if (user.secondFactors?.length) {
         const needsSecondFactor: SignInJSON = {
           ...signIn,
-          status: 'needs_second_factor',
+          status: user.newDevice ?? 'needs_second_factor',
+          ...(user.newDevice ? { client_trust_state: 'new' as const } : {}),
           first_factor_verification: verified,
-          supported_second_factors: user.secondFactors.map(secondFactor => ({ strategy: secondFactor })),
+          supported_second_factors: user.secondFactors.flatMap(secondFactor =>
+            secondFactorsFor(secondFactor, signIn.identifier, user),
+          ),
         };
         state.client = { ...state.client, sign_in: needsSecondFactor };
         return envelope(needsSecondFactor, state.client);
       }
-      const session = fapiSession({ id: `sess_${signIn.id}`, user: userFor(signIn.identifier) });
-      const complete: SignInJSON = {
+      return completed({ ...signIn, first_factor_verification: verified });
+    }),
+    http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_second_factor'), async ({ params, request }) => {
+      const signIn = current(params.id);
+      if (!signIn) {
+        return isSeeded() ? missing() : undefined;
+      }
+      const body = new URLSearchParams(await request.text());
+      const strategy = body.get('strategy') ?? '';
+      const param = CODE_PARAM[strategy];
+      const identificationId = param
+        ? matchingFactorId(signIn.supported_second_factors, strategy, param, body.get(param))
+        : null;
+      if (!needsSecondFactor(signIn) || !identificationId) {
+        return invalidStrategy();
+      }
+      state.signIn.secondFactorPreparations.push({ signInId: signIn.id, strategy, identificationId });
+      const prepared: SignInJSON = { ...signIn, second_factor_verification: fapiVerification(strategy) };
+      state.client = { ...state.client, sign_in: prepared };
+      return envelope(prepared, state.client);
+    }),
+    http.post(fapiUrl('/v1/client/sign_ins/:id/attempt_second_factor'), async ({ params, request }) => {
+      const signIn = current(params.id);
+      if (!signIn) {
+        return isSeeded() ? missing() : undefined;
+      }
+      const body = new URLSearchParams(await request.text());
+      const strategy = body.get('strategy') ?? '';
+      state.signIn.secondFactorAttempts.push({ signInId: signIn.id, strategy });
+      if (!needsSecondFactor(signIn) || !signIn.supported_second_factors.some(factor => factor.strategy === strategy)) {
+        return invalidStrategy();
+      }
+      if (strategy in CODE_PARAM && signIn.second_factor_verification?.strategy !== strategy) {
+        return rejected('verification_missing', 'This verification is missing.', 400, {});
+      }
+      const target = state.signIn.secondFactorPreparations.findLast(preparation => preparation.signInId === signIn.id);
+      const code =
+        strategy === 'backup_code'
+          ? BACKUP_CODE
+          : strategy in CODE_PARAM
+            ? signInCodeFor(target?.identificationId ?? '')
+            : VERIFICATION_CODE;
+      if (body.get('code') !== code) {
+        return rejected('form_code_incorrect', 'Incorrect code', 422, { param_name: 'code' });
+      }
+      return completed({
         ...signIn,
-        status: 'complete',
-        supported_first_factors: null,
-        first_factor_verification: verified,
-        created_session_id: session.id,
-      };
-      state.client = { ...state.client, sessions: [...state.client.sessions, session], sign_in: null };
-      return envelope(complete, state.client);
+        ...(signIn.client_trust_state ? { client_trust_state: 'known' as const } : {}),
+        second_factor_verification: fapiVerification(strategy, { status: 'verified' }),
+      });
     }),
   ];
 }
