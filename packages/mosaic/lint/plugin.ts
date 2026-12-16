@@ -15,8 +15,11 @@ import { useStyleTokens } from './rules/use-style-tokens.ts';
 import { xstyleLast } from './rules/xstyle-last.ts';
 import { stylexCreateFile } from './rules/stylex-create-file.ts';
 
+import { stableContextValues } from './rules/stable-context-values.ts';
+
 export default {
   rules: {
+    'stable-context-values': stableContextValues,
     'default-context-ownership': defaultContextOwnership,
     'context-exports': contextExports,
     'forward-ref-parts': forwardRefParts,
