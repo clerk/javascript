@@ -254,25 +254,31 @@ export class BrowserDeviceBindingSigner {
     return promise;
   }
 
-  async storedKey(held: BrowserDeviceKeyRecord, holdsLock?: boolean): Promise<BrowserDeviceKeyRecord | null> {
-    const read = () => readKeyRecord(indexedDB, this.#frontendApi);
-    const insert = async () =>
-      (await insertKeyRecordIfAbsent(indexedDB, this.#frontendApi, held)) ? held : await read();
+  async storedKey(held: BrowserDeviceKeyRecord, lock?: AbortController): Promise<BrowserDeviceKeyRecord | null> {
+    const controller = lock ?? new AbortController();
+    const { signal } = controller;
+    const read = () => readKeyRecord(indexedDB, this.#frontendApi, signal);
+    const restore = async () =>
+      (await insertKeyRecordIfAbsent(indexedDB, this.#frontendApi, held, signal)) ? held : await read();
     try {
-      return (
-        (await timeLimit(read(), STORE_LIMIT_MS)) ??
-        (await timeLimit(
-          holdsLock ? insert() : withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${this.#frontendApi}`, insert),
-          KEY_LIMIT_MS,
-        ))
-      );
+      const key = await timeLimit(read(), STORE_LIMIT_MS, controller);
+      if (key) {
+        return key;
+      }
+      return lock
+        ? await restore()
+        : await timeLimit(
+            withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${this.#frontendApi}`, restore),
+            KEY_LIMIT_MS,
+            controller,
+          );
     } catch {
       return null;
     }
   }
 
-  async isReplaced(held: BrowserDeviceKeyRecord, holdsLock?: boolean): Promise<boolean | null> {
-    const key = await this.storedKey(held, holdsLock);
+  async isReplaced(held: BrowserDeviceKeyRecord, lock?: AbortController): Promise<boolean | null> {
+    const key = await this.storedKey(held, lock);
     if (!key) {
       return null;
     }

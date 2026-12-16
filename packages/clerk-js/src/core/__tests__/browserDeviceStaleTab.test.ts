@@ -845,6 +845,59 @@ describe('a key that is no longer stored', () => {
     expect(store.key).toBe(key);
   });
 
+  it.each(['Web Locks', 'fallback'])('restores the key after an insertion stalls under %s', async lock => {
+    if (lock === 'fallback') {
+      delete (navigator as { locks?: unknown }).locks;
+    }
+    const first = await openTab();
+    await signIn(first);
+    const key = store.key;
+    store.records.clear();
+
+    const heldOpen = store.reads + 2;
+    let hold!: (resume: () => void) => void;
+    const stalled = new Promise<() => void>(resolve => {
+      hold = resolve;
+    });
+    store.holdOpen = resume => {
+      if (store.reads !== heldOpen) {
+        return false;
+      }
+      hold(resume);
+      return true;
+    };
+    vi.useFakeTimers({ toFake: [...FAKE] });
+
+    const initial = outcomeOf(renewToken(first));
+    const resume = await stalled;
+    await elapseAndSettle(5_500);
+    expect(initial.value).toBe('ok');
+    expect(store.key).toBeUndefined();
+
+    const retry = outcomeOf(renewToken(first));
+    await elapseAndSettle(5_500);
+    expect(retry.value).toBe('ok');
+    expect(store.key).toBe(key);
+
+    const closed = store.closed;
+    const transactions = store.transactions;
+    resume();
+    await settle();
+    expect(store.closed).toBe(closed + 1);
+    expect(store.transactions).toBe(transactions);
+    expect(store.key).toBe(key);
+
+    const opening = openTab();
+    await elapseAndSettle(500);
+    const second = await opening;
+    server.age(301);
+    const renewing = renewToken(second);
+    await elapseAndSettle(500);
+    expect(await renewing).toBeTruthy();
+    expect(server.calls.at(-1)?.key).toBe(key);
+    expect(server.count(RESET)).toBe(0);
+  });
+
   it('is not added while another tab resets', async () => {
     const resetting = await openTabWithLostKey();
     server.age(0);

@@ -709,7 +709,7 @@ export function createBrowserDeviceEnrollmentController(
     return jkt === expectedJkt ? jkt : null;
   };
 
-  const withKeyLock = <T>(run: (signal: AbortSignal) => Promise<T>): Promise<T | null> =>
+  const withKeyLock = <T>(run: (limit: AbortController) => Promise<T>): Promise<T | null> =>
     new Promise(resolve => {
       const limit = new AbortController();
       const expire = () => {
@@ -720,7 +720,7 @@ export function createBrowserDeviceEnrollmentController(
       void withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`, async () => {
         clearTimeout(waiting);
         if (!limit.signal.aborted) {
-          await timeLimit(run(limit.signal), LOCK_LIMIT_MS, limit).then(resolve, expire);
+          await timeLimit(run(limit), LOCK_LIMIT_MS, limit).then(resolve, expire);
         }
       });
     });
@@ -1167,9 +1167,10 @@ export function createBrowserDeviceEnrollmentController(
 
   async function reset(dispatch: BrowserDeviceDispatch, evidence: string, isClientGet: boolean): Promise<ClientWork> {
     const sendGuard = () => isCurrent(dispatch);
-    const work = await withKeyLock<ClientWork>(async signal => {
-      const replaced = await signer.isReplaced(dispatch.key, true);
-      if (replaced === null) {
+    const work = await withKeyLock<ClientWork>(async limit => {
+      const { signal } = limit;
+      const replaced = await signer.isReplaced(dispatch.key, limit);
+      if (replaced === null || signal.aborted) {
         return 'stopped';
       }
       if (replaced || evidenceFor(dispatch.key) !== evidence) {
