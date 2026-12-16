@@ -122,10 +122,13 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
           <Card.Content>
             {isLoading ? (
               <div {...stylex.props(styles.loadingBox)}>
-                <Spinner size='md' />
+                <Spinner
+                  size='md'
+                  label={m.verifyOwnership}
+                />
               </div>
             ) : challenge ? (
-              <div {...stylex.props(styles.stepStack)}>
+              <>
                 <div {...stylex.props(styles.dnsRow)}>
                   <Text
                     size='xs'
@@ -148,7 +151,7 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
                     value={challenge.txtRecordValue}
                   />
                 ) : null}
-              </div>
+              </>
             ) : null}
           </Card.Content>
           <Card.Actions>

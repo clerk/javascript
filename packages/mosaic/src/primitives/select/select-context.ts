@@ -49,6 +49,7 @@ export interface SelectContextValue {
   enabledValues: unknown[];
   /** Selects every enabled option, or clears them once all are selected. Disabled options keep their state. */
   toggleAll: () => void;
+  toggleAllDisabled: boolean;
   mounted: boolean;
   transitionProps: TransitionProps;
 }
@@ -58,6 +59,7 @@ export const SelectContext = createContext<SelectContextValue | null>(null);
 export interface SelectHighlightContextValue {
   activeIndex: number | null;
   selectedValues: unknown[];
+  maxReached: boolean;
 }
 export const SelectHighlightContext = createContext<SelectHighlightContextValue | null>(null);
 

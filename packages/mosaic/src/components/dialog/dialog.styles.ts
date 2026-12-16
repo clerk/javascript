@@ -157,6 +157,15 @@ export const styles = stylex.create({
     width: '100%',
   },
 
+  fixedTrack: { gridTemplateRows: 'minmax(0, 1fr)' },
+  fixedPopup: (height: string) => ({
+    '--_cl-dialog-height': height,
+    alignSelf: { [SHEET]: 'stretch', default: null },
+    height: { [SHEET]: 'auto', default: 'var(--_cl-dialog-height)' },
+    maxHeight: { [SHEET]: null, default: '100%' },
+    minHeight: 0,
+  }),
+
   // The dialog box. It does NOT paint: every surface a dialog can hold brings its own — a `Card`
   // for a card, a `Profile` for a profile — so the popup contributes geometry, motion and the
   // stacking veil only. The radius and the forced-colors border are the exceptions, and both

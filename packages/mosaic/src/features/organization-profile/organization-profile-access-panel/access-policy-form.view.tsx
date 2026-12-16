@@ -24,7 +24,7 @@ import { fill, useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../../props';
 import { iconAlign } from '../../../styles/icon-align.styles';
-import { truncationStyles } from '../../../styles/typography.styles';
+import { colors, truncationStyles } from '../../../styles/typography.styles';
 import { AccessProviderIcon } from './access-connection-name.view';
 import { AddDomainDialog, VerifyAssociationDialog, VerifyOwnershipDialog } from './access-policy-dialogs.view';
 import type { AccessPolicyFormController } from './access-policy-form.controller';
@@ -43,12 +43,10 @@ import type {
 function DomainStatusIndicator({ verified, label }: { verified: boolean; label: string }) {
   return (
     <span {...stylex.props(styles.statusChip)}>
-      <Text
-        render={<span />}
-        color={verified ? 'positive' : 'foreground-secondary'}
-      >
-        <Icon glyph={verified ? CheckmarkCircle : XCircle} />
-      </Text>
+      <Icon
+        glyph={verified ? CheckmarkCircle : XCircle}
+        xstyle={colors[verified ? 'positive' : 'foreground-secondary']}
+      />
       <Text
         render={<span />}
         size='xs'
@@ -75,7 +73,7 @@ function VerificationNoticeFooter({
       <div {...stylex.props(styles.domainNoticeContent)}>
         <Icon
           glyph={ExclamationCircle}
-          xstyle={[styles.domainNoticeIcon, iconAlign.text]}
+          xstyle={iconAlign.text}
         />
         <span>{message}</span>
       </div>
@@ -188,21 +186,25 @@ function AccessPolicyDomainsSection({ controller }: { controller: AccessPolicyFo
   const heading = domains.length > 0 ? m.domainsHeading : m.targetHeading;
 
   return (
-    <div {...stylex.props(styles.policySection)}>
-      <div {...stylex.props(styles.policySectionHeader)}>
-        <Section.Title>{heading}</Section.Title>
-        <Button
-          type='button'
-          size='sm'
-          variant='outline'
-          color='neutral'
-          disabled={pending}
-          onClick={() => controller.addDomain.onOpenChange(true)}
-        >
-          <Icon glyph={Plus} />
-          {m.addDomain}
-        </Button>
-      </div>
+    <Section.Group>
+      <Section.Header>
+        <Section.Content>
+          <Section.Title>{heading}</Section.Title>
+        </Section.Content>
+        <Section.Actions>
+          <Button
+            type='button'
+            size='sm'
+            variant='outline'
+            color='neutral'
+            disabled={pending}
+            onClick={() => controller.addDomain.onOpenChange(true)}
+          >
+            <Icon glyph={Plus} />
+            {m.addDomain}
+          </Button>
+        </Section.Actions>
+      </Section.Header>
       <Section.Body xstyle={styles.domainBody}>
         {domains.length === 0 ? (
           <Section.Row xstyle={styles.domainRowSurface}>
@@ -223,7 +225,7 @@ function AccessPolicyDomainsSection({ controller }: { controller: AccessPolicyFo
           ))
         )}
       </Section.Body>
-    </div>
+    </Section.Group>
   );
 }
 
@@ -252,61 +254,57 @@ function ConnectionSlotRow({
 
   return (
     <div {...stylex.props(styles.connectionSlotRow)}>
-      <div {...stylex.props(styles.connectionSlotSelect)}>
-        <Select.Root
-          value={selectedId || null}
-          items={selectItems}
-          onValueChange={next => {
-            if (next) {
-              controller.setConnectionSlot(index, next);
-            }
-          }}
+      <Select.Root
+        value={selectedId || null}
+        items={selectItems}
+        onValueChange={next => {
+          if (next) {
+            controller.setConnectionSlot(index, next);
+          }
+        }}
+      >
+        <Select.Trigger
+          aria-label={m.connectionsLabel}
+          placeholder={m.selectConnection}
+          disabled={pending}
+          xstyle={styles.connectionSlotSelect}
         >
-          <Select.Trigger
-            aria-label={m.connectionsLabel}
-            placeholder={m.selectConnection}
-            disabled={pending}
-            xstyle={styles.fullWidth}
-          >
-            {selected
-              ? () => (
-                  <span {...stylex.props(styles.connectionName)}>
-                    <Select.Media>
-                      <AccessProviderIcon
-                        provider={selected.provider}
-                        logoPublicUrl={selected.logoPublicUrl}
-                      />
-                    </Select.Media>
-                    <span {...stylex.props(truncationStyles.singleLine)}>{selected.name}</span>
-                  </span>
-                )
-              : undefined}
-          </Select.Trigger>
-          <Select.Popup>
-            {options.map(item => (
-              <Select.Item
-                key={item.id}
-                value={item.id}
-                label={item.active ? item.name : `${item.name} (${access.inactive})`}
-              >
-                <Select.Media>
-                  <AccessProviderIcon
-                    provider={item.provider}
-                    logoPublicUrl={item.logoPublicUrl}
-                  />
-                </Select.Media>
-                <Select.Content>
-                  <Select.Label xstyle={styles.connectionName}>
-                    <span {...stylex.props(truncationStyles.singleLine)}>{item.name}</span>
-                    {!item.active ? <Badge color='neutral'>{access.inactive}</Badge> : null}
-                  </Select.Label>
-                </Select.Content>
-                <Select.ItemIndicator />
-              </Select.Item>
-            ))}
-          </Select.Popup>
-        </Select.Root>
-      </div>
+          {selected
+            ? () => (
+                <span {...stylex.props(styles.connectionName)}>
+                  <Select.Media>
+                    <AccessProviderIcon
+                      provider={selected.provider}
+                      logoPublicUrl={selected.logoPublicUrl}
+                    />
+                  </Select.Media>
+                  <span {...stylex.props(truncationStyles.singleLine)}>{selected.name}</span>
+                </span>
+              )
+            : undefined}
+        </Select.Trigger>
+        <Select.Popup>
+          {options.map(item => (
+            <Select.Item
+              key={item.id}
+              value={item.id}
+              label={item.active ? item.name : `${item.name} (${access.inactive})`}
+            >
+              <Select.Media>
+                <AccessProviderIcon
+                  provider={item.provider}
+                  logoPublicUrl={item.logoPublicUrl}
+                />
+              </Select.Media>
+              <Select.Content>
+                <Select.Label>{item.name}</Select.Label>
+              </Select.Content>
+              {!item.active ? <Badge color='neutral'>{access.inactive}</Badge> : null}
+              <Select.ItemIndicator />
+            </Select.Item>
+          ))}
+        </Select.Popup>
+      </Select.Root>
       {selectedId && onManageSso ? (
         <Button
           type='button'
@@ -408,7 +406,9 @@ function SsoConnectionsControls({
       )}
       {controller.inactiveSelectedConnection ? (
         <Banner.Root color='warning'>
-          <Banner.Label>{m.inactiveConnectionNote}</Banner.Label>
+          <Banner.Content>
+            <Banner.Label>{m.inactiveConnectionNote}</Banner.Label>
+          </Banner.Content>
         </Banner.Root>
       ) : null}
     </>
@@ -426,10 +426,19 @@ function AccessPolicyAuthSection({
 }) {
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending } = controller;
+  const hasSsoDetails =
+    form.values.connectionIds.some(Boolean) ||
+    controller.hasMoreConnections ||
+    Boolean(onAddSso) ||
+    Boolean(controller.inactiveSelectedConnection);
 
   return (
-    <div {...stylex.props(styles.policySection)}>
-      <Section.Title>{m.authenticationHeading}</Section.Title>
+    <Section.Group>
+      <Section.Header>
+        <Section.Content>
+          <Section.Title>{m.authenticationHeading}</Section.Title>
+        </Section.Content>
+      </Section.Header>
       <Section.Body>
         <Section.Row>
           <Radio.Group<AccessPolicyAuthKind>
@@ -457,20 +466,22 @@ function AccessPolicyAuthSection({
                 <Field.Content>
                   <Field.Label>{m.ssoAuthLabel}</Field.Label>
                   <Field.Description>{m.ssoAuthDescription}</Field.Description>
-                  <Field.Details>
-                    <SsoConnectionsControls
-                      controller={controller}
-                      onAddSso={onAddSso}
-                      onManageSso={onManageSso}
-                    />
-                  </Field.Details>
+                  {hasSsoDetails ? (
+                    <Field.Details>
+                      <SsoConnectionsControls
+                        controller={controller}
+                        onAddSso={onAddSso}
+                        onManageSso={onManageSso}
+                      />
+                    </Field.Details>
+                  ) : null}
                 </Field.Content>
               </Field.Root>
             ) : null}
           </Radio.Group>
         </Section.Row>
       </Section.Body>
-    </div>
+    </Section.Group>
   );
 }
 
@@ -510,14 +521,9 @@ function DirectoryEnrollmentControls({
 
   return (
     <>
-      <Text
-        size='sm'
-        xstyle={styles.nestedFieldLabel}
-      >
-        {m.directoryLabel}
-      </Text>
-      <div {...stylex.props(styles.connectionSlotRow)}>
-        <div {...stylex.props(styles.connectionSlotSelect)}>
+      <Field.Root disabled={pending}>
+        <Field.Label>{m.directoryLabel}</Field.Label>
+        <div {...stylex.props(styles.connectionSlotRow)}>
           <Select.Root
             value={form.values.directoryId || null}
             items={availableDirectories.map(dir => ({ value: dir.id, label: dir.name }))}
@@ -528,10 +534,8 @@ function DirectoryEnrollmentControls({
             }}
           >
             <Select.Trigger
-              aria-label={m.directoryLabel}
               placeholder={m.selectDirectory}
-              disabled={pending}
-              xstyle={styles.fullWidth}
+              xstyle={styles.connectionSlotSelect}
             >
               {selectedDirectory
                 ? () => (
@@ -562,22 +566,22 @@ function DirectoryEnrollmentControls({
               ))}
             </Select.Popup>
           </Select.Root>
+          {selectedDirectory && onManageDirectory ? (
+            <Button
+              type='button'
+              size='md'
+              variant='outline'
+              color='neutral'
+              shape='square'
+              aria-label={m.manageDirectory}
+              disabled={pending}
+              onClick={() => onManageDirectory(selectedDirectory, controller.form.values)}
+            >
+              <Icon glyph={Cog6Teeth} />
+            </Button>
+          ) : null}
         </div>
-        {selectedDirectory && onManageDirectory ? (
-          <Button
-            type='button'
-            size='md'
-            variant='outline'
-            color='neutral'
-            shape='square'
-            aria-label={m.manageDirectory}
-            disabled={pending}
-            onClick={() => onManageDirectory(selectedDirectory, controller.form.values)}
-          >
-            <Icon glyph={Cog6Teeth} />
-          </Button>
-        ) : null}
-      </div>
+      </Field.Root>
       <Text
         size='sm'
         xstyle={styles.nestedFieldLabel}
@@ -620,10 +624,15 @@ function AccessPolicyEnrollmentSection({
   const m = access.policy;
   const { form, pending } = controller;
   const isSso = form.values.authKind === 'sso';
+  const hasDirectoryDetails = controller.availableDirectories.length > 0 || Boolean(onAddDirectory);
 
   return (
-    <div {...stylex.props(styles.policySection)}>
-      <Section.Title>{m.enrollmentHeading}</Section.Title>
+    <Section.Group>
+      <Section.Header>
+        <Section.Content>
+          <Section.Title>{m.enrollmentHeading}</Section.Title>
+        </Section.Content>
+      </Section.Header>
       <Section.Body>
         <Section.Row>
           {isSso ? (
@@ -650,13 +659,15 @@ function AccessPolicyEnrollmentSection({
                   <Field.Content>
                     <Field.Label>{access.directory}</Field.Label>
                     <Field.Description>{m.syncFromDirectoryDescription}</Field.Description>
-                    <Field.Details>
-                      <DirectoryEnrollmentControls
-                        controller={controller}
-                        onAddDirectory={onAddDirectory}
-                        onManageDirectory={onManageDirectory}
-                      />
-                    </Field.Details>
+                    {hasDirectoryDetails ? (
+                      <Field.Details>
+                        <DirectoryEnrollmentControls
+                          controller={controller}
+                          onAddDirectory={onAddDirectory}
+                          onManageDirectory={onManageDirectory}
+                        />
+                      </Field.Details>
+                    ) : null}
                   </Field.Content>
                 </Field.Root>
               ) : (
@@ -727,7 +738,7 @@ function AccessPolicyEnrollmentSection({
           )}
         </Section.Row>
       </Section.Body>
-    </div>
+    </Section.Group>
   );
 }
 
@@ -743,7 +754,6 @@ function PolicyFooterActions({ controller }: { controller: AccessPolicyFormContr
         <SubmitButton
           key='save-draft'
           type='button'
-          fullWidth={false}
           variant='outline'
           color='neutral'
           isPending={controller.submittingStatus === 'draft'}
@@ -755,7 +765,6 @@ function PolicyFooterActions({ controller }: { controller: AccessPolicyFormContr
         <SubmitButton
           key='activate-policy'
           type='button'
-          fullWidth={false}
           isPending={controller.submittingStatus === 'active'}
           disabled={!controller.canActivate || pending}
           onClick={() => controller.submitAs('active')}
@@ -771,7 +780,6 @@ function PolicyFooterActions({ controller }: { controller: AccessPolicyFormContr
       <SubmitButton
         key='save-policy'
         type='button'
-        fullWidth={false}
         isPending={form.isSubmitting}
         disabled={!controller.canActivate || pending}
         onClick={() => controller.submitAs('active')}
@@ -785,7 +793,6 @@ function PolicyFooterActions({ controller }: { controller: AccessPolicyFormContr
     <SubmitButton
       key='save-manage'
       type='button'
-      fullWidth={false}
       isPending={form.isSubmitting}
       disabled={!controller.canSaveManage || pending}
       onClick={() => controller.submitAs(isSso ? (form.values.active ? 'active' : 'draft') : 'active')}
@@ -850,15 +857,32 @@ export function AccessPolicyFormView({
     >
       <Panel.Body>
         <Panel.Title>{mode === 'add' ? m.addTitle : m.manageTitle}</Panel.Title>
-        <Form
-          id={form.id}
-          onSubmit={form.handleSubmit}
+        <Panel.Sections
+          render={
+            <Form
+              id={form.id}
+              onSubmit={form.handleSubmit}
+            />
+          }
         >
-          <div {...stylex.props(styles.manageStack)}>
-            <Section.Error>{form.error}</Section.Error>
+          {form.error ? (
+            <Banner.Root
+              color='negative'
+              role='alert'
+            >
+              <Banner.Content>
+                <Banner.Label>{form.error}</Banner.Label>
+              </Banner.Content>
+            </Banner.Root>
+          ) : null}
+          <Section.Root>
             {mode === 'manage' && isSso ? (
-              <div {...stylex.props(styles.policySection)}>
-                <Section.Title>{m.statusHeading}</Section.Title>
+              <Section.Group>
+                <Section.Header>
+                  <Section.Content>
+                    <Section.Title>{m.statusHeading}</Section.Title>
+                  </Section.Content>
+                </Section.Header>
                 <Section.Body>
                   <Section.Row>
                     <Field.Root
@@ -874,7 +898,7 @@ export function AccessPolicyFormView({
                     </Field.Root>
                   </Section.Row>
                 </Section.Body>
-              </div>
+              </Section.Group>
             ) : null}
             <AccessPolicyDomainsSection controller={controller} />
             <AccessPolicyAuthSection
@@ -887,13 +911,11 @@ export function AccessPolicyFormView({
               onAddDirectory={onAddDirectory}
               onManageDirectory={onManageDirectory}
             />
-          </div>
-        </Form>
+          </Section.Root>
+        </Panel.Sections>
       </Panel.Body>
       <Panel.Footer>
-        <div {...stylex.props(styles.footerActions)}>
-          <PolicyFooterActions controller={controller} />
-        </div>
+        <PolicyFooterActions controller={controller} />
       </Panel.Footer>
       <AddDomainDialog controller={controller} />
       <VerifyOwnershipDialog controller={controller} />

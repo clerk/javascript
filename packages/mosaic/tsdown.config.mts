@@ -58,6 +58,7 @@ export default defineConfig({
     'components/select': './src/components/select/index.ts',
     'components/separator': './src/components/separator/index.ts',
     'components/skeleton': './src/components/skeleton/index.ts',
+    'components/span': './src/components/span/index.ts',
     'components/spinner': './src/components/spinner/index.ts',
     'components/stepper': './src/components/stepper/index.ts',
     'components/switch': './src/components/switch/index.ts',

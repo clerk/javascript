@@ -15,6 +15,7 @@ import { Radio } from '../../../components/radio';
 import { Section } from '../../../components/section';
 import { Select } from '../../../components/select';
 import { Separator } from '../../../components/separator';
+import { Span } from '../../../components/span';
 import { Stepper } from '../../../components/stepper';
 import { Table } from '../../../components/table';
 import { Text } from '../../../components/text';
@@ -23,6 +24,7 @@ import { Clipboard } from '../../../icons/glyphs/clipboard';
 import { RotateLeftRight } from '../../../icons/glyphs/rotate-left-right';
 import { ShieldCheck } from '../../../icons/glyphs/shield-check';
 import { rich, useLocale, useMessages } from '../../../localization';
+import { colors, sizes as typographySizes, styles as typographyStyles } from '../../../styles/typography.styles';
 import { AccessProviderIcon } from './access-connection-name.view';
 import {
   connectionAttributes,
@@ -374,18 +376,31 @@ function TestRunResultDetail({
           color='negative'
           role='alert'
         >
-          <Banner.Label>{errorLabel}</Banner.Label>
-          {errorDetail ? <Banner.Description>{errorDetail}</Banner.Description> : null}
-          <Banner.Description>{m.howToFixIntro}</Banner.Description>
-          <ol {...stylex.props(styles.instructionsList)}>
-            {remediation.map(step => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
+          <Banner.Content>
+            <Banner.Label>{errorLabel}</Banner.Label>
+            {errorDetail ? <Banner.Description>{errorDetail}</Banner.Description> : null}
+            <Banner.Description>{m.howToFixIntro}</Banner.Description>
+            <ol
+              {...stylex.props(
+                typographyStyles.base,
+                typographySizes.sm,
+                colors['foreground-secondary'],
+                styles.instructionsList,
+              )}
+            >
+              {remediation.map(step => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </Banner.Content>
         </Banner.Root>
       ) : null}
-      <div {...stylex.props(styles.policySection)}>
-        <Section.Label>{m.dataReceived}</Section.Label>
+      <Section.Group aria-label={m.dataReceived}>
+        <Section.Header>
+          <Section.Content>
+            <Section.Label>{m.dataReceived}</Section.Label>
+          </Section.Content>
+        </Section.Header>
         <Table.Root aria-label={m.dataReceived}>
           <Table.Header>
             <Table.Column width='36%'>{m.fromIdp}</Table.Column>
@@ -401,36 +416,15 @@ function TestRunResultDetail({
               const isMissingRequired = item.field === 'email' && !received && missingEmail;
               return (
                 <Table.Row key={item.name}>
-                  <Table.Cell>
-                    {isMissingRequired ? (
-                      <Text
-                        render={<span />}
-                        color='negative'
-                      >
-                        {m.nullValue}
-                      </Text>
-                    ) : (
-                      item.name
-                    )}
-                  </Table.Cell>
+                  <Table.Cell>{isMissingRequired ? <Span color='negative'>{m.nullValue}</Span> : item.name}</Table.Cell>
                   <Table.Cell>{m[item.field]}</Table.Cell>
                   <Table.Cell>
                     {received ? (
                       received
                     ) : isMissingRequired ? (
-                      <Text
-                        render={<span />}
-                        color='negative'
-                      >
-                        {m.notProvided}
-                      </Text>
+                      <Span color='negative'>{m.notProvided}</Span>
                     ) : (
-                      <Text
-                        render={<span />}
-                        color='foreground-secondary'
-                      >
-                        {m.notProvided}
-                      </Text>
+                      <Span color='foreground-secondary'>{m.notProvided}</Span>
                     )}
                   </Table.Cell>
                 </Table.Row>
@@ -438,7 +432,7 @@ function TestRunResultDetail({
             }}
           </Table.Body>
         </Table.Root>
-      </div>
+      </Section.Group>
     </>
   );
 }
@@ -539,35 +533,42 @@ export function ConnectionTestPanel({
           {m.refreshResults}
         </SubmitButton>
       </div>
-      <Section.Error>{error}</Section.Error>
+      {error ? (
+        <Banner.Root
+          color='negative'
+          role='alert'
+        >
+          <Banner.Content>
+            <Banner.Label>{error}</Banner.Label>
+          </Banner.Content>
+        </Banner.Root>
+      ) : null}
       {runs.length > 0 && onSelectRun && selectedRun ? (
-        <div {...stylex.props(styles.runSelect)}>
-          <Select.Root
-            value={selectedRun.id}
-            items={runItems}
-            onValueChange={next => {
-              if (next) {
-                onSelectRun(next);
-              }
-            }}
-          >
-            <Select.Trigger aria-label={m.testRunsLabel}>{() => <RunLabelContent run={selectedRun} />}</Select.Trigger>
-            <Select.Popup>
-              {runs.map((run, index) => (
-                <Select.Item
-                  key={run.id}
-                  value={run.id}
-                  label={runItems[index]?.label ?? testRunBadge(run.status, m).label}
-                >
-                  <Select.Content>
-                    <RunLabelContent run={run} />
-                  </Select.Content>
-                  <Select.ItemIndicator />
-                </Select.Item>
-              ))}
-            </Select.Popup>
-          </Select.Root>
-        </div>
+        <Select.Root
+          value={selectedRun.id}
+          items={runItems}
+          onValueChange={next => {
+            if (next) {
+              onSelectRun(next);
+            }
+          }}
+        >
+          <Select.Trigger aria-label={m.testRunsLabel}>{() => <RunLabelContent run={selectedRun} />}</Select.Trigger>
+          <Select.Popup>
+            {runs.map((run, index) => (
+              <Select.Item
+                key={run.id}
+                value={run.id}
+                label={runItems[index]?.label ?? testRunBadge(run.status, m).label}
+              >
+                <Select.Content>
+                  <RunLabelContent run={run} />
+                </Select.Content>
+                <Select.ItemIndicator />
+              </Select.Item>
+            ))}
+          </Select.Popup>
+        </Select.Root>
       ) : null}
       {!selectedRun || selectedRun.status === 'pending' ? (
         <Section.Description role='status'>
@@ -585,14 +586,7 @@ export function ConnectionTestPanel({
 }
 
 const SAVED_DESCRIPTION_COMPONENTS = {
-  strong: (text: ReactNode) => (
-    <Text
-      render={<span />}
-      color='foreground'
-    >
-      {text}
-    </Text>
-  ),
+  strong: (text: ReactNode) => <Span color='foreground'>{text}</Span>,
 };
 
 export function SavedStep({ title }: { title: string }) {

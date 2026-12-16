@@ -71,23 +71,27 @@ function AccessOverviewPanel({
             <Tabs.Tab value='connections'>{m.connections}</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value='policies'>
-            <AccessPoliciesListView
-              canReadPolicies={data.canReadPolicies}
-              activePolicies={data.activePolicies}
-              draftPolicies={data.draftPolicies}
-              connections={data.connections.items}
-              onAddPolicy={onAddPolicy}
-              onManagePolicy={onManagePolicy}
-            />
+            <Panel.Sections>
+              <AccessPoliciesListView
+                canReadPolicies={data.canReadPolicies}
+                activePolicies={data.activePolicies}
+                draftPolicies={data.draftPolicies}
+                connections={data.connections.items}
+                onAddPolicy={onAddPolicy}
+                onManagePolicy={onManagePolicy}
+              />
+            </Panel.Sections>
           </Tabs.Panel>
           <Tabs.Panel value='connections'>
-            <AccessConnectionsSectionView
-              connections={data.connections}
-              onAddSso={onAddSso}
-              onManageSso={onManageSso}
-              onAddDirectory={onAddDirectory}
-              onManageDirectory={onManageDirectory}
-            />
+            <Panel.Sections>
+              <AccessConnectionsSectionView
+                connections={data.connections}
+                onAddSso={onAddSso}
+                onManageSso={onManageSso}
+                onAddDirectory={onAddDirectory}
+                onManageDirectory={onManageDirectory}
+              />
+            </Panel.Sections>
           </Tabs.Panel>
         </Tabs.Root>
       </Panel.Body>

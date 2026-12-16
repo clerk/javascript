@@ -21,6 +21,7 @@ import { DialogContext, isInDialog } from '../dialog/dialog';
 import { InputContext } from '../input';
 import { InputGroupContext } from '../input-group';
 import { ProviderButtonGroupContext } from '../provider-button/provider-button-group.context';
+import { scrollAreaViewport } from '../scroll-area';
 import type { TextProps } from '../text';
 import { TextContext } from '../text';
 import { CardContext, InternalCardContext } from './card.context';
@@ -100,11 +101,12 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(rawPr
   const enclosing = React.useContext(InternalCardContext);
   const isOutermostInDialog = enclosing === null || enclosing.dialog !== dialog;
   const isSurface = isOutermostInDialog && elevation !== 'flush';
+  const fixedHeight = isOutermostInDialog && !!dialog?.fixedHeight;
   const hasCloseButton = isOutermostInDialog && isInDialog(dialog) && dialog.showCloseButton;
   const actionsLayout: CardActionsLayout = size === 'lg' ? 'row-end' : density === 'relaxed' ? 'column' : 'row';
   const context = React.useMemo(
-    () => ({ elevation, align, density, size, actionsLayout, dialog, hasCloseButton }),
-    [elevation, align, density, size, actionsLayout, dialog, hasCloseButton],
+    () => ({ elevation, align, density, size, actionsLayout, dialog, hasCloseButton, fixedHeight }),
+    [elevation, align, density, size, actionsLayout, dialog, hasCloseButton, fixedHeight],
   );
   const controlDefaults = CONTROL_DEFAULTS[density];
   const element = useRender({
@@ -124,6 +126,7 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(rawPr
           elevation === 'flush' && slots.flushInset.root,
           !renderBranding && slots.root.end,
           isSurface && slots.surface.root,
+          fixedHeight && slots.root.fixedHeight,
           xstyle,
         ),
         rest,
@@ -306,12 +309,22 @@ const Content = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fu
   { render, xstyle, ...rest },
   ref,
 ) {
+  const fixedHeight = React.useContext(InternalCardContext)?.fixedHeight;
   return useRender({
     defaultTagName: 'div',
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('card-content'), stylex.props(reset.base, slots.content.base, xstyle), rest),
+      ...mergeStyleProps(
+        themeProps('card-content'),
+        stylex.props(
+          reset.base,
+          slots.content.base,
+          fixedHeight && [...scrollAreaViewport(), slots.content.scroll],
+          xstyle,
+        ),
+        rest,
+      ),
     },
   });
 });
@@ -342,7 +355,13 @@ const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function Card
     props: {
       ...mergeStyleProps(
         themeProps('card-actions', { layout }),
-        stylex.props(reset.base, slots.actions.base, slots.actionsLayout[layout], xstyle),
+        stylex.props(
+          reset.base,
+          slots.actions.base,
+          slots.actionsLayout[layout],
+          card?.fixedHeight && slots.actions.pinned,
+          xstyle,
+        ),
         rest,
       ),
     },

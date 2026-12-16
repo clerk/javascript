@@ -28,6 +28,7 @@ export function Home({ authMode, onOpen }: HomeProps): ReactElement {
   const account = pending ? null : user;
   const activeSession = pending ? null : session;
   const emailAddress = account?.primaryEmailAddress?.emailAddress;
+  const referralCode = account?.unsafeMetadata.referralCode;
 
   return (
     <View style={styles.home}>
@@ -50,6 +51,17 @@ export function Home({ authMode, onOpen }: HomeProps): ReactElement {
                 style={styles.detailText}
               >
                 {account.id}
+              </Text>
+            </View>
+          )}
+          {typeof referralCode === 'string' && (
+            <View style={styles.detail}>
+              <Text style={styles.detailText}>Referral code</Text>
+              <Text
+                testID='e2e.auth.referralCode'
+                style={styles.detailText}
+              >
+                {referralCode}
               </Text>
             </View>
           )}

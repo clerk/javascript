@@ -17,7 +17,7 @@ import { SegmentedControl } from '../../../components/segmented-control';
 import { Select } from '../../../components/select';
 import { Switch } from '../../../components/switch';
 import { Table } from '../../../components/table';
-import { Text } from '../../../components/text';
+import { Textarea } from '../../../components/textarea';
 import { ArrowRight } from '../../../icons/glyphs/arrow-right';
 import { Globe } from '../../../icons/glyphs/globe';
 import { Grip } from '../../../icons/glyphs/grip';
@@ -25,6 +25,8 @@ import { Users } from '../../../icons/glyphs/users';
 import { fill, useMessages } from '../../../localization';
 import { FileUpload } from '../../../primitives/file-upload';
 import type { MosaicStyleProps } from '../../../props';
+import { rtl } from '../../../styles/rtl.styles';
+import { colors, tabularNumbersStyle } from '../../../styles/typography.styles';
 import { connectionAttributes } from './access-connection-setup.utils';
 import { StepHeading } from './access-connection-setup.view';
 import { styles } from './organization-profile-access-panel.styles';
@@ -245,8 +247,8 @@ function SsoMetadataManualFields({
       </Field.Root>
       <Field.Root disabled={pending}>
         <Field.Label>{m.certificate}</Field.Label>
-        <Input
-          render={<textarea rows={4} />}
+        <Textarea
+          rows={4}
           placeholder={hasCertificate ? m.certificatePlaceholder : undefined}
           {...form.register('certificate')}
         />
@@ -393,7 +395,7 @@ export function DirectoryCredentialsFields({
           onSelect={form.onSelectServiceAccountFile}
         />
         {isEditing && onUpdateCredentials ? (
-          <div {...stylex.props(styles.tokenRow)}>
+          <div {...stylex.props(styles.row)}>
             <SubmitButton
               type='button'
               size='sm'
@@ -413,7 +415,7 @@ export function DirectoryCredentialsFields({
 
   if (!configured) {
     return (
-      <div {...stylex.props(styles.tokenRow)}>
+      <div {...stylex.props(styles.row)}>
         <SubmitButton
           type='button'
           size='sm'
@@ -457,7 +459,9 @@ export function DirectoryCredentialsFields({
       </div>
       {token ? (
         <Banner.Root color='neutral'>
-          <Banner.Label>{m.tokenNotice}</Banner.Label>
+          <Banner.Content>
+            <Banner.Label>{m.tokenNotice}</Banner.Label>
+          </Banner.Content>
         </Banner.Root>
       ) : null}
     </>
@@ -474,9 +478,10 @@ type RoleMappingTableRow =
 function RoleArrowCell() {
   return (
     <Table.Cell align='center'>
-      <span {...stylex.props(styles.roleArrow)}>
-        <Icon glyph={ArrowRight} />
-      </span>
+      <Icon
+        glyph={ArrowRight}
+        xstyle={[colors['foreground-secondary'], rtl.mirror]}
+      />
     </Table.Cell>
   );
 }
@@ -561,22 +566,17 @@ function DirectoryRoleMappingTable({
             return (
               <Table.Row
                 key={row.id}
-                xstyle={styles.everyoneRow}
+                xstyle={styles.subtleRow}
               >
                 <Table.Cell>
-                  <span {...stylex.props(styles.priorityCell)}>
+                  <span {...stylex.props(styles.priorityCell, tabularNumbersStyle.enabled)}>
                     <Icon glyph={Globe} />
                   </span>
                 </Table.Cell>
-                <Table.Cell>
-                  <Text size='sm'>{access.everyoneElse}</Text>
-                </Table.Cell>
+                <Table.Cell>{access.everyoneElse}</Table.Cell>
                 <RoleArrowCell />
                 <Table.Cell>
-                  <Field.Root
-                    disabled
-                    xstyle={styles.roleSelectCell}
-                  >
+                  <Field.Root disabled>
                     <Select.Root
                       value='__default__'
                       items={defaultRoleItems}
@@ -621,12 +621,13 @@ function DirectoryRoleMappingTable({
             >
               <Table.Cell>
                 {isMapped ? (
-                  <span {...stylex.props(styles.priorityCell)}>
+                  <span {...stylex.props(styles.priorityCell, tabularNumbersStyle.enabled)}>
                     <Button
                       type='button'
                       size='xs'
                       variant='ghost'
                       color='neutral'
+                      shape='square'
                       disabled={disabled}
                       draggable={!disabled}
                       aria-label={fill(m.reorderGroup, { group: row.name })}
@@ -645,15 +646,10 @@ function DirectoryRoleMappingTable({
                   </span>
                 ) : null}
               </Table.Cell>
-              <Table.Cell>
-                <Text size='sm'>{row.name}</Text>
-              </Table.Cell>
+              <Table.Cell>{row.name}</Table.Cell>
               <RoleArrowCell />
               <Table.Cell>
-                <Field.Root
-                  disabled={disabled}
-                  xstyle={styles.roleSelectCell}
-                >
+                <Field.Root disabled={disabled}>
                   <Select.Root
                     value={isMapped ? row.roleKey : UNASSIGNED_ROLE_VALUE}
                     items={roleItems}
