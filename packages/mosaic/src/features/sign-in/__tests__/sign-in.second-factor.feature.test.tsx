@@ -49,6 +49,16 @@ async function signInWithPassword(user: FakeSignInUser, seed: FakeFapiSeed = {},
   return rendered;
 }
 
+// A step that is leaving stays mounted, inert and aria-hidden, until its exit transition ends, so text that the
+// leaving card also draws (the identifier in AuthIdentityPreview) has to be looked up in the step being shown.
+function stepOf(heading: HTMLElement) {
+  const step = heading.closest<HTMLElement>('.cl-flow-step');
+  if (!step) {
+    throw new Error('The heading is not in a flow step.');
+  }
+  return within(step);
+}
+
 const methodButtons = () =>
   within(screen.getByRole('heading', { name: 'Use another method' }).closest('.cl-card-root') as HTMLElement)
     .getAllByRole('button')
@@ -393,10 +403,11 @@ describe('signing in from a new device', () => {
       newDevice: 'needs_client_trust',
     });
 
-    expect(await emailCodeHeading()).toBeInTheDocument();
+    const heading = await emailCodeHeading();
+    expect(heading).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     expect(screen.getByText('to continue to Acme')).toBeInTheDocument();
-    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    expect(stepOf(heading).getByText(EMAIL)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit email address' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
@@ -486,8 +497,9 @@ describe('signing in from a new device', () => {
       emails: [EMAIL, 'ada.work@example.com'],
     });
 
-    expect(await emailCodeHeading()).toBeInTheDocument();
-    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    const heading = await emailCodeHeading();
+    expect(heading).toBeInTheDocument();
+    expect(stepOf(heading).getByText(EMAIL)).toBeInTheDocument();
     await codeSent();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
     expect(fapi.signIn.secondFactorPreparations.map(({ identificationId }) => identificationId)).toEqual([EMAIL_ID]);
