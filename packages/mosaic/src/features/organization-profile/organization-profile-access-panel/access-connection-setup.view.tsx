@@ -99,7 +99,10 @@ export function SetupModalShell({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <Dialog.Popup compactPlacement='center'>
+      <Dialog.Popup
+        height={560}
+        compactPlacement='center'
+      >
         <Card.Root
           size='lg'
           renderBranding={false}
