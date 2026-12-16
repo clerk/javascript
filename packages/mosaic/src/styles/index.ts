@@ -139,6 +139,7 @@ export type {
   SelectSeparatorProps,
   SelectTriggerProps,
   SelectTriggerVariant,
+  SelectValueProps,
 } from '../components/select';
 export { Table } from '../components/table';
 export type {
