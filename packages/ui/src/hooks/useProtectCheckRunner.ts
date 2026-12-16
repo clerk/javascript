@@ -2,6 +2,7 @@ import { ClerkRuntimeError } from '@clerk/shared/error';
 import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
 import type { ProtectCheckRunnerResource } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
 import { useClerk } from '@clerk/shared/react';
+import type { ProtectCheckResource } from '@clerk/shared/types';
 import React from 'react';
 import { flushSync } from 'react-dom';
 
@@ -45,6 +46,7 @@ export interface ProtectCheckRunnerState {
    * support, who can look up that attempt.
    */
   referenceId: string | undefined;
+  willRestart: boolean;
   /**
    * Clears the error and re-runs the challenge from scratch, or starts the attempt over (see
    * `onRestart`) when the challenge has expired.
@@ -59,6 +61,9 @@ const errorCodeOf = (error: unknown): string | undefined => {
   const code = (error as { code?: unknown }).code;
   return typeof code === 'string' && code ? code : undefined;
 };
+
+const isExpired = (protectCheck: ProtectCheckResource | null | undefined): boolean =>
+  protectCheck?.expiresAt !== undefined && protectCheck.expiresAt < Date.now();
 
 /**
  * Shared driver for the `<SignInProtectCheck />` and `<SignUpProtectCheck />` cards. The challenge
@@ -255,9 +260,7 @@ export function useProtectCheckRunner<TResource extends { id?: string }>(
   }, [token, retryNonce]);
 
   const retry = React.useCallback(() => {
-    const expiresAt = paramsRef.current.getProtectCheck()?.expiresAt;
-    const expired =
-      errorCode === ERROR_CODES.PROTECT_CHECK_TIMED_OUT || (expiresAt !== undefined && expiresAt < Date.now());
+    const expired = isExpired(paramsRef.current.getProtectCheck());
     card.setError('');
     isRunningRef.current = false;
     reloadCountRef.current = 0;
@@ -299,7 +302,7 @@ export function useProtectCheckRunner<TResource extends { id?: string }>(
 
     setRetryNonce(n => n + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errorCode]);
+  }, []);
 
   return {
     containerRef,
@@ -308,6 +311,7 @@ export function useProtectCheckRunner<TResource extends { id?: string }>(
     error: card.error,
     errorCode,
     referenceId: params.getResource()?.id || undefined,
+    willRestart: !!params.onRestart && isExpired(params.getProtectCheck()),
     retry,
   };
 }

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindCreateFixtures } from '@/test/create-fixtures';
 import { fireEvent, render, screen } from '@/test/utils';
 
+import { OptionsProvider } from '../../../contexts';
 import { HashRouter, PathRouter } from '../../../router';
 import { SignIn } from '../index';
 import { SignInProtectCheck } from '../SignInProtectCheck';
@@ -649,6 +650,31 @@ describe('SignInProtectCheck', () => {
       expect(await findByText('Reference')).toBeInTheDocument();
     });
 
+    it('labels the reference and the button with its own localization keys', async () => {
+      const { wrapper: Wrapper, fixtures } = await expiredFixture();
+      (fixtures.signIn as any).reload = vi.fn().mockResolvedValue(fixtures.signIn);
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <Wrapper>
+          <OptionsProvider
+            value={{
+              localization: {
+                actionBlocked: { traceIdLabel: 'Trace ID' },
+                signIn: { protectCheck: { referenceLabel: 'Support code', restartButton: 'Begin again' } },
+              },
+            }}
+          >
+            {children}
+          </OptionsProvider>
+        </Wrapper>
+      );
+
+      const { findByRole, getByText, queryByText } = render(<SignInProtectCheck />, { wrapper });
+
+      expect(await findByRole('button', { name: 'Begin again' })).toBeInTheDocument();
+      expect(getByText('Support code')).toBeInTheDocument();
+      expect(queryByText('Trace ID')).not.toBeInTheDocument();
+    });
+
     it('starts the attempt over on retry, because reloading returns the same expired challenge', async () => {
       const { wrapper, fixtures } = await expiredFixture();
       const reloadMock = vi.fn().mockResolvedValue(fixtures.signIn);
@@ -656,7 +682,7 @@ describe('SignInProtectCheck', () => {
 
       const { findByRole } = render(<SignInProtectCheck />, { wrapper });
 
-      fireEvent.click(await findByRole('button', { name: /try again/i }));
+      fireEvent.click(await findByRole('button', { name: /start over/i }));
 
       await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
       expect(reloadMock).toHaveBeenCalledTimes(1);
@@ -680,7 +706,7 @@ describe('SignInProtectCheck', () => {
 
       const { findByRole } = render(<SignInProtectCheck />, { wrapper });
 
-      fireEvent.click(await findByRole('button', { name: /try again/i }));
+      fireEvent.click(await findByRole('button', { name: /start over/i }));
 
       await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
       expect(mockExecute).toHaveBeenCalledTimes(1);
@@ -715,7 +741,7 @@ describe('SignInProtectCheck', () => {
           </PathRouter>,
           { wrapper },
         );
-        fireEvent.click(await findByRole('button', { name: /try again/i }));
+        fireEvent.click(await findByRole('button', { name: /start over/i }));
 
         await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
         await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
@@ -731,7 +757,7 @@ describe('SignInProtectCheck', () => {
           </HashRouter>,
           { wrapper },
         );
-        fireEvent.click(await findByRole('button', { name: /try again/i }));
+        fireEvent.click(await findByRole('button', { name: /start over/i }));
 
         await waitFor(() => expect(window.location.hash).not.toContain('protect-check'));
         await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
@@ -759,7 +785,7 @@ describe('SignInProtectCheck', () => {
             </React.Suspense>,
             { wrapper },
           );
-          fireEvent.click(await findByRole('button', { name: /try again/i }));
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
 
           await waitFor(() => expect(window.location.pathname).toBe('/sign-in/create'));
           await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
@@ -806,7 +832,7 @@ describe('SignInProtectCheck', () => {
 
           const { findByRole } = renderPath(wrapper);
 
-          const retry = await findByRole('button', { name: /try again/i });
+          const retry = await findByRole('button', { name: /start over/i });
           expect(window.location.pathname).toBe('/sign-in/protect-check');
           expect(searchParam('__clerk_ticket')).toBe('tkt_abc');
           fireEvent.click(retry);
@@ -834,7 +860,7 @@ describe('SignInProtectCheck', () => {
           window.history.replaceState({}, '', '/sign-in?__clerk_ticket=tkt_abc');
 
           const { findByRole, findByText } = renderPath(wrapper);
-          fireEvent.click(await findByRole('button', { name: /try again/i }));
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
 
           expect(await findByText('This sign in token has already been used.')).toBeInTheDocument();
           expect(window.location.pathname).toBe('/sign-in');
@@ -852,7 +878,7 @@ describe('SignInProtectCheck', () => {
             { wrapper },
           );
 
-          const retry = await findByRole('button', { name: /try again/i });
+          const retry = await findByRole('button', { name: /start over/i });
           expect(window.location.hash).toContain('protect-check');
           expect(window.location.hash).not.toContain('tkt_abc');
           fireEvent.click(retry);
@@ -895,7 +921,7 @@ describe('SignInProtectCheck', () => {
           window.history.replaceState({}, '', '/sign-in?__clerk_ticket=tkt_abc');
 
           const { findByRole } = renderPath(wrapper);
-          fireEvent.click(await findByRole('button', { name: /try again/i }));
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
 
           await waitFor(() => expect(fixtures.signIn.create.mock.calls).toEqual([[ticketCreate], [ticketCreate]]));
         });
@@ -949,7 +975,7 @@ describe('SignInProtectCheck', () => {
             </React.Suspense>,
             { wrapper },
           );
-          fireEvent.click(await findByRole('button', { name: /try again/i }));
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
 
           await waitFor(() =>
             expect(fixtures.signUp.create).toHaveBeenCalledWith(

@@ -1862,6 +1862,8 @@ export const fiFI: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Ladataan…',
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: 'Yritä uudelleen',
       subtitle: 'Odota hetki, tarkistamme pyyntöäsi.',
       title: 'Tarkistetaan pyyntöäsi',
@@ -1982,6 +1984,8 @@ export const fiFI: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Ladataan…',
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: 'Yritä uudelleen',
       subtitle: 'Odota hetki, tarkistamme pyyntöäsi.',
       title: 'Tarkistetaan pyyntöäsi',
