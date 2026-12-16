@@ -15,6 +15,8 @@ import type {
 import { Dialog as Primitive } from '../../primitives/dialog';
 import { DialogContext as HeadlessDialogContext } from '../../primitives/dialog/dialog-context';
 import type { TriggerPayloadRequirement } from '../../primitives/dialog/dialog-trigger';
+import { DrawerCssVars, registerDrawerCssVars } from '../../primitives/drawer/css-vars';
+import { useDrawerDrag } from '../../primitives/drawer/use-drawer-drag';
 import { acquireKeyboardInset, guardKeyboardFocus, guardKeyboardTouch } from '../../primitives/utils';
 import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
@@ -26,7 +28,7 @@ import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { CardContext } from '../card/card.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
-import { InputGroupContext } from '../input-group/input-group.context';
+import { InputGroupContext, InternalInputGroupContext } from '../input-group/input-group.context';
 import { TextContext } from '../text/text';
 import { ToastProvider } from '../toast/toast';
 import {
@@ -34,6 +36,7 @@ import {
   closeInsets,
   compactPlacements,
   popupMotion,
+  sheetQuery,
   styles,
   trackCompactPlacements,
   trackVariants,
@@ -49,6 +52,8 @@ import {
  * widths — a second card width would be a size of the `card` variant.
  */
 export type DialogVariant = keyof typeof variants;
+
+const performanceNow = () => performance.now();
 
 function holdsProfile(variant: DialogVariant): boolean {
   return variant !== 'card';
@@ -258,6 +263,7 @@ function useCloseButtonWarning(isAlert: boolean) {
  * choice away from the consumer.
  */
 const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function DialogCloseButton(
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
   { 'aria-label': ariaLabel = 'Close', xstyle, ...rest },
   ref,
 ) {
@@ -292,11 +298,22 @@ const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(
  * The scrim behind the dialog. Owns no scroll lock or positioning — that is the viewport.
  * Rendered by `Dialog.Popup`, which is also what decides the two things it varies on.
  */
-function Backdrop({ variant, stacked }: { variant: DialogVariant; stacked: boolean }) {
+function Backdrop({
+  variant,
+  stacked,
+  swiping,
+  backdropRef,
+}: {
+  variant: DialogVariant;
+  stacked: boolean;
+  swiping: boolean;
+  backdropRef: React.Ref<HTMLDivElement>;
+}) {
   return (
     <Primitive.Backdrop
+      ref={backdropRef}
       {...mergeStyleProps(
-        themeProps('dialog-backdrop'),
+        themeProps('dialog-backdrop', { swiping }),
         // All in one `stylex.props` call so a later `backgroundColor` replaces the one in
         // `backdrop` outright — across two calls both would emit and the cascade would decide.
         stylex.props(reset.base, styles.backdrop, stacked && styles.backdropStacked, backdropMotion[variant]),
@@ -316,16 +333,67 @@ function Backdrop({ variant, stacked }: { variant: DialogVariant; stacked: boole
 function Viewport({
   variant,
   compactPlacement,
+  stacked,
   children,
 }: {
   variant: DialogVariant;
   compactPlacement: DialogCompactPlacement;
-  children: React.ReactNode;
+  stacked: boolean;
+  children: (swiping: boolean) => React.ReactNode;
 }) {
+  const { open, setOpen, popupRef, closedBy, stackedChildCount, role } = useRequiredContext(
+    HeadlessDialogContext,
+    'Dialog.Root',
+  );
   const trackRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => acquireKeyboardInset(), []);
   React.useEffect(() => (trackRef.current ? guardKeyboardTouch(trackRef.current) : undefined), []);
   React.useEffect(() => (trackRef.current ? guardKeyboardFocus(trackRef.current) : undefined), []);
+  const canSwipe = compactPlacement === 'sheet' && role === 'dialog' && closedBy === 'any' && stackedChildCount === 0;
+  const backdropRef = React.useRef<HTMLDivElement>(null);
+  const curSwipe = React.useRef(0);
+  const press = React.useRef<PointerEvent | undefined>(undefined);
+  const drag = useDrawerDrag({
+    popupRef,
+    open: open && canSwipe,
+    dismissible: canSwipe,
+    handleOnly: false,
+    snap: null,
+    now: performanceNow,
+    curSwipe,
+    setSwipe(px) {
+      curSwipe.current = px;
+      popupRef.current?.style.setProperty(DrawerCssVars.swipeY, `${px}px`);
+    },
+    setVar(name, value) {
+      if (name === DrawerCssVars.swipeProgress) {
+        backdropRef.current?.style.setProperty(name, value);
+      }
+    },
+    close() {
+      curSwipe.current = 0;
+      if (canSwipe && window.matchMedia(sheetQuery).matches) {
+        setOpen(false, press.current);
+      }
+    },
+  });
+
+  const startSwipe = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary || !window.matchMedia(sheetQuery).matches) {
+      return;
+    }
+    if (
+      !(event.target instanceof Element) ||
+      !popupRef.current?.contains(event.target) ||
+      event.target.closest('input, textarea, select, button, a, [contenteditable], [role="button"]')
+    ) {
+      return;
+    }
+    registerDrawerCssVars();
+    press.current = event.nativeEvent;
+    drag.onPointerDown(event);
+  };
+
   return (
     <Primitive.Viewport
       overlay
@@ -346,8 +414,18 @@ function Viewport({
           stylex.props(reset.base, styles.track, trackVariants[variant], trackCompactPlacements[compactPlacement]),
         )}
         ref={trackRef}
+        onPointerDown={canSwipe ? startSwipe : undefined}
+        onPointerMove={canSwipe ? drag.onPointerMove : undefined}
+        onPointerUp={canSwipe ? drag.onPointerUp : undefined}
+        onPointerCancel={canSwipe ? drag.onPointerCancel : undefined}
       >
-        {children}
+        <Backdrop
+          backdropRef={backdropRef}
+          swiping={drag.isDragging}
+          variant={variant}
+          stacked={stacked}
+        />
+        {children(drag.isDragging)}
       </div>
     </Primitive.Viewport>
   );
@@ -430,6 +508,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   useAccessibleNameWarning(node, {
     part: 'Dialog.Popup',
     roles: ['dialog', 'alertdialog'],
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- These component names are developer diagnostics, not interface copy.
     title: holdsProfile(variant) ? 'Profile.Title' : 'Card.Title',
   });
   // A name alone is enough for an ordinary dialog; an alert is announced as an interruption and
@@ -448,14 +527,14 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
     [ref],
   );
 
-  const popup = (
+  const popup = (swiping: boolean) => (
     <DialogContext.Provider value={surface}>
       <Primitive.Popup
         ref={mergedRef}
         initialFocus={initialFocus}
         finalFocus={finalFocus}
         {...mergeStyleProps(
-          themeProps('dialog-popup', { variant }),
+          themeProps('dialog-popup', { variant, swiping }),
           stylex.props(
             reset.base,
             styles.popup,
@@ -480,14 +559,8 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
     <Viewport
       variant={variant}
       compactPlacement={compactPlacement}
+      stacked={isNestedInDialog && host?.variant === 'card'}
     >
-      <Backdrop
-        variant={variant}
-        // A card stacked on a card paints no scrim of its own — one serves the whole stack.
-        // Decided here rather than keyed on `data-stacked`, because whether this is a stack
-        // depends on the variant of the dialog beneath, which the headless layer has no notion of.
-        stacked={isNestedInDialog && host?.variant === 'card'}
-      />
       {popup}
     </Viewport>
   );
@@ -497,6 +570,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
       <Provider
         values={[
           [InputContext, null],
+          [InternalInputGroupContext, null],
           [InputGroupContext, null],
           [ButtonContext, null],
           [CardContext, null],

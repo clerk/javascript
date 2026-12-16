@@ -56,6 +56,7 @@ export const ToastViewport = React.forwardRef<HTMLDivElement, ToastViewportProps
 
   const defaultProps = {
     role: 'region',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone primitives have no localization provider; the styled component supplies localized copy.
     'aria-label': 'Notifications',
     tabIndex: -1,
     style,

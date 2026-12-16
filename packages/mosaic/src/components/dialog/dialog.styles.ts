@@ -40,6 +40,8 @@ const WIDE = '@container cl-dialog (width >= 90rem)';
 // Narrower than `PHONE` so a portrait small tablet keeps the centered card. A media query, so the
 // overlay's scrollbar cannot split the viewport and the popup across it. `card.styles.ts` repeats it.
 const SHEET = '@media (width < 40rem)';
+const SHEET_BLEED = space['6'];
+export const sheetQuery = SHEET.slice('@media '.length);
 
 export const styles = stylex.create({
   // The scrim. Black in both schemes. A grey veil was tried for dark mode — lightening a dark page rather
@@ -481,14 +483,15 @@ export const compactPlacements = stylex.create({
     // A block box, not the flex column: WebKit leaves a flex container's end padding out of its
     // scroll range, which would strand the bottom of a tall sheet under the keyboard.
     display: { [SHEET]: 'block', default: 'flex' },
+    marginBlockEnd: { [SHEET]: `calc(-1 * ${SHEET_BLEED})`, default: null },
     // Tops the card rows' `space['4']` block padding up to their `space['5']` inline padding. The
     // keyboard inset carries the sheet down to the keyboard, address bar included.
     paddingBlockEnd: {
-      [SHEET]: `calc(${space['1']} + max(env(safe-area-inset-bottom, 0px), var(--_cl-keyboard-inset, 0px)))`,
+      [SHEET]: `calc(${SHEET_BLEED} + ${space['1']} + max(env(safe-area-inset-bottom, 0px), var(--_cl-keyboard-inset, 0px)))`,
       default: null,
     },
     paddingBlockStart: { [SHEET]: space['1'], default: null },
-    maxHeight: { [SHEET]: '100%', default: null },
+    maxHeight: { [SHEET]: `calc(100% + ${SHEET_BLEED})`, default: null },
     overflowY: { [SHEET]: 'auto', default: null },
     width: { [SHEET]: '100%', default: 'fit-content' },
   },
@@ -562,6 +565,7 @@ export const backdropMotion = stylex.create({
       default: 1,
       ':where([data-ending-style])': 0,
       ':where([data-starting-style])': SCRIM_ENTER_OPACITY,
+      ':where([data-swiping])': 'calc(1 - var(--cl-drawer-swipe-progress, 0))',
     },
     // One step below the popup's own entrance, so the dim lands first and the surface arrives
     // into an already-darkened page rather than alongside the darkening. Symmetric in and out:
@@ -575,6 +579,7 @@ export const backdropMotion = stylex.create({
     transitionDuration: {
       default: durationVars['--cl-duration-fast'],
       ':where([data-ending-style])': durationVars['--cl-duration-fast'],
+      ':where([data-swiping])': durationVars['--cl-duration-instant'],
     },
     transitionProperty: 'opacity',
     transitionTimingFunction: 'linear',
@@ -726,6 +731,7 @@ export const popupMotion = stylex.create({
         ':where([data-ending-style])': durationVars['--cl-duration-base'],
         ':where([data-stacked])': `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-slow']}, ${durationVars['--cl-duration-slow']}`,
         ':where([data-stacked][data-ending-style])': durationVars['--cl-duration-base'],
+        ':where([data-swiping])': durationVars['--cl-duration-instant'],
       },
       default: `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}`,
       ':where([data-ending-style])': durationVars['--cl-duration-fast'],
@@ -753,6 +759,7 @@ export const popupMotion = stylex.create({
         '@media (prefers-reduced-motion: no-preference)': {
           default: null,
           ':where([data-starting-style], [data-ending-style])': '0 100%',
+          ':where([data-swiping])': `0 max(calc(-1 * ${SHEET_BLEED}), var(--cl-drawer-swipe-movement-y, 0px))`,
         },
       },
       default: null,

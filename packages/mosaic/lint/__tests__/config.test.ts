@@ -1,17 +1,33 @@
+import { globSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { sep } from 'node:path';
 
 import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect';
 import { describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-import config from '../../oxlint.config.mjs';
-
-import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts';
 import rootConfig from '../../../../oxlint.config.mjs';
+import config from '../../oxlint.config.mjs';
+import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts';
 
 const testFiles = ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'];
 
 describe('Mosaic rule configuration', () => {
+  test('keeps new message catalogs inside features', () => {
+    const catalogs = globSync('**/*.messages.ts', {
+      cwd: new URL('../../src/', import.meta.url),
+    })
+      .map(path => path.split(sep).join('/'))
+      .filter(path => !path.startsWith('features/'));
+    expect(catalogs.sort()).toEqual([
+      'components/chart/chart.messages.ts',
+      'components/form/form.messages.ts',
+      'components/profile/profile.messages.ts',
+      'localization/errors.messages.ts',
+      'localization/roles.messages.ts',
+    ]);
+  });
+
   test('registers the custom and third-party plugins', () => {
     expect(config.plugins).toEqual(expect.arrayContaining(['typescript', 'vitest']));
     expect(config.jsPlugins).toEqual(
@@ -26,6 +42,12 @@ describe('Mosaic rule configuration', () => {
   });
 
   test.each([
+    { rule: 'mosaic/default-context-ownership', files: ['src/**/*.{ts,tsx}'], excludeFiles: [] },
+    {
+      rule: 'mosaic/stable-context-values',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
     {
       rule: 'mosaic/no-dom-direction',
       files: ['src/primitives/**/*.{ts,tsx}'],
@@ -35,6 +57,20 @@ describe('Mosaic rule configuration', () => {
       rule: 'mosaic/no-classname-clobber',
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: [],
+    },
+    {
+      rule: 'mosaic/no-unlocalized-jsx',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'src/**/__tests__/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.test-d.{ts,tsx}',
+        'src/**/*.stories.{ts,tsx}',
+        'src/**/*.messages.ts',
+        'src/**/*.doc.ts',
+        'src/**/*.styles.ts',
+        'src/**/*.stylex.ts',
+      ],
     },
     {
       rule: 'mosaic/stylex-create-file',

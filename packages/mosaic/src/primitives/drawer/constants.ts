@@ -18,7 +18,7 @@ export const SNAP_SKIP_VELOCITY = 2;
 export const SCROLL_LOCK_TIMEOUT = 100;
 
 /** ms after open during which drag is suppressed so the enter animation can settle. (vaul) */
-export const OPEN_GRACE_PERIOD = 500;
+export const OPEN_GRACE_PERIOD = 250;
 
 /** Lower bound for the velocity sampling interval, so a stray fast sample can't blow up. (base-ui) */
 export const MIN_SAMPLE_MS = 16;

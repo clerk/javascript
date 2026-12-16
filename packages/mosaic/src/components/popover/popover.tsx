@@ -14,7 +14,7 @@ import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.con
 import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { CardContext } from '../card/card.context';
 import { InputContext } from '../input';
-import { InputGroupContext } from '../input-group/input-group.context';
+import { InputGroupContext, InternalInputGroupContext } from '../input-group/input-group.context';
 import { TextContext } from '../text/text';
 import { sizes, styles } from './popover.styles';
 
@@ -72,6 +72,7 @@ const Description = React.forwardRef<HTMLParagraphElement, PopoverDescriptionPro
 
 function Positioner({ children, ...rest }: React.ComponentPropsWithoutRef<typeof Primitive.Positioner>) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null);
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- The warning names a component for developers, not for end users.
   useAccessibleNameWarning(node, { part: 'Popover.Popup', roles: ['dialog', 'alertdialog'], title: 'Popover.Title' });
 
   return (
@@ -110,6 +111,7 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         <Provider
           values={[
             [InputContext, null],
+            [InternalInputGroupContext, null],
             [InputGroupContext, null],
             [ButtonContext, null],
             [CardContext, null],

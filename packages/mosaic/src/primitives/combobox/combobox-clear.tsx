@@ -16,6 +16,7 @@ export const ComboboxClear = React.forwardRef<HTMLButtonElement, ComboboxClearPr
     const defaultProps = {
       type: 'button',
       tabIndex: -1,
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone primitives have no localization provider; the styled component supplies localized copy.
       'aria-label': 'Clear',
       onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
         event.preventDefault();
