@@ -423,6 +423,70 @@ describe('Select', () => {
 
       expect(onValueChange).not.toHaveBeenCalledWith('banana');
     });
+
+    function renderWithDisabled(onValueChange: (value: string) => void) {
+      return render(
+        <Select.Root
+          onValueChange={onValueChange}
+          alignItemWithTrigger={false}
+        >
+          <Select.Trigger>
+            <Select.Value placeholder='Pick...' />
+          </Select.Trigger>
+          <Select.Positioner>
+            <Select.Popup>
+              <Select.Item
+                value='apple'
+                label='Apple'
+              >
+                Apple
+              </Select.Item>
+              <Select.Item
+                value='banana'
+                label='Banana'
+                disabled
+              >
+                Banana
+              </Select.Item>
+              <Select.Item
+                value='blueberry'
+                label='Blueberry'
+              >
+                Blueberry
+              </Select.Item>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Root>,
+      );
+    }
+
+    it('reaches a disabled option with the arrow keys, and ignores Enter on it', async () => {
+      const onValueChange = vi.fn();
+      const user = userEvent.setup();
+      renderWithDisabled(onValueChange);
+
+      screen.getByRole('combobox').focus();
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Apple' })));
+      await user.keyboard('{ArrowDown}');
+      expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Banana' }));
+
+      await user.keyboard('{Enter}');
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
+    it('skips a disabled option when typing', async () => {
+      const user = userEvent.setup();
+      renderWithDisabled(vi.fn());
+
+      screen.getByRole('combobox').focus();
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Apple' })));
+      await user.keyboard('b');
+
+      expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Blueberry' }));
+    });
   });
 
   describe('ARIA roles and states', () => {
@@ -791,6 +855,7 @@ describe('Select', () => {
         onValueChange?: (value: string[]) => void;
         renderValue?: (value: string[]) => React.ReactNode;
         disabledValue?: string;
+        maxSelected?: number;
       },
     ) {
       const { renderValue, disabledValue, ...rootProps } = props;
@@ -955,6 +1020,64 @@ describe('Select', () => {
       const options = screen.getAllByRole('option');
       await waitFor(() => expect(document.activeElement).toBe(options[0]));
     });
+    describe('maxSelected', () => {
+      it('disables unselected options once reached, and frees them when a value is removed', async () => {
+        const onValueChange = vi.fn();
+        const user = userEvent.setup();
+        renderMultiple({ maxSelected: 2, onValueChange });
+
+        await user.click(screen.getByRole('combobox'));
+        await user.click(screen.getByRole('option', { name: 'Apple' }));
+        await user.click(screen.getByRole('option', { name: 'Banana' }));
+
+        const cherry = screen.getByRole('option', { name: 'Cherry' });
+        expect(cherry).toHaveAttribute('aria-disabled', 'true');
+        expect(cherry).toHaveAttribute('data-disabled', '');
+        expect(screen.getByRole('option', { name: 'Apple' })).not.toHaveAttribute('aria-disabled');
+
+        await user.click(cherry);
+        expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana']);
+
+        await user.click(screen.getByRole('option', { name: 'Apple' }));
+        expect(onValueChange).toHaveBeenLastCalledWith(['banana']);
+        expect(screen.getByRole('option', { name: 'Cherry' })).not.toHaveAttribute('aria-disabled');
+      });
+
+      it('reaches the disabled options with the arrow keys, and ignores Enter on them', async () => {
+        const onValueChange = vi.fn();
+        const user = userEvent.setup();
+        renderMultiple({ maxSelected: 2, defaultValue: ['apple', 'banana'], onValueChange });
+
+        screen.getByRole('combobox').focus();
+        await user.keyboard('{ArrowDown}');
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Banana' })));
+        await user.keyboard('{ArrowDown}');
+        expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Cherry' }));
+
+        await user.keyboard('{Enter}');
+        expect(onValueChange).not.toHaveBeenCalled();
+      });
+
+      it('skips the disabled options when typing', async () => {
+        const user = userEvent.setup();
+        renderMultiple({ maxSelected: 2, defaultValue: ['apple', 'banana'] });
+
+        screen.getByRole('combobox').focus();
+        await user.keyboard('{ArrowDown}');
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Banana' })));
+        await user.keyboard('c');
+
+        expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Banana' }));
+      });
+
+      it('keeps a value above the limit and disables the unselected options', () => {
+        renderMultiple({ maxSelected: 1, defaultValue: ['apple', 'banana'], defaultOpen: true });
+
+        expect(valueText()).toBe('Apple, Banana');
+        expect(screen.getByRole('option', { name: 'Cherry' })).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('option', { name: 'Apple' })).not.toHaveAttribute('aria-disabled');
+      });
+    });
   });
 
   describe('select all', () => {
@@ -964,6 +1087,7 @@ describe('Select', () => {
         defaultValue?: string[];
         onValueChange?: (value: string[]) => void;
         disabledValues?: string[];
+        maxSelected?: number;
         selectAll?: React.ComponentProps<typeof Select.SelectAll>;
       } = {},
     ) {
@@ -1174,7 +1298,7 @@ describe('Select', () => {
 
       screen.getByRole('combobox').focus();
       await user.keyboard('{ArrowDown}');
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Apple' })));
+      await waitFor(() => expect(document.activeElement).toBe(selectAllOption()));
       await user.keyboard('{Control>}a{/Control}');
 
       expect(onValueChange).not.toHaveBeenCalled();
@@ -1258,6 +1382,46 @@ describe('Select', () => {
       await user.click(selectAllOption());
       expect(screen.getByTestId('value')).toHaveTextContent('apple,banana,cherry');
       expect(screen.getByRole('combobox')).toHaveTextContent('Apple, Banana, Cherry');
+    });
+
+    describe('with maxSelected', () => {
+      it('is disabled when selecting every enabled option would pass the limit', async () => {
+        const onValueChange = vi.fn();
+        const user = userEvent.setup();
+        renderSelectAll({ maxSelected: 2, onValueChange });
+
+        await user.click(screen.getByRole('combobox'));
+        expect(selectAllOption()).toHaveAttribute('aria-disabled', 'true');
+        expect(selectAllOption()).toHaveAttribute('data-disabled', '');
+
+        await user.click(selectAllOption());
+        await user.keyboard('{Control>}a{/Control}');
+        expect(onValueChange).not.toHaveBeenCalled();
+      });
+
+      it('is enabled when every enabled option fits the limit', async () => {
+        const onValueChange = vi.fn();
+        const user = userEvent.setup();
+        renderSelectAll({ maxSelected: 2, disabledValues: ['cherry'], onValueChange });
+
+        await user.click(screen.getByRole('combobox'));
+        expect(selectAllOption()).not.toHaveAttribute('aria-disabled');
+
+        await user.click(selectAllOption());
+        expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana']);
+      });
+
+      it('still clears every option when the value is above the limit', async () => {
+        const onValueChange = vi.fn();
+        const user = userEvent.setup();
+        renderSelectAll({ maxSelected: 2, defaultValue: ['apple', 'banana', 'cherry'], onValueChange });
+
+        await user.click(screen.getByRole('combobox'));
+        expect(selectAllOption()).not.toHaveAttribute('aria-disabled');
+
+        await user.click(selectAllOption());
+        expect(onValueChange).toHaveBeenLastCalledWith([]);
+      });
     });
 
     it('has no axe violations in the mixed state', async () => {

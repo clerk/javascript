@@ -63,6 +63,29 @@ export function Descriptions() {
   );
 }
 
+const seats = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'billing', label: 'Billing manager', description: 'No seats left.', disabled: true },
+  { value: 'basic', label: 'Basic member' },
+  { value: 'member', label: 'Member' },
+];
+
+/** The arrow keys reach the disabled row, but typing skips it. */
+export function Disabled() {
+  return (
+    <Field.Root xstyle={styles.stack}>
+      <Field.Label>Role</Field.Label>
+      <Select.Root
+        items={seats}
+        defaultValue='admin'
+      >
+        <Select.Trigger />
+        <Select.Popup />
+      </Select.Root>
+    </Field.Root>
+  );
+}
+
 const organizations = [
   { value: 'acme', label: 'Acme Inc.', description: 'Owner', initials: 'AI' },
   { value: 'globex', label: 'Globex', description: 'Member', initials: 'GX' },
@@ -256,6 +279,33 @@ export function SelectAll() {
         ))}
       </Select.Popup>
     </Select.Root>
+  );
+}
+
+export function MaxSelected() {
+  return (
+    <Field.Root xstyle={styles.stack}>
+      <Field.Label>Languages</Field.Label>
+      <Select.Root
+        items={languages}
+        multiple
+        maxSelected={3}
+        defaultValue={['javascript', 'typescript']}
+      >
+        <Select.Trigger>{renderLanguages}</Select.Trigger>
+        <Select.Popup>
+          <Select.SelectAll label='Select all' />
+          <Select.Separator />
+          {languages.map(language => (
+            <Select.Item
+              key={language.value}
+              {...language}
+            />
+          ))}
+        </Select.Popup>
+      </Select.Root>
+      <Field.Description>Pick up to 3.</Field.Description>
+    </Field.Root>
   );
 }
 
