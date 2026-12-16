@@ -25,6 +25,8 @@ const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
 
 export const trigger = stylex.create({
+  composed: { gap: space['2'] },
+  media: { '--_cl-icon-color': 'currentColor', alignSelf: 'center' },
   base: {
     '--_cl-icon-color': {
       default: colorVars['--cl-color-foreground-secondary'],

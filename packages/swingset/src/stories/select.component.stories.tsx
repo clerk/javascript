@@ -92,17 +92,31 @@ const organizations = [
   { value: 'initech', label: 'Initech', initials: 'IN' },
 ];
 
-/** Rows lead with an avatar; the trigger shows the label only. */
 export function Media() {
+  const [value, setValue] = useState('acme');
+  const selected = organizations.find(organization => organization.value === value);
   return (
     <Field.Root xstyle={styles.stack}>
       <Field.Label>Organization</Field.Label>
       <Select.Root
         items={organizations}
-        defaultValue='acme'
+        value={value}
+        onValueChange={setValue}
         alignItemWithTrigger={false}
       >
-        <Select.Trigger />
+        <Select.Trigger>
+          {selected ? (
+            <Select.Media>
+              <Avatar.Root
+                shape='square'
+                size='fit'
+              >
+                <Avatar.Fallback>{selected.initials}</Avatar.Fallback>
+              </Avatar.Root>
+            </Select.Media>
+          ) : null}
+          <Select.Value />
+        </Select.Trigger>
         <Select.Popup>
           {organizations.map(organization => (
             <Select.Item

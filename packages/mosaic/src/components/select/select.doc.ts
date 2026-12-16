@@ -11,6 +11,7 @@ import type {
   SelectSelectAllProps,
   SelectSeparatorProps,
   SelectTriggerProps,
+  SelectValueProps,
 } from './select';
 
 export default {
@@ -86,7 +87,21 @@ export default {
         placeholder: { type: 'React.ReactNode', doc: 'Shown while nothing is selected.' },
         children: {
           type: 'React.ReactNode | ((value: unknown[]) => React.ReactNode)',
-          doc: 'A function receives the selected values and renders inside the value slot (`cl-select-value`); anything else replaces it.',
+          doc: 'A function formats the selected values. Custom children replace the value. Include `Select.Value` to keep the selection in the accessible name.',
+        },
+      },
+    },
+    'Select.Value': {
+      description: 'Shows the selected labels and supplies the value portion of the trigger’s accessible name.',
+      slot: 'cl-select-value',
+      props: {
+        placeholder: {
+          type: 'React.ReactNode',
+          doc: 'Shown while nothing is selected. Defaults to the trigger’s placeholder.',
+        },
+        children: {
+          type: 'React.ReactNode | ((value: unknown[]) => React.ReactNode)',
+          doc: 'Custom content or a function that formats the selected values in selection order.',
         },
       },
     },
@@ -142,7 +157,8 @@ export default {
       slot: 'cl-select-separator',
     },
     'Select.Media': {
-      description: 'A square leading column for an icon, image or avatar.',
+      description:
+        'Leading media in an item or trigger. Hidden from assistive technology in the trigger. Use an icon, image or avatar.',
       slot: 'cl-select-item-media',
     },
     'Select.Content': {
@@ -200,6 +216,7 @@ export default {
 } satisfies ComponentDoc<{
   'Select.Root': SelectProps;
   'Select.Trigger': SelectTriggerProps;
+  'Select.Value': SelectValueProps;
   'Select.Popup': SelectPopupProps;
   'Select.Item': SelectItemProps;
   'Select.ItemIndicator': SelectItemIndicatorProps;
