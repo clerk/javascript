@@ -8,7 +8,7 @@ const DATE_HEADER = 'date';
 const UNAUTHORIZED = 401;
 
 const REFETCH_WITH_A_NEW_PROOF = new Set(['device_binding_proof_invalid', 'device_binding_proof_replayed']);
-const BOUND_ELSEWHERE = new Set(['device_binding_proof_missing', 'device_binding_key_mismatch']);
+const CLIENT_TOKEN_UNUSABLE = new Set(['device_binding_proof_missing', 'device_binding_key_mismatch']);
 
 /** One fetch of a Frontend API request, as clerk-js's per-attempt hooks see it. */
 export type FetchAttempt = {
@@ -31,9 +31,13 @@ export type DeviceBinding = {
   beforeFetch: (attempt: FetchAttempt) => Promise<void>;
   /** Resolves true when the attempt should be fetched once more with a new proof. */
   onFetchResponse: (attempt: FetchAttempt, response: Response) => Promise<boolean>;
-  /** Drops a token that the response says is bound to a key this device does not hold. */
-  afterResponse: (requestToken: string | null, response: FapiResponseLike) => Promise<void>;
 };
+
+export function rejectsClientToken(response: FapiResponseLike): boolean {
+  return (
+    response.status === UNAUTHORIZED && !!response.payload?.errors?.some(error => CLIENT_TOKEN_UNUSABLE.has(error.code))
+  );
+}
 
 /** Returns the claims of a JWT's payload, or null when it does not decode. */
 export function jwtClaims(token: string | null | undefined): Record<string, unknown> | null {
@@ -65,13 +69,10 @@ async function errorCodes(response: Response): Promise<string[]> {
 }
 
 /**
- * Signs clerk-js's Frontend API requests with the native SDK's device key and recovers from the
- * server's device binding errors the way the native SDKs do.
+ * Signs clerk-js's Frontend API requests with the native SDK's device key, and fetches an attempt
+ * once more when the server rejects its proof, the way the native SDKs do.
  */
-export function createDeviceBinding(
-  native: NativeDeviceBindingModule,
-  dropClientToken: (requestToken: string) => Promise<void>,
-): DeviceBinding {
+export function createDeviceBinding(native: NativeDeviceBindingModule): DeviceBinding {
   return {
     beforeFetch: async ({ url, method, headers }) => {
       const token = headers.get(AUTHORIZATION_HEADER) || null;
@@ -100,15 +101,6 @@ export function createDeviceBinding(
         return false;
       }
       return (await errorCodes(response)).some(code => REFETCH_WITH_A_NEW_PROOF.has(code));
-    },
-
-    afterResponse: async (requestToken, response) => {
-      if (response.status !== UNAUTHORIZED || !requestToken) {
-        return;
-      }
-      if (response.payload?.errors?.some(error => BOUND_ELSEWHERE.has(error.code))) {
-        await dropClientToken(requestToken);
-      }
     },
   };
 }

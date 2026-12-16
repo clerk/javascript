@@ -668,10 +668,9 @@ describe('createClerkInstance', () => {
     const deviceBinding = () => ({
       beforeFetch: vi.fn(() => Promise.resolve()),
       onFetchResponse: vi.fn(() => Promise.resolve(true)),
-      afterResponse: vi.fn(() => Promise.resolve()),
     });
 
-    test('runs the binding on every fetch attempt and passes it the token the request sent', async () => {
+    test('runs the binding on every fetch attempt', async () => {
       const binding = deviceBinding();
       const tokenCache = {
         getToken: vi.fn().mockResolvedValue('bound-token'),
@@ -688,21 +687,17 @@ describe('createClerkInstance', () => {
       const beforeRequest = clerk.__internal_onBeforeRequest.mock.calls[0][0];
       const beforeFetch = clerk.__internal_onBeforeFetch.mock.calls[0][0];
       const onFetchResponse = clerk.__internal_onFetchResponse.mock.calls[0][0];
-      const afterResponse = clerk.__internal_onAfterResponse.mock.calls[0][0];
       const request = { headers: new Headers(), url: new URL('https://clerk.example.com/v1/client') };
       const attempt = fetchAttempt();
       const rejected = new Response('{}', { status: 401 });
-      const payload = { errors: [{ code: 'device_binding_proof_missing' }] };
 
       await beforeRequest(request);
       await beforeFetch(attempt, request);
       const refetch = await onFetchResponse(attempt, rejected, request);
-      await afterResponse(request, { status: 401, headers: new Headers(), payload });
 
       expect(binding.beforeFetch).toHaveBeenCalledWith(attempt);
       expect(binding.onFetchResponse).toHaveBeenCalledWith(attempt, rejected);
       expect(refetch).toBe(true);
-      expect(binding.afterResponse).toHaveBeenCalledWith('bound-token', expect.objectContaining({ payload }));
     });
 
     test('changes no request without a binding', async () => {
@@ -733,6 +728,105 @@ describe('createClerkInstance', () => {
 
       expect(first.beforeFetch).not.toHaveBeenCalled();
       expect(latest.beforeFetch).toHaveBeenCalled();
+    });
+  });
+
+  describe('client token rejected for device binding', () => {
+    const rejection = (code: string, status = 401) => ({
+      status,
+      headers: new Headers(),
+      payload: { errors: [{ code }] },
+    });
+
+    const cacheWith = (clientToken: string) => {
+      const stored: Record<string, string | undefined> = { [CLERK_CLIENT_JWT_KEY]: clientToken };
+      return {
+        stored,
+        tokenCache: {
+          getToken: vi.fn((key: string) => Promise.resolve(stored[key] ?? null)),
+          saveToken: vi.fn((key: string, token: string) => {
+            stored[key] = token;
+            return Promise.resolve();
+          }),
+        },
+      };
+    };
+
+    const sendRequest = async (tokenCache: TokenCache, response: ReturnType<typeof rejection>) => {
+      const createClerkInstance = await loadCreateClerkInstance();
+      const getClerkInstance = createClerkInstance(MockClerk as unknown as typeof Clerk);
+      const clerk = getClerkInstance({ publishableKey: 'pk_test_123', tokenCache }) as unknown as MockClerk;
+      const request = { headers: new Headers(), url: new URL('https://clerk.example.com/v1/client') };
+      await clerk.__internal_onBeforeRequest.mock.calls[0][0](request);
+      return {
+        clerk,
+        request,
+        afterResponse: () => clerk.__internal_onAfterResponse.mock.calls[0][0](request, response),
+      };
+    };
+
+    test.each(['device_binding_proof_missing', 'device_binding_key_mismatch'])(
+      'drops the token the request sent after %s, without a device binding',
+      async code => {
+        const { stored, tokenCache } = cacheWith('bound-token');
+        const { afterResponse } = await sendRequest(tokenCache, rejection(code));
+
+        await afterResponse();
+
+        expect(tokenCache.saveToken).toHaveBeenCalledWith(CLERK_CLIENT_JWT_KEY, '');
+        expect(stored[CLERK_CLIENT_JWT_KEY]).toBe('');
+      },
+    );
+
+    test('sends the next request without the dropped token', async () => {
+      const { tokenCache } = cacheWith('bound-token');
+      const { clerk, afterResponse } = await sendRequest(tokenCache, rejection('device_binding_proof_missing'));
+      await afterResponse();
+      const next = { headers: new Headers(), url: new URL('https://clerk.example.com/v1/client') };
+
+      await clerk.__internal_onBeforeRequest.mock.calls[0][0](next);
+
+      expect(next.headers.get('authorization')).toBe('');
+    });
+
+    test('keeps a token that rotated while the rejected request was in flight', async () => {
+      const { stored, tokenCache } = cacheWith('bound-token');
+      const { afterResponse } = await sendRequest(tokenCache, rejection('device_binding_proof_missing'));
+      stored[CLERK_CLIENT_JWT_KEY] = 'rotated-token';
+
+      await afterResponse();
+
+      expect(stored[CLERK_CLIENT_JWT_KEY]).toBe('rotated-token');
+    });
+
+    test('keeps the token after any other response', async () => {
+      for (const response of [
+        rejection('device_binding_proof_missing', 503),
+        rejection('device_binding_proof_invalid'),
+        rejection('authentication_invalid'),
+      ]) {
+        const { stored, tokenCache } = cacheWith('bound-token');
+        const { afterResponse } = await sendRequest(tokenCache, response);
+
+        await afterResponse();
+
+        expect(stored[CLERK_CLIENT_JWT_KEY]).toBe('bound-token');
+      }
+    });
+
+    test('lets a client token cache drop the token itself', async () => {
+      const { tokenCache } = cacheWith('bound-token');
+      const clientTokenCache = {
+        ...tokenCache,
+        saveClientToken: vi.fn(() => Promise.resolve()),
+        dropClientToken: vi.fn(() => Promise.resolve()),
+      };
+      const { afterResponse } = await sendRequest(clientTokenCache, rejection('device_binding_key_mismatch'));
+
+      await afterResponse();
+
+      expect(clientTokenCache.dropClientToken).toHaveBeenCalledWith('bound-token');
+      expect(tokenCache.saveToken).not.toHaveBeenCalled();
     });
   });
 

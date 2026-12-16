@@ -26,8 +26,8 @@ import { CLERK_CLIENT_JWT_KEY } from '../../constants';
 import { errorThrower } from '../../errorThrower';
 import { assertValidProxyUrl } from '../../utils/errors';
 import { isNative, waitUntilAppIsActive } from '../../utils/runtime';
-import type { DeviceBinding, FetchAttempt } from '../deviceBinding';
-import type { ClientTokenCache } from '../nativeClientSync';
+import { type DeviceBinding, type FetchAttempt, rejectsClientToken } from '../deviceBinding';
+import { clearClientTokenIfCurrent, type ClientTokenCache } from '../nativeClientSync';
 import type { BuildClerkOptions } from './types';
 
 /**
@@ -145,6 +145,12 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
         return tokenCache.saveClientToken
           ? tokenCache.saveClientToken(token, requestToken)
           : tokenCache.saveToken(CLERK_CLIENT_JWT_KEY, token);
+      };
+      const dropClientToken = (requestToken: string) => {
+        const tokenCache = __internal_tokenCache as TokenCache & Partial<ClientTokenCache>;
+        return tokenCache.dropClientToken
+          ? tokenCache.dropClientToken(requestToken)
+          : clearClientTokenIfCurrent(tokenCache, requestToken);
       };
       const requestTokens = new WeakMap<FapiRequestInit, string | null>();
       const appVersionRequestHooks = isNative() ? createAppVersionRequestHooks() : null;
@@ -349,12 +355,15 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
       let nativeApiErrorShown = false;
       // @ts-expect-error - This is an internal API
       __internal_clerk.__internal_onAfterResponse(async (requestInit: FapiRequestInit, response: FapiResponse) => {
+        const requestToken = requestTokens.get(requestInit) ?? null;
         const authHeader = response.headers.get('authorization');
         if (authHeader) {
-          await saveClientToken(authHeader, requestTokens.get(requestInit) ?? null);
+          await saveClientToken(authHeader, requestToken);
         }
 
-        await __internal_deviceBinding?.afterResponse(requestTokens.get(requestInit) ?? null, response);
+        if (requestToken && rejectsClientToken(response)) {
+          await dropClientToken(requestToken);
+        }
 
         appVersionRequestHooks?.afterResponse(requestInit, response);
 

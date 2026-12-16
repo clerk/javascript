@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import type { NativeDeviceBindingModule } from '../../specs/NativeClerkModule.types';
-import { createDeviceBinding, type FetchAttempt, jwtClaims } from '../deviceBinding';
+import { createDeviceBinding, type FetchAttempt, jwtClaims, rejectsClientToken } from '../deviceBinding';
 
 function token(claims: Record<string, unknown>): string {
   return `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
@@ -59,7 +59,7 @@ describe('beforeFetch', () => {
     const native = nativeModule();
     const fetchAttempt = attempt({ authorization: '' });
 
-    await createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt);
+    await createDeviceBinding(native).beforeFetch(fetchAttempt);
 
     expect(native.createDpopProof).toHaveBeenCalledWith(
       'GET',
@@ -73,7 +73,7 @@ describe('beforeFetch', () => {
     const native = nativeModule();
     const fetchAttempt = attempt({ authorization: BOUND });
 
-    await createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt);
+    await createDeviceBinding(native).beforeFetch(fetchAttempt);
 
     expect(native.createDpopProof).toHaveBeenCalledWith('GET', expect.any(String), BOUND);
     expect(fetchAttempt.headers.get('dpop')).toBe('proof-1');
@@ -83,7 +83,7 @@ describe('beforeFetch', () => {
     const native = nativeModule();
     const fetchAttempt = attempt({ authorization: UNBOUND });
 
-    await createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt);
+    await createDeviceBinding(native).beforeFetch(fetchAttempt);
 
     expect(native.createDpopProof).toHaveBeenCalledWith('GET', expect.any(String), UNBOUND);
     expect(fetchAttempt.headers.get('dpop')).toBe('proof-1');
@@ -94,7 +94,7 @@ describe('beforeFetch', () => {
     native.createDpopProof.mockRejectedValue(new Error('E_DPOP_PROOF_FAILED'));
     const fetchAttempt = attempt({ authorization: UNBOUND });
 
-    await createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt);
+    await createDeviceBinding(native).beforeFetch(fetchAttempt);
 
     expect(fetchAttempt.headers.has('dpop')).toBe(false);
   });
@@ -103,14 +103,14 @@ describe('beforeFetch', () => {
     const native = nativeModule();
     const url = 'https://example.com/__clerk/v1/client/sessions/sess_1?_method=DELETE&_is_native=1';
 
-    await createDeviceBinding(native, vi.fn()).beforeFetch(attempt({ authorization: BOUND, method: 'POST', url }));
+    await createDeviceBinding(native).beforeFetch(attempt({ authorization: BOUND, method: 'POST', url }));
 
     expect(native.createDpopProof).toHaveBeenCalledWith('POST', url, BOUND);
   });
 
   test('asks for a new proof on every attempt', async () => {
     const native = nativeModule();
-    const binding = createDeviceBinding(native, vi.fn());
+    const binding = createDeviceBinding(native);
     const first = attempt({ authorization: BOUND });
     const retry = attempt({ authorization: BOUND, url: 'https://clerk.example.com/v1/client?_clerk_retry_attempt=1' });
 
@@ -126,9 +126,7 @@ describe('beforeFetch', () => {
     native.createDpopProof.mockRejectedValue(new Error('E_DPOP_PROOF_UNAVAILABLE'));
     const fetchAttempt = attempt({ authorization: BOUND });
 
-    await expect(createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt)).rejects.toThrow(
-      'E_DPOP_PROOF_UNAVAILABLE',
-    );
+    await expect(createDeviceBinding(native).beforeFetch(fetchAttempt)).rejects.toThrow('E_DPOP_PROOF_UNAVAILABLE');
     expect(fetchAttempt.headers.has('dpop')).toBe(false);
   });
 
@@ -137,7 +135,7 @@ describe('beforeFetch', () => {
     native.createDpopProof.mockRejectedValue(new Error('E_NOT_CONFIGURED'));
     const fetchAttempt = attempt({});
 
-    await createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt);
+    await createDeviceBinding(native).beforeFetch(fetchAttempt);
 
     expect(fetchAttempt.headers.has('dpop')).toBe(false);
   });
@@ -147,7 +145,7 @@ describe('beforeFetch', () => {
     native.createDpopProof.mockResolvedValue(null);
     const fetchAttempt = attempt({ authorization: UNBOUND });
 
-    await createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt);
+    await createDeviceBinding(native).beforeFetch(fetchAttempt);
 
     expect(fetchAttempt.headers.has('dpop')).toBe(false);
   });
@@ -157,7 +155,7 @@ describe('beforeFetch', () => {
     native.createDpopProof.mockResolvedValue(null);
     const fetchAttempt = attempt({ authorization: BOUND });
 
-    await expect(createDeviceBinding(native, vi.fn()).beforeFetch(fetchAttempt)).rejects.toThrow();
+    await expect(createDeviceBinding(native).beforeFetch(fetchAttempt)).rejects.toThrow();
     expect(fetchAttempt.headers.has('dpop')).toBe(false);
   });
 
@@ -168,7 +166,7 @@ describe('beforeFetch', () => {
       .mockRejectedValueOnce(new Error('E_DPOP_PROOF_FAILED'))
       .mockRejectedValueOnce(new Error('E_DPOP_PROOF_FAILED'))
       .mockResolvedValueOnce(null);
-    const binding = createDeviceBinding(native, vi.fn());
+    const binding = createDeviceBinding(native);
     const sent: FetchAttempt[] = [];
 
     for (let retry = 0; retry < 4; retry++) {
@@ -190,7 +188,7 @@ describe('onFetchResponse', () => {
   test('feeds every response date to the native clock', async () => {
     const native = nativeModule();
 
-    await createDeviceBinding(native, vi.fn()).onFetchResponse(
+    await createDeviceBinding(native).onFetchResponse(
       attempt({}),
       response(200, {}, { date: 'Wed, 18 Nov 2026 12:00:00 GMT' }),
     );
@@ -201,7 +199,7 @@ describe('onFetchResponse', () => {
   test.each(['device_binding_proof_invalid', 'device_binding_proof_replayed'])(
     'fetches a signed request once more after %s',
     async code => {
-      const binding = createDeviceBinding(nativeModule(), vi.fn());
+      const binding = createDeviceBinding(nativeModule());
 
       await expect(binding.onFetchResponse(signed(), response(401, errors(code)))).resolves.toBe(true);
     },
@@ -210,7 +208,7 @@ describe('onFetchResponse', () => {
   test('records the server date before the refetch signs its proof', async () => {
     const native = nativeModule();
 
-    await createDeviceBinding(native, vi.fn()).onFetchResponse(
+    await createDeviceBinding(native).onFetchResponse(
       signed(),
       response(401, errors('device_binding_proof_invalid'), { date: 'Wed, 18 Nov 2026 12:20:00 GMT' }),
     );
@@ -219,7 +217,7 @@ describe('onFetchResponse', () => {
   });
 
   test('does not fetch again for an unsigned request, another error, or a success', async () => {
-    const binding = createDeviceBinding(nativeModule(), vi.fn());
+    const binding = createDeviceBinding(nativeModule());
 
     await expect(
       binding.onFetchResponse(attempt({ authorization: BOUND }), response(401, errors('device_binding_proof_invalid'))),
@@ -234,7 +232,7 @@ describe('onFetchResponse', () => {
   });
 
   test('leaves the body for clerk-js to read', async () => {
-    const binding = createDeviceBinding(nativeModule(), vi.fn());
+    const binding = createDeviceBinding(nativeModule());
     const rejected = response(401, errors('device_binding_proof_invalid'));
 
     await binding.onFetchResponse(signed(), rejected);
@@ -243,30 +241,15 @@ describe('onFetchResponse', () => {
   });
 });
 
-describe('afterResponse', () => {
-  test.each(['device_binding_proof_missing', 'device_binding_key_mismatch'])(
-    'drops the token the request sent after %s',
-    async code => {
-      const dropClientToken = vi.fn().mockResolvedValue(undefined);
+describe('rejectsClientToken', () => {
+  test.each(['device_binding_proof_missing', 'device_binding_key_mismatch'])('is true for a 401 with %s', code => {
+    expect(rejectsClientToken({ status: 401, payload: errors(code) })).toBe(true);
+  });
 
-      await createDeviceBinding(nativeModule(), dropClientToken).afterResponse(BOUND, {
-        status: 401,
-        payload: errors(code),
-      });
-
-      expect(dropClientToken).toHaveBeenCalledWith(BOUND);
-    },
-  );
-
-  test('keeps the token after any other response', async () => {
-    const dropClientToken = vi.fn();
-    const binding = createDeviceBinding(nativeModule(), dropClientToken);
-
-    await binding.afterResponse(BOUND, { status: 503, payload: errors('device_binding_proof_missing') });
-    await binding.afterResponse(BOUND, { status: 401, payload: errors('device_binding_proof_invalid') });
-    await binding.afterResponse(BOUND, { status: 401, payload: errors('authentication_invalid') });
-    await binding.afterResponse(null, { status: 401, payload: errors('device_binding_proof_missing') });
-
-    expect(dropClientToken).not.toHaveBeenCalled();
+  test('is false for any other response', () => {
+    expect(rejectsClientToken({ status: 503, payload: errors('device_binding_proof_missing') })).toBe(false);
+    expect(rejectsClientToken({ status: 401, payload: errors('device_binding_proof_invalid') })).toBe(false);
+    expect(rejectsClientToken({ status: 401, payload: errors('authentication_invalid') })).toBe(false);
+    expect(rejectsClientToken({ status: 401, payload: null })).toBe(false);
   });
 });

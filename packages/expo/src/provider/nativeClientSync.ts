@@ -28,6 +28,7 @@ export type SyncableClerk = {
 /** A token cache whose client JWT writes are compare-and-set against the token the request used. */
 export type ClientTokenCache = TokenCache & {
   saveClientToken: (token: string, requestToken: string | null) => Promise<void>;
+  dropClientToken: (requestToken: string) => Promise<void>;
 };
 
 type SingleFlight = { run: () => Promise<void>; current: () => Promise<void> | null };
@@ -39,6 +40,18 @@ type Engine = {
 };
 
 const noop = () => undefined;
+
+export async function clearClientTokenIfCurrent(tokenCache: TokenCache, token: string): Promise<void> {
+  const current = await Promise.resolve(tokenCache.getToken(CLERK_CLIENT_JWT_KEY)).catch(() => null);
+  if (current !== token) {
+    return;
+  }
+  await Promise.resolve(
+    tokenCache.clearToken
+      ? tokenCache.clearToken(CLERK_CLIENT_JWT_KEY)
+      : tokenCache.saveToken(CLERK_CLIENT_JWT_KEY, ''),
+  ).catch(noop);
+}
 
 let configuration: { publishableKey: string; proxyUrl: string | null; ready: () => Promise<boolean> } | null = null;
 let activeEngine: Engine | null = null;
@@ -253,29 +266,18 @@ export function createNativeClientSync(
         void native.refreshClient().catch(error => warn('Failed to refresh the native client.', error));
       }
     },
+    dropClientToken: async requestToken => {
+      if (await ready()) {
+        await setDeviceToken(null, requestToken);
+      }
+      await clearClientTokenIfCurrent(fallback(), requestToken);
+      if (mirroredToken === requestToken) {
+        mirroredToken = null;
+      }
+    },
   };
 
-  const dropClientToken = async (requestToken: string) => {
-    if (await ready()) {
-      await setDeviceToken(null, requestToken);
-    }
-    const kept = await Promise.resolve(fallback().getToken(CLERK_CLIENT_JWT_KEY)).catch(() => null);
-    if (kept === requestToken) {
-      const userCache = fallback();
-      await Promise.resolve(
-        userCache.clearToken
-          ? userCache.clearToken(CLERK_CLIENT_JWT_KEY)
-          : userCache.saveToken(CLERK_CLIENT_JWT_KEY, ''),
-      ).catch(noop);
-    }
-    if (mirroredToken === requestToken) {
-      mirroredToken = null;
-    }
-  };
-
-  const deviceBinding: DeviceBinding | null = signsRequests(native)
-    ? createDeviceBinding(native, dropClientToken)
-    : null;
+  const deviceBinding: DeviceBinding | null = signsRequests(native) ? createDeviceBinding(native) : null;
 
   const attach = (clerk: SyncableClerk): (() => void) => {
     let reconciling: Promise<void> | null = null;

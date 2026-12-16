@@ -335,8 +335,6 @@ describe('device binding', () => {
     };
   }
 
-  const proofMissing = { status: 401, payload: { errors: [{ code: 'device_binding_proof_missing' }] } };
-
   beforeEach(() => {
     vi.resetModules();
     mocks.appState.currentState = 'active';
@@ -370,14 +368,14 @@ describe('device binding', () => {
     expect(sync.deviceBinding).toBeNull();
   });
 
-  test('drops a token bound elsewhere from native storage and from the app cache', async () => {
+  test('drops a rejected token from native storage and from the app cache', async () => {
     const createNativeClientSync = await loadEngine();
     const token = bound(1);
     const native = signingNative(token);
     const cache = cacheWith(token);
     const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
 
-    await sync.deviceBinding!.afterResponse(token, proofMissing);
+    await sync.tokenCache.dropClientToken(token);
 
     expect(native.setDeviceToken).toHaveBeenCalledWith(null, token);
     await expect(native.getDeviceToken()).resolves.toBeNull();
@@ -391,7 +389,7 @@ describe('device binding', () => {
     const cache = cacheWith(rotated);
     const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
 
-    await sync.deviceBinding!.afterResponse(bound(1), proofMissing);
+    await sync.tokenCache.dropClientToken(bound(1));
 
     await expect(native.getDeviceToken()).resolves.toBe(rotated);
     expect(cache.clearToken).not.toHaveBeenCalled();
