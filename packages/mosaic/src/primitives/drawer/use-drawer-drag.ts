@@ -70,7 +70,7 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
   const sheetH = useRef(0);
   const openTime = useRef(0);
   const sampleStart = useRef({ y: 0, t: 0 });
-  const lastMove = useRef(0);
+  const lastMove = useRef({ y: 0, t: 0 });
   const vel = useRef(0); // px/ms, signed
   const captured = useRef<Element | null>(null);
   // Removes the current iOS `touchend` fallback listener (see `onPointerDown`),
@@ -200,6 +200,10 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
   }, []);
 
   const sample = useCallback((y: number, t: number): void => {
+    if ((y - lastMove.current.y) * vel.current < 0) {
+      sampleStart.current = { ...lastMove.current };
+      vel.current = 0;
+    }
     const dt = t - sampleStart.current.t;
     const dy = y - sampleStart.current.y;
     if (dt >= MIN_SAMPLE_MS || vel.current * dy <= 0 || Math.abs(dy) > Math.abs(vel.current) * MIN_SAMPLE_MS) {
@@ -208,7 +212,8 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
     if (dt >= MIN_SAMPLE_MS) {
       sampleStart.current = { y, t };
     }
-    lastMove.current = t;
+    lastMove.current.y = y;
+    lastMove.current.t = t;
   }, []);
 
   const onRelease = useCallback((e: { clientY: number; pointerId: number; type: string }): void => {
@@ -261,7 +266,7 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
     const swipe = curSwipe.current;
     // Signed (positive is downward). Keeping the sign means a fast *upward* flick
     // that ends net-downward isn't mistaken for a downward dismiss.
-    const v = clock() - lastMove.current <= RELEASE_VEL_MAX_AGE_MS ? vel.current : 0;
+    const v = clock() - lastMove.current.t <= RELEASE_VEL_MAX_AGE_MS ? vel.current : 0;
     // Faster flick => shorter exit; the styled layer reads this to scale duration.
     setVar(DrawerCssVars.swipeStrength, String(clamp(1 - Math.abs(v), 0.1, 1)));
 
@@ -307,6 +312,7 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
       startY.current = e.clientY;
       const t = clock();
       sampleStart.current = { y: e.clientY, t };
+      lastMove.current = { y: e.clientY, t };
       vel.current = 0;
       allowed.current = false;
       // Not `setIsDragging` yet: a press is not a drag. `data-swiping` — and everything the styled

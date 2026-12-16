@@ -86,7 +86,11 @@ function revealAboveKeyboard(
   const top = Math.max(bounds.top, viewport.offsetTop);
   const bottom = Math.min(bounds.bottom, viewport.offsetTop + viewport.height);
   const margin = Math.max(0, Math.min(target.height / 2, (bottom - top - target.height) / 2));
-  if (bottom <= top || (target.top >= top + margin && target.bottom <= bottom - margin)) {
+  if (
+    bottom <= top ||
+    (target.top <= top && target.bottom >= bottom) ||
+    (target.top >= top + margin && target.bottom <= bottom - margin)
+  ) {
     return;
   }
   let delta = (target.top + target.bottom - top - bottom) / 2;

@@ -75,6 +75,21 @@ describe('guardKeyboardFocus', () => {
     expect(scroll.scrollTo).toHaveBeenCalledWith({ top: 260, behavior: 'instant' });
   });
 
+  it('keeps an oversized textarea steady when it already fills the visible band', () => {
+    const scroll = scroller();
+    const textarea = document.createElement('textarea');
+    textarea.getBoundingClientRect = () => rect(0, 600);
+    scroll.append(textarea);
+    container.append(scroll);
+    textarea.focus();
+
+    openKeyboard();
+    viewport.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersToNextFrame();
+
+    expect(scroll.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('leaves a field that is already visible above the keyboard where it is', () => {
     const scroll = scroller();
     const input = field(100);

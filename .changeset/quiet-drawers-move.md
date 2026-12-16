@@ -2,4 +2,4 @@
 "@clerk/mosaic": patch
 ---
 
-Improve swipe gestures and keep focused fields visible above the mobile keyboard in drawers and compact dialogs.
+Swipe down to dismiss compact dialogs when outside dismissal is enabled. Keep focused fields visible above the mobile keyboard.

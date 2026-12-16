@@ -591,6 +591,27 @@ describe('Drawer', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
+    it('cancels a downward flick when the finger reverses within one frame', () => {
+      const onOpenChange = vi.fn();
+      render(
+        <DrawerFixture
+          defaultOpen
+          onOpenChange={onOpenChange}
+        />,
+      );
+      const popup = screen.getByRole('dialog');
+      stubHeight(popup, 400);
+      clock.t += OPEN_GRACE_PERIOD + 50;
+      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 80 });
+      clock.t += 8;
+      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 110 });
+      clock.t += 4;
+      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 105 });
+      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 105 });
+
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
     it('returns to rest when the system cancels a drag past the close threshold', () => {
       render(<DrawerFixture defaultOpen />);
       const popup = screen.getByRole('dialog');
