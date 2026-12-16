@@ -1,5 +1,5 @@
 ---
-'@clerk/nextjs': minor
+'@clerk/nextjs': patch
 ---
 
 **Breaking (preview):** `<SignUp />` from `@clerk/nextjs/preview` no longer works out its route from the current URL, so `path` is now required with path routing. `<SignUp />` from `@clerk/nextjs` is unchanged.
