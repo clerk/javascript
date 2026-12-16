@@ -338,6 +338,16 @@ The code card takes a reset method and shows the reset copy. The flow passes no 
   storyModule={Stories}
 />
 
+#### Waiting on the second factor
+
+Opened on a new password already set, by browser Back from factor-two or a reload, the screen returns to the second
+factor the password waits on. FAPI takes no other password then.
+
+<Story
+  name='ResetPasswordWaiting'
+  storyModule={Stories}
+/>
+
 #### Success
 
 The `resetPasswordSuccess` screen says the password changed while the session activates.

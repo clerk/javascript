@@ -9,9 +9,10 @@ import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn, type SignInProps } from '../sign-in';
 import {
   ACTIVATION,
-  confirmPasswordField,
+  codeSent,
   EMAIL,
-  newPasswordField,
+  emailCodeHeading,
+  enterSecondFactorCode,
   newPasswordHeading,
   openForgotPassword,
   PASSWORD,
@@ -21,10 +22,12 @@ import {
   RESET_BY_EMAIL,
   RESET_SUCCESS,
   resetToNewPassword,
+  screenOf,
   sessionOf,
   startHeading,
   submitIdentifier,
   submitNewPassword,
+  submitPassword,
   totpHeading,
   visit,
   waitOutResetSuccess,
@@ -32,6 +35,7 @@ import {
 
 const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
 const URL = '/sign-in/reset-password';
+const RESET_NOTICE = 'We need to verify your identity before resetting your password.';
 
 async function passwordCardFor(user: FakeSignInUser) {
   visit('/sign-in');
@@ -73,19 +77,96 @@ describe('the new password form in path routing', () => {
     expect(window.location.pathname).toBe(URL);
   });
 
-  it('moves to /sign-in/factor-two after a reset that needs a second factor, and browser Back returns to an empty form', async () => {
-    const { user } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
+  it('moves to /sign-in/factor-two after a reset that needs a second factor, and browser Back says the reset waits on it', async () => {
+    const { user, navigate, fapi } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
     await resetToNewPassword(user);
-
     await submitNewPassword(user);
     await totpHeading();
     await waitFor(() => expect(window.location.pathname).toBe('/sign-in/factor-two'));
+
     act(() => window.history.back());
 
     await waitFor(() => expect(window.location.pathname).toBe(URL));
+    const card = screenOf(await newPasswordHeading());
+    expect(card.getByText(RESET_NOTICE)).toBeInTheDocument();
+    expect(card.queryByLabelText('New password', { selector: 'input' })).toBeNull();
+    await user.click(card.getByRole('button', { name: 'Continue' }));
+    expect(await totpHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in/factor-two'));
+    await enterSecondFactorCode(user);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(fapi.signIn.passwordResets).toHaveLength(1);
+  });
+
+  it('keeps the emailed code when the card returns to factor-two, and leaves for start on its Back', async () => {
+    const { user, fapi } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL, secondFactors: ['email_code'] });
+    await resetToNewPassword(user);
+    await submitNewPassword(user);
+    await emailCodeHeading();
+    await codeSent();
+
+    act(() => window.history.back());
+    await user.click(screenOf(await newPasswordHeading()).getByRole('button', { name: 'Continue' }));
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in/factor-two'));
+    expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
+
+    act(() => window.history.back());
+    await user.click(screenOf(await newPasswordHeading()).getByRole('button', { name: 'Back' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+  });
+
+  it('says the reset waits on its second factor after a reload at /sign-in/reset-password', async () => {
+    const { user, unmount } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
+    await resetToNewPassword(user);
+    await submitNewPassword(user);
+    await totpHeading();
+
+    await reload(unmount, URL);
+
+    const card = screenOf(await newPasswordHeading());
+    expect(card.getByText(RESET_NOTICE)).toBeInTheDocument();
+    expect(card.queryByLabelText('New password', { selector: 'input' })).toBeNull();
+    expect(window.location.pathname).toBe(URL);
+  });
+
+  it('leaves for start on browser Back from the form, since the reset code is used', async () => {
+    const { user, fapi } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword(user);
+    expect(window.location.pathname).toBe(URL);
+
+    act(() => window.history.back());
+
+    expect(await startHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+    expect(fapi.signIn.attempts).toHaveLength(1);
+  });
+
+  it('shows the form after a reload at /sign-in/factor-one with a new password pending', async () => {
+    const { user, unmount } = await passwordCardFor({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword(user);
+
+    await reload(unmount, '/sign-in/factor-one');
+
     expect(await newPasswordHeading()).toBeInTheDocument();
-    expect(newPasswordField()).toHaveValue('');
-    expect(confirmPasswordField()).toHaveValue('');
+    await waitFor(() => expect(window.location.pathname).toBe(URL));
+  });
+
+  it('leaves one history entry when a required new password moves to factor-two', async () => {
+    const { user } = await passwordCardFor({ requiresNewPassword: true, secondFactors: ['totp'] });
+    await submitPassword(user);
+    await newPasswordHeading();
+    await submitNewPassword(user);
+    await totpHeading();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in/factor-two'));
+
+    act(() => window.history.back());
+
+    expect(await startHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
   });
 
   it('shows the form again after a reload with a new password pending', async () => {

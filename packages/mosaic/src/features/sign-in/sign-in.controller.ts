@@ -523,7 +523,7 @@ export function useSignInController(
         if (start) {
           send(start);
         }
-        moveTo(next.route, undefined);
+        moveTo(next.route, undefined, { replace: next.replace });
         return;
       }
       case 'finish':
@@ -607,6 +607,6 @@ export function useSignInController(
       onBack: two.onBack,
     },
     factorTwoHelp: { onEmailSupport, onBack: two.onBack },
-    resetPassword: { ...screenFlow, onBack: onEditIdentifier },
+    resetPassword: { ...screenFlow, onBack: onEditIdentifier, onContinue: () => moveTo('factorTwo', undefined) },
   };
 }

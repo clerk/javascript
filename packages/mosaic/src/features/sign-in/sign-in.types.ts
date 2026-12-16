@@ -55,7 +55,7 @@ export type SignInResult = {
 } & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 
 export type SignInNext =
-  | { type: 'route'; route: Exclude<SignInRoute, 'start'> }
+  | { type: 'route'; route: Exclude<SignInRoute, 'start'>; replace: boolean }
   /** `afterReset` shows the reset success message before the session activates, as `ui`'s reset success screen does. */
   | { type: 'finish'; sessionId: string; afterReset: boolean }
   | { type: 'stay' };
@@ -154,6 +154,8 @@ export interface SignInFactorTwoScreen extends SignInFactorTwoFlow {
 export interface SignInResetPasswordFlow extends SignInScreenFlow {
   /** Leaves the sign-in for start. */
   onBack: () => void;
+  /** Returns to the second factor a set new password waits on. */
+  onContinue: () => void;
 }
 
 export interface SignInResetPasswordScreen extends SignInResetPasswordFlow {
@@ -174,6 +176,13 @@ export interface SignInResetPasswordViewProps {
   isRequired: boolean;
   globalErrorMessage?: string;
   passwordFeedback?: FieldFeedback;
+  onBack: () => void;
+}
+
+export interface SignInResetPasswordWaitingViewProps {
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onContinue: () => void;
   onBack: () => void;
 }
 

@@ -122,6 +122,8 @@ export interface SignInResetPasswordModel {
   identifier: string;
   /** True when the sign-in asks for a new password without a reset code, as `ui`'s `ResetPassword` tells them apart. */
   isRequired: boolean;
+  /** True when a reset code's new password is set and waits on the second factor, which FAPI applies it after. */
+  waitsOnSecondFactor: boolean;
   validatePassword: (password: string) => Promise<FieldFeedback | undefined>;
   /** Sets the new password on the sign-in and returns where the sign-in is now. A sign-in already complete is returned as it is. */
   resetPassword: (values: { password: string; signOutOfOtherSessions: boolean }) => Promise<SignInResult>;

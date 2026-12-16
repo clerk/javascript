@@ -14,11 +14,75 @@ import type {
   SignInResetPasswordScreen,
   SignInResetPasswordValues,
   SignInResetPasswordViewProps,
+  SignInResetPasswordWaitingViewProps,
 } from '../sign-in.types';
 import { useSignInResetPasswordController } from './sign-in-reset-password.controller';
 
+/**
+ * The new password form, or, when it opens on a new password already set, the step that returns to the second factor
+ * it waits on, since FAPI takes no other password then. It chooses once, so a form that sets the password stays a form
+ * while the flow moves on.
+ */
 export function SignInResetPassword(props: SignInResetPasswordScreen) {
+  const [waitsOnSecondFactor] = useState(props.resetPassword.waitsOnSecondFactor);
+  return waitsOnSecondFactor ? (
+    <SignInResetPasswordWaitingView
+      isPending={props.isPending}
+      globalErrorMessage={props.globalErrorMessage}
+      onContinue={props.onContinue}
+      onBack={props.onBack}
+    />
+  ) : (
+    <SignInResetPasswordForm {...props} />
+  );
+}
+
+function SignInResetPasswordForm(props: SignInResetPasswordScreen) {
   return <SignInResetPasswordView {...useSignInResetPasswordController(props)} />;
+}
+
+export function SignInResetPasswordWaitingView({
+  isPending,
+  globalErrorMessage,
+  onContinue,
+  onBack,
+}: SignInResetPasswordWaitingViewProps) {
+  const m = useMessages('signIn');
+  const focusRef = useFlowAutoFocus<HTMLButtonElement>();
+
+  return (
+    <>
+      <Card.Header>
+        <Card.Title>{m.resetPassword.title}</Card.Title>
+        <Card.Description>{m.resetPasswordMfa.notice}</Card.Description>
+      </Card.Header>
+      <Card.Banner
+        role='alert'
+        color='negative'
+      >
+        {globalErrorMessage}
+      </Card.Banner>
+      <Card.Actions>
+        <Button
+          ref={focusRef}
+          type='button'
+          disabled={isPending}
+          onClick={onContinue}
+        >
+          {m.continue}
+        </Button>
+        <Button
+          type='button'
+          variant='outline'
+          color='neutral'
+          disabled={isPending}
+          onClick={onBack}
+        >
+          {m.back}
+        </Button>
+      </Card.Actions>
+    </>
+  );
 }
 
 export function SignInResetPasswordView({

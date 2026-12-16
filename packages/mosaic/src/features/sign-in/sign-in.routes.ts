@@ -37,7 +37,12 @@ function hasScreen(route: SignInRoute, result: SignInResult): boolean {
   }
 }
 
-/** What the flow does with a result a screen on `from` returned. A status with no screen yet stays. */
+const NO_OVERRIDE: AuthSessionOverride<never> = { type: 'none' };
+
+/**
+ * What the flow does with a result a screen on `from` returned. A status with no screen yet stays. A move replaces
+ * `from` when the result no longer allows it, as browser Back to it would only be corrected away.
+ */
 export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
   if (result.status === 'complete') {
     return {
@@ -48,13 +53,14 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
   }
   const next = STATUS_NEXT[result.status];
   return next !== 'stay' && next !== from && hasScreen(next, result)
-    ? { type: 'route', route: next }
+    ? { type: 'route', route: next, replace: correctRoute(from, NO_OVERRIDE, result) !== from }
     : { type: 'stay' };
 }
 
 /**
  * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws or with no
- * first factors at all, and stays for any later status, as `ui`'s does. Factor-two, the new-device check and the new
+ * first factors at all, and stays for any later status, as `ui`'s does, except a new password, whose verified code
+ * FAPI will not take again. Factor-two, the new-device check and the new
  * password form each need the sign-in to be waiting on them, and a sign-in waiting on another of them moves there. The
  * new password form also stays for a second factor while a reset code's reset is under way, so the reset's own move is
  * the only one and browser Back from factor-two shows the form again. A complete sign-in lists no factors, and keeps
@@ -67,6 +73,9 @@ export function correctRoute(
 ): SignInRoute {
   if (override.type !== 'none' || route === 'start' || result.status === 'complete') {
     return route;
+  }
+  if (route === 'factorOne' && result.status === 'new_password') {
+    return 'resetPassword';
   }
   if (route === 'factorOne') {
     return result.status !== 'identifier' && hasScreen('factorOne', result) ? 'factorOne' : 'start';

@@ -14,6 +14,7 @@ export function signInResetPassword(
     signInId: signIn.id,
     identifier: signIn.identifier ?? '',
     isRequired: result.status === 'new_password' && !isResetStrategy(signIn.firstFactorVerification.strategy),
+    waitsOnSecondFactor: result.status === 'second_factor',
     validatePassword,
     resetPassword: ({ password, signOutOfOtherSessions }) =>
       result.status === 'complete'

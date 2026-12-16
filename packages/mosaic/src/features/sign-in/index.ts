@@ -8,7 +8,10 @@ export { SignInFactorTwoBackupCodeView } from './sign-in-factor-two/sign-in-fact
 export { SignInFactorTwoCodeView } from './sign-in-factor-two/sign-in-factor-two-code';
 export { SignInFactorTwoMethodsView } from './sign-in-factor-two/sign-in-factor-two-methods';
 export { SignInFactorTwoTotpView } from './sign-in-factor-two/sign-in-factor-two-totp';
-export { SignInResetPasswordView } from './sign-in-reset-password/sign-in-reset-password';
+export {
+  SignInResetPasswordView,
+  SignInResetPasswordWaitingView,
+} from './sign-in-reset-password/sign-in-reset-password';
 export { SignInStartView } from './sign-in-start/sign-in-start';
 export { SignInView } from './sign-in.view';
 export type {
@@ -29,6 +32,7 @@ export type {
   SignInResetMethod,
   SignInResetPasswordValues,
   SignInResetPasswordViewProps,
+  SignInResetPasswordWaitingViewProps,
   SignInScreen,
   SignInStartValues,
   SignInStartViewProps,

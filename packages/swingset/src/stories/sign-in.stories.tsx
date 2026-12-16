@@ -31,6 +31,7 @@ import {
   SignInFactorTwoCodeView,
   SignInFactorTwoTotpView,
   SignInResetPasswordView,
+  SignInResetPasswordWaitingView,
   SignInStartView,
   SignInView,
 } from '@clerk/mosaic/features/sign-in';
@@ -628,6 +629,21 @@ export function ResetPasswordError() {
 
 export function ResetPasswordPending() {
   return <ResetPassword isPending />;
+}
+
+export function ResetPasswordWaiting() {
+  return (
+    <Surface
+      screen='resetPassword'
+      resetPassword={
+        <SignInResetPasswordWaitingView
+          isPending={false}
+          onContinue={noop}
+          onBack={noop}
+        />
+      }
+    />
+  );
 }
 
 export function ResetPasswordSuccess() {
