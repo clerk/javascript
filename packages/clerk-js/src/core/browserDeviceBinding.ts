@@ -204,19 +204,26 @@ export class BrowserDeviceBindingSigner {
 
   loadExistingKey(): Promise<BrowserDeviceKeyRecord | null> {
     const s = this.state;
-    if (s.status !== 'uninitialized') {
-      return s.status === 'loading'
-        ? s.promise.then(r => (r.status === 'ready' ? r.key : null))
-        : Promise.resolve(s.status === 'ready' ? s.key : null);
+    if (s.status === 'loading') {
+      return s.promise.then(r => (r.status === 'ready' ? r.key : null));
     }
-    return (this.#existingKeyPromise ??= readExistingKeyRecord(this.#frontendApi)
-      .then(key => (key ? ((this.state = { status: 'ready', key }), key) : null))
+    if (s.status === 'ready') {
+      return Promise.resolve(s.key);
+    }
+    this.#existingKeyPromise ??= timeLimit(readExistingKeyRecord(this.#frontendApi), KEY_LIMIT_MS)
+      .then(key => {
+        if (key && this.state === s) {
+          this.state = { status: 'ready', key };
+        }
+        return this.state.status === 'ready' ? this.state.key : null;
+      })
       .finally(() => {
         this.#existingKeyPromise = null;
-      }));
+      });
+    return this.#existingKeyPromise.catch(() => null);
   }
 
-  ensureKey(): Promise<BrowserDeviceSignerSettledState> {
+  ensureKey(existingOnly = false): Promise<BrowserDeviceSignerSettledState> {
     const s = this.state;
     if (s.status === 'loading') {
       return s.promise;
@@ -224,14 +231,26 @@ export class BrowserDeviceBindingSigner {
     if (s.status === 'ready' || (s.status === 'cannot_prove' && s.reason === 'crypto_unavailable')) {
       return Promise.resolve(s);
     }
-    const load = () => loadOrCreateKey(this.#frontendApi, this.now);
     const unavailable = () => failCannotProve('storage_unavailable');
-    const pending = this.#existingKeyPromise;
-    const settling = (pending ? pending.then(key => (key ? ({ status: 'ready', key } as const) : load())) : load())
+    if (existingOnly) {
+      return this.loadExistingKey().then(key => (key ? { status: 'ready', key } : unavailable()));
+    }
+    if (this.#existingKeyPromise) {
+      return timeLimit(
+        this.#existingKeyPromise.then(() => this.ensureKey()),
+        KEY_LIMIT_MS,
+      ).catch(unavailable);
+    }
+    const promise = timeLimit(loadOrCreateKey(this.#frontendApi, this.now), KEY_LIMIT_MS)
       .catch(unavailable)
-      .then(settled => (this.state = settled));
-    const promise = timeLimit(settling, KEY_LIMIT_MS).catch(unavailable);
-    this.state = { status: 'loading', promise };
+      .then(settled => {
+        if (this.state === loading) {
+          this.state = settled;
+        }
+        return settled;
+      });
+    const loading = { status: 'loading', promise } as const;
+    this.state = loading;
     return promise;
   }
 
@@ -330,7 +349,7 @@ export function attachBrowserDeviceBinding(
         signer.nativeObserved = true;
       } else if (isEnabled()) {
         browserRequests.add(request);
-        let settled = await signer.ensureKey();
+        let settled = await signer.ensureKey(Boolean(ticketKeyCheck));
         const needsStored = attempt.method === 'POST' && request.path?.match(NEEDS_STORED_KEY_RE);
         if (needsStored && settled.status === 'ready') {
           const { key } = settled;

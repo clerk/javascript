@@ -908,7 +908,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('strips #__clerk_key_ticket synchronously on attach and prevents concurrent ensureKey from creating a substitute key when A has no key', async () => {
+  it('strips the ticket synchronously and bootstraps a sponsor page without a substitute key', async () => {
     const loc = setWindowUrl('https://app.example.com/home?keep=1#__clerk_key_ticket=sync_ticket_123&part=2', { s: 1 });
     const fetchMock = vi.fn(() => Promise.resolve(makeJsonResponse({ response: {} })));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
@@ -928,14 +928,14 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(loc.locationObj.href).toBe('https://app.example.com/home?keep=1#part=2');
     expect(loc.getState()).toEqual({ s: 1 });
 
-    const existingPromise = signer.loadExistingKey();
-    const ensurePromise = signer.ensureKey();
-    expect(await existingPromise).toBeNull();
-    expect((await ensurePromise).status).toBe('ready');
+    expect(await signer.loadExistingKey()).toBeNull();
+    await fapiClient.request({ method: 'GET', path: '/client' });
+    expect(await signer.loadExistingKey()).toBeNull();
+    expect(fakeIdb.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API)).toBeUndefined();
 
     await flushMicrotasks();
     expect(navigate).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('handles duplicate tab 403 device_binding_enrollment_invalid and key-loss unavailable discovery without loops or reset', async () => {

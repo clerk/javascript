@@ -1072,6 +1072,31 @@ describe('recovery works again without a reload', () => {
     expect(server.calls.at(-1)?.key).toBe(store.key);
   });
 
+  it('after the first store read times out while a tab is loading', async () => {
+    await signIn(await openTab());
+    const key = store.key;
+    store.state = 'silent';
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    const opening = openTab();
+    await elapseAndSettle(11_000);
+    const tab = await opening;
+    expect(tab.session?.id).toBe('sess_1_1');
+    expect(server.calls.at(-1)?.key).toBeUndefined();
+
+    store.state = 'ready';
+    server.age(301);
+    const from = server.calls.length;
+    expect((await tab.client!.reload()).id).toBe('client_1');
+
+    expect(server.calls.slice(from).map(({ name, status, key: proofKey }) => [name, status, proofKey])).toEqual([
+      [GET_CLIENT, 401, key],
+      [tokensOf('sess_1_1'), 200, key],
+      [GET_CLIENT, 200, key],
+    ]);
+    expect(store.key).toBe(key);
+    expect(server.count(RESET)).toBe(0);
+  });
+
   it('after the recovery code failed to load once', async () => {
     const tab = await openTab();
     await signIn(tab);

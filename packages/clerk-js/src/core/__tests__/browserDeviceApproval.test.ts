@@ -44,6 +44,7 @@ class Origin {
   refusesKey = false;
   showsEnrolled = false;
   losesRedemption = false;
+  discoveryFailures = 0;
   answer: Record<string, unknown>;
 
   constructor(readonly holder: string) {
@@ -119,6 +120,10 @@ class Origin {
       case 'GET /client':
         return reply({ response: this.client(jkt), client: null });
       case 'POST /client/device_binding/discover':
+        if (this.discoveryFailures > 0) {
+          this.discoveryFailures--;
+          return refuse('service_unavailable', 503);
+        }
         return reply(this.answer);
       case 'POST /client/device_binding/keys': {
         const code = body.get('code') ?? '';
@@ -136,6 +141,8 @@ class Origin {
       case 'POST /client/device_binding/reset':
         this.clientId = 'client_2';
         this.signedIn = false;
+        document.cookie = '__client=; max-age=0; path=/';
+        document.cookie = '__client_bind=; max-age=0; path=/';
         return reply({ object: 'device_binding_reset', reset: true });
       case `POST /client/sessions/${SESSION_ID}/tokens`:
         if (this.refusesKey) {
@@ -206,6 +213,7 @@ function createKeyStore() {
   };
   return {
     open: () => request(() => ({ objectStoreNames: { contains: () => true }, close: () => {}, transaction })),
+    records,
   };
 }
 
@@ -387,7 +395,7 @@ describe('the approval trip', () => {
     expect(origin.count(RESET)).toBe(0);
   });
 
-  it.each(setups)('stops on unproven and resets only after approve is answered again for %s', async (_, setup) => {
+  it.each(setups)('keeps the client and stops repeat approval after an unproven return for %s', async (_, setup) => {
     const { clerk } = await comeBack(setup, 'unproven');
 
     expect(document.URL).toBe(setup.page);
@@ -399,9 +407,109 @@ describe('the approval trip', () => {
     await clerk.session!.getToken({ skipCache: true }).catch(() => null);
     await settle();
 
-    expect(origin.calls.filter(call => call.name === RESET).map(call => call.base)).toEqual([setup.proxyUrl ?? HOSTED]);
-    expect(clerk.client?.id).toBe('client_2');
+    expect(origin.count(RESET)).toBe(0);
+    expect(clerk.client?.id).toBe('client_1');
     expect(navigations.map(url => url.href.split('?')[0])).toEqual([`${setup.holder}${APPROVE_PATH}`]);
+
+    await openPage(setup.page, setup);
+    expect(navigations).toHaveLength(1);
+    expect(origin.count(RESET)).toBe(0);
+  });
+
+  it.each(['matching', 'expired', 'invalid'])(
+    'preserves the signed-in client when a proof-page read times out and the callback state is %s',
+    async state => {
+      const target = await startTrip(proxied);
+      document.cookie = '__client=original-client; path=/';
+      document.cookie = '__client_bind=original-credential; path=/';
+      const cookies = document.cookie;
+      const appStore = indexedDB;
+      const proofStore = createKeyStore();
+      vi.stubGlobal('indexedDB', proofStore);
+      const [{ loadOrCreateKey, readExistingKeyRecord }, { runProofPage }] = await Promise.all([
+        import('../browserDeviceKey'),
+        import('../browserDeviceProofPage'),
+      ]);
+      const frontendApi = target.hostname;
+      const holder = await loadOrCreateKey(frontendApi, Date.now);
+      expect(holder.status).toBe('ready');
+      const actualOpen = proofStore.open;
+      const held: Record<string, any> = {};
+      const open = vi.spyOn(proofStore, 'open').mockReturnValueOnce(held);
+      const replace = vi.fn();
+      const timedOut = await runProofPage({
+        frontendApi,
+        serverTime: Math.floor(Date.now() / 1000),
+        timeoutMs: 10,
+        url: target.href,
+        replace,
+      });
+      expect(timedOut).toContain('__clerk_dpop_none=1');
+      const result = actualOpen();
+      result.onsuccess = () => {
+        held.result = result.result;
+        held.onsuccess();
+      };
+      await settle();
+      expect(replace).toHaveBeenCalledExactlyOnceWith(timedOut);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(proofStore.records.size).toBe(1);
+      expect(holder.status === 'ready' && (await readExistingKeyRecord(frontendApi))?.publicJwk).toEqual(
+        holder.status === 'ready' && holder.key.publicJwk,
+      );
+      vi.stubGlobal('indexedDB', appStore);
+
+      const back = new URL(origin.visit(new URL(timedOut!), 'unproven'));
+      if (state === 'invalid') {
+        back.searchParams.set('__clerk_key_state', 'x'.repeat(32));
+      } else if (state === 'expired') {
+        const storageKey = sessionStorage.key(0)!;
+        const stored = JSON.parse(sessionStorage.getItem(storageKey)!);
+        sessionStorage.setItem(storageKey, JSON.stringify({ ...stored, expiresAt: Date.now() - 1 }));
+      }
+      const clerk = await openPage(back.href, proxied);
+      origin.refusesKey = true;
+      const before = origin.count(DISCOVER);
+      await expect(clerk.session!.getToken({ skipCache: true })).rejects.toMatchObject({ status: 401 });
+      expect(origin.count(DISCOVER)).toBe(before + 1);
+      expect(document.cookie).toBe(cookies);
+      expect(clerk.client?.id).toBe('client_1');
+      expect(origin.count(KEYS)).toBe(0);
+      expect(origin.count(RESET)).toBe(0);
+      expect(navigations).toHaveLength(1);
+
+      await openPage(proxied.page, proxied);
+      expect(origin.count(RESET)).toBe(0);
+      expect(navigations).toHaveLength(1);
+    },
+  );
+
+  it('starts approval after discovery recovers and the normal backoff elapses', async () => {
+    let now = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    origin = new Origin(HOSTED);
+    origin.discoveryFailures = 2;
+    vi.stubGlobal('fetch', origin.fetch);
+    const clerk = await openPage(proxied.page, proxied);
+    expect(origin.count(DISCOVER)).toBe(1);
+    expect(navigations).toHaveLength(0);
+    expect(sessionStorage.length).toBe(0);
+
+    origin.refusesKey = true;
+    const token = () => clerk.session!.getToken({ skipCache: true }).catch(() => null);
+    await token();
+    expect(origin.count(DISCOVER)).toBe(2);
+    now += 7_000;
+    await token();
+    expect(origin.count(DISCOVER)).toBe(2);
+    expect(navigations).toHaveLength(0);
+
+    now += 8_001;
+    await token();
+    expect(origin.count(DISCOVER)).toBe(3);
+    expect(navigations.map(url => url.href.split('?')[0])).toEqual([`${HOSTED}${APPROVE_PATH}`]);
+    expect(origin.count(RESET)).toBe(0);
+    expect(clerk.client?.id).toBe('client_1');
   });
 
   it('refuses a code that comes back with another state', async () => {
@@ -457,6 +565,25 @@ describe('an approve answer', () => {
   ])('is accepted %s', async (_, wrap) => {
     await openWith(wrap(new Origin(HOSTED).answer));
     expect(navigations.map(target => target.href.split('?')[0])).toEqual([valid]);
+  });
+
+  it('waits for a successful resolver load before starting an approval', async () => {
+    vi.doMock('tldts', () => {
+      throw new Error('Could not load the domain resolver');
+    });
+    let clerk;
+    try {
+      clerk = await openWith(new Origin(HOSTED).answer);
+      expect(navigations).toHaveLength(0);
+      expect(sessionStorage.length).toBe(0);
+    } finally {
+      vi.doUnmock('tldts');
+    }
+
+    origin.refusesKey = true;
+    await clerk.session!.getToken({ skipCache: true }).catch(() => null);
+    expect(navigations.map(url => url.href.split('?')[0])).toEqual([valid]);
+    expect(origin.count(RESET)).toBe(0);
   });
 
   it.each([
@@ -569,6 +696,11 @@ describe('an approve answer', () => {
     ['example.github.io', 'https://clerk.example.github.io', 1],
     ['example.github.io', 'https://clerk.other.github.io', 0],
     ['example.github.io', 'https://github.io', 0],
+    ['amazonaws.com', 'https://clerk.amazonaws.com', 1],
+    ['amazonaws.com', 'https://clerk.example.s3.amazonaws.com', 0],
+    ['example.s3.amazonaws.com', 'https://clerk.example.s3.amazonaws.com', 1],
+    ['example.s3.amazonaws.com', 'https://clerk.other.s3.amazonaws.com', 0],
+    ['example.unknown-suffix', 'https://clerk.example.unknown-suffix', 0],
   ])('from %s to %s starts %i approval trips', async (site, base, expected) => {
     origin = new Origin(base);
     vi.stubGlobal('fetch', origin.fetch);

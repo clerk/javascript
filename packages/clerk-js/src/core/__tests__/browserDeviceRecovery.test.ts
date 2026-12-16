@@ -1481,7 +1481,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     expect(allLogs).not.toContain(secretNonce);
   });
 
-  it('redeems a pending code callback during cold-start expired credential and refreshes cleanly, and resets once after unproven approval mismatch', async () => {
+  it('redeems a pending code callback during cold-start expired credential and refreshes cleanly', async () => {
     const fapiCode = createFapiClient({
       frontendApi: FRONTEND_API,
       instanceType: 'production',
@@ -1709,7 +1709,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     expect(secondCalls).toBe(2);
   });
 
-  it('skips handleUnauthenticated on unrecovered browser device_binding 401s while preserving it for unrelated 401s, and resets once after unproven approval mismatch', async () => {
+  it('skips handleUnauthenticated on unrecovered browser device_binding 401s and keeps the client after an unproven approval', async () => {
     let envServed = false;
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = toUrl(input);
@@ -1753,7 +1753,6 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     ).rejects.toMatchObject({ status: 401, errors: [{ code: 'authentication_invalid' }] });
     expect(unauthSpy).toHaveBeenCalledTimes(1);
 
-    // After unproven FAPI approval return, an enforced key_mismatch resets once instead of looping back to /approve
     const nowMs = 1_797_292_800_000;
     const fapiPre = createFapiClient({
       frontendApi: FRONTEND_API,
@@ -1840,12 +1839,11 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     expect(resetCalls).toBe(0);
     expect(navUnproven).not.toHaveBeenCalled();
 
-    // Now an enforced /tokens returns key_mismatch -> discovers approve, sees prior unproven -> resets once instead of looping to /approve
     const resU = await fapiU.request({ method: 'POST', path: '/client/sessions/sess_u/tokens', body: {} });
     expect(resU.status).toBe(401);
-    expect(resetCalls).toBe(1);
+    expect(resetCalls).toBe(0);
     expect(navUnproven).not.toHaveBeenCalled();
-    expect(currentClient.id).toBe('client_u_fresh');
+    expect(currentClient.id).toBe('client_u');
   });
 
   type RouteContext = { url: URL; body: string; call: number };
@@ -2248,9 +2246,10 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     });
 
     it.each([
-      ['the same client', 'a', 1],
-      ['another client with the same key', 'b', 0],
-    ])('uses an unproven return only for %s', async (_, currentId, resets) => {
+      ['the same client', 'a', 'approve'],
+      ['another client with the same key', 'b', 'approve'],
+      ['the same client with an authoritative reset', 'a', 'reset'],
+    ])('handles discovery after an unproven return for %s', async (_, currentId, action) => {
       const { signer: keyTab } = attachTab(null);
       const settled = await keyTab.ensureKey();
       if (settled.status !== 'ready') {
@@ -2283,14 +2282,14 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
       tab.client = boundClient(currentId);
       const calls = serve({
         [PASSKEYS]: keyMismatch,
-        [DISCOVER]: discovery(APPROVE),
+        [DISCOVER]: discovery(action === 'reset' ? { action } : APPROVE),
         [RESET]: () => makeJsonResponse({ object: 'device_binding_reset', reset: true }),
         'GET /client': () => makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) }),
       });
 
       await send('POST', '/me/passkeys', { body: {} });
       expect(count(calls, PASSKEYS)).toBe(1);
-      expect(count(calls, RESET)).toBe(resets);
+      expect(count(calls, RESET)).toBe(action === 'reset' ? 1 : 0);
     });
   });
 

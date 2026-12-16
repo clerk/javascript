@@ -302,34 +302,29 @@ export async function computeBrowserDeviceKeyJkt(jwk: BrowserDevicePublicJwk): P
   );
 }
 
-const parseApproveUrl = (raw: string): URL | null =>
-  tryOr(() => {
-    const path = APPROVE_URL_RE.exec(raw)?.[1];
-    if (!path?.endsWith(`/v1${DEVICE_BINDING_APPROVE_PATH}`)) {
-      return null;
-    }
-    const url = new URL(raw);
-    const { hostname, protocol } = window.location;
-    if (
-      url.pathname !== path ||
-      protocol !== 'https:' ||
-      !hostname.includes('.') ||
-      hostname.endsWith('.') ||
-      IPV4_RE.test(hostname)
-    ) {
-      return null;
-    }
-    const tldts = window.tldts;
-    if (typeof tldts?.getDomain === 'function') {
-      const options = { allowPrivateDomains: true };
-      const site = tldts.getDomain(hostname, options);
-      return site && site === tldts.getDomain(url.hostname, options) ? url : null;
-    }
-    const site = getPageSite();
-    return site && `.${hostname}`.endsWith(`.${site}`) && `.${url.hostname}`.endsWith(`.${site}`) ? url : null;
-  }, null);
+async function parseApproveUrl(raw: string): Promise<URL | null> {
+  const path = APPROVE_URL_RE.exec(raw)?.[1];
+  if (!path?.endsWith(`/v1${DEVICE_BINDING_APPROVE_PATH}`)) {
+    return null;
+  }
+  const url = tryOr(() => new URL(raw), null);
+  const { hostname, protocol } = window.location;
+  if (!url || url.pathname !== path || protocol !== 'https:' || hostname.endsWith('.') || url.hostname.endsWith('.')) {
+    return null;
+  }
+  const { parse } = await timeLimit(import('tldts'), REQUEST_LIMIT_MS);
+  const options = { allowPrivateDomains: true };
+  const site = parse(hostname, options);
+  const target = parse(url.hostname, options);
+  return (site.isIcann || site.isPrivate) &&
+    (target.isIcann || target.isPrivate) &&
+    site.domain &&
+    site.domain === target.domain
+    ? url
+    : null;
+}
 
-function parseDiscoveryResult(payload: unknown, expectTicket: boolean): BrowserDeviceDiscoveryResult {
+async function parseDiscoveryResult(payload: unknown, expectTicket: boolean): Promise<BrowserDeviceDiscoveryResult> {
   const d = unwrapFapiObject(payload);
   if (d?.object !== 'device_binding_discovery') {
     return UNAVAILABLE;
@@ -339,7 +334,7 @@ function parseDiscoveryResult(payload: unknown, expectTicket: boolean): BrowserD
     return { action, sessionId: sid };
   }
   if (action === 'approve' && isStr(au) && Object.keys(d).length === 3) {
-    const approveUrl = parseApproveUrl(au);
+    const approveUrl = await parseApproveUrl(au);
     return approveUrl ? { action, approveUrl } : UNAVAILABLE;
   }
   if (action === 'reset' && Object.keys(d).length === 2) {
@@ -421,7 +416,8 @@ export async function discoverBrowserDeviceBinding(
     if (!res.ok || res.status !== 200) {
       return { ok: false, status: res.status, errorCode: res.payload?.errors?.[0]?.code, result: UNAVAILABLE };
     }
-    return { ok: true, status: 200, result: parseDiscoveryResult(res.payload, params.state !== undefined) };
+    const result = await parseDiscoveryResult(res.payload, params.state !== undefined);
+    return active() ? { ok: true, status: 200, result } : DISCOVERY_FAIL;
   } catch {
     return DISCOVERY_FAIL;
   }
@@ -573,7 +569,6 @@ export function createBrowserDeviceEnrollmentController(
     discoverBrowserDeviceBinding(fapiClient, signer, { requireExistingKey: true, isEnabled, ...p });
   const attempted = new Set<string>();
   const classifiedClients = new Set<string>();
-  const unprovenKeys = new Set<string>();
   const spentRetries = new WeakMap<FapiRequestInit, number>();
   const renewals = new Map<string | undefined, number>();
   const clientWork = new Map<string, Promise<ClientWork>>();
@@ -820,11 +815,6 @@ export function createBrowserDeviceEnrollmentController(
       !codeParam ||
       !SAFE_TOKEN_RE.test(codeParam)
     ) {
-      if (errorParam === 'unproven' && stored.phase === 'awaiting_approval') {
-        if (stored.clientId) {
-          unprovenKeys.add(`${stored.clientId}:${stored.jkt}`);
-        }
-      }
       finishAndRestore(stored, 'failed', stored.phase === expectedPhase);
       return false;
     }
@@ -993,15 +983,13 @@ export function createBrowserDeviceEnrollmentController(
     const key = await signer.loadExistingKey();
     const jkt = key && (await computeBrowserDeviceKeyJkt(key.publicJwk).catch(() => null));
     const evidence = key && evidenceFor(key);
-    if (!jkt || !evidence || !stillEligible() || (!precomputed && isHeldOff(evidence))) {
+    if (!jkt || !evidence || inFlight || !stillEligible() || (!precomputed && isHeldOff(evidence))) {
       return;
     }
     const attemptKey = `${startClientId}:${jkt}`;
     if (attempted.has(attemptKey)) {
       return;
     }
-    attempted.add(attemptKey);
-
     const stored = readState();
     if (
       stored &&
@@ -1067,6 +1055,7 @@ export function createBrowserDeviceEnrollmentController(
       if (!writeState(tabState)) {
         return;
       }
+      attempted.add(attemptKey);
       if (actionResult.action === 'approve') {
         const { approveUrl } = actionResult;
         if (
@@ -1228,8 +1217,7 @@ export function createBrowserDeviceEnrollmentController(
       const client = getCurrentClient();
       return !client || client.signedInSessions.some(s => s.id === result.sessionId) ? 'renewed' : 'replaced';
     }
-    const jkt = await computeBrowserDeviceKeyJkt(dispatch.key.publicJwk);
-    if (result.action === 'reset' || (result.action === 'approve' && unprovenKeys.has(`${dispatch.clientId}:${jkt}`))) {
+    if (result.action === 'reset') {
       return reset(dispatch, evidence, isClientGet);
     }
     if (result.action === 'approve' || result.action === 'sponsor') {

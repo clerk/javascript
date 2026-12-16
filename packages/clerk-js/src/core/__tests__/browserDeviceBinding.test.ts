@@ -372,6 +372,7 @@ describe('browserDeviceBinding', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     globalThis.fetch = originalFetch;
     if (originalIndexedDBDescriptor) {
       Object.defineProperty(globalThis, 'indexedDB', originalIndexedDBDescriptor);
@@ -393,6 +394,37 @@ describe('browserDeviceBinding', () => {
   });
 
   describe('key generation, IndexedDB storage, and cross-tab locking', () => {
+    it.each([false, true])(
+      'ignores a timed-out read that returns after a newer key (existing only: %s)',
+      async existingOnly => {
+        const delayed: FakeIdbBehavior = {};
+        const previous = installFakeIdb(delayed);
+        const first = await new BrowserDeviceBindingSigner(FRONTEND_API).ensureKey();
+        const restored = installFakeIdb();
+        const second = await new BrowserDeviceBindingSigner(FRONTEND_API).ensureKey();
+        expect(first).toMatchObject({ status: 'ready' });
+        expect(second).toMatchObject({ status: 'ready' });
+        expect(second).not.toEqual(first);
+        const generateKey = vi.spyOn(globalThis.crypto.subtle, 'generateKey');
+        delayed.openDelayMs = 6_000;
+        Object.defineProperty(globalThis, 'indexedDB', { value: previous.factory });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const signer = new BrowserDeviceBindingSigner(FRONTEND_API);
+
+        const existing = existingOnly ? signer.loadExistingKey() : null;
+        const pending = signer.ensureKey(existingOnly);
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(await pending).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+        expect(await existing).toBeNull();
+
+        Object.defineProperty(globalThis, 'indexedDB', { value: restored.factory });
+        expect(await signer.ensureKey(existingOnly)).toEqual(second);
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(signer.state).toEqual(second);
+        expect(generateKey).not.toHaveBeenCalled();
+      },
+    );
+
     it('generates a non-extractable P-384 key and stores it under the shared R15 names and lock', async () => {
       const fixedNow = 1_797_292_800_123;
       const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => fixedNow });

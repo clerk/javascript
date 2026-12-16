@@ -122,6 +122,12 @@ const common = ({ mode, variant, disableRHC = false }) => {
             chunks: 'all',
             enforce: true,
           },
+          browserDeviceDomainResolver: {
+            test: /[\\/]node_modules[\\/]tldts(?:-core)?[\\/]/,
+            name: 'browser-device-domain-resolver',
+            chunks: 'async',
+            enforce: true,
+          },
           defaultVendors: {
             minChunks: 1,
             test: module => {
