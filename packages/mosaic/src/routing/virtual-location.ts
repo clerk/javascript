@@ -11,6 +11,7 @@ export function createVirtualLocation(slot: Slot, actions: OwnerRegistryActions)
     useSegmentParts: () => useVirtualSegment(id),
     write: parts => actions.write(id, parts),
     clear: () => actions.write(id, undefined),
+    hasRendered: () => true,
     own: () => actions.own({ slot: id, mode: 'virtual', base: '', modal: slot.modal, scope: true, name: slot.name }),
   };
 }

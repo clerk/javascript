@@ -210,6 +210,14 @@ describe('prefilling the form from the URL', () => {
     expect(emailField()).toHaveValue(OTHER_EMAIL);
   });
 
+  it.each(MODES)('prefills the email from the hash over the query, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(`${page}?email_address=${encodeURIComponent(EMAIL)}#/?email_address=${QUERY_EMAIL}`);
+    await renderSignUp({}, props);
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+  });
+
   it('takes a value from the query over the same value from initialValues, and keeps the rest of initialValues', async () => {
     visitWithQuery(`/sign-up?email_address=${QUERY_EMAIL}`);
     await renderSignUp(

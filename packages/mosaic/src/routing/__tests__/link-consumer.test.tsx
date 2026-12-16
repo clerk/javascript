@@ -1,7 +1,7 @@
 import { logger } from '@clerk/shared/logger';
-import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { defineModalSurface } from '../../modals/define-modal-surface';
@@ -429,5 +429,185 @@ describe('a keyed route in the hash', () => {
 
     expect(await screen.findByRole('heading', { name: 'Linked modal' })).toBeInTheDocument();
     expect(url()).toBe('/page');
+  });
+});
+
+describe('what a component renders while a route for it is in the hash', () => {
+  function Recorder({
+    seen,
+    ...options
+  }: {
+    seen: Array<string | undefined>;
+    routing: RoutingMode;
+    routingKey?: string;
+  }) {
+    const { route } = useRouterScope(routes, {
+      ...options,
+      path: options.routing === 'path' ? '/user' : undefined,
+      root: 'index',
+    });
+    useEffect(() => {
+      if (seen.at(-1) !== route) {
+        seen.push(route);
+      }
+    });
+    return null;
+  }
+
+  it.each([
+    { routing: 'virtual', at: '/user#/security' },
+    { routing: 'path', at: '/user#/security' },
+    { routing: 'query', at: '/user#/security' },
+    { routing: 'hash', at: '/user#/security?redirect_url=%2Fnext' },
+    { routing: 'virtual', routingKey: 'user', at: '/user#user=/security' },
+  ] as const)('reports no route, then the one in $at, in $routing routing', async ({ at, ...options }) => {
+    window.history.replaceState(null, '', at);
+    const seen: Array<string | undefined> = [];
+    render(
+      <Page>
+        <Recorder
+          {...options}
+          seen={seen}
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(seen.filter(name => name !== undefined)).toEqual(['security']);
+  });
+
+  it('reports no route, then the one in the hash, when it mounts after the page loaded', async () => {
+    window.history.replaceState(null, '', '/user#/security');
+    const seen: Array<string | undefined> = [];
+    const view = render(<Page>{null}</Page>);
+    await flush();
+    view.rerender(
+      <Page>
+        <Recorder
+          routing='virtual'
+          seen={seen}
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(seen.filter(name => name !== undefined)).toEqual(['security']);
+  });
+
+  it.each([
+    { routing: 'path', hook: 'usePathname', read: () => window.location.pathname },
+    { routing: 'query', hook: 'useSearchParams', read: () => window.location.search },
+  ] as const)(
+    'reports no route, then the one in the hash, in $routing routing when the host renders the new URL late',
+    async ({ routing, hook, read }) => {
+      window.history.replaceState(null, '', '/user#/security');
+      const replaceState = window.history.replaceState.bind(window.history);
+      let update: () => void = () => {};
+      const adapter: RoutingOptions['adapter'] = {
+        [hook]: () => {
+          const [value, setValue] = useState(read);
+          update = () => setValue(read());
+          return value;
+        },
+        replace: to => {
+          replaceState(null, '', to);
+          setTimeout(() => update(), 30);
+        },
+      };
+      const seen: Array<string | undefined> = [];
+      render(
+        <Page routing={{ adapter }}>
+          <Recorder
+            routing={routing}
+            seen={seen}
+          />
+        </Page>,
+      );
+      await waitFor(() => expect(seen.at(-1)).toBe('security'));
+
+      expect(seen.filter(name => name !== undefined)).toEqual(['security']);
+    },
+  );
+
+  it('reports no route in hash routing until the params beside it have moved', async () => {
+    window.history.replaceState(null, '', '/user#/security?redirect_url=%2Fnext');
+    const searches: string[] = [];
+    function Probe() {
+      const { route } = useRouterScope(routes, { routing: 'hash', root: 'index' });
+      useEffect(() => {
+        if (route !== undefined) {
+          searches.push(window.location.search);
+        }
+      }, [route]);
+      return null;
+    }
+    render(
+      <Page>
+        <Probe />
+      </Page>,
+    );
+    await flush();
+
+    expect(new Set(searches)).toEqual(new Set(['?redirect_url=%2Fnext']));
+  });
+
+  it('reports no route, then the one in the hash, when the host moves its pathname in a transition', async () => {
+    window.history.replaceState(null, '', '/user#/security');
+    const adapter: RoutingOptions['adapter'] = {
+      usePathname: () => {
+        const [pathname, setPathname] = useState(window.location.pathname);
+        useEffect(() => {
+          const original = window.history.replaceState.bind(window.history);
+          window.history.replaceState = (state, unused, to) => {
+            original(state, unused, to);
+            startTransition(() => setPathname(window.location.pathname));
+          };
+          return () => {
+            window.history.replaceState = original;
+          };
+        }, []);
+        return pathname;
+      },
+    };
+    const seen: Array<string | undefined> = [];
+    render(
+      <Page routing={{ adapter }}>
+        <Recorder
+          routing='path'
+          seen={seen}
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(seen.filter(name => name !== undefined)).toEqual(['security']);
+  });
+
+  it.each(['/user', '/user#top', '/user#tab=2', '/user#billing=/plans'])(
+    'reports its root before the browser paints when nothing in %s is for it',
+    at => {
+      window.history.replaceState(null, '', at);
+      render(
+        <Page>
+          <Owner routing='virtual' />
+        </Page>,
+      );
+
+      expect(route()).toBe('index');
+    },
+  );
+
+  it('reports its root once a route it refuses has been looked at', async () => {
+    window.history.replaceState(null, '', '/user#/../admin');
+    vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    render(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('index');
+    expect(url()).toBe('/user#/../admin');
   });
 });

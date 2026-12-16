@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useInsertionEffect } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -60,9 +61,12 @@ describe('Waitlist', () => {
       expect(joinButton()).toHaveAttribute('aria-disabled', 'true');
     });
 
-    it('fills in the email address from the query string', async () => {
+    it.each([
+      { place: 'query string', url: '?email_address=bob%40example.com' },
+      { place: 'hash', url: '#/?email_address=bob%40example.com' },
+    ])('fills in the email address from the $place', async ({ url }) => {
       const originalUrl = window.location.href;
-      window.history.replaceState(null, '', '?email_address=bob%40example.com');
+      window.history.replaceState(null, '', url);
       onTestFinished(() => window.history.replaceState(null, '', originalUrl));
       const fapi = serveFapi();
       await renderWaitlist();
@@ -72,6 +76,20 @@ describe('Waitlist', () => {
 
       await screen.findByRole('heading', { name: 'Thanks for joining the waitlist!' });
       expect(fapi.waitlistEntries).toEqual(['bob@example.com']);
+    });
+
+    it('fills in the email address when the host updates the URL after rendering the page', async () => {
+      const originalUrl = window.location.href;
+      onTestFinished(() => window.history.replaceState(null, '', originalUrl));
+      function WaitlistPage() {
+        useInsertionEffect(() => window.history.pushState(null, '', '?email_address=bob%40example.com'), []);
+        return <Waitlist />;
+      }
+      serveFapi();
+      const { rerender } = await renderWithClerk(<div />);
+      rerender(<WaitlistPage />);
+
+      expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue('bob@example.com');
     });
   });
 

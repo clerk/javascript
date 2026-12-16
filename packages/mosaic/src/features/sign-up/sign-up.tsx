@@ -9,7 +9,7 @@ import { mountPath } from '../../routing/slot';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
-import { readWindowUrl } from '../../routing/window-location';
+import { useSearchParams } from '../../routing/use-url';
 import {
   isTaskChooseOrganizationReady,
   TaskChooseOrganizationContent,
@@ -75,6 +75,10 @@ function RoutedSignUp({
     root: 'start',
   });
 
+  if (router.route === undefined) {
+    return <>{props.fallback}</>;
+  }
+
   return (
     <MosaicRoutingScope scope={router.scope}>
       <SignUpContent
@@ -100,7 +104,8 @@ function SignUpContent({
   signInUrl,
   waitlistUrl,
 }: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
-  const [query] = useState(() => signUpArrivalQuery(new URLSearchParams(readWindowUrl()?.search)));
+  const searchParams = useSearchParams();
+  const [query] = useState(() => signUpArrivalQuery(searchParams));
   const [ticket, setTicket] = useState(query.ticket);
   const model = useSignUpModel({
     initialValues,

@@ -1,7 +1,7 @@
 import { __internal_useClerkSignal } from '@clerk/shared/react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useInsertionEffect, useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
@@ -23,6 +23,7 @@ import {
   RouteProbe,
   signedInSession,
   submitStart,
+  visitWithQuery,
   watchFor,
   watchForHeading,
 } from './sign-up.fixtures';
@@ -150,6 +151,38 @@ describe('opening an invitation', () => {
     expect(fapi.signUp.updates[0].get('password')).toBe(PASSWORD);
     expect(fapi.client.sessions).toHaveLength(1);
     expect(window.location.search).not.toContain('__clerk_ticket');
+  });
+
+  it.each([
+    { routing: 'virtual', page: '/app', props: {} },
+    { routing: 'keyed virtual', page: '/app', props: { routingKey: 'sign-up' } },
+    { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
+  ] as const)('redeems an invitation a link carries in its hash, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(`${page}#/?__clerk_ticket=tkt_invite`);
+    const { fapi } = await renderSignUp({ signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } } }, props);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(fapi.signUp.creations.map(creation => creation.get('ticket'))).toEqual(['tkt_invite']);
+  });
+
+  it.each([
+    { place: 'query', to: '/app?__clerk_ticket=tkt_invite' },
+    { place: 'hash', to: '/app#/?__clerk_ticket=tkt_invite' },
+  ])('redeems an invitation in the $place when the host updates the URL after rendering the page', async ({ to }) => {
+    function SignUpPage() {
+      useInsertionEffect(() => window.history.pushState(null, '', to), []);
+      return <SignUp />;
+    }
+    visitWithQuery('/previous');
+    const fapi = serveFapi({
+      environment: environment(),
+      signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } },
+    });
+    const { rerender } = await renderWithClerk(<div />);
+    rerender(<SignUpPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(fapi.signUp.creations.map(creation => creation.get('ticket'))).toEqual(['tkt_invite']);
   });
 
   it.each([

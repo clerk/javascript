@@ -90,6 +90,14 @@ export function markSettled(): void {
   }
 }
 
+export function afterParkedWrites(callback: () => void): void {
+  if (settled) {
+    callback();
+  } else {
+    parked.push(callback);
+  }
+}
+
 export function isSameOrigin(url: string): boolean {
   if (!hasWindow()) {
     return true;
@@ -126,9 +134,5 @@ export function writeWindowUrl(target: string | (() => string | undefined), repl
   };
 
   // See comment about settled/parked up top
-  if (settled) {
-    write();
-  } else {
-    parked.push(write);
-  }
+  afterParkedWrites(write);
 }

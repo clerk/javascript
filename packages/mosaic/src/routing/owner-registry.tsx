@@ -53,10 +53,20 @@ export interface Owner {
 
 export type Owners = ReadonlyArray<Owner>;
 
+export interface Waiter {
+  onHandedOver: () => void;
+}
+
+export type Waiters = ReadonlyArray<Waiter>;
+
 export interface OwnerRegistryActions {
   write: VirtualWrite;
   own: (owner: Owner) => () => void;
   owners: () => Owners;
+  wait: (waiter: Waiter) => () => void;
+  waiters: () => Waiters;
+  markReady: () => void;
+  isReady: () => boolean;
 }
 
 const VirtualEntriesContext = createContext<VirtualEntries | undefined>(undefined);
@@ -70,6 +80,7 @@ export interface OwnerRegistryProviderProps {
 export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProviderProps) {
   const [entries, setEntries] = useState<VirtualEntries>(() => new Map(Object.entries(initial ?? {})));
   const [owners, setOwners] = useState<Owners>(() => []);
+  const [waiters, setWaiters] = useState<Waiters>(() => []);
   const [actions] = useState<OwnerRegistryActions>(() => {
     const write: VirtualWrite = (slot, parts) => {
       setEntries(previous => {
@@ -86,8 +97,23 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
       });
     };
     let current: Owners = [];
+    let waiting: Waiters = [];
+    let ready = false;
     return {
       write,
+      waiters: () => waiting,
+      wait: waiter => {
+        waiting = [...waiting, waiter];
+        setWaiters(waiting);
+        return () => {
+          waiting = waiting.filter(other => other !== waiter);
+          setWaiters(waiting);
+        };
+      },
+      markReady: () => {
+        ready = true;
+      },
+      isReady: () => ready,
       owners: () => current,
       own: owner => {
         const entry = { ...owner };
@@ -134,6 +160,7 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
         {children}
         <LinkConsumer
           owners={owners}
+          waiters={waiters}
           actions={actions}
         />
       </VirtualEntriesContext.Provider>

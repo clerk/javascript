@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 
 import { CardContext } from '../../components/card';
+import { useUrlReady } from '../../routing/use-url';
 import type { WaitlistReadyModel } from './waitlist.controller';
 import { useWaitlistController } from './waitlist.controller';
 import { useWaitlistModel } from './waitlist.model';
@@ -31,7 +32,12 @@ import { WaitlistView } from './waitlist.view';
  * />
  * ```
  */
-export function Waitlist({ fallback, elevation, ...options }: WaitlistProps = {}): ReactElement {
+export function Waitlist(props: WaitlistProps = {}): ReactElement {
+  const isUrlReady = useUrlReady();
+  return isUrlReady ? <WaitlistContent {...props} /> : <>{props.fallback}</>;
+}
+
+function WaitlistContent({ fallback, elevation, ...options }: WaitlistProps): ReactElement {
   const model = useWaitlistModel(options);
   const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 

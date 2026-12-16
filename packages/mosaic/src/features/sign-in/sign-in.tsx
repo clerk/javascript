@@ -71,6 +71,11 @@ function RoutedSignIn({
 }: SignInProps & { routing: SignInRouting }): ReactElement {
   const path = mountPath(routing, mountedAt, '/sign-in', 'SignIn');
   const router = useRouterScope(signInRoutes, { routing, path, routingKey, name: 'SignIn', root: 'start' });
+
+  if (router.route === undefined) {
+    return <>{fallback}</>;
+  }
+
   return (
     <MosaicRoutingScope scope={router.scope}>
       <SignInContent

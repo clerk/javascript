@@ -9,6 +9,7 @@ import type { RoutingMode, Slot, SlotOptions } from './slot';
 import { ModalSlotContext, resolveSlot, slotId } from './slot';
 import type { UrlRoutingMode } from './url-location';
 import { createSegmentCodec, urlWith, urlWithout } from './url-location';
+import { encodeParts } from './url-params';
 import { createVirtualLocation } from './virtual-location';
 import type { HostUrl } from './window-location';
 import { isSameOrigin, notifyWindowUrl, readWindowUrl, useWindowUrl, writeWindowUrl } from './window-location';
@@ -48,6 +49,10 @@ function hostUrlOf({ pathname, search, hash }: ReturnType<NonNullable<ReadUrl>>)
   };
 }
 
+export function currentUrl(readUrl: ReadUrl): HostUrl | undefined {
+  return readUrl === undefined ? readWindowUrl() : hostUrlOf(readUrl());
+}
+
 // A write composes from where it lands, plus our change. Without `push` and `replace` it lands in
 // `history`, so it starts from the address bar; a parked write starts from the address bar as it is
 // when it lands. Through `push` or `replace` it starts from the router's own location when the
@@ -72,7 +77,7 @@ export function navigateTo(
     }, replace);
     return;
   }
-  const from = readUrl === undefined ? readWindowUrl() : hostUrlOf(readUrl());
+  const from = currentUrl(readUrl);
   const url = from === undefined ? undefined : build(from);
   if (url === undefined) {
     return;
@@ -141,7 +146,7 @@ function useUrlModeWriter(mode: UrlRoutingMode, slot: Slot) {
 // other fields matter only to a write, which preserves them from the address bar, or from the
 // adapter's `readUrl` when it has one.
 function useUrlModeLocation(mode: UrlRoutingMode, slot: Slot): MosaicLocation {
-  const { reads } = useRoutingConfig();
+  const { reads, readUrl } = useRoutingConfig();
   const { own } = useOwnerRegistry();
   const fromWindow = useWindowUrl(true);
   const { codec, write, clear } = useUrlModeWriter(mode, slot);
@@ -165,6 +170,11 @@ function useUrlModeLocation(mode: UrlRoutingMode, slot: Slot): MosaicLocation {
   return useMemo<MosaicLocation>(
     () => ({
       useSegmentParts: () => parts,
+      hasRendered: () => {
+        const url = currentUrl(readUrl);
+        const landed = url === undefined ? undefined : codec.read(url[codec.field]);
+        return landed === undefined || encodeParts(codec.decode(landed)) === encodeParts(parts ?? []);
+      },
       write,
       clear,
       own: () =>
@@ -177,7 +187,7 @@ function useUrlModeLocation(mode: UrlRoutingMode, slot: Slot): MosaicLocation {
           name: slot.name,
         }),
     }),
-    [parts, write, clear, own, mode, slot],
+    [parts, codec, readUrl, write, clear, own, mode, slot],
   );
 }
 

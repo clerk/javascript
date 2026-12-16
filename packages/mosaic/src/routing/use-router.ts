@@ -10,9 +10,10 @@ import { isRouteName, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
 import { createSegmentCodec, urlOf, withParts } from './url-location';
-import { withReturnParams, writePair } from './url-params';
+import { holdsRouteFor, withReturnParams, writePair } from './url-params';
 import type { MosaicLocationOptions } from './use-mosaic-location';
 import { navigateTo, useFixedRoutingMode, useMosaicLocation, useSlot } from './use-mosaic-location';
+import { useUrlWait } from './use-url';
 import { readWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
@@ -121,13 +122,13 @@ export interface RouterScopeOptions<Routes extends RouteTable> {
   // The route that lives at the base. It is matched by the segment with no parts and `go` writes
   // that segment for it, whatever pattern the table gives it; that pattern is accepted too and
   // canonicalised to the base. Any other parts no route matches show the root and are replaced
-  // with the base as well. The owner of a segment always decides what unknown parts mean, so
-  // `route` below is never undefined, and because every owner's fallback is its base, two owners
-  // of one base cannot redirect each other.
+  // with the base as well. The owner of a segment always decides what unknown parts mean, and
+  // because every owner's fallback is its base, two owners of one base cannot redirect each other.
   root: RouteName<Routes>;
   // Whether the table is settled. While false the scope reports no route and writes nothing, so a
   // segment the table cannot match yet is kept until it can. Pass it when the routes depend on data
-  // that has not arrived, and handle the undefined route that comes with it.
+  // that has not arrived. The scope also reports no route until a route for it in the hash has been
+  // handed over, so every owner handles the undefined route.
   ready?: boolean;
   // Where parts nothing matches go instead of the root, asked with the parts; a profile
   // sends an unknown page in the organization group to that group's first page. Returning nothing,
@@ -142,23 +143,30 @@ export interface RouterScope<Routes extends RouteTable, Name = RouteName<Routes>
   scope: RoutingScope<Routes>;
 }
 
+export type PendingRouterScope<Routes extends RouteTable> = RouterScope<Routes> | RouterScope<Routes, undefined>;
+
 // For the component that owns a segment of the location. It creates the scope nested routers read,
 // and it is the only router that redirects.
 export function useRouterScope<const Routes extends RouteTable>(
   routes: Routes,
-  options: RouterScopeOptions<Routes> & { ready: boolean },
-): RouterScope<Routes, RouteName<Routes> | undefined>;
-export function useRouterScope<const Routes extends RouteTable>(
-  routes: Routes,
-  options: Omit<RouterScopeOptions<Routes>, 'ready'>,
-): RouterScope<Routes>;
-export function useRouterScope<const Routes extends RouteTable>(
-  routes: Routes,
-  { routing: requested, path, routingKey, modal, name, root, ready = true, notFound }: RouterScopeOptions<Routes>,
-): RouterScope<Routes, RouteName<Routes> | undefined> {
+  {
+    routing: requested,
+    path,
+    routingKey,
+    modal,
+    name,
+    root,
+    ready: settled = true,
+    notFound,
+  }: RouterScopeOptions<Routes>,
+): PendingRouterScope<Routes> {
   const routing = useFixedRoutingMode(requested);
+  const slot = useSlot({ routing, path, routingKey, modal, name });
+  const holdsRoute = useCallback((hash: string) => holdsRouteFor(hash, slot), [slot]);
   const rooted: Routes = { ...routes, [root]: '' };
   const { location, table, router, segment } = useRouting(rooted, { routing, path, routingKey, modal, name });
+  const isUrlReady = useUrlWait({ holdsRoute, hasRendered: location.hasRendered });
+  const ready = settled && isUrlReady;
   const held = useOwnedSegment(location, segment, routing === 'virtual');
   const { parts, matched } = useMatch(router, held);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
@@ -201,8 +209,11 @@ export function useRouterScope<const Routes extends RouteTable>(
     }
   }, [parts, fallback, location, table]);
 
-  return useMemo(
-    () => ({ route: current?.name, params: current?.params ?? EMPTY_PARAMS, go: router.go, scope }),
+  return useMemo<PendingRouterScope<Routes>>(
+    () =>
+      current === undefined
+        ? { route: undefined, params: EMPTY_PARAMS, go: router.go, scope }
+        : { route: current.name, params: current.params, go: router.go, scope },
     [router, scope, current],
   );
 }

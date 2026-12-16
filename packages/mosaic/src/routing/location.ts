@@ -19,5 +19,6 @@ export interface MosaicLocation {
   useSegmentParts: () => SegmentParts | undefined;
   write: (parts: SegmentParts, options?: WriteOptions) => void;
   clear: () => void;
+  hasRendered: () => boolean;
   own: () => () => void;
 }

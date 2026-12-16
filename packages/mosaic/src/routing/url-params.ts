@@ -1,6 +1,7 @@
 import { SIGN_IN_INITIAL_VALUE_KEYS, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
 
 import type { SegmentParts } from './location';
+import type { Slot } from './slot';
 
 // Parts as text: encoded one by one and joined with `/`, each part decoded exactly once. A part holds
 // no slash. The URL is anyone's to write, so a malformed escape reads as no parts rather than
@@ -147,6 +148,22 @@ export function splitHashPairs(pairs: string): { flow: string; kept: string } {
 
 export function slotNames(pairs: string): string[] {
   return pairsOf(pairs).filter(isSlotPair).map(nameOf);
+}
+
+export function holdsParams(hash: string): boolean {
+  const slots = readHash(hash);
+  return slots?.path !== undefined && splitHashPairs(slots.pairs).flow !== '';
+}
+
+export function holdsRouteFor(hash: string, { mode, key, modal }: Slot): boolean {
+  const slots = readHash(hash);
+  if (slots === undefined) {
+    return false;
+  }
+  if (key !== undefined) {
+    return mode === 'virtual' && slotNames(slots.pairs).includes(key);
+  }
+  return !modal && mode !== 'hash' && slots.path !== undefined;
 }
 
 // The query a redirect comes back with on a page the host owns: the page's own with the params the

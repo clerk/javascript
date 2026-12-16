@@ -165,6 +165,7 @@ export function UserProfileSurface({
   }
 
   const viewProps: AccountViewProps = {
+    fallback,
     elevation: 'flush',
     path: mountPath(routing, path, '/user', combined ? 'Profile' : 'UserProfile'),
     routing,
@@ -187,7 +188,6 @@ export function UserProfileSurface({
           key={routing}
           {...viewProps}
           organizationProfileProps={organizationProfileProps}
-          fallback={fallback}
         />
       ) : (
         <AccountUserProfileView
@@ -204,9 +204,10 @@ type AccountViewProps = Omit<UserProfileViewProps, 'activePage' | 'onPageChange'
   routing: RoutingMode;
   routingKey: string | undefined;
   name: string;
+  fallback: ReactNode;
 };
 
-function AccountUserProfileView({ path, routing, routingKey, name, ...viewProps }: AccountViewProps) {
+function AccountUserProfileView({ path, routing, routingKey, name, fallback, ...viewProps }: AccountViewProps) {
   const { activePage, onPageChange, scope } = useProfilePagesController(userProfilePageIds(viewProps), {
     routing,
     path,
@@ -215,7 +216,7 @@ function AccountUserProfileView({ path, routing, routingKey, name, ...viewProps 
   });
 
   if (activePage === undefined) {
-    return null;
+    return fallback;
   }
 
   return (
@@ -237,7 +238,7 @@ function CombinedUserProfileView({
   fallback,
   organizationProfileProps: { customPages, pageOrder, apiKeysProps, afterLeaveOrganizationUrl } = {},
   ...viewProps
-}: AccountViewProps & Pick<CombinedProfileProps, 'organizationProfileProps' | 'fallback'>) {
+}: AccountViewProps & Pick<CombinedProfileProps, 'organizationProfileProps'>) {
   const model = useOrganizationProfileModel();
   const organization =
     model.status === 'ready'
@@ -298,8 +299,11 @@ export function OrganizationProfileSurface({
   if (model.status === 'loading') {
     return fallback ?? null;
   }
-  if (!pages || activePage === undefined) {
+  if (!pages) {
     return null;
+  }
+  if (activePage === undefined) {
+    return fallback ?? null;
   }
 
   return (
