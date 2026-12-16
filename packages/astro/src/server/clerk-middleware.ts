@@ -12,6 +12,7 @@ import {
   createClerkRequest,
   createRedirect,
   getAuthObjectForAcceptedToken,
+  getPoppyResponse,
   signedOutAuthObject,
   TokenType,
 } from '@clerk/backend/internal';
@@ -28,7 +29,7 @@ import { authAsyncStorage } from '#async-local-storage';
 
 import { canUseKeyless } from '../utils/feature-flags';
 import { buildClerkHeadTags } from './build-clerk-head-tags';
-import { clerkClient } from './clerk-client';
+import { clerkClient, createClerkClientWithOptions } from './clerk-client';
 import { createCurrentUser } from './current-user';
 import { getSafeEnv, initCloudflareEnv } from './get-safe-env';
 import { createHeadInjector } from './head-injector';
@@ -74,7 +75,7 @@ interface ClerkMiddleware {
 }
 
 export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
-  const [handler, options] = parseHandlerAndOptions(args);
+  const [handler, { poppy, ...options }] = parseHandlerAndOptions(args);
 
   const astroMiddleware: AstroMiddleware = async (context, next) => {
     // if the current page is prerendered, do nothing
@@ -117,6 +118,16 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
         }
       } catch {
         // Silently fail - continue without keyless
+      }
+    }
+
+    if (poppy) {
+      const response = await getPoppyResponse(clerkRequest, poppy, () =>
+        createClerkClientWithOptions(context, keylessOptions).artifacts.getPoppyJson(),
+      );
+      if (response) {
+        excludeFromRouteCache(context);
+        return response;
       }
     }
 
