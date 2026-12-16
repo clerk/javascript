@@ -104,6 +104,7 @@ export function AccessDirectorySetupView({ controller }: { controller: Directory
       >
         <Flow.Root
           value={controller.displayStep}
+          animation='none'
           direction={controller.direction}
           state={controller}
         >

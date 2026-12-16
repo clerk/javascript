@@ -220,6 +220,7 @@ export function AccessSsoSetupView({ controller }: { controller: SsoSetupControl
       >
         <Flow.Root
           value={controller.state}
+          animation='none'
           direction={controller.direction}
           state={controller}
         >
