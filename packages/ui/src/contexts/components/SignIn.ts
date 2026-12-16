@@ -146,7 +146,7 @@ export const useSignInContext = (): SignInContextType => {
       isCombinedFlow && ctx.routing !== 'virtual' ? '/create' + SSO_CALLBACK_PATH_ROUTE : SSO_CALLBACK_PATH_ROUTE,
   });
 
-  const signUpUrl = isCombinedFlow
+  let signUpUrl = isCombinedFlow
     ? buildURL(
         {
           base: signInUrl,
