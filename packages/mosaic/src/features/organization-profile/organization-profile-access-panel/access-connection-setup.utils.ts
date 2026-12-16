@@ -155,19 +155,16 @@ export async function buildSsoUpdateParams(
 export function toSsoTestRun(run: EnterpriseConnectionTestRunResource): ConnectionTestRun {
   const status = run.status === 'success' ? 'success' : run.status === 'pending' ? 'pending' : 'failed';
   const errorLog = run.logs.find(log => log.level === 'error') ?? run.logs[0];
+  const errorTitle = status === 'failed' ? errorLog?.shortMessage : undefined;
+  const errorMessage = status === 'failed' ? (errorLog?.message ?? errorLog?.shortMessage) : undefined;
 
   return {
     id: run.id,
     status,
     createdAt: run.createdAt?.getTime() ?? null,
-    summary:
-      status === 'failed'
-        ? errorLog?.shortMessage || errorLog?.message
-        : status === 'success'
-          ? run.parsedUserInfo?.emailAddress
-          : undefined,
     errorCode: errorLog?.code,
-    errorMessage: errorLog?.message ?? errorLog?.shortMessage,
+    errorTitle: errorTitle && errorTitle !== errorMessage ? errorTitle : undefined,
+    errorMessage,
     email: run.parsedUserInfo?.emailAddress,
     firstName: run.parsedUserInfo?.firstName,
     lastName: run.parsedUserInfo?.lastName,

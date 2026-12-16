@@ -267,7 +267,7 @@ describe('OrganizationProfileAccessPanelView', () => {
           id: 'run_fail',
           status: 'failed',
           createdAt: Date.UTC(2026, 2, 16, 17, 4),
-          summary: 'Missing required email attribute',
+          errorTitle: 'Missing required email attribute',
           errorMessage: 'The SAML assertion did not include a mail attribute.',
           firstName: 'Ada',
           lastName: 'Lovelace',
@@ -278,7 +278,6 @@ describe('OrganizationProfileAccessPanelView', () => {
           id: 'run_pass',
           status: 'success',
           createdAt: Date.UTC(2026, 2, 16, 17, 6),
-          summary: 'ada@acme.com',
           email: 'ada@acme.com',
           firstName: 'Ada',
           lastName: 'Lovelace',
@@ -287,7 +286,7 @@ describe('OrganizationProfileAccessPanelView', () => {
           id: 'run_fail',
           status: 'failed',
           createdAt: Date.UTC(2026, 2, 16, 17, 4),
-          summary: 'Missing required email attribute',
+          errorTitle: 'Missing required email attribute',
           errorMessage: 'The SAML assertion did not include a mail attribute.',
           firstName: 'Ada',
           lastName: 'Lovelace',
@@ -363,17 +362,28 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
 
     await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
-    expect(await within(dialog).findByText('The SAML assertion did not include a mail attribute.')).toBeInTheDocument();
-    expect(within(dialog).getByText('How to fix')).toBeInTheDocument();
+    const errorTitle = await within(dialog).findByText('Missing required email attribute');
+    const errorBanner = errorTitle.closest('[role="alert"]');
+    expect(errorBanner).toBeInstanceOf(HTMLElement);
+    expect(errorBanner).toHaveTextContent('The SAML assertion did not include a mail attribute.');
+    expect(errorBanner).toHaveTextContent('To fix this error, follow these steps:');
+    const runSelect = within(dialog).getByRole('combobox', { name: /^Test runs/ });
+    expect(runSelect).toHaveTextContent('Failed');
+    expect(runSelect).toHaveTextContent(/Mar 16, 2026/);
+    expect(runSelect).not.toHaveTextContent('Missing required email attribute');
     expect(within(dialog).getByText('Null')).toBeInTheDocument();
     expect(within(dialog).getByText('Not provided')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
 
     await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
     await screen.findByText('Passed');
+    const passedRunSelect = within(dialog).getByRole('combobox', { name: /^Test runs/ });
+    expect(passedRunSelect).toHaveTextContent('Passed');
+    expect(passedRunSelect).toHaveTextContent(/Mar 16, 2026/);
+    expect(passedRunSelect).not.toHaveTextContent('ada@acme.com');
     const dataTable = within(dialog).getByRole('table', { name: 'Data received' });
     expect(within(dataTable).getByText('ada@acme.com')).toBeInTheDocument();
-    expect(within(dialog).queryByText('How to fix')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('To fix this error, follow these steps:')).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     expect(await within(dialog).findByText('SSO connection saved')).toBeInTheDocument();
@@ -520,7 +530,6 @@ describe('OrganizationProfileAccessPanelView', () => {
         id: 'run_1',
         status: 'success',
         createdAt: Date.UTC(2026, 2, 16, 17, 6),
-        summary: 'ada@acme.com',
         email: 'ada@acme.com',
         firstName: 'Ada',
         lastName: 'Lovelace',

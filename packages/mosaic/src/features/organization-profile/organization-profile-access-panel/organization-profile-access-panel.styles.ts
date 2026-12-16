@@ -156,11 +156,6 @@ export const styles = stylex.create({
     color: colorVars['--cl-color-foreground-secondary'],
     display: 'flex',
   },
-  errorInline: {
-    gap: space['1.5'],
-    alignItems: 'center',
-    display: 'flex',
-  },
   policyLabel: {
     gap: space['1'],
     alignItems: 'center',

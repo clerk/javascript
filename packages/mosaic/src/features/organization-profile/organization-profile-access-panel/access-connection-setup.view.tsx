@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 
 import { Badge } from '../../../components/badge';
+import { Banner } from '../../../components/banner';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Dialog } from '../../../components/dialog';
@@ -19,7 +20,6 @@ import { Table } from '../../../components/table';
 import { Text } from '../../../components/text';
 import { Checkmark } from '../../../icons/glyphs/checkmark';
 import { Clipboard } from '../../../icons/glyphs/clipboard';
-import { ExclamationCircle } from '../../../icons/glyphs/exclamation-circle';
 import { RotateLeftRight } from '../../../icons/glyphs/rotate-left-right';
 import { ShieldCheck } from '../../../icons/glyphs/shield-check';
 import { rich, useLocale, useMessages } from '../../../localization';
@@ -325,43 +325,24 @@ function testRunBadge(
   }
 }
 
-function testRunSummary(
-  run: ConnectionTestRun,
-  m: { testSuccessSummary: string; testFailedSummary: string; testPendingSummary: string },
-): string {
-  if (run.summary) {
-    return run.summary;
-  }
-  switch (run.status) {
-    case 'success':
-      return m.testSuccessSummary;
-    case 'failed':
-      return m.testFailedSummary;
-    case 'pending':
-      return m.testPendingSummary;
-  }
-}
-
 function RunLabelContent({ run }: { run: ConnectionTestRun }) {
   const m = useMessages('organizationProfile').access.setup;
   const locale = useLocale();
   const badge = testRunBadge(run.status, m);
-  const summary = testRunSummary(run, m);
   const timestamp = formatRunTimestamp(run.createdAt, locale);
 
   return (
     <span {...stylex.props(styles.runOption)}>
-      <Badge color={badge.color}>{badge.label}</Badge>
-      <span>{summary}</span>
       {timestamp ? (
         <Text
           render={<span />}
-          size='xs'
+          size='sm'
           color='foreground-secondary'
         >
           {timestamp}
         </Text>
       ) : null}
+      <Badge color={badge.color}>{badge.label}</Badge>
     </span>
   );
 }
@@ -382,35 +363,28 @@ function TestRunResultDetail({
   const remediation = missingEmail
     ? [m.remediationMissingEmailOne, m.remediationMissingEmailTwo, m.remediationMissingEmailThree]
     : [m.remediationGenericOne, m.remediationGenericTwo, m.remediationGenericThree];
+  const errorLabel = run.errorTitle ?? run.errorMessage ?? m.testError;
+  const errorDetail =
+    run.errorTitle && run.errorMessage && run.errorTitle !== run.errorMessage ? run.errorMessage : null;
 
   return (
-    <Section.Body>
+    <>
       {run.status === 'failed' ? (
-        <>
-          <Section.Row>
-            <Section.Label>{m.errorHeading}</Section.Label>
-            <div {...stylex.props(styles.errorInline)}>
-              <Text
-                render={<span />}
-                color='negative'
-              >
-                <Icon glyph={ExclamationCircle} />
-              </Text>
-              <Text size='sm'>{run.errorMessage ?? m.testError}</Text>
-            </div>
-          </Section.Row>
-          <Section.Row>
-            <Section.Label>{m.howToFix}</Section.Label>
-            <Section.Description>{m.howToFixIntro}</Section.Description>
-            <ol {...stylex.props(styles.instructionsList)}>
-              {remediation.map(step => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-          </Section.Row>
-        </>
+        <Banner.Root
+          color='negative'
+          role='alert'
+        >
+          <Banner.Label>{errorLabel}</Banner.Label>
+          {errorDetail ? <Banner.Description>{errorDetail}</Banner.Description> : null}
+          <Banner.Description>{m.howToFixIntro}</Banner.Description>
+          <ol {...stylex.props(styles.instructionsList)}>
+            {remediation.map(step => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </Banner.Root>
       ) : null}
-      <Section.Row>
+      <div {...stylex.props(styles.policySection)}>
         <Section.Label>{m.dataReceived}</Section.Label>
         <Table.Root aria-label={m.dataReceived}>
           <Table.Header>
@@ -464,8 +438,8 @@ function TestRunResultDetail({
             }}
           </Table.Body>
         </Table.Root>
-      </Section.Row>
-    </Section.Body>
+      </div>
+    </>
   );
 }
 
@@ -497,11 +471,16 @@ export function ConnectionTestPanel({
   error?: string;
 }) {
   const m = useMessages('organizationProfile').access.setup;
+  const locale = useLocale();
   const selectedRun = runs.find(run => run.id === selectedRunId) ?? runs[0] ?? null;
-  const runItems = runs.map(run => ({
-    value: run.id,
-    label: `${testRunBadge(run.status, m).label} ${testRunSummary(run, m)}`,
-  }));
+  const runItems = runs.map(run => {
+    const badge = testRunBadge(run.status, m);
+    const timestamp = formatRunTimestamp(run.createdAt, locale);
+    return {
+      value: run.id,
+      label: timestamp ? `${timestamp} ${badge.label}` : badge.label,
+    };
+  });
 
   return (
     <div {...stylex.props(styles.stepStack)}>
@@ -574,11 +553,11 @@ export function ConnectionTestPanel({
           >
             <Select.Trigger aria-label={m.testRunsLabel}>{() => <RunLabelContent run={selectedRun} />}</Select.Trigger>
             <Select.Popup>
-              {runs.map(run => (
+              {runs.map((run, index) => (
                 <Select.Item
                   key={run.id}
                   value={run.id}
-                  label={`${testRunBadge(run.status, m).label} ${testRunSummary(run, m)}`}
+                  label={runItems[index]?.label ?? testRunBadge(run.status, m).label}
                 >
                   <Select.Content>
                     <RunLabelContent run={run} />

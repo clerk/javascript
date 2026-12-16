@@ -104,8 +104,8 @@ export interface ConnectionTestRun {
   id: string;
   status: 'pending' | 'success' | 'failed';
   createdAt: number | null;
-  summary?: string;
   errorCode?: string;
+  errorTitle?: string;
   errorMessage?: string;
   email?: string;
   firstName?: string;
