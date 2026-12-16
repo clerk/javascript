@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { isError } from '../errors';
 
 describe('isError(err, code)', () => {
-  it('check if the the API response contains at least one error of the provided code', () => {
+  it('check if the API response contains at least one error of the provided code', () => {
     const err = {
       errors: [
         {

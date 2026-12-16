@@ -137,7 +137,7 @@ export class TelemetryCollector implements TelemetryCollectorInterface {
     }
 
     if (options.secretKey) {
-      // Only send the first 16 characters of the secret key to to avoid sending the full key. We can still query against the partial key.
+      // Only send the first 16 characters of the secret key to avoid sending the full key. We can still query against the partial key.
       this.#metadata.secretKey = options.secretKey.substring(0, 16);
     }
 
