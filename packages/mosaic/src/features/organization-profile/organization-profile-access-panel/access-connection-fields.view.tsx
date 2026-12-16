@@ -475,14 +475,131 @@ type RoleMappingTableRow =
   | { kind: 'unmapped'; id: string; name: string }
   | { kind: 'everyone'; id: '__everyone__' };
 
-function RoleArrowCell() {
+function RoleArrowCell({ xstyle }: { xstyle?: stylex.StyleXStyles }) {
   return (
-    <Table.Cell align='center'>
+    <Table.Cell
+      align='center'
+      xstyle={xstyle}
+    >
       <Icon
         glyph={ArrowRight}
         xstyle={[colors['foreground-secondary'], rtl.mirror]}
       />
     </Table.Cell>
+  );
+}
+
+type MappedRoleMappingRow = Extract<RoleMappingTableRow, { kind: 'mapped' }>;
+
+function MappedGroupRow({
+  row,
+  dragIndex,
+  overIndex,
+  disabled,
+  roleItems,
+  onSetGroupRole,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+  onKeyDown,
+}: {
+  row: MappedRoleMappingRow;
+  dragIndex: number | null;
+  overIndex: number | null;
+  disabled: boolean;
+  roleItems: Array<{ value: string; label: string; description?: string }>;
+  onSetGroupRole: (groupId: string, roleKey: string) => void;
+  onDragStart: (index: number) => void;
+  onDragOver: (index: number) => void;
+  onDragLeave: (index: number) => void;
+  onDrop: (index: number) => void;
+  onDragEnd: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+}) {
+  const m = useMessages('organizationProfile').access.setup;
+  const isDragging = dragIndex === row.index;
+  const dropPosition =
+    overIndex === row.index && dragIndex !== null && dragIndex !== row.index
+      ? dragIndex > row.index
+        ? 'before'
+        : 'after'
+      : null;
+  const dropCellStyle =
+    dropPosition === 'before'
+      ? styles.dropTargetBeforeCell
+      : dropPosition === 'after'
+        ? styles.dropTargetAfterCell
+        : undefined;
+
+  return (
+    <Table.Row
+      data-drop-position={dropPosition ?? undefined}
+      xstyle={[isDragging && styles.draggingRow, dropPosition !== null && styles.dropTargetRow]}
+      onDragOver={event => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        onDragOver(row.index);
+      }}
+      onDragLeave={event => {
+        const nextTarget = event.relatedTarget;
+        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+          onDragLeave(row.index);
+        }
+      }}
+      onDrop={event => {
+        event.preventDefault();
+        onDrop(row.index);
+      }}
+    >
+      <Table.Cell xstyle={dropCellStyle}>
+        <span {...stylex.props(styles.priorityCell, tabularNumbersStyle.enabled)}>
+          <Button
+            type='button'
+            size='xs'
+            variant='ghost'
+            color='neutral'
+            shape='square'
+            disabled={disabled}
+            draggable={!disabled}
+            aria-label={fill(m.reorderGroup, { group: row.name })}
+            xstyle={styles.dragHandle}
+            onDragStart={event => {
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', String(row.index));
+              const tr = event.currentTarget.closest('tr');
+              if (tr && typeof event.dataTransfer.setDragImage === 'function') {
+                const rect = tr.getBoundingClientRect();
+                event.dataTransfer.setDragImage(tr, event.clientX - rect.left, event.clientY - rect.top);
+              }
+              onDragStart(row.index);
+            }}
+            onDragEnd={onDragEnd}
+            onKeyDown={onKeyDown}
+          >
+            <Icon glyph={Grip} />
+          </Button>
+          <span>{row.index + 1}</span>
+        </span>
+      </Table.Cell>
+      <Table.Cell xstyle={dropCellStyle}>{row.name}</Table.Cell>
+      <RoleArrowCell xstyle={dropCellStyle} />
+      <Table.Cell xstyle={dropCellStyle}>
+        <Field.Root disabled={disabled}>
+          <Select.Root
+            value={row.roleKey}
+            items={roleItems}
+            onValueChange={next => {
+              onSetGroupRole(row.id, !next || next === UNASSIGNED_ROLE_VALUE ? '' : next);
+            }}
+          >
+            <Select.Trigger aria-label={row.name} />
+            <Select.Popup />
+          </Select.Root>
+        </Field.Root>
+      </Table.Cell>
+    </Table.Row>
   );
 }
 
@@ -590,68 +707,40 @@ function DirectoryRoleMappingTable({
             );
           }
 
-          const isMapped = row.kind === 'mapped';
-          const isDragging = isMapped && dragIndex === row.index;
-          const isDropTarget = isMapped && overIndex === row.index && dragIndex !== null && dragIndex !== row.index;
+          if (row.kind === 'mapped') {
+            return (
+              <MappedGroupRow
+                key={row.id}
+                row={row}
+                dragIndex={dragIndex}
+                overIndex={overIndex}
+                disabled={disabled}
+                roleItems={roleItems}
+                onSetGroupRole={onSetGroupRole}
+                onDragStart={setDragIndex}
+                onDragOver={setOverIndex}
+                onDragLeave={index => setOverIndex(current => (current === index ? null : current))}
+                onDrop={targetIndex => {
+                  if (dragIndex !== null) {
+                    onMoveGroupRole(dragIndex, targetIndex);
+                  }
+                  endDrag();
+                }}
+                onDragEnd={endDrag}
+                onKeyDown={handleReorderKeyDown(row.index)}
+              />
+            );
+          }
 
           return (
-            <Table.Row
-              key={row.id}
-              xstyle={[isDragging && styles.draggingRow, isDropTarget && styles.dropTargetRow]}
-              onDragOver={
-                isMapped
-                  ? event => {
-                      event.preventDefault();
-                      event.dataTransfer.dropEffect = 'move';
-                      setOverIndex(row.index);
-                    }
-                  : undefined
-              }
-              onDrop={
-                isMapped
-                  ? event => {
-                      event.preventDefault();
-                      if (dragIndex !== null) {
-                        onMoveGroupRole(dragIndex, row.index);
-                      }
-                      endDrag();
-                    }
-                  : undefined
-              }
-            >
-              <Table.Cell>
-                {isMapped ? (
-                  <span {...stylex.props(styles.priorityCell, tabularNumbersStyle.enabled)}>
-                    <Button
-                      type='button'
-                      size='xs'
-                      variant='ghost'
-                      color='neutral'
-                      shape='square'
-                      disabled={disabled}
-                      draggable={!disabled}
-                      aria-label={fill(m.reorderGroup, { group: row.name })}
-                      xstyle={styles.dragHandle}
-                      onDragStart={event => {
-                        event.dataTransfer.effectAllowed = 'move';
-                        event.dataTransfer.setData('text/plain', String(row.index));
-                        setDragIndex(row.index);
-                      }}
-                      onDragEnd={endDrag}
-                      onKeyDown={handleReorderKeyDown(row.index)}
-                    >
-                      <Icon glyph={Grip} />
-                    </Button>
-                    <span>{row.index + 1}</span>
-                  </span>
-                ) : null}
-              </Table.Cell>
+            <Table.Row key={row.id}>
+              <Table.Cell />
               <Table.Cell>{row.name}</Table.Cell>
               <RoleArrowCell />
               <Table.Cell>
                 <Field.Root disabled={disabled}>
                   <Select.Root
-                    value={isMapped ? row.roleKey : UNASSIGNED_ROLE_VALUE}
+                    value={UNASSIGNED_ROLE_VALUE}
                     items={roleItems}
                     onValueChange={next => {
                       onSetGroupRole(row.id, !next || next === UNASSIGNED_ROLE_VALUE ? '' : next);

@@ -41,6 +41,12 @@ export const styles = stylex.create({
     flexGrow: 1,
     minWidth: 0,
   },
+  savedContent: {
+    alignContent: 'center',
+  },
+  runSelect: {
+    alignSelf: 'flex-start',
+  },
   runOption: {
     gap: space['2'],
     alignItems: 'center',
@@ -77,6 +83,7 @@ export const styles = stylex.create({
     color: colorVars['--cl-color-foreground-secondary'],
     cursor: {
       default: null,
+      ':active:not([data-disabled])': 'grabbing',
       ':not([data-disabled])': 'grab',
     },
   },
@@ -88,7 +95,13 @@ export const styles = stylex.create({
       default: null,
       '@media (forced-colors: active)': '2px solid Highlight',
     },
+    backgroundColor: colorVars['--cl-color-brand-alpha-100'],
+  },
+  dropTargetBeforeCell: {
     boxShadow: `inset 0 2px 0 0 ${colorVars['--cl-color-brand']}`,
+  },
+  dropTargetAfterCell: {
+    boxShadow: `inset 0 -2px 0 0 ${colorVars['--cl-color-brand']}`,
   },
   subtleRow: {
     backgroundColor: colorVars['--cl-color-surface-subtle'],

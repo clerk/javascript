@@ -116,7 +116,7 @@ export function SetupModalShell({
           >
             {error}
           </Card.Banner>
-          <Card.Content>{children}</Card.Content>
+          <Card.Content xstyle={isSaved ? styles.savedContent : undefined}>{children}</Card.Content>
           <Card.Footer>
             {!isSaved ? (
               <Stepper
@@ -556,7 +556,12 @@ export function ConnectionTestPanel({
             }
           }}
         >
-          <Select.Trigger aria-label={m.testRunsLabel}>{() => <RunLabelContent run={selectedRun} />}</Select.Trigger>
+          <Select.Trigger
+            aria-label={m.testRunsLabel}
+            xstyle={styles.runSelect}
+          >
+            {() => <RunLabelContent run={selectedRun} />}
+          </Select.Trigger>
           <Select.Popup>
             {runs.map((run, index) => (
               <Select.Item
