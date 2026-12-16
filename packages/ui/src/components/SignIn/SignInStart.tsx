@@ -371,7 +371,7 @@ function SignInStartInternal(): JSX.Element {
     }
   };
 
-  const authenticateWithEnterpriseSSO = async () => {
+  const authenticateWithEnterpriseSSO = async (navigateToProtectCheck: (to: string) => Promise<unknown> = navigate) => {
     const redirectUrl = ctx.ssoCallbackUrl;
     const redirectUrlComplete = ctx.afterSignInUrl || '/';
 
@@ -389,7 +389,7 @@ function SignInStartInternal(): JSX.Element {
       // errors that didn't come from the API.
       if (
         isProtectCheckRequiredError(err) &&
-        navigateOnSignInProtectGate(signIn, navigateWithTicket, 'protect-check')
+        navigateOnSignInProtectGate(signIn, navigateToProtectCheck, 'protect-check')
       ) {
         return;
       }
@@ -517,7 +517,7 @@ function SignInStartInternal(): JSX.Element {
               return navigate('factor-one');
             }
 
-            return authenticateWithEnterpriseSSO();
+            return authenticateWithEnterpriseSSO(navigateWithTicket);
           }
           case 'needs_second_factor':
             return navigate('factor-two');
@@ -537,8 +537,10 @@ function SignInStartInternal(): JSX.Element {
           }
         }
       })
-      .catch(err => {
-        return attemptToRecoverFromSignInError(err);
+      .catch(async err => {
+        await attemptToRecoverFromSignInError(err);
+        status.setIdle();
+        card.setIdle();
       })
       .finally(() => {
         // Keep the card in loading state during SSO redirect to prevent UI flicker

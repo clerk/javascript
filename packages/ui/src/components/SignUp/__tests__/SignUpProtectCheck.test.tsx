@@ -795,6 +795,24 @@ describe('SignUpProtectCheck', () => {
           await waitFor(() => expect(fixtures.signUp.create.mock.calls).toEqual([[ticketCreate], [ticketCreate]]));
         });
 
+        it('shows a rejected ticket error when the previous attempt was missing enterprise SSO', async () => {
+          const { wrapper, fixtures, props } = await setupTicket();
+          props.setProps({ routing: 'path', path: '/sign-up' } as any);
+          (fixtures.signUp as any).missingFields = ['enterprise_sso'];
+          fixtures.signUp.create.mockRejectedValueOnce(
+            new ClerkAPIResponseError('Error', {
+              data: [{ code: 'ticket_expired', message: 'expired', long_message: 'This invitation has expired.' }],
+              status: 400,
+            }),
+          );
+          window.history.replaceState({}, '', '/sign-up?__clerk_ticket=tkt_abc');
+
+          const { findByRole, findByText } = renderPath(wrapper);
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+          expect(await findByText('This invitation has expired.')).toBeInTheDocument();
+        });
+
         it('retries an unexpired challenge in place without submitting the ticket again', async () => {
           const { wrapper, fixtures, props } = await setupTicket(Date.now() + 60_000);
           props.setProps({ routing: 'path', path: '/sign-up' } as any);

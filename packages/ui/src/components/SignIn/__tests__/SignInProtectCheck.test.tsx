@@ -926,6 +926,58 @@ describe('SignInProtectCheck', () => {
           await waitFor(() => expect(fixtures.signIn.create.mock.calls).toEqual([[ticketCreate], [ticketCreate]]));
         });
 
+        it('shows a rejected ticket error when the previous attempt only offered enterprise SSO', async () => {
+          const { wrapper, fixtures, props } = await setupTicket();
+          props.setProps({ routing: 'path', path: '/sign-in' });
+          (fixtures.signIn as any).supportedFirstFactors = [{ strategy: 'enterprise_sso' }];
+          fixtures.signIn.create.mockRejectedValueOnce(
+            new ClerkAPIResponseError('Error', {
+              data: [{ code: 'ticket_expired', message: 'expired', long_message: 'This invitation has expired.' }],
+              status: 400,
+            }),
+          );
+          window.history.replaceState({}, '', '/sign-in?__clerk_ticket=tkt_abc');
+
+          const { findByRole, findByText } = renderPath(wrapper);
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+          expect(await findByText('This invitation has expired.')).toBeInTheDocument();
+        });
+
+        it('does not submit a rejected ticket again when a different sign-in starts over', async () => {
+          const { wrapper, fixtures, props } = await setupTicket();
+          props.setProps({ routing: 'path', path: '/sign-in' });
+          fixtures.signIn.create.mockReset();
+          fixtures.signIn.create
+            .mockRejectedValueOnce(
+              new ClerkAPIResponseError('Error', {
+                data: [{ code: 'ticket_expired', message: 'expired', long_message: 'This invitation has expired.' }],
+                status: 400,
+              }),
+            )
+            .mockResolvedValueOnce({
+              status: 'needs_first_factor',
+              supportedFirstFactors: [{ strategy: 'enterprise_sso' }],
+            } as unknown as SignInResource);
+          fixtures.signIn.authenticateWithRedirect.mockRejectedValueOnce(
+            new ClerkRuntimeError('A protect check is required', { code: 'protect_check_required' }),
+          );
+          window.history.replaceState({}, '', '/sign-in?__clerk_ticket=tkt_abc');
+
+          const { findByRole, findByText, findByLabelText, queryByText } = renderPath(wrapper);
+          await findByText('This invitation has expired.');
+          fireEvent.change(await findByLabelText(/email address/i), { target: { value: 'other@clerk.com' } });
+          fireEvent.click(await findByRole('button', { name: /continue/i }));
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+          await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+          await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
+          expect(fixtures.signIn.create.mock.calls).toEqual([
+            [ticketCreate],
+            [expect.objectContaining({ identifier: 'other@clerk.com' })],
+          ]);
+        });
+
         it('retries an unexpired challenge in place without submitting the ticket again', async () => {
           const { wrapper, fixtures, props } = await setupTicket(Date.now() + 60_000);
           props.setProps({ routing: 'path', path: '/sign-in' });
