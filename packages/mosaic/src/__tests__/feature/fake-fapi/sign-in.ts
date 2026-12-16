@@ -63,6 +63,15 @@ function emailId(index: number): string {
   return index === 0 ? EMAIL_ID : `${EMAIL_ID}_${index + 1}`;
 }
 
+/**
+ * The code a `prepare_first_factor` sends to an email address or phone number. Each email address after the first gets
+ * its own, so a test can tell which address the sign-in's code went to.
+ */
+export function signInCodeFor(identificationId: string): string {
+  const index = identificationId.startsWith(`${EMAIL_ID}_`) ? Number(identificationId.slice(EMAIL_ID.length + 1)) : 1;
+  return index === 1 ? VERIFICATION_CODE : String(424242 + index).padStart(6, '0');
+}
+
 function firstFactorsFor(
   strategy: FakeSignInFirstFactor,
   identifier: string,
@@ -210,7 +219,8 @@ export function signInHandlers(
       if (strategy !== 'password' && signIn.first_factor_verification?.strategy !== strategy) {
         return rejected('verification_missing', 'This verification is missing.', 400, {});
       }
-      if (strategy !== 'password' && body.get('code') !== VERIFICATION_CODE) {
+      const target = state.signIn.preparations.findLast(preparation => preparation.signInId === signIn.id);
+      if (strategy !== 'password' && body.get('code') !== signInCodeFor(target?.identificationId ?? '')) {
         return rejected('form_code_incorrect', 'Incorrect code', 422, { param_name: 'code' });
       }
       const verified = fapiVerification(strategy, { status: 'verified' });

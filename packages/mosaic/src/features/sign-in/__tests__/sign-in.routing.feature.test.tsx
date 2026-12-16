@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
-import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { holdRequests, signInCodeFor } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn, type SignInProps } from '../sign-in';
 import {
@@ -154,6 +154,28 @@ describe('reloading on the code screen', () => {
     expect(window.location.pathname).toBe('/sign-in/factor-one');
     expect(fapi.signIn.creations).toHaveLength(1);
     expect(fapi.signIn.preparations).toHaveLength(1);
+  });
+
+  it('returns to the first email and sends it a new code after a switch to a second email, in path routing', async () => {
+    const SECOND_EMAIL = 'ada.work@example.com';
+    visit('/sign-in');
+    const { user, fapi, unmount } = await renderSignIn(
+      { signIn: { users: { [EMAIL]: { firstFactors: ['email_code'], emails: [EMAIL, SECOND_EMAIL] } } } },
+      PATH_ROUTING,
+    );
+    await submitIdentifier(user);
+    await codeSent();
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await user.click(await screen.findByRole('button', { name: `Email code to ${SECOND_EMAIL}` }));
+    await waitFor(() => expect(fapi.signIn.preparations).toHaveLength(2));
+
+    unmount();
+    resetAuthSignals();
+    const { navigate } = await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+
+    expect(await screen.findByText(EMAIL)).toBeInTheDocument();
+    await enterCode(user, signInCodeFor('idn_sign_in_email'));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 });
 

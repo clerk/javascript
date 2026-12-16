@@ -2,7 +2,7 @@ import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { holdRequests, signInCodeFor, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment } from '../../../__tests__/feature/fapi';
 import {
   ACTIVATION,
@@ -345,8 +345,8 @@ describe('signing in with an SMS code', () => {
 });
 
 describe('activating the session', () => {
-  async function failActivation() {
-    const rendered = await renderSignIn();
+  async function failActivation(seed?: Parameters<typeof renderSignIn>[0]) {
+    const rendered = await renderSignIn(seed);
     await submitIdentifier(rendered.user);
     await passwordHeading();
     const activation = holdRequests('post', ACTIVATION, {}, { once: true });
@@ -376,6 +376,43 @@ describe('activating the session', () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(fapi.signIn.attempts).toHaveLength(1);
+  });
+
+  it('offers no other method on the password screen, so no code goes out for the finished sign-in', async () => {
+    const { fapi } = await failActivation({
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'email_code'] } } },
+    });
+
+    expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
+    expect(fapi.signIn.preparations).toEqual([]);
+    expect(fapi.signIn.creations).toHaveLength(1);
+  });
+
+  it('offers no other method and no Resend on the code screen, and activates the same session on a second try', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const { user, navigate, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'email_code'] } } },
+    });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    const activation = holdRequests('post', ACTIVATION, {}, { once: true });
+    await enterCode(user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    activation.fail('form_param_invalid', ACTIVATION_ERROR);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Resend/ })).toBeDisabled();
+    expect(fapi.signIn.preparations).toHaveLength(1);
+
+    await user.clear(codeField());
+    await user.keyboard(VERIFICATION_CODE);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(fapi.signIn.attempts).toHaveLength(1);
+    expect(fapi.signIn.creations).toHaveLength(1);
   });
 });
 
@@ -673,7 +710,29 @@ describe('switching first-factor methods', () => {
       ]),
     );
 
-    await enterCode(user);
+    await enterCode(user, signInCodeFor('idn_sign_in_email_2'));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+  });
+
+  it('sends a new code to the first email when the user returns to it while a code to the second is being sent', async () => {
+    const SECOND_EMAIL = 'ada.work@example.com';
+    const { user, navigate } = await renderSignIn({
+      signIn: { users: { [EMAIL]: { firstFactors: ['email_code'], emails: [EMAIL, SECOND_EMAIL] } } },
+    });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    await codeSent();
+
+    const secondSend = holdRequests('post', CODE_SEND, {}, { once: true });
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await user.click(await screen.findByRole('button', { name: `Email code to ${SECOND_EMAIL}` }));
+    await waitFor(() => expect(secondSend.requests).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await user.click(await screen.findByRole('button', { name: `Email code to ${EMAIL}` }));
+    expect(await screen.findByText(EMAIL)).toBeInTheDocument();
+    secondSend.release();
+
+    await enterCode(user, signInCodeFor('idn_sign_in_email'));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
