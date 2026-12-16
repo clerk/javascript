@@ -87,6 +87,7 @@ const ssoSetupMachine = createMachine({
     configure: {
       on: {
         BACK: {
+          guard: ctx => ctx.configured === null,
           target: 'provider',
           actions: assign(() => ({ direction: -1, saveError: undefined })),
         },
@@ -209,6 +210,8 @@ const ssoSetupMachine = createMachine({
             target: 'startingTest',
             actions: assign<DoneInvokeEvent<SsoCreatedConnection>>((_, e) => ({
               configured: e.output,
+              runs: [],
+              selectedRunId: null,
               saveError: undefined,
             })),
           },

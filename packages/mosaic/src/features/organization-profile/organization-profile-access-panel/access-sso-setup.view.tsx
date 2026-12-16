@@ -23,9 +23,7 @@ import {
   StepHeading,
 } from './access-connection-setup.view';
 import type { SsoSetupController } from './access-sso-setup.controller';
-import { useSsoSetupController } from './access-sso-setup.controller';
 import { styles } from './organization-profile-access-panel.styles';
-import type { SsoSetupModel } from './organization-profile-access-panel.types';
 
 function SsoConfigureStep({ controller }: { controller: SsoSetupController }) {
   const m = useMessages('organizationProfile').access.setup;
@@ -195,17 +193,8 @@ function SsoMetadataStep({ controller }: { controller: SsoSetupController }) {
   );
 }
 
-function AccessSsoSetupDialogContent({
-  model,
-  onComplete,
-  onClose,
-}: {
-  model: SsoSetupModel;
-  onComplete?: () => void;
-  onClose: () => void;
-}) {
+export function AccessSsoSetupView({ controller }: { controller: SsoSetupController }) {
   const m = useMessages('organizationProfile').access.setup;
-  const controller = useSsoSetupController({ model, onComplete, onClose });
 
   return (
     <SetupModalShell
@@ -280,29 +269,5 @@ function AccessSsoSetupDialogContent({
         </Flow.Root>
       </Form>
     </SetupModalShell>
-  );
-}
-
-export function AccessSsoSetupDialog({
-  open,
-  model,
-  onComplete,
-  onClose,
-}: {
-  open: boolean;
-  model: SsoSetupModel;
-  onComplete?: () => void;
-  onClose: () => void;
-}) {
-  if (!open) {
-    return null;
-  }
-
-  return (
-    <AccessSsoSetupDialogContent
-      model={model}
-      onComplete={onComplete}
-      onClose={onClose}
-    />
   );
 }

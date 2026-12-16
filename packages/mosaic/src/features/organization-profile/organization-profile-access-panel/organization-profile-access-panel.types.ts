@@ -137,10 +137,20 @@ export interface SsoManageConnection extends SsoCreatedConnection {
 
 export interface SsoManageModel {
   connections: SsoManageConnection[];
+  getRuns?: (id: string) => ConnectionTestRun[];
   onSave: (id: string, values: SsoSetupValues & { active: boolean; includeSettings: boolean }) => Promise<void>;
   onStartTest: (id: string) => Promise<string>;
-  onGetTestRuns: (id: string) => Promise<ConnectionTestRun[]>;
+  onRefreshTest: (id: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+}
+
+export interface SsoManageScreenModel {
+  connection: SsoManageConnection;
+  runs: ConnectionTestRun[];
+  onSave: (values: SsoSetupValues & { active: boolean; includeSettings: boolean }) => Promise<void>;
+  onStartTest: () => Promise<string>;
+  onRefreshTest: () => Promise<void>;
+  onDelete: () => Promise<void>;
 }
 
 export interface DirectorySetupValues {
@@ -189,17 +199,38 @@ export interface DirectoryManageSnapshot {
   defaultRoleName?: string;
 }
 
+export type DirectoryManageScreenState =
+  | { status: 'loading' }
+  | { status: 'error'; onRetry: () => void }
+  | { status: 'ready'; snapshot: DirectoryManageSnapshot };
+
+export type DirectoryManageScreenModel =
+  | { status: 'loading' }
+  | { status: 'error'; onRetry: () => void }
+  | {
+      status: 'ready';
+      snapshot: DirectoryManageSnapshot;
+      roles: DirectoryRoleOption[];
+      defaultRoleName?: string;
+      canManageRoles: boolean;
+      onRotateToken: () => Promise<string>;
+      onSetCredentials: (values: Pick<DirectorySetupValues, 'subjectEmail' | 'serviceAccountFile'>) => Promise<void>;
+      onTest: () => Promise<void>;
+      onSave: (values: DirectorySetupValues & { enabled: boolean }) => Promise<void>;
+      onDelete: () => Promise<void>;
+    };
+
 export interface DirectoryManageModel {
   roles: DirectoryRoleOption[];
   defaultRoleName?: string;
   canManageRoles: boolean;
-  onLoad: (enterpriseConnectionId: string) => Promise<DirectoryManageSnapshot>;
+  getSnapshot: (enterpriseConnectionId: string) => DirectoryManageScreenState;
   onRotateToken: (enterpriseConnectionId: string) => Promise<string>;
   onSetCredentials: (
     enterpriseConnectionId: string,
     values: Pick<DirectorySetupValues, 'subjectEmail' | 'serviceAccountFile'>,
   ) => Promise<void>;
-  onTest: (enterpriseConnectionId: string) => Promise<ConnectionTestRun>;
+  onTest: (enterpriseConnectionId: string) => Promise<void>;
   onSave: (enterpriseConnectionId: string, values: DirectorySetupValues & { enabled: boolean }) => Promise<void>;
   onDelete: (enterpriseConnectionId: string) => Promise<void>;
 }
@@ -233,11 +264,22 @@ export interface PolicyManageModel {
   onAttemptAffiliationVerification: (policyId: string, domain: string, code: string) => Promise<AccessPolicy>;
 }
 
-export interface AccessPanelData {
+export interface AccessPanelOverviewData {
   canReadPolicies?: boolean;
   activePolicies: AccessPolicyListPage;
   draftPolicies: AccessPolicyListPage;
   connections: AccessConnectionsList;
+}
+
+export interface AccessPanelCapabilities {
+  canManagePolicy: boolean;
+  canSetupSso: boolean;
+  canManageSso: boolean;
+  canSetupDirectory: boolean;
+  canManageDirectory: boolean;
+}
+
+export interface AccessPanelData extends AccessPanelOverviewData {
   policyManage?: PolicyManageModel;
   ssoSetup?: SsoSetupModel;
   ssoManage?: SsoManageModel;
@@ -254,4 +296,9 @@ export interface AccessPanelData {
 export type AccessPanelModel =
   | { status: 'loading' }
   | { status: 'hidden' }
-  | { status: 'ready'; data: AccessPanelData };
+  | {
+      status: 'ready';
+      data: AccessPanelOverviewData;
+      capabilities: AccessPanelCapabilities;
+      ssoManageConnections: SsoManageConnection[];
+    };

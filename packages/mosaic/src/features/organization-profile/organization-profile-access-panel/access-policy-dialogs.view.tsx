@@ -87,7 +87,8 @@ export function AddDomainDialog({ controller }: { controller: AccessPolicyFormCo
 
 export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicyFormController }) {
   const m = useMessages('organizationProfile').access.policy;
-  const { domain, challenge, isLoading, isAttempting, error, onClose, onAttempt } = controller.ownership;
+  const { domain, challenge, isLoading, isAttempting, canClose, canAttempt, error, onClose, onAttempt } =
+    controller.ownership;
   const verified = Boolean(challenge?.ownershipVerified);
 
   return (
@@ -159,7 +160,7 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
               type='button'
               variant='outline'
               color='neutral'
-              disabled={isAttempting}
+              disabled={!canClose}
               onClick={onClose}
             >
               {m.close}
@@ -168,7 +169,7 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
               <SubmitButton
                 type='button'
                 isPending={isAttempting}
-                disabled={isLoading || !challenge}
+                disabled={!canAttempt}
                 focusableWhenDisabled
                 onClick={onAttempt}
               >
@@ -185,10 +186,8 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
 export function VerifyAssociationDialog({ controller }: { controller: AccessPolicyFormController }) {
   const setup = useMessages('organizationProfile').access.setup;
   const m = useMessages('organizationProfile').access.policy;
-  const { domain, step, email, emailForm, codeForm, isResending, resendError, onClose, onBackToEmail, onResend } =
+  const { domain, step, email, emailForm, codeForm, isBusy, canClose, resendError, onClose, onBackToEmail, onResend } =
     controller.association;
-
-  const isBusy = emailForm.isSubmitting || codeForm.isSubmitting || isResending;
 
   return (
     <Dialog.Root
@@ -250,7 +249,7 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
                       type='button'
                       variant='outline'
                       color='neutral'
-                      disabled={isBusy}
+                      disabled={!canClose}
                       onClick={onClose}
                     >
                       {setup.cancel}

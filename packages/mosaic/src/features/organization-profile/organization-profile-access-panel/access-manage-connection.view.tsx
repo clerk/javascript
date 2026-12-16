@@ -28,13 +28,8 @@ import {
   SsoMetadataFields,
   StepHeading,
 } from './access-connection-setup.view';
-import { useManageDirectoryController, useManageSsoController } from './access-manage-connection.controller';
+import type { ManageDirectoryController, ManageSsoController } from './access-manage-connection.controller';
 import { styles } from './organization-profile-access-panel.styles';
-import type {
-  DirectoryManageModel,
-  SsoManageConnection,
-  SsoManageModel,
-} from './organization-profile-access-panel.types';
 
 function ProviderSummaryCard({ provider, label, action }: { provider: string; label: string; action?: ReactNode }) {
   return (
@@ -54,21 +49,16 @@ function ProviderSummaryCard({ provider, label, action }: { provider: string; la
   );
 }
 
-export function AccessManageSsoView({
-  connection,
-  model,
-  backLabel,
-  onBack,
-}: {
-  connection: SsoManageConnection;
-  model: SsoManageModel;
+export interface AccessManageSsoViewProps {
+  controller: ManageSsoController;
   backLabel?: string;
   onBack: () => void;
-}) {
+}
+
+export function AccessManageSsoView({ controller, backLabel, onBack }: AccessManageSsoViewProps) {
   const access = useMessages('organizationProfile').access;
   const m = access.setup;
-  const controller = useManageSsoController({ connection, model, onBack });
-  const { form, pending, isOidc } = controller;
+  const { connection, form, pending, isOidc } = controller;
 
   return (
     <Panel.Root
@@ -220,20 +210,59 @@ export function AccessManageSsoView({
   );
 }
 
-export function AccessManageDirectoryView({
-  enterpriseConnectionId,
-  model,
+export function AccessManageDirectoryStatusView({
+  status,
   backLabel,
   onBack,
+  onRetry,
 }: {
-  enterpriseConnectionId: string;
-  model: DirectoryManageModel;
+  status: 'loading' | 'error';
   backLabel?: string;
   onBack: () => void;
+  onRetry?: () => void;
 }) {
   const access = useMessages('organizationProfile').access;
   const m = access.setup;
-  const controller = useManageDirectoryController({ enterpriseConnectionId, model, onBack });
+
+  return (
+    <Panel.Root
+      back={{ label: backLabel ?? access.connections, onClick: onBack }}
+      render={<div {...themeProps('organization-profile-access-panel')} />}
+    >
+      <Panel.Body>
+        <Panel.Title>{m.manageDirectoryTitle}</Panel.Title>
+        {status === 'loading' ? (
+          <div {...stylex.props(styles.loadingBox)}>
+            <Spinner
+              size='md'
+              label={m.loadingDirectory}
+            />
+          </div>
+        ) : (
+          <EmptyState.Root role='alert'>
+            <EmptyState.Icon glyph={ExclamationCircle} />
+            <EmptyState.Label>{m.loadDirectoryError}</EmptyState.Label>
+            {onRetry ? (
+              <EmptyState.Actions>
+                <Button onClick={onRetry}>{access.retry}</Button>
+              </EmptyState.Actions>
+            ) : null}
+          </EmptyState.Root>
+        )}
+      </Panel.Body>
+    </Panel.Root>
+  );
+}
+
+export interface AccessManageDirectoryViewProps {
+  controller: ManageDirectoryController;
+  backLabel?: string;
+  onBack: () => void;
+}
+
+export function AccessManageDirectoryView({ controller, backLabel, onBack }: AccessManageDirectoryViewProps) {
+  const access = useMessages('organizationProfile').access;
+  const m = access.setup;
   const { form, pending, snapshot } = controller;
 
   return (
@@ -243,153 +272,134 @@ export function AccessManageDirectoryView({
     >
       <Panel.Body>
         <Panel.Title>{m.manageDirectoryTitle}</Panel.Title>
-        {controller.loadState === 'loading' ? (
-          <div {...stylex.props(styles.loadingBox)}>
-            <Spinner
-              size='md'
-              label={m.loadingDirectory}
-            />
-          </div>
-        ) : controller.loadState === 'error' || !snapshot ? (
-          <EmptyState.Root role='alert'>
-            <EmptyState.Icon glyph={ExclamationCircle} />
-            <EmptyState.Label>{m.loadDirectoryError}</EmptyState.Label>
-            <EmptyState.Actions>
-              <Button onClick={controller.retryLoad}>{access.retry}</Button>
-            </EmptyState.Actions>
-          </EmptyState.Root>
-        ) : (
-          <HeadingLevelProvider>
-            <Form
-              id={form.id}
-              onSubmit={form.handleSubmit}
-            >
-              <div {...stylex.props(styles.stepStack)}>
-                {controller.error ? (
-                  <Banner.Root
-                    color='negative'
-                    role='alert'
-                  >
-                    <Banner.Content>
-                      <Banner.Label>{controller.error}</Banner.Label>
-                    </Banner.Content>
-                  </Banner.Root>
-                ) : null}
-                <ProviderSummaryCard
-                  provider={snapshot.directory.provider}
-                  label={directoryProviderLabel(snapshot.directory.provider, m.providers)}
-                />
-                <Field.Root
-                  orientation='horizontal'
-                  disabled={pending}
+        <HeadingLevelProvider>
+          <Form
+            id={form.id}
+            onSubmit={form.handleSubmit}
+          >
+            <div {...stylex.props(styles.stepStack)}>
+              {controller.error ? (
+                <Banner.Root
+                  color='negative'
+                  role='alert'
                 >
-                  <Field.Label>{m.enabled}</Field.Label>
-                  <Switch
-                    checked={form.values.enabled}
-                    onChange={event => form.setValue('enabled', event.target.checked)}
-                  />
-                </Field.Root>
-                <Field.Root>
-                  <Field.Label>{m.name}</Field.Label>
-                  <Input
-                    readOnly
-                    value={snapshot.directory.name}
-                  />
-                </Field.Root>
-                <DirectoryCredentialsFields
-                  form={{
-                    id: form.id,
-                    values: form.values,
-                    fields: form.fields,
-                    register: name => form.register(name),
-                    onSelectServiceAccountFile: file => form.setValue('serviceAccountFile', file),
-                  }}
-                  configured={snapshot.directory}
-                  token={controller.token}
-                  pending={pending}
-                  isSaving={false}
-                  isRotating={controller.isRotating}
-                  isEditing
-                  credentialsConfigured={controller.credentialsConfigured}
-                  onRotateToken={controller.onRotateToken}
-                  onUpdateCredentials={controller.onUpdateCredentials}
-                  canUpdateCredentials={controller.canUpdateCredentials}
+                  <Banner.Content>
+                    <Banner.Label>{controller.error}</Banner.Label>
+                  </Banner.Content>
+                </Banner.Root>
+              ) : null}
+              <ProviderSummaryCard
+                provider={snapshot.directory.provider}
+                label={directoryProviderLabel(snapshot.directory.provider, m.providers)}
+              />
+              <Field.Root
+                orientation='horizontal'
+                disabled={pending}
+              >
+                <Field.Label>{m.enabled}</Field.Label>
+                <Switch
+                  checked={form.values.enabled}
+                  onChange={event => form.setValue('enabled', event.target.checked)}
                 />
-                <Separator />
-                <div {...stylex.props(styles.stepStack)}>
-                  <StepHeading
-                    title={m.directoryAttributesTitle}
-                    description={m.directoryAttributesDescription}
-                  />
-                  <AttributesTable
-                    kind='directory'
-                    provider={snapshot.directory.provider}
-                  />
-                </div>
-                <Separator />
-                <ConnectionTestPanel
+              </Field.Root>
+              <Field.Root>
+                <Field.Label>{m.name}</Field.Label>
+                <Input
+                  readOnly
+                  value={snapshot.directory.name}
+                />
+              </Field.Root>
+              <DirectoryCredentialsFields
+                form={{
+                  id: form.id,
+                  values: form.values,
+                  fields: form.fields,
+                  register: name => form.register(name),
+                  onSelectServiceAccountFile: file => form.setValue('serviceAccountFile', file),
+                }}
+                configured={snapshot.directory}
+                token={controller.token}
+                pending={pending}
+                isSaving={false}
+                isRotating={controller.isRotating}
+                isEditing
+                credentialsConfigured={controller.credentialsConfigured}
+                onRotateToken={controller.onRotateToken}
+                onUpdateCredentials={controller.onUpdateCredentials}
+                canUpdateCredentials={controller.canUpdateCredentials}
+              />
+              <Separator />
+              <div {...stylex.props(styles.stepStack)}>
+                <StepHeading
+                  title={m.directoryAttributesTitle}
+                  description={m.directoryAttributesDescription}
+                />
+                <AttributesTable
                   kind='directory'
                   provider={snapshot.directory.provider}
-                  runs={controller.run ? [controller.run] : []}
-                  selectedRunId={controller.run?.id ?? null}
-                  onRefresh={controller.onRefreshTest}
-                  isRefreshing={controller.isRefreshing}
-                  pending={pending}
-                  error={controller.testError}
                 />
-                {controller.canManageRoles ? (
-                  <>
-                    <Separator />
-                    <DirectoryRoleMappingSection
-                      groups={controller.groups}
-                      roles={controller.roles}
-                      defaultRoleName={controller.defaultRoleName}
-                      roleMappings={form.values.roleMappings}
-                      syncGroups={form.values.syncGroups}
-                      disabled={pending}
-                      onToggleSync={checked => form.setValue('syncGroups', checked)}
-                      onSetGroupRole={controller.setGroupRole}
-                      onMoveGroupRole={controller.moveGroupRole}
-                    />
-                  </>
-                ) : null}
-                <Separator />
-                <div {...stylex.props(styles.row)}>
-                  <Confirmation
-                    controller={controller.deleteConfirm}
-                    trigger={
-                      <Button
-                        type='button'
-                        size='sm'
-                        variant='outline'
-                        color='negative'
-                        disabled={pending}
-                      >
-                        {m.deleteConnection}
-                      </Button>
-                    }
-                    title={m.deleteDirectoryTitle}
-                    description={m.deleteDirectoryDescription}
-                    actionLabel={m.deleteConnection}
-                    cancelLabel={m.cancel}
-                  />
-                </div>
               </div>
-            </Form>
-          </HeadingLevelProvider>
-        )}
+              <Separator />
+              <ConnectionTestPanel
+                kind='directory'
+                provider={snapshot.directory.provider}
+                runs={controller.run ? [controller.run] : []}
+                selectedRunId={controller.run?.id ?? null}
+                onRefresh={controller.onRefreshTest}
+                isRefreshing={controller.isRefreshing}
+                pending={pending}
+                error={controller.testError}
+              />
+              {controller.canManageRoles ? (
+                <>
+                  <Separator />
+                  <DirectoryRoleMappingSection
+                    groups={controller.groups}
+                    roles={controller.roles}
+                    defaultRoleName={controller.defaultRoleName}
+                    roleMappings={form.values.roleMappings}
+                    syncGroups={form.values.syncGroups}
+                    disabled={pending}
+                    onToggleSync={checked => form.setValue('syncGroups', checked)}
+                    onSetGroupRole={controller.setGroupRole}
+                    onMoveGroupRole={controller.moveGroupRole}
+                  />
+                </>
+              ) : null}
+              <Separator />
+              <div {...stylex.props(styles.row)}>
+                <Confirmation
+                  controller={controller.deleteConfirm}
+                  trigger={
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      color='negative'
+                      disabled={pending}
+                    >
+                      {m.deleteConnection}
+                    </Button>
+                  }
+                  title={m.deleteDirectoryTitle}
+                  description={m.deleteDirectoryDescription}
+                  actionLabel={m.deleteConnection}
+                  cancelLabel={m.cancel}
+                />
+              </div>
+            </div>
+          </Form>
+        </HeadingLevelProvider>
       </Panel.Body>
-      {controller.loadState === 'ready' && snapshot ? (
-        <Panel.Footer>
-          <SubmitButton
-            form={form.id}
-            isPending={form.isSubmitting}
-            disabled={!form.isDirty || pending}
-          >
-            {m.save}
-          </SubmitButton>
-        </Panel.Footer>
-      ) : null}
+      <Panel.Footer>
+        <SubmitButton
+          form={form.id}
+          isPending={form.isSubmitting}
+          disabled={!form.isDirty || pending}
+        >
+          {m.save}
+        </SubmitButton>
+      </Panel.Footer>
     </Panel.Root>
   );
 }

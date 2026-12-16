@@ -9,61 +9,47 @@ import {
 import type {
   DirectorySyncResource,
   EnterpriseConnectionResource,
-  OrganizationAccessDomainOwnership,
   OrganizationAccessPolicyResource,
   OrganizationDomainResource,
   OrganizationEnterpriseConnectionProvider,
-  OrganizationResource,
 } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useOrganizationRolesQuery } from '../../../queries/use-organization-roles-query';
-import { save } from '../../../utils/errors';
 import { ORGANIZATION_PERMISSIONS } from '../../../utils/permissions';
-import {
-  buildSsoUpdateParams,
-  isOidcProvider,
-  toDirectoryTestRun,
-  toSsoTestRun,
-} from './access-connection-setup.utils';
-import { buildPolicyParams } from './access-policy-form.utils';
+import { isOidcProvider } from './access-connection-setup.utils';
 import type {
   AccessConnection,
   AccessPanelModel,
   AccessPolicy,
   AccessPolicyListPage,
   DirectoryCreatedConnection,
-  DirectoryManageModel,
   DirectoryRoleOption,
-  DirectorySetupModel,
   EmailPolicyEnrollmentMode,
-  PolicyManageModel,
   SsoCreatedConnection,
   SsoManageConnection,
-  SsoManageModel,
-  SsoSetupModel,
 } from './organization-profile-access-panel.types';
 
-const DEFAULT_PAGE_SIZE = 10;
+export const DEFAULT_ACCESS_PAGE_SIZE = 10;
 
-interface PolicyPermissions {
+export interface PolicyPermissions {
   canManageDomains: boolean;
   canConfigureSso: boolean;
 }
 
-function connectionUnavailable(): ClerkRuntimeError {
+export function connectionUnavailable(): ClerkRuntimeError {
   return new ClerkRuntimeError('This connection is no longer available.', {
     code: 'access_connection_unavailable',
   });
 }
 
-function policyUnavailable(): ClerkRuntimeError {
+export function policyUnavailable(): ClerkRuntimeError {
   return new ClerkRuntimeError('This access policy is no longer available.', {
     code: 'access_policy_unavailable',
   });
 }
 
-function toPolicy(policy: OrganizationAccessPolicyResource, permissions: PolicyPermissions): AccessPolicy {
+export function toPolicy(policy: OrganizationAccessPolicyResource, permissions: PolicyPermissions): AccessPolicy {
   return {
     id: policy.id,
     isDefault: policy.isDefault,
@@ -84,7 +70,7 @@ function toPolicyPage(
   return {
     items: query.data.map(policy => toPolicy(policy, permissions)),
     page: query.page,
-    pageSize: DEFAULT_PAGE_SIZE,
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
     totalCount: query.count,
     isFetching: query.isFetching,
     isError: query.isError,
@@ -132,7 +118,7 @@ function toConnections(
   return items;
 }
 
-function toCreatedSso(connection: EnterpriseConnectionResource): SsoCreatedConnection {
+export function toCreatedSso(connection: EnterpriseConnectionResource): SsoCreatedConnection {
   return {
     id: connection.id,
     // eslint-disable-next-line typescript/consistent-type-assertions -- EnterpriseConnectionResource.provider is typed as string on the shared type.
@@ -145,7 +131,7 @@ function toCreatedSso(connection: EnterpriseConnectionResource): SsoCreatedConne
   };
 }
 
-function toManageSso(connection: EnterpriseConnectionResource): SsoManageConnection {
+export function toManageSso(connection: EnterpriseConnectionResource): SsoManageConnection {
   const isOidc = isOidcProvider(connection.provider);
   const saml = connection.samlConnection;
   const oauth = connection.oauthConfig;
@@ -171,7 +157,7 @@ function toManageSso(connection: EnterpriseConnectionResource): SsoManageConnect
   };
 }
 
-function toCreatedDirectory(directory: DirectorySyncResource): DirectoryCreatedConnection {
+export function toCreatedDirectory(directory: DirectorySyncResource): DirectoryCreatedConnection {
   return {
     id: directory.id,
     enterpriseConnectionId: directory.enterpriseConnectionId,
@@ -182,7 +168,7 @@ function toCreatedDirectory(directory: DirectorySyncResource): DirectoryCreatedC
   };
 }
 
-function getOwnedDomains({
+export function getOwnedDomains({
   domains,
   policies,
 }: {
@@ -208,150 +194,7 @@ function getOwnedDomains({
   return owned;
 }
 
-function getEnabledEmailEnrollmentModes(enrollmentModes: readonly string[] | undefined): EmailPolicyEnrollmentMode[] {
-  const modes: EmailPolicyEnrollmentMode[] = [];
-  if (!enrollmentModes || enrollmentModes.length === 0 || enrollmentModes.includes('manual_invitation')) {
-    modes.push('invitation_only');
-  }
-  if (enrollmentModes?.includes('automatic_invitation')) {
-    modes.push('invite_automatically');
-  }
-  if (enrollmentModes?.includes('automatic_suggestion')) {
-    modes.push('request_access');
-  }
-  return modes.length > 0 ? modes : ['invitation_only'];
-}
-
-function buildPolicyManageModel({
-  organization,
-  activePolicies,
-  draftPolicies,
-  domainsQuery,
-  enterpriseConnections,
-  ownedDomains,
-  enabledEmailEnrollmentModes,
-  canManageDomains,
-  canConfigureSso,
-  canConfigureDirectorySync,
-}: {
-  organization: OrganizationResource;
-  activePolicies: ReturnType<typeof __experimental_useOrganizationAccessPolicies>;
-  draftPolicies: ReturnType<typeof __experimental_useOrganizationAccessPolicies>;
-  domainsQuery: ReturnType<typeof __internal_useOrganizationDomains>;
-  enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  ownedDomains: string[];
-  enabledEmailEnrollmentModes: EmailPolicyEnrollmentMode[];
-  canManageDomains: boolean;
-  canConfigureSso: boolean;
-  canConfigureDirectorySync: boolean;
-}): PolicyManageModel {
-  const policyPermissions: PolicyPermissions = { canManageDomains, canConfigureSso };
-
-  const revalidatePolicies = async () => {
-    await Promise.all([
-      activePolicies.revalidate(),
-      draftPolicies.revalidate(),
-      domainsQuery.revalidate(),
-      enterpriseConnections.revalidate(),
-    ]);
-  };
-
-  const findPolicyResource = async (policyId: string): Promise<OrganizationAccessPolicyResource> => {
-    const cached = [...activePolicies.data, ...draftPolicies.data].find(item => item.id === policyId);
-    if (cached) {
-      return cached;
-    }
-    return organization.getAccessPolicy({ policyId });
-  };
-
-  return {
-    canManageDomains,
-    canConfigureSso,
-    canConfigureDirectorySync,
-    enabledEmailEnrollmentModes,
-    ownedDomains,
-    onCreate: async (values, status) => {
-      let created: AccessPolicy | undefined;
-      await save(async () => {
-        const resource = await organization.createAccessPolicy(buildPolicyParams(values, status));
-        await revalidatePolicies();
-        created = toPolicy(resource, policyPermissions);
-      });
-      if (!created) {
-        throw policyUnavailable();
-      }
-      return created;
-    },
-    onUpdate: async (policyId, values, status) => {
-      let updated: AccessPolicy | undefined;
-      await save(async () => {
-        const resource = await findPolicyResource(policyId);
-        const result = await resource.update(buildPolicyParams(values, status));
-        await revalidatePolicies();
-        updated = toPolicy(result, policyPermissions);
-      });
-      if (!updated) {
-        throw policyUnavailable();
-      }
-      return updated;
-    },
-    onPrepareOwnershipVerification: async domain => {
-      let result: OrganizationAccessDomainOwnership | undefined;
-      await save(async () => {
-        const page = await organization.prepareAccessPolicyOwnershipVerification({ domains: [domain] });
-        result = page.data[0];
-        if (result?.ownershipVerified) {
-          await revalidatePolicies();
-        }
-      });
-      if (!result) {
-        throw policyUnavailable();
-      }
-      return result;
-    },
-    onAttemptOwnershipVerification: async domain => {
-      let result: OrganizationAccessDomainOwnership | undefined;
-      await save(async () => {
-        const page = await organization.attemptAccessPolicyOwnershipVerification({ domains: [domain] });
-        result = page.data[0];
-        if (result?.ownershipVerified) {
-          await revalidatePolicies();
-        }
-      });
-      if (!result) {
-        throw policyUnavailable();
-      }
-      return result;
-    },
-    onPrepareAffiliationVerification: async (policyId, domain, affiliationEmailAddress) => {
-      let updated: AccessPolicy | undefined;
-      await save(async () => {
-        const resource = await findPolicyResource(policyId);
-        const result = await resource.prepareAffiliationVerification({ domain, affiliationEmailAddress });
-        updated = toPolicy(result, policyPermissions);
-      });
-      if (!updated) {
-        throw policyUnavailable();
-      }
-      return updated;
-    },
-    onAttemptAffiliationVerification: async (policyId, domain, code) => {
-      let updated: AccessPolicy | undefined;
-      await save(async () => {
-        const resource = await findPolicyResource(policyId);
-        const result = await resource.attemptAffiliationVerification({ domain, code });
-        await revalidatePolicies();
-        updated = toPolicy(result, policyPermissions);
-      });
-      if (!updated) {
-        throw policyUnavailable();
-      }
-      return updated;
-    },
-  };
-}
-
-function getEligibleDomains({
+export function getEligibleDomains({
   domains,
   policies,
   connections,
@@ -380,310 +223,23 @@ function getEligibleDomains({
   return eligible;
 }
 
-function buildSsoSetupModel({
-  organization,
-  enterpriseConnections,
-  eligibleDomains,
-}: {
-  organization: OrganizationResource;
-  enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  eligibleDomains: string[];
-}): SsoSetupModel {
-  return {
-    eligibleDomains,
-    onCreate: async ({ provider, name, domain }) => {
-      let created: SsoCreatedConnection | undefined;
-      await save(async () => {
-        const resource = await enterpriseConnections.createEnterpriseConnection({
-          provider,
-          name,
-          domains: [domain],
-        });
-        if (!resource) {
-          throw connectionUnavailable();
-        }
-        created = toCreatedSso(resource);
-      });
-      if (!created) {
-        throw connectionUnavailable();
-      }
-      return created;
-    },
-    onSaveMetadata: async (id, values) => {
-      let updated: SsoCreatedConnection | undefined;
-      await save(async () => {
-        const params = await buildSsoUpdateParams(values);
-        const resource = await enterpriseConnections.updateEnterpriseConnection(id, params);
-        if (!resource) {
-          throw connectionUnavailable();
-        }
-        updated = toCreatedSso(resource);
-      });
-      if (!updated) {
-        throw connectionUnavailable();
-      }
-      return updated;
-    },
-    onStartTest: async id => {
-      const init = await organization.createEnterpriseConnectionTestRun(id);
-      return init.url;
-    },
-    onGetTestRuns: async id => {
-      const page = await organization.getEnterpriseConnectionTestRuns(id, { pageSize: 10 });
-      return page.data.map(toSsoTestRun);
-    },
-    onEnable: async id => {
-      await save(async () => {
-        const resource = await enterpriseConnections.updateEnterpriseConnection(id, { active: true });
-        if (!resource) {
-          throw connectionUnavailable();
-        }
-      });
-    },
-  };
+export function getEnabledEmailEnrollmentModes(
+  enrollmentModes: readonly string[] | undefined,
+): EmailPolicyEnrollmentMode[] {
+  const modes: EmailPolicyEnrollmentMode[] = [];
+  if (!enrollmentModes || enrollmentModes.length === 0 || enrollmentModes.includes('manual_invitation')) {
+    modes.push('invitation_only');
+  }
+  if (enrollmentModes?.includes('automatic_invitation')) {
+    modes.push('invite_automatically');
+  }
+  if (enrollmentModes?.includes('automatic_suggestion')) {
+    modes.push('request_access');
+  }
+  return modes.length > 0 ? modes : ['invitation_only'];
 }
 
-function buildSsoManageModel({
-  organization,
-  enterpriseConnections,
-  connectionResources,
-}: {
-  organization: OrganizationResource;
-  enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  connectionResources: EnterpriseConnectionResource[];
-}): SsoManageModel {
-  return {
-    connections: connectionResources.map(toManageSso),
-    onSave: async (id, values) => {
-      await save(async () => {
-        const params = values.includeSettings
-          ? { ...(await buildSsoUpdateParams(values)), active: values.active }
-          : { name: values.name.trim(), active: values.active };
-        const resource = await enterpriseConnections.updateEnterpriseConnection(id, params);
-        if (!resource) {
-          throw connectionUnavailable();
-        }
-      });
-    },
-    onStartTest: async id => {
-      const init = await organization.createEnterpriseConnectionTestRun(id);
-      return init.url;
-    },
-    onGetTestRuns: async id => {
-      const page = await organization.getEnterpriseConnectionTestRuns(id, { pageSize: 10 });
-      return page.data.map(toSsoTestRun);
-    },
-    onDelete: async id => {
-      await save(async () => {
-        await organization.deleteEnterpriseConnection(id);
-        await enterpriseConnections.revalidate();
-      });
-    },
-  };
-}
-
-function buildDirectorySetupModel({
-  organization,
-  enterpriseConnections,
-  roles,
-  defaultRoleName,
-  canManageRoles,
-}: {
-  organization: OrganizationResource;
-  enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  roles: DirectoryRoleOption[];
-  defaultRoleName?: string;
-  canManageRoles: boolean;
-}): DirectorySetupModel {
-  return {
-    roles,
-    defaultRoleName,
-    canManageRoles,
-    onConfigure: async values => {
-      let created: DirectoryCreatedConnection | undefined;
-      await save(async () => {
-        let directory = await organization.createDirectorySync(values.enterpriseConnectionId, {
-          name: values.name.trim(),
-        });
-        if (values.provider === 'google' && values.serviceAccountFile) {
-          directory = await directory.setCredentials({
-            serviceAccountJson: await values.serviceAccountFile.text(),
-            subjectEmail: values.subjectEmail.trim(),
-          });
-        }
-        await enterpriseConnections.revalidate();
-        created = toCreatedDirectory(directory);
-      });
-      if (!created) {
-        throw connectionUnavailable();
-      }
-      return created;
-    },
-    onRotateToken: async enterpriseConnectionId => {
-      let token = '';
-      await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
-        const rotated = await directory.rotateToken();
-        token = rotated.apiKey ?? '';
-      });
-      return token;
-    },
-    onTest: async enterpriseConnectionId => {
-      const directory = await organization.getDirectorySync(enterpriseConnectionId);
-      const isPull = directory.provider === 'google' || directory.credentialsConfigured !== null;
-      let status = isPull ? await directory.getSyncStatus() : null;
-      if (isPull && status?.lastSyncStatus === null && directory.credentialsConfigured !== false) {
-        await directory.sync();
-        status = await directory.getSyncStatus();
-      }
-      const [groupsPage, usersPage, mappings] = await Promise.all([
-        directory.getGroups({ limit: 100 }),
-        directory.getUsers({ pageSize: 1 }),
-        canManageRoles ? directory.getGroupRoleMappings() : Promise.resolve(null),
-      ]);
-      return toDirectoryTestRun({
-        directory,
-        groups: groupsPage.data,
-        mappings: mappings?.data,
-        status,
-        users: usersPage.data,
-      });
-    },
-    onSave: async (enterpriseConnectionId, values) => {
-      await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
-        if (canManageRoles) {
-          const mappings = values.roleMappings.map(({ groupId, roleKey }) => ({
-            directoryGroupId: groupId,
-            role: roleKey,
-          }));
-          await directory.replaceGroupRoleMappings({ mappings });
-        }
-        await directory.update({
-          enabled: true,
-          ...(canManageRoles ? { groupRoleMappingEnabled: values.syncGroups } : null),
-        });
-        await enterpriseConnections.revalidate();
-      });
-    },
-  };
-}
-
-function buildDirectoryManageModel({
-  organization,
-  enterpriseConnections,
-  roles,
-  defaultRoleName,
-  canManageRoles,
-}: {
-  organization: OrganizationResource;
-  enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  roles: DirectoryRoleOption[];
-  defaultRoleName?: string;
-  canManageRoles: boolean;
-}): DirectoryManageModel {
-  return {
-    roles,
-    defaultRoleName,
-    canManageRoles,
-    onLoad: async enterpriseConnectionId => {
-      const directory = await organization.getDirectorySync(enterpriseConnectionId);
-      const isPull = directory.provider === 'google' || directory.credentialsConfigured !== null;
-      const [groupsPage, usersPage, mappingsResult, status] = await Promise.all([
-        directory.getGroups({ limit: 100 }),
-        directory.getUsers({ pageSize: 1 }),
-        canManageRoles ? directory.getGroupRoleMappings() : Promise.resolve(null),
-        isPull ? directory.getSyncStatus() : Promise.resolve(null),
-      ]);
-      const testRun = toDirectoryTestRun({
-        directory,
-        groups: groupsPage.data,
-        mappings: mappingsResult?.data,
-        status,
-        users: usersPage.data,
-      });
-      return {
-        directory: toCreatedDirectory(directory),
-        enabled: directory.enabled,
-        syncGroups: directory.groupRoleMappingEnabled,
-        credentialsConfigured: directory.credentialsConfigured,
-        groups: testRun.groups ?? [],
-        roleMappings: testRun.roleMappings ?? [],
-        testRun,
-        defaultRoleName: mappingsResult?.defaultRole?.name ?? defaultRoleName,
-      };
-    },
-    onRotateToken: async enterpriseConnectionId => {
-      let token = '';
-      await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
-        const rotated = await directory.rotateToken();
-        token = rotated.apiKey ?? '';
-      });
-      return token;
-    },
-    onSetCredentials: async (enterpriseConnectionId, { subjectEmail, serviceAccountFile }) => {
-      if (!serviceAccountFile) {
-        return;
-      }
-      await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
-        await directory.setCredentials({
-          serviceAccountJson: await serviceAccountFile.text(),
-          subjectEmail: subjectEmail.trim(),
-        });
-        await enterpriseConnections.revalidate();
-      });
-    },
-    onTest: async enterpriseConnectionId => {
-      const directory = await organization.getDirectorySync(enterpriseConnectionId);
-      const isPull = directory.provider === 'google' || directory.credentialsConfigured !== null;
-      let status = isPull ? await directory.getSyncStatus() : null;
-      if (isPull && status?.lastSyncStatus === null && directory.credentialsConfigured !== false) {
-        await directory.sync();
-        status = await directory.getSyncStatus();
-      }
-      const [groupsPage, usersPage, mappings] = await Promise.all([
-        directory.getGroups({ limit: 100 }),
-        directory.getUsers({ pageSize: 1 }),
-        canManageRoles ? directory.getGroupRoleMappings() : Promise.resolve(null),
-      ]);
-      return toDirectoryTestRun({
-        directory,
-        groups: groupsPage.data,
-        mappings: mappings?.data,
-        status,
-        users: usersPage.data,
-      });
-    },
-    onSave: async (enterpriseConnectionId, values) => {
-      await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
-        if (canManageRoles) {
-          const mappings = values.roleMappings.map(({ groupId, roleKey }) => ({
-            directoryGroupId: groupId,
-            role: roleKey,
-          }));
-          await directory.replaceGroupRoleMappings({ mappings });
-        }
-        await directory.update({
-          enabled: values.enabled,
-          ...(canManageRoles ? { groupRoleMappingEnabled: values.syncGroups } : null),
-        });
-        await enterpriseConnections.revalidate();
-      });
-    },
-    onDelete: async enterpriseConnectionId => {
-      await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
-        await directory.delete();
-        await enterpriseConnections.revalidate();
-      });
-    },
-  };
-}
-
-function useAccessCapabilities() {
+export function useAccessCapabilities() {
   const { isLoaded, organization } = useOrganization();
   const { isLoaded: isSessionLoaded, session } = useSession();
   const environment = useMosaicEnvironment();
@@ -718,64 +274,26 @@ function useAccessCapabilities() {
   };
 }
 
-function buildConnectionActions({
-  organization,
-  enterpriseConnections,
-  connectionResources,
-  eligibleDomains,
-  roles,
-  defaultRoleName,
-  canConfigureSso,
-  canConfigureDirectorySync,
-  canManageRoles,
-}: {
-  organization: OrganizationResource;
-  enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  connectionResources: EnterpriseConnectionResource[];
-  eligibleDomains: string[];
+export function useDirectoryRolesData({ enabled }: { enabled: boolean }): {
   roles: DirectoryRoleOption[];
   defaultRoleName?: string;
-  canConfigureSso: boolean;
-  canConfigureDirectorySync: boolean;
-  canManageRoles: boolean;
-}) {
-  return {
-    ssoSetup:
-      canConfigureSso && typeof organization.createEnterpriseConnection === 'function'
-        ? buildSsoSetupModel({ organization, enterpriseConnections, eligibleDomains })
-        : undefined,
-    ssoManage:
-      canConfigureSso && typeof organization.updateEnterpriseConnection === 'function'
-        ? buildSsoManageModel({ organization, enterpriseConnections, connectionResources })
-        : undefined,
-    directorySetup:
-      canConfigureDirectorySync && typeof organization.createDirectorySync === 'function'
-        ? buildDirectorySetupModel({
-            organization,
-            enterpriseConnections,
-            roles,
-            defaultRoleName,
-            canManageRoles,
-          })
-        : undefined,
-    directoryManage:
-      canConfigureDirectorySync && typeof organization.getDirectorySync === 'function'
-        ? buildDirectoryManageModel({
-            organization,
-            enterpriseConnections,
-            roles,
-            defaultRoleName,
-            canManageRoles,
-          })
-        : undefined,
-  };
+} {
+  const environment = useMosaicEnvironment();
+  const rolesQuery = useOrganizationRolesQuery({ enabled });
+  const roles = (rolesQuery.data?.data ?? []).map(role => ({
+    key: role.key,
+    name: role.name,
+    description: role.description,
+  }));
+  const defaultRoleKey = environment?.organizationSettings?.domains?.defaultRole;
+  const defaultRoleName = roles.find(role => role.key === defaultRoleKey)?.name;
+  return { roles, defaultRoleName };
 }
 
 export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
   const {
     isLoaded,
     organization,
-    environment,
     canAccess,
     canReadPolicies,
     canManageDomains,
@@ -786,14 +304,14 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
 
   const activePolicies = __experimental_useOrganizationAccessPolicies({
     status: 'active',
-    pageSize: DEFAULT_PAGE_SIZE,
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
     keepPreviousData: true,
     enabled: canAccess && canReadPolicies,
   });
 
   const draftPolicies = __experimental_useOrganizationAccessPolicies({
     status: 'draft',
-    pageSize: DEFAULT_PAGE_SIZE,
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
     keepPreviousData: true,
     enabled: canAccess && canReadPolicies,
   });
@@ -803,13 +321,13 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
     keepPreviousData: false,
   });
 
-  const domainsQuery = __internal_useOrganizationDomains({
+  __internal_useOrganizationDomains({
     enabled: canAccess && canConfigureSso && typeof organization?.getDomains === 'function',
     keepPreviousData: false,
     enrollmentMode: 'enterprise_sso',
   });
 
-  const rolesQuery = useOrganizationRolesQuery({
+  useOrganizationRolesQuery({
     enabled: canAccess && canConfigureDirectorySync && canManageRoles,
   });
 
@@ -824,41 +342,6 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
   }
 
   const policyPermissions = { canManageDomains, canConfigureSso };
-  const allPolicyResources = [...activePolicies.data, ...draftPolicies.data];
-  const eligibleDomains = getEligibleDomains({
-    domains: domainsQuery.data ?? [],
-    policies: allPolicyResources,
-    connections: connectionResources,
-  });
-  const ownedDomains = getOwnedDomains({
-    domains: domainsQuery.data ?? [],
-    policies: allPolicyResources,
-  });
-  const enabledEmailEnrollmentModes = getEnabledEmailEnrollmentModes(
-    environment?.organizationSettings?.domains?.enrollmentModes,
-  );
-  const policyManage =
-    (canManageDomains || canConfigureSso) && typeof organization.createAccessPolicy === 'function'
-      ? buildPolicyManageModel({
-          organization,
-          activePolicies,
-          draftPolicies,
-          domainsQuery,
-          enterpriseConnections,
-          ownedDomains,
-          enabledEmailEnrollmentModes,
-          canManageDomains,
-          canConfigureSso,
-          canConfigureDirectorySync,
-        })
-      : undefined;
-  const roles = (rolesQuery.data?.data ?? []).map(role => ({
-    key: role.key,
-    name: role.name,
-    description: role.description,
-  }));
-  const defaultRoleKey = environment?.organizationSettings?.domains?.defaultRole;
-  const defaultRoleName = roles.find(role => role.key === defaultRoleKey)?.name;
 
   return {
     status: 'ready',
@@ -877,18 +360,14 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
           void enterpriseConnections.revalidate();
         },
       },
-      policyManage,
-      ...buildConnectionActions({
-        organization,
-        enterpriseConnections,
-        connectionResources,
-        eligibleDomains,
-        roles,
-        defaultRoleName,
-        canConfigureSso,
-        canConfigureDirectorySync,
-        canManageRoles,
-      }),
     },
+    capabilities: {
+      canManagePolicy: (canManageDomains || canConfigureSso) && typeof organization.createAccessPolicy === 'function',
+      canSetupSso: canConfigureSso && typeof organization.createEnterpriseConnection === 'function',
+      canManageSso: canConfigureSso && typeof organization.updateEnterpriseConnection === 'function',
+      canSetupDirectory: canConfigureDirectorySync && typeof organization.createDirectorySync === 'function',
+      canManageDirectory: canConfigureDirectorySync && typeof organization.getDirectorySync === 'function',
+    },
+    ssoManageConnections: connectionResources.map(toManageSso),
   };
 }

@@ -1,3 +1,4 @@
+import { AccessPanelContent } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel';
 import { AccessPanelSkeleton } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.skeleton';
 import type {
   AccessConnection,
@@ -14,7 +15,6 @@ import type {
   SsoManageModel,
   SsoSetupModel,
 } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.types';
-import { OrganizationProfileAccessPanelView } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.view';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -467,8 +467,39 @@ function useStorySetupModels(
     },
   };
 
+  const buildStorySsoRuns = (count: number): ConnectionTestRun[] => {
+    if (count <= 0) {
+      return [];
+    }
+    const failedRun: ConnectionTestRun = {
+      id: 'run_failed',
+      status: 'failed',
+      createdAt: Date.UTC(2026, 2, 16, 17, 4),
+      errorCode: 'saml_user_attribute_missing',
+      errorTitle: 'Missing required email attribute',
+      errorMessage: 'The SAML response did not contain the required mail attribute.',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    };
+    if (count === 1) {
+      return [failedRun];
+    }
+    return [
+      {
+        id: 'run_passed',
+        status: 'success',
+        createdAt: Date.UTC(2026, 2, 16, 17, 6),
+        email: 'ada@acme-corp.com',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+      },
+      failedRun,
+    ];
+  };
+
   const ssoManage: SsoManageModel = {
     connections: ssoDetails,
+    getRuns: id => buildStorySsoRuns(ssoRefreshCounts[id] ?? 0),
     onSave: (id, values) => {
       setSsoDetails(prev =>
         prev.map(item =>
@@ -496,7 +527,9 @@ function useStorySetupModels(
       return Promise.resolve();
     },
     onStartTest: ssoSetup.onStartTest,
-    onGetTestRuns: ssoSetup.onGetTestRuns,
+    onRefreshTest: async id => {
+      await ssoSetup.onGetTestRuns(id);
+    },
     onDelete: id => {
       setSsoDetails(prev => prev.filter(item => item.id !== id));
       setItems(prev =>
@@ -519,43 +552,46 @@ function useStorySetupModels(
     roles: directorySetup.roles,
     defaultRoleName: directorySetup.defaultRoleName,
     canManageRoles: true,
-    onLoad: enterpriseConnectionId => {
+    getSnapshot: enterpriseConnectionId => {
       const existing = items.find(
         item => item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId,
       );
       const provider = existing?.kind === 'directory' ? existing.provider : 'okta';
       const details = directoryDetails[enterpriseConnectionId];
-      return Promise.resolve({
-        directory: {
-          id: existing?.id ?? `dir_${enterpriseConnectionId}`,
-          enterpriseConnectionId,
-          provider,
-          name: existing?.name ?? 'Engineering directory',
-          endpointUrl: `https://scim.clerk.acme.com/v2/${enterpriseConnectionId}`,
-          apiKey: null,
+      return {
+        status: 'ready',
+        snapshot: {
+          directory: {
+            id: existing?.id ?? `dir_${enterpriseConnectionId}`,
+            enterpriseConnectionId,
+            provider,
+            name: existing?.name ?? 'Engineering directory',
+            endpointUrl: `https://scim.clerk.acme.com/v2/${enterpriseConnectionId}`,
+            apiKey: null,
+          },
+          enabled: existing?.kind === 'directory' ? existing.enabled : true,
+          syncGroups: details?.syncGroups ?? true,
+          credentialsConfigured: details?.credentialsConfigured ?? (provider === 'google' ? true : null),
+          groups: [
+            { id: 'grp_leads', name: 'Engineering Leads' },
+            { id: 'grp_eng', name: 'Engineering' },
+            { id: 'grp_fin', name: 'Finance' },
+            { id: 'grp_contractors', name: 'Contractors' },
+          ],
+          roleMappings: details?.roleMappings ?? [
+            { groupId: 'grp_leads', roleKey: 'org:admin' },
+            { groupId: 'grp_eng', roleKey: 'org:member' },
+          ],
+          testRun: {
+            id: `dir_test_${enterpriseConnectionId}`,
+            status: 'success',
+            createdAt: Date.UTC(2026, 2, 16, 17, 10),
+            email: 'ada@acme-corp.com',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+          },
         },
-        enabled: existing?.kind === 'directory' ? existing.enabled : true,
-        syncGroups: details?.syncGroups ?? true,
-        credentialsConfigured: details?.credentialsConfigured ?? (provider === 'google' ? true : null),
-        groups: [
-          { id: 'grp_leads', name: 'Engineering Leads' },
-          { id: 'grp_eng', name: 'Engineering' },
-          { id: 'grp_fin', name: 'Finance' },
-          { id: 'grp_contractors', name: 'Contractors' },
-        ],
-        roleMappings: details?.roleMappings ?? [
-          { groupId: 'grp_leads', roleKey: 'org:admin' },
-          { groupId: 'grp_eng', roleKey: 'org:member' },
-        ],
-        testRun: {
-          id: `dir_test_${enterpriseConnectionId}`,
-          status: 'success',
-          createdAt: Date.UTC(2026, 2, 16, 17, 10),
-          email: 'ada@acme-corp.com',
-          firstName: 'Ada',
-          lastName: 'Lovelace',
-        },
-      });
+      };
     },
     onRotateToken: directorySetup.onRotateToken,
     onSetCredentials: enterpriseConnectionId => {
@@ -569,7 +605,9 @@ function useStorySetupModels(
       }));
       return Promise.resolve();
     },
-    onTest: directorySetup.onTest,
+    onTest: async id => {
+      await directorySetup.onTest(id);
+    },
     onSave: (enterpriseConnectionId, values) => {
       setItems(prev =>
         prev.map(item =>
@@ -755,7 +793,7 @@ export function Default() {
   const policyManage = useStoryPolicyModel(items, activeList, setActiveList, draftList, setDraftList);
 
   return (
-    <OrganizationProfileAccessPanelView
+    <AccessPanelContent
       data={{
         activePolicies: {
           items: activeList,
@@ -788,7 +826,7 @@ export function Paginated() {
   const [draftPage, setDraftPage] = useState(1);
 
   return (
-    <OrganizationProfileAccessPanelView
+    <AccessPanelContent
       data={{
         ...baseData,
         activePolicies: {
@@ -815,7 +853,7 @@ export function ConnectionsTab() {
   const { ssoSetup, ssoManage, directorySetup, directoryManage } = useStorySetupModels(items, setItems);
 
   return (
-    <OrganizationProfileAccessPanelView
+    <AccessPanelContent
       data={{ ...baseData, connections: { items }, ssoSetup, ssoManage, directorySetup, directoryManage }}
       defaultTab='connections'
     />
@@ -824,7 +862,7 @@ export function ConnectionsTab() {
 
 export function ReadOnly() {
   return (
-    <OrganizationProfileAccessPanelView
+    <AccessPanelContent
       data={{
         activePolicies: baseData.activePolicies,
         draftPolicies: baseData.draftPolicies,
@@ -836,7 +874,7 @@ export function ReadOnly() {
 
 export function Empty() {
   return (
-    <OrganizationProfileAccessPanelView
+    <AccessPanelContent
       data={{
         ...baseData,
         activePolicies: {
@@ -863,7 +901,7 @@ export function Loading() {
 
 export function Errors() {
   return (
-    <OrganizationProfileAccessPanelView
+    <AccessPanelContent
       data={{
         ...baseData,
         activePolicies: {

@@ -89,6 +89,7 @@ const directorySetupMachine = createMachine({
     configure: {
       on: {
         BACK: {
+          guard: ctx => ctx.configured === null,
           target: 'provider',
           actions: assign(() => ({ direction: -1, saveError: undefined })),
         },

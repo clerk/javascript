@@ -18,9 +18,7 @@ import {
   StepHeading,
 } from './access-connection-setup.view';
 import type { DirectorySetupController } from './access-directory-setup.controller';
-import { useDirectorySetupController } from './access-directory-setup.controller';
 import { styles } from './organization-profile-access-panel.styles';
-import type { AccessConnection, DirectorySetupModel } from './organization-profile-access-panel.types';
 
 function DirectoryConfigureStep({ controller }: { controller: DirectorySetupController }) {
   const m = useMessages('organizationProfile').access.setup;
@@ -79,19 +77,8 @@ function DirectoryConfigureStep({ controller }: { controller: DirectorySetupCont
   );
 }
 
-function AccessDirectorySetupDialogContent({
-  model,
-  connections,
-  onComplete,
-  onClose,
-}: {
-  model: DirectorySetupModel;
-  connections: AccessConnection[];
-  onComplete?: () => void;
-  onClose: () => void;
-}) {
+export function AccessDirectorySetupView({ controller }: { controller: DirectorySetupController }) {
   const m = useMessages('organizationProfile').access.setup;
-  const controller = useDirectorySetupController({ model, connections, onComplete, onClose });
 
   return (
     <SetupModalShell
@@ -186,32 +173,5 @@ function AccessDirectorySetupDialogContent({
         </Flow.Root>
       </Form>
     </SetupModalShell>
-  );
-}
-
-export function AccessDirectorySetupDialog({
-  open,
-  model,
-  connections,
-  onComplete,
-  onClose,
-}: {
-  open: boolean;
-  model: DirectorySetupModel;
-  connections: AccessConnection[];
-  onComplete?: () => void;
-  onClose: () => void;
-}) {
-  if (!open) {
-    return null;
-  }
-
-  return (
-    <AccessDirectorySetupDialogContent
-      model={model}
-      connections={connections}
-      onComplete={onComplete}
-      onClose={onClose}
-    />
   );
 }

@@ -30,7 +30,11 @@ export function AccessPanelSkeleton() {
         <Panel.Title>{m.title}</Panel.Title>
         <VisuallyHidden role='status'>{m.loadingPolicies}</VisuallyHidden>
         <Tabs.Root value='policies'>
-          <Tabs.List aria-label={m.title}>
+          <Tabs.List
+            aria-label={m.title}
+            aria-hidden
+            {...inertProps(true)}
+          >
             <Tabs.Tab value='policies'>{m.policies}</Tabs.Tab>
             <Tabs.Tab value='connections'>{m.connections}</Tabs.Tab>
           </Tabs.List>

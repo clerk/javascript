@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useForm } from '../../../components/form';
-import { usePendingAction } from '../../../hooks/use-pending-action';
-import { fill, useMessages } from '../../../localization';
+import { useMessages } from '../../../localization';
+import { useAssociationVerificationController } from './access-association-verification.controller';
+import { useOwnershipVerificationController } from './access-ownership-verification.controller';
 import {
   arePolicyFormValuesEqual,
   canSavePolicy,
@@ -25,9 +26,15 @@ import type {
   AccessPolicyFormValues,
   AccessPolicyStatus,
   EmailPolicyEnrollmentMode,
-  OrganizationAccessDomainOwnership,
   PolicyManageModel,
 } from './organization-profile-access-panel.types';
+
+function resolveTargetStatus(values: AccessPolicyFormValues): AccessPolicyStatus {
+  if (values.authKind === 'default') {
+    return 'active';
+  }
+  return values.active ? 'active' : 'draft';
+}
 
 export function useAccessPolicyFormController({
   mode,
@@ -53,20 +60,7 @@ export function useAccessPolicyFormController({
   onPolicyUpdated?: (updated: AccessPolicy) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
-  const submitStatusRef = useRef<AccessPolicyStatus>('active');
-  const [submittingStatus, setSubmittingStatus] = useState<AccessPolicyStatus | null>(null);
-
   const [addDomainOpen, setAddDomainOpen] = useState(false);
-
-  const [ownershipDomain, setOwnershipDomain] = useState<string | null>(null);
-  const [ownershipChallenge, setOwnershipChallenge] = useState<OrganizationAccessDomainOwnership | null>(null);
-  const [ownershipNoticeError, setOwnershipNoticeError] = useState<string | undefined>(undefined);
-  const ownershipAction = usePendingAction<'prepare' | 'attempt'>({ errorFallback: m.verifyError });
-
-  const [associationDomain, setAssociationDomain] = useState<string | null>(null);
-  const [associationStep, setAssociationStep] = useState<'email' | 'code'>('email');
-  const [associationEmail, setAssociationEmail] = useState('');
-  const associationResendAction = usePendingAction<'resend'>({ errorFallback: m.verifyError });
 
   const ownedDomainSet = useMemo(
     () => new Set([...model.ownedDomains, ...(verifiedOwnedDomains ?? [])].map(domain => normalizeDomain(domain))),
@@ -108,36 +102,13 @@ export function useAccessPolicyFormController({
 
   const form = useForm<AccessPolicyFormValues, AccessPolicy>({
     initialValues,
-    canSubmit: values => {
-      const effectiveStatus: AccessPolicyStatus =
-        values.authKind === 'default'
-          ? 'active'
-          : mode === 'manage'
-            ? values.active
-              ? 'active'
-              : 'draft'
-            : submitStatusRef.current;
-      return canSavePolicy(values, effectiveStatus, connections);
-    },
+    canSubmit: values => canSavePolicy(values, resolveTargetStatus(values), connections),
     onSubmit: async values => {
-      const targetStatus: AccessPolicyStatus =
-        values.authKind === 'default'
-          ? 'active'
-          : mode === 'manage'
-            ? values.active
-              ? 'active'
-              : 'draft'
-            : submitStatusRef.current;
-
-      setSubmittingStatus(targetStatus);
-      try {
-        if (mode === 'manage' && policy) {
-          return await model.onUpdate(policy.id, values, targetStatus);
-        }
-        return await model.onCreate(values, targetStatus);
-      } finally {
-        setSubmittingStatus(null);
+      const targetStatus = resolveTargetStatus(values);
+      if (mode === 'manage' && policy) {
+        return model.onUpdate(policy.id, values, targetStatus);
       }
+      return model.onCreate(values, targetStatus);
     },
     onSuccess: updated => {
       onPolicyUpdated?.(updated);
@@ -195,69 +166,49 @@ export function useAccessPolicyFormController({
     },
   });
 
-  const associationEmailForm = useForm<{ email: string }>({
-    initialValues: { email: '' },
-    fields: {
-      email: {
-        validate: value => {
-          const trimmed = value.trim().toLowerCase();
-          if (!trimmed || !associationDomain) {
-            return undefined;
-          }
-          if (!trimmed.endsWith(`@${associationDomain}`) || trimmed.length <= associationDomain.length + 1) {
-            return { type: 'error', message: fill(m.emailDomainMismatch, { domain: associationDomain }) };
-          }
-          return undefined;
-        },
-      },
-    },
-    canSubmit: values => {
-      const trimmed = values.email.trim().toLowerCase();
-      return Boolean(
-        associationDomain && trimmed.endsWith(`@${associationDomain}`) && trimmed.length > associationDomain.length + 1,
+  const savedPolicyDomainSet = useMemo(
+    () => new Set((policy?.domains ?? []).map(domain => normalizeDomain(domain.name))),
+    [policy?.domains],
+  );
+
+  const ownership = useOwnershipVerificationController({
+    canVerify: canManageDomains,
+    onPrepare: model.onPrepareOwnershipVerification,
+    onAttempt: model.onAttemptOwnershipVerification,
+    onVerified: domainName => {
+      onDomainOwned?.(domainName);
+      form.setValue(
+        'domains',
+        form.values.domains.map(item => (item.name === domainName ? { ...item, ownershipVerified: true } : item)),
       );
     },
-    onSubmit: async values => {
-      if (!policy || !associationDomain) {
-        return;
-      }
-      const trimmed = values.email.trim().toLowerCase();
-      await model.onPrepareAffiliationVerification(policy.id, associationDomain, trimmed);
-      setAssociationEmail(trimmed);
-    },
-    onSuccess: () => {
-      setAssociationStep('code');
-    },
-    errorFallback: m.verifyError,
   });
 
-  const associationCodeForm = useForm<{ code: string }, AccessPolicy | undefined>({
-    initialValues: { code: '' },
-    canSubmit: values => values.code.trim().length === 6,
-    onSubmit: async values => {
-      if (!policy || !associationDomain) {
+  const canVerifyAssociation = mode === 'manage' && Boolean(policy?.id) && canManageDomains;
+  const association = useAssociationVerificationController({
+    canVerify: canVerifyAssociation,
+    canVerifyDomain: domainName => canVerifyAssociation && savedPolicyDomainSet.has(normalizeDomain(domainName)),
+    onPrepare: async (domainName, emailAddress) => {
+      if (!policy) {
+        return;
+      }
+      await model.onPrepareAffiliationVerification(policy.id, domainName, emailAddress);
+    },
+    onAttempt: async (domainName, code) => {
+      if (!policy) {
         return undefined;
       }
-      return model.onAttemptAffiliationVerification(policy.id, associationDomain, values.code.trim());
+      return model.onAttemptAffiliationVerification(policy.id, domainName, code);
     },
-    onSuccess: updated => {
+    onVerified: (updated, domainName) => {
       if (updated) {
         onPolicyUpdated?.(updated);
         form.setValue(
           'domains',
-          form.values.domains.map(item =>
-            item.name === associationDomain ? { ...item, affiliationVerified: true } : item,
-          ),
+          form.values.domains.map(item => (item.name === domainName ? { ...item, affiliationVerified: true } : item)),
         );
       }
-      setAssociationDomain(null);
-      setAssociationStep('email');
-      queueMicrotask(() => {
-        associationEmailForm.reset();
-        associationCodeForm.reset();
-      });
     },
-    errorFallback: m.verifyError,
   });
 
   const allAvailableSso = getAvailableSsoConnections(connections, taken.connectionIds, []);
@@ -265,11 +216,6 @@ export function useAccessPolicyFormController({
 
   const canSelectSso = model.canConfigureSso || policy?.enrollmentMode === 'sso';
   const canSelectDirectory = model.canConfigureDirectorySync || Boolean(policy?.authentication?.directories.length);
-  const canVerifyOwnership = canManageDomains;
-  const savedPolicyDomainSet = useMemo(
-    () => new Set((policy?.domains ?? []).map(domain => normalizeDomain(domain.name))),
-    [policy?.domains],
-  );
 
   const setAuthKind = (next: AccessPolicyAuthKind) => {
     form.setValue('authKind', next);
@@ -342,83 +288,12 @@ export function useAccessPolicyFormController({
     );
   };
 
-  const openOwnershipDialog = (domainName: string) => {
-    setOwnershipDomain(domainName);
-    setOwnershipChallenge(null);
-    setOwnershipNoticeError(undefined);
-    void ownershipAction.run('prepare', async () => {
-      const challenge = await model.onPrepareOwnershipVerification(domainName);
-      setOwnershipChallenge(challenge);
-      if (challenge.ownershipVerified) {
-        onDomainOwned?.(domainName);
-        form.setValue(
-          'domains',
-          form.values.domains.map(item => (item.name === domainName ? { ...item, ownershipVerified: true } : item)),
-        );
-        setOwnershipDomain(null);
-      }
-    });
-  };
-
-  const closeOwnershipDialog = () => {
-    if (ownershipAction.isPending) {
-      return;
-    }
-    setOwnershipDomain(null);
-    setOwnershipChallenge(null);
-    setOwnershipNoticeError(undefined);
-  };
-
-  const attemptOwnership = () => {
-    if (!ownershipDomain) {
-      return;
-    }
-    setOwnershipNoticeError(undefined);
-    void ownershipAction.run('attempt', async () => {
-      const result = await model.onAttemptOwnershipVerification(ownershipDomain);
-      setOwnershipChallenge(result);
-      if (result.ownershipVerified) {
-        onDomainOwned?.(ownershipDomain);
-        form.setValue(
-          'domains',
-          form.values.domains.map(item =>
-            item.name === ownershipDomain ? { ...item, ownershipVerified: true } : item,
-          ),
-        );
-        setOwnershipDomain(null);
-      } else {
-        setOwnershipNoticeError(m.ownershipNotVerifiedYet);
-      }
-    });
-  };
-
-  const openAssociationDialog = (domainName: string) => {
-    setAssociationDomain(domainName);
-    setAssociationStep('email');
-    setAssociationEmail('');
-    associationEmailForm.reset();
-    associationCodeForm.reset();
-  };
-
-  const closeAssociationDialog = () => {
-    if (associationEmailForm.isSubmitting || associationCodeForm.isSubmitting || associationResendAction.isPending) {
-      return;
-    }
-    setAssociationDomain(null);
-    setAssociationStep('email');
-  };
-
-  const resendAssociationCode = () => {
-    if (!policy || !associationDomain || !associationEmail) {
-      return;
-    }
-    void associationResendAction.run('resend', async () => {
-      await model.onPrepareAffiliationVerification(policy.id, associationDomain, associationEmail);
-    });
-  };
-
   const submitAs = (status: AccessPolicyStatus) => {
-    submitStatusRef.current = status;
+    form.setValue('active', status === 'active');
+    form.submit();
+  };
+
+  const submitManage = () => {
     form.submit();
   };
 
@@ -429,8 +304,7 @@ export function useAccessPolicyFormController({
 
   const canSaveDraft = canSavePolicy(form.values, 'draft', connections);
   const canActivate = canSavePolicy(form.values, 'active', connections);
-  const manageStatus: AccessPolicyStatus =
-    form.values.authKind === 'sso' ? (form.values.active ? 'active' : 'draft') : 'active';
+  const manageStatus = resolveTargetStatus(form.values);
   const isManageDirty = draft ? !arePolicyFormValuesEqual(form.values, baseInitialValues) : form.isDirty;
   const canSaveManage = isManageDirty && canSavePolicy(form.values, manageStatus, connections);
 
@@ -438,7 +312,8 @@ export function useAccessPolicyFormController({
   const hasMoreConnections = getAvailableSsoConnections(connections, taken.connectionIds, chosenConnections).length > 0;
   const inactiveSelectedConnection = hasInactiveSelectedConnection(form.values, connections);
 
-  const pending = form.isSubmitting || ownershipAction.isPending;
+  const pending = form.isSubmitting || ownership.isPending;
+  const submittingStatus: AccessPolicyStatus | null = form.isSubmitting ? resolveTargetStatus(form.values) : null;
 
   return {
     mode,
@@ -473,6 +348,7 @@ export function useAccessPolicyFormController({
     removeConnectionSlot,
     removeDomain,
     submitAs,
+    submitManage,
     addDomain: {
       open: addDomainOpen,
       form: addDomainForm,
@@ -483,36 +359,8 @@ export function useAccessPolicyFormController({
         }
       },
     },
-    ownership: {
-      canVerify: canVerifyOwnership,
-      domain: ownershipDomain,
-      challenge: ownershipChallenge,
-      isLoading: ownershipAction.pendingKey === 'prepare',
-      isAttempting: ownershipAction.pendingKey === 'attempt',
-      error: ownershipNoticeError ?? ownershipAction.error,
-      onOpen: openOwnershipDialog,
-      onClose: closeOwnershipDialog,
-      onAttempt: attemptOwnership,
-    },
-    association: {
-      canVerify: mode === 'manage' && Boolean(policy?.id) && canManageDomains,
-      canVerifyDomain: (domainName: string) =>
-        mode === 'manage' &&
-        Boolean(policy?.id) &&
-        canManageDomains &&
-        savedPolicyDomainSet.has(normalizeDomain(domainName)),
-      domain: associationDomain,
-      step: associationStep,
-      email: associationEmail,
-      emailForm: associationEmailForm,
-      codeForm: associationCodeForm,
-      isResending: associationResendAction.isPending,
-      resendError: associationResendAction.error,
-      onOpen: openAssociationDialog,
-      onClose: closeAssociationDialog,
-      onBackToEmail: () => setAssociationStep('email'),
-      onResend: resendAssociationCode,
-    },
+    ownership,
+    association,
   };
 }
 

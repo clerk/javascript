@@ -1,15 +1,16 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MosaicProvider } from '../../../../mosaic-provider';
+import { AccessPanelContent } from '../organization-profile-access-panel';
 import type {
   AccessConnection,
   AccessDirectoryConnection,
   AccessPolicy,
+  ConnectionTestRun,
 } from '../organization-profile-access-panel.types';
-import { OrganizationProfileAccessPanelView } from '../organization-profile-access-panel.view';
 
 const defaultPolicy: AccessPolicy = {
   id: 'policy_default',
@@ -71,7 +72,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: {
               items: [acmePolicy, defaultPolicy],
@@ -160,7 +161,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     const user = userEvent.setup();
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: {
               items: [defaultPolicy],
@@ -193,7 +194,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     const user = userEvent.setup();
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             canReadPolicies: false,
             activePolicies: {
@@ -296,7 +297,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           defaultTab='connections'
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
@@ -424,7 +425,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           defaultTab='connections'
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
@@ -525,67 +526,75 @@ describe('OrganizationProfileAccessPanelView', () => {
     const onStartTest = vi
       .fn()
       .mockResolvedValue('https://clerk.example.com/v1/enterprise_connections/ent_okta_1/test');
-    const onGetTestRuns = vi.fn().mockResolvedValue([
-      {
-        id: 'run_1',
-        status: 'success',
-        createdAt: Date.UTC(2026, 2, 16, 17, 6),
-        email: 'ada@acme.com',
-        firstName: 'Ada',
-        lastName: 'Lovelace',
-      },
-    ]);
     const onDelete = vi.fn().mockResolvedValue(undefined);
 
-    render(
-      <MosaicProvider>
-        <OrganizationProfileAccessPanelView
-          defaultTab='connections'
-          data={{
-            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
-            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: {
-              items: [
-                {
-                  kind: 'sso',
-                  id: 'ent_okta_1',
-                  name: 'Okta Workforce',
-                  provider: 'saml_okta',
-                  active: true,
-                  logoPublicUrl: null,
-                  canManage: true,
+    function Harness() {
+      const [runs, setRuns] = useState<ConnectionTestRun[]>([]);
+      return (
+        <MosaicProvider>
+          <AccessPanelContent
+            defaultTab='connections'
+            data={{
+              activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+              draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+              connections: {
+                items: [
+                  {
+                    kind: 'sso',
+                    id: 'ent_okta_1',
+                    name: 'Okta Workforce',
+                    provider: 'saml_okta',
+                    active: true,
+                    logoPublicUrl: null,
+                    canManage: true,
+                  },
+                ],
+              },
+              ssoManage: {
+                connections: [
+                  {
+                    id: 'ent_okta_1',
+                    provider: 'saml_okta',
+                    name: 'Okta Workforce',
+                    domains: ['acme.com'],
+                    acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
+                    spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
+                    active: true,
+                    mode: 'metadata',
+                    metadataUrl: 'https://idp.acme.com/metadata.xml',
+                    signOnUrl: '',
+                    tokenUrl: '',
+                    userInfoUrl: '',
+                    issuer: '',
+                    hasCertificate: true,
+                    clientId: '',
+                  },
+                ],
+                getRuns: () => runs,
+                onSave,
+                onStartTest,
+                onRefreshTest: () => {
+                  setRuns([
+                    {
+                      id: 'run_1',
+                      status: 'success',
+                      createdAt: Date.UTC(2026, 2, 16, 17, 6),
+                      email: 'ada@acme.com',
+                      firstName: 'Ada',
+                      lastName: 'Lovelace',
+                    },
+                  ]);
+                  return Promise.resolve();
                 },
-              ],
-            },
-            ssoManage: {
-              connections: [
-                {
-                  id: 'ent_okta_1',
-                  provider: 'saml_okta',
-                  name: 'Okta Workforce',
-                  domains: ['acme.com'],
-                  acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
-                  spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
-                  active: true,
-                  mode: 'metadata',
-                  metadataUrl: 'https://idp.acme.com/metadata.xml',
-                  signOnUrl: '',
-                  tokenUrl: '',
-                  userInfoUrl: '',
-                  issuer: '',
-                  hasCertificate: true,
-                  clientId: '',
-                },
-              ],
-              onSave,
-              onStartTest,
-              onGetTestRuns,
-              onDelete,
-            },
-          }}
-        />
-      </MosaicProvider>,
-    );
+                onDelete,
+              },
+            }}
+          />
+        </MosaicProvider>
+      );
+    }
+
+    render(<Harness />);
 
     await user.click(screen.getByRole('button', { name: 'Manage Okta Workforce' }));
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
@@ -627,7 +636,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           defaultTab='connections'
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
@@ -653,33 +662,36 @@ describe('OrganizationProfileAccessPanelView', () => {
               ],
               defaultRoleName: 'Member',
               canManageRoles: true,
-              onLoad: vi.fn().mockResolvedValue({
-                directory: {
-                  id: 'dir_scim_1',
-                  enterpriseConnectionId: 'ent_okta_1',
-                  provider: 'okta',
-                  name: 'Engineering directory',
-                  endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
-                  apiKey: null,
-                },
-                enabled: true,
-                syncGroups: false,
-                credentialsConfigured: null,
-                groups: [
-                  { id: 'grp_leads', name: 'Engineering Leads' },
-                  { id: 'grp_eng', name: 'Engineering' },
-                ],
-                roleMappings: [
-                  { groupId: 'grp_leads', roleKey: 'org:admin' },
-                  { groupId: 'grp_eng', roleKey: 'org:member' },
-                ],
-                testRun: {
-                  id: 'dir_scim_1',
-                  status: 'success',
-                  createdAt: Date.UTC(2026, 2, 16, 17, 10),
-                  email: 'ada@acme.com',
-                  firstName: 'Ada',
-                  lastName: 'Lovelace',
+              getSnapshot: () => ({
+                status: 'ready',
+                snapshot: {
+                  directory: {
+                    id: 'dir_scim_1',
+                    enterpriseConnectionId: 'ent_okta_1',
+                    provider: 'okta',
+                    name: 'Engineering directory',
+                    endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
+                    apiKey: null,
+                  },
+                  enabled: true,
+                  syncGroups: false,
+                  credentialsConfigured: null,
+                  groups: [
+                    { id: 'grp_leads', name: 'Engineering Leads' },
+                    { id: 'grp_eng', name: 'Engineering' },
+                  ],
+                  roleMappings: [
+                    { groupId: 'grp_leads', roleKey: 'org:admin' },
+                    { groupId: 'grp_eng', roleKey: 'org:member' },
+                  ],
+                  testRun: {
+                    id: 'dir_scim_1',
+                    status: 'success',
+                    createdAt: Date.UTC(2026, 2, 16, 17, 10),
+                    email: 'ada@acme.com',
+                    firstName: 'Ada',
+                    lastName: 'Lovelace',
+                  },
                 },
               }),
               onRotateToken,
@@ -736,7 +748,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -813,7 +825,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -912,7 +924,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: { items: [existingPolicy, defaultPolicy], page: 1, pageSize: 10, totalCount: 2 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -983,7 +995,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -1034,7 +1046,7 @@ describe('OrganizationProfileAccessPanelView', () => {
               ],
               onSave: vi.fn(),
               onStartTest: vi.fn(),
-              onGetTestRuns: vi.fn().mockResolvedValue([]),
+              onRefreshTest: vi.fn().mockResolvedValue(undefined),
               onDelete: vi.fn(),
             },
           }}
@@ -1080,7 +1092,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     try {
       render(
         <MosaicProvider>
-          <OrganizationProfileAccessPanelView
+          <AccessPanelContent
             defaultTab='connections'
             data={{
               activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
@@ -1120,7 +1132,7 @@ describe('OrganizationProfileAccessPanelView', () => {
                 ],
                 onSave: vi.fn(),
                 onStartTest: vi.fn(),
-                onGetTestRuns: vi.fn().mockResolvedValue([]),
+                onRefreshTest: vi.fn().mockResolvedValue(undefined),
                 onDelete,
               },
             }}
@@ -1149,7 +1161,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -1226,7 +1238,7 @@ describe('OrganizationProfileAccessPanelView', () => {
       const [items, setItems] = useState<AccessConnection[]>([]);
       return (
         <MosaicProvider>
-          <OrganizationProfileAccessPanelView
+          <AccessPanelContent
             data={{
               activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
               draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -1314,7 +1326,7 @@ describe('OrganizationProfileAccessPanelView', () => {
       ]);
       return (
         <MosaicProvider>
-          <OrganizationProfileAccessPanelView
+          <AccessPanelContent
             data={{
               activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
               draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -1402,7 +1414,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     render(
       <MosaicProvider>
-        <OrganizationProfileAccessPanelView
+        <AccessPanelContent
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
@@ -1434,5 +1446,215 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Contact support to enable Directory Sync for your organization.',
     );
+  });
+
+  it('disables Close during ownership preparation and enables it once the challenge loads', async () => {
+    const user = userEvent.setup();
+    let resolvePrepare!: (value: {
+      domain: string;
+      ownershipVerified: boolean;
+      txtRecordName: string | null;
+      txtRecordValue: string | null;
+    }) => void;
+    const onPrepareOwnershipVerification = vi.fn().mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolvePrepare = resolve;
+        }),
+    );
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: [] },
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: [],
+              onCreate: vi.fn(),
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification,
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const addDialog = screen.getByRole('dialog');
+    await user.type(within(addDialog).getByLabelText('Domain'), 'pending.acme.com');
+    await user.click(within(addDialog).getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+
+    const verifyDialog = await screen.findByRole('dialog');
+    const closeButton = within(verifyDialog).getByText('Close').closest('button');
+    expect(closeButton).toBeDisabled();
+
+    resolvePrepare({
+      domain: 'pending.acme.com',
+      ownershipVerified: false,
+      txtRecordName: '_clerk-ownership.pending.acme.com',
+      txtRecordValue: 'clerk-verify-123',
+    });
+
+    expect(await within(verifyDialog).findByDisplayValue('clerk-verify-123')).toBeInTheDocument();
+    expect(within(verifyDialog).getByText('Close').closest('button')).toBeEnabled();
+  });
+
+  it('clears a stale association resend error when closing and reopening the dialog', async () => {
+    const user = userEvent.setup();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const policy: AccessPolicy = {
+      id: 'policy_email_1',
+      isDefault: false,
+      domains: [{ name: 'acme.io', affiliationVerified: false, ownershipVerified: false }],
+      enrollmentMode: 'invite_automatically',
+      status: null,
+      authentication: null,
+      canEdit: true,
+    };
+    const onPrepareAffiliationVerification = vi
+      .fn()
+      .mockResolvedValueOnce(policy)
+      .mockRejectedValueOnce(new Error('resend failed'))
+      .mockResolvedValueOnce(policy);
+
+    try {
+      render(
+        <MosaicProvider>
+          <AccessPanelContent
+            data={{
+              activePolicies: { items: [policy, defaultPolicy], page: 1, pageSize: 10, totalCount: 2 },
+              draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+              connections: { items: [] },
+              policyManage: {
+                canManageDomains: true,
+                canConfigureSso: false,
+                canConfigureDirectorySync: false,
+                ownedDomains: [],
+                onCreate: vi.fn(),
+                onUpdate: vi.fn(),
+                onPrepareOwnershipVerification: vi.fn(),
+                onAttemptOwnershipVerification: vi.fn(),
+                onPrepareAffiliationVerification,
+                onAttemptAffiliationVerification: vi.fn(),
+              },
+            }}
+          />
+        </MosaicProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Manage acme.io' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+      await user.click(screen.getByRole('button', { name: 'Verify' }));
+
+      let dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Email address'), 'ada@acme.io');
+      await user.click(within(dialog).getByRole('button', { name: 'Send code' }));
+      await within(dialog).findByRole('button', { name: 'Resend code' });
+
+      await user.click(within(dialog).getByRole('button', { name: 'Resend code' }));
+      await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent(/\S/));
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Verify' }));
+      dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Email address'), 'ada@acme.io');
+      await user.click(within(dialog).getByRole('button', { name: 'Send code' }));
+      await within(dialog).findByRole('button', { name: 'Resend code' });
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('');
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it('prevents returning to provider selection after SSO creation and clears prior test runs when metadata is re-saved', async () => {
+    const user = userEvent.setup();
+    const createdConnection = {
+      id: 'ent_sso_new',
+      provider: 'saml_okta' as const,
+      name: 'Okta workforce',
+      domains: ['acme.com'],
+      acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_sso_new',
+      spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_sso_new',
+    };
+    const onCreate = vi.fn().mockResolvedValue(createdConnection);
+    const onSaveMetadata = vi.fn().mockResolvedValue(createdConnection);
+    const onStartTest = vi.fn().mockResolvedValue('https://clerk.example.com/test/ent_sso_new');
+    const onGetTestRuns = vi.fn().mockResolvedValue([
+      {
+        id: 'run_pass_1',
+        status: 'success',
+        createdAt: Date.UTC(2026, 2, 16, 17, 6),
+        email: 'ada@acme.com',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+      },
+    ]);
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          defaultTab='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: [] },
+            ssoSetup: {
+              eligibleDomains: ['acme.com'],
+              onCreate,
+              onSaveMetadata,
+              onStartTest,
+              onGetTestRuns,
+              onEnable: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Add SSO connection' }));
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(onCreate).toHaveBeenCalledTimes(1);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }));
+    expect(within(dialog).getByRole('button', { name: 'Back' })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+
+    await user.type(within(dialog).getByLabelText('Metadata URL'), 'https://idp.acme.com/metadata.xml');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+
+    await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
+    await within(dialog).findByText('Passed');
+    expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }));
+    const metadataInput = within(dialog).getByLabelText('Metadata URL');
+    await user.clear(metadataInput);
+    await user.type(metadataInput, 'https://idp.acme.com/metadata-v2.xml');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+
+    expect(within(dialog).queryByText('Passed')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
   });
 });

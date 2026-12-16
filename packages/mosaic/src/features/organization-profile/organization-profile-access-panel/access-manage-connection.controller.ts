@@ -4,17 +4,11 @@ import { useConfirmController } from '../../../blocks/confirm';
 import { useForm } from '../../../components/form';
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { useMessages } from '../../../localization';
-import { setup } from '../../../machine/setup';
-import type { DoneInvokeEvent } from '../../../machine/types';
-import { useMachine } from '../../../machine/use-machine';
 import { isOidcProvider, isServiceAccountFile, isSsoMetadataValid } from './access-connection-setup.utils';
 import type {
-  ConnectionTestRun,
-  DirectoryManageModel,
-  DirectoryManageSnapshot,
+  DirectoryManageScreenModel,
   DirectorySetupValues,
-  SsoManageConnection,
-  SsoManageModel,
+  SsoManageScreenModel,
   SsoMetadataMode,
   SsoSetupValues,
 } from './organization-profile-access-panel.types';
@@ -23,69 +17,20 @@ export type ManageSsoFormValues = SsoSetupValues & {
   active: boolean;
 };
 
-interface SsoTestRunsLoadContext {
-  load: () => Promise<ConnectionTestRun[]>;
-  onLoaded: (runs: ConnectionTestRun[]) => void;
-}
-
-const { createMachine: createSsoRunsLoadMachine, fromPromise: fromSsoRunsLoadPromise } = setup<
-  SsoTestRunsLoadContext,
-  never
->();
-
-const ssoRunsLoadMachine = createSsoRunsLoadMachine({
-  id: 'accessManageSsoRunsLoad',
-  initial: 'loading',
-  context: {
-    load: () => Promise.resolve([]),
-    onLoaded: () => undefined,
-  },
-  states: {
-    loading: {
-      invoke: fromSsoRunsLoadPromise(ctx => ctx.load(), {
-        onDone: {
-          target: 'ready',
-          actions: [(ctx, e) => ctx.onLoaded(e.output)],
-        },
-        onError: 'ready',
-      }),
-    },
-    ready: {},
-  },
-});
-
-export function useManageSsoController({
-  connection,
-  model,
-  onBack,
-}: {
-  connection: SsoManageConnection;
-  model: SsoManageModel;
-  onBack: () => void;
-}) {
+export function useManageSsoController({ model, onBack }: { model: SsoManageScreenModel; onBack: () => void }) {
   const m = useMessages('organizationProfile').access.setup;
+  const { connection, runs } = model;
   const [editingSettings, setEditingSettings] = useState(false);
   const [testUrl, setTestUrl] = useState('');
-  const [runs, setRuns] = useState<ConnectionTestRun[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
 
   const testAction = usePendingAction<'start' | 'refresh'>({ errorFallback: m.testError });
   const deleteConfirm = useConfirmController({
     onConfirm: async () => {
-      await model.onDelete(connection.id);
+      await model.onDelete();
       onBack();
     },
     errorFallback: m.deleteError,
-  });
-
-  useMachine(ssoRunsLoadMachine, {
-    context: {
-      load: () => model.onGetTestRuns(connection.id),
-      onLoaded: loaded => {
-        setRuns(previous => (previous.length > 0 ? previous : loaded));
-        setSelectedRunId(current => current ?? loaded[0]?.id ?? null);
-      },
-    },
   });
 
   const initialValues: ManageSsoFormValues = {
@@ -112,7 +57,7 @@ export function useManageSsoController({
         ? isSsoMetadataValid(values, { isEditing: true, hasCertificate: connection.hasCertificate })
         : Boolean(values.name.trim()),
     onSubmit: async values => {
-      await model.onSave(connection.id, { ...values, includeSettings: editingSettings });
+      await model.onSave({ ...values, includeSettings: editingSettings });
     },
     onSuccess: (_, values) => {
       const nextMode = values.mode === 'file' ? connection.mode : values.mode;
@@ -135,23 +80,20 @@ export function useManageSsoController({
 
   const onStartTest = () => {
     void testAction.run('start', async () => {
-      const url = await model.onStartTest(connection.id);
+      const url = await model.onStartTest();
       setTestUrl(url);
     });
   };
 
   const onRefreshTest = () => {
     void testAction.run('refresh', async () => {
-      const nextRuns = await model.onGetTestRuns(connection.id);
-      setRuns(previous => {
-        const latestChanged = nextRuns[0]?.id !== previous[0]?.id;
-        setSelectedRunId(current =>
-          !latestChanged && nextRuns.some(run => run.id === current) ? current : (nextRuns[0]?.id ?? null),
-        );
-        return nextRuns;
-      });
+      await model.onRefreshTest();
+      setSelectedRunId(null);
     });
   };
+
+  const resolvedSelectedRunId =
+    selectedRunId && runs.some(run => run.id === selectedRunId) ? selectedRunId : (runs[0]?.id ?? null);
 
   return {
     connection,
@@ -161,7 +103,7 @@ export function useManageSsoController({
     deleteConfirm,
     testUrl,
     runs,
-    selectedRunId,
+    selectedRunId: resolvedSelectedRunId,
     setSelectedRunId,
     pending,
     isStartingTest: testAction.pendingKey === 'start',
@@ -181,70 +123,24 @@ export type ManageDirectoryFormValues = DirectorySetupValues & {
   enabled: boolean;
 };
 
-interface DirectoryLoadContext {
-  snapshot: DirectoryManageSnapshot | null;
-  load: () => Promise<DirectoryManageSnapshot>;
-  onLoaded: (loaded: DirectoryManageSnapshot) => void;
-}
-
-type DirectoryLoadEvent = { type: 'RETRY' };
-
-const {
-  createMachine: createDirectoryLoadMachine,
-  assign: assignDirectoryLoad,
-  fromPromise: fromDirectoryLoadPromise,
-} = setup<DirectoryLoadContext, DirectoryLoadEvent>();
-
-const directoryLoadMachine = createDirectoryLoadMachine({
-  id: 'accessManageDirectoryLoad',
-  initial: 'loading',
-  context: {
-    snapshot: null,
-    load: () => Promise.reject(new Error('load not initialized')),
-    onLoaded: () => undefined,
-  },
-  states: {
-    loading: {
-      invoke: fromDirectoryLoadPromise(ctx => ctx.load(), {
-        onDone: {
-          target: 'ready',
-          actions: [
-            assignDirectoryLoad<DoneInvokeEvent<DirectoryManageSnapshot>>((_, e) => ({ snapshot: e.output })),
-            (ctx, e) => ctx.onLoaded(e.output),
-          ],
-        },
-        onError: 'error',
-      }),
-    },
-    ready: {},
-    error: {
-      on: {
-        RETRY: 'loading',
-      },
-    },
-  },
-});
+export type ReadyDirectoryManageModel = Extract<DirectoryManageScreenModel, { status: 'ready' }>;
 
 export function useManageDirectoryController({
-  enterpriseConnectionId,
   model,
   onBack,
 }: {
-  enterpriseConnectionId: string;
-  model: DirectoryManageModel;
+  model: ReadyDirectoryManageModel;
   onBack: () => void;
 }) {
   const m = useMessages('organizationProfile').access.setup;
-  const [token, setToken] = useState<string | null>(null);
-  const [credentialsConfigured, setCredentialsConfigured] = useState<boolean | null>(null);
-  const [run, setRun] = useState<ConnectionTestRun | null>(null);
-  const [groups, setGroups] = useState<Array<{ id: string; name: string }>>([]);
+  const { snapshot } = model;
+  const [rotatedToken, setRotatedToken] = useState<string | null>(null);
 
   const rotateAction = usePendingAction<'rotate' | 'credentials'>({ errorFallback: m.saveError });
   const testAction = usePendingAction<'refresh'>({ errorFallback: m.testError });
   const deleteConfirm = useConfirmController({
     onConfirm: async () => {
-      await model.onDelete(enterpriseConnectionId);
+      await model.onDelete();
       onBack();
     },
     errorFallback: m.deleteError,
@@ -252,14 +148,14 @@ export function useManageDirectoryController({
 
   const form = useForm<ManageDirectoryFormValues>({
     initialValues: {
-      provider: 'okta',
-      name: '',
-      enterpriseConnectionId,
+      provider: snapshot.directory.provider,
+      name: snapshot.directory.name,
+      enterpriseConnectionId: snapshot.directory.enterpriseConnectionId,
       subjectEmail: '',
       serviceAccountFile: null,
-      syncGroups: false,
-      roleMappings: [],
-      enabled: true,
+      syncGroups: snapshot.syncGroups,
+      roleMappings: snapshot.roleMappings,
+      enabled: snapshot.enabled,
     },
     fields: {
       serviceAccountFile: {
@@ -272,7 +168,7 @@ export function useManageDirectoryController({
       },
     },
     onSubmit: async values => {
-      await model.onSave(enterpriseConnectionId, values);
+      await model.onSave(values);
     },
     onSuccess: (_, values) => {
       queueMicrotask(() => {
@@ -281,31 +177,6 @@ export function useManageDirectoryController({
     },
     errorFallback: m.saveError,
   });
-
-  const [loadSnapshot, sendLoad] = useMachine(directoryLoadMachine, {
-    context: {
-      load: () => model.onLoad(enterpriseConnectionId),
-      onLoaded: loaded => {
-        setToken(loaded.directory.apiKey);
-        setCredentialsConfigured(loaded.credentialsConfigured);
-        setRun(loaded.testRun);
-        setGroups(loaded.groups);
-        form.reset({
-          provider: loaded.directory.provider,
-          name: loaded.directory.name,
-          enterpriseConnectionId,
-          subjectEmail: '',
-          serviceAccountFile: null,
-          syncGroups: loaded.syncGroups,
-          roleMappings: loaded.roleMappings,
-          enabled: loaded.enabled,
-        });
-      },
-    },
-  });
-
-  const loadState = loadSnapshot.value;
-  const snapshot = loadSnapshot.context.snapshot;
 
   const setGroupRole = (groupId: string, roleKey: string) => {
     const current = form.values.roleMappings;
@@ -341,8 +212,8 @@ export function useManageDirectoryController({
 
   const onRotateToken = () => {
     void rotateAction.run('rotate', async () => {
-      const nextToken = await model.onRotateToken(enterpriseConnectionId);
-      setToken(nextToken);
+      const nextToken = await model.onRotateToken();
+      setRotatedToken(nextToken);
     });
   };
 
@@ -358,38 +229,31 @@ export function useManageDirectoryController({
       return;
     }
     void rotateAction.run('credentials', async () => {
-      await model.onSetCredentials(enterpriseConnectionId, {
+      await model.onSetCredentials({
         subjectEmail: form.values.subjectEmail,
         serviceAccountFile: form.values.serviceAccountFile,
       });
-      setCredentialsConfigured(true);
       form.setValue('serviceAccountFile', null);
     });
   };
 
   const onRefreshTest = () => {
     void testAction.run('refresh', async () => {
-      const nextRun = await model.onTest(enterpriseConnectionId);
-      setRun(nextRun);
-      if (nextRun.groups) {
-        setGroups(nextRun.groups);
-      }
+      await model.onTest();
     });
   };
 
   const pending = form.isSubmitting || rotateAction.isPending || testAction.isPending || deleteConfirm.isPending;
 
   return {
-    loadState,
-    retryLoad: () => sendLoad({ type: 'RETRY' }),
     snapshot,
     form,
-    token,
-    credentialsConfigured,
-    run,
-    groups,
+    token: rotatedToken ?? snapshot.directory.apiKey,
+    credentialsConfigured: snapshot.credentialsConfigured,
+    run: snapshot.testRun,
+    groups: snapshot.groups,
     roles: model.roles,
-    defaultRoleName: snapshot?.defaultRoleName ?? model.defaultRoleName,
+    defaultRoleName: snapshot.defaultRoleName ?? model.defaultRoleName,
     canManageRoles: model.canManageRoles && model.roles.length > 0,
     deleteConfirm,
     pending,

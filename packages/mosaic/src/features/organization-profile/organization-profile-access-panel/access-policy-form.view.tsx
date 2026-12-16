@@ -28,16 +28,13 @@ import { colors } from '../../../styles/typography.styles';
 import { AccessProviderIcon } from './access-connection-name.view';
 import { AddDomainDialog, VerifyAssociationDialog, VerifyOwnershipDialog } from './access-policy-dialogs.view';
 import type { AccessPolicyFormController } from './access-policy-form.controller';
-import { useAccessPolicyFormController } from './access-policy-form.controller';
 import { styles } from './organization-profile-access-panel.styles';
 import type {
-  AccessConnection,
   AccessDirectoryConnection,
   AccessPolicy,
   AccessPolicyAuthKind,
   AccessPolicyFormValues,
   EmailPolicyEnrollmentMode,
-  PolicyManageModel,
 } from './organization-profile-access-panel.types';
 
 function DomainStatusIndicator({ verified, label }: { verified: boolean; label: string }) {
@@ -791,59 +788,33 @@ function PolicyFooterActions({ controller }: { controller: AccessPolicyFormContr
       type='button'
       isPending={form.isSubmitting}
       disabled={!controller.canSaveManage || pending}
-      onClick={() => controller.submitAs(isSso ? (form.values.active ? 'active' : 'draft') : 'active')}
+      onClick={controller.submitManage}
     >
       {access.setup.save}
     </SubmitButton>
   );
 }
 
-export function AccessPolicyFormView({
-  mode,
-  policy,
-  draft,
-  allPolicies,
-  connections,
-  model,
-  verifiedOwnedDomains,
-  onDomainOwned,
-  onBack,
-  onPolicyUpdated,
-  onAddSso,
-  onManageSso,
-  onAddDirectory,
-  onManageDirectory,
-}: {
-  mode: 'add' | 'manage';
-  policy?: AccessPolicy;
-  draft?: AccessPolicyFormValues;
-  allPolicies: AccessPolicy[];
-  connections: AccessConnection[];
-  model: PolicyManageModel;
-  verifiedOwnedDomains?: string[];
-  onDomainOwned?: (domain: string) => void;
+export interface AccessPolicyFormViewProps {
+  controller: AccessPolicyFormController;
   onBack: () => void;
-  onPolicyUpdated?: (updated: AccessPolicy) => void;
   onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
   onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
-}) {
+}
+
+export function AccessPolicyFormView({
+  controller,
+  onBack,
+  onAddSso,
+  onManageSso,
+  onAddDirectory,
+  onManageDirectory,
+}: AccessPolicyFormViewProps) {
   const access = useMessages('organizationProfile').access;
   const m = access.policy;
-  const controller = useAccessPolicyFormController({
-    mode,
-    policy,
-    draft,
-    allPolicies,
-    connections,
-    model,
-    verifiedOwnedDomains,
-    onDomainOwned,
-    onBack,
-    onPolicyUpdated,
-  });
-  const { form, pending } = controller;
+  const { mode, form, pending } = controller;
   const isSso = form.values.authKind === 'sso';
 
   return (
