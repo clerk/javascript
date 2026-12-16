@@ -49,6 +49,11 @@ async function signInWithPassword(user: FakeSignInUser, seed: FakeFapiSeed = {},
   return rendered;
 }
 
+// Flow steps stay mounted while they transition out, so the leaving password card's identity preview can still be in
+// the DOM next to the entering card's. Wait for it to go before querying text both cards render.
+const passwordCardGone = () =>
+  waitFor(() => expect(screen.queryByRole('heading', { name: 'Enter your password' })).toBeNull());
+
 const methodButtons = () =>
   within(screen.getByRole('heading', { name: 'Use another method' }).closest('.cl-card-root') as HTMLElement)
     .getAllByRole('button')
@@ -396,6 +401,7 @@ describe('signing in from a new device', () => {
     expect(await emailCodeHeading()).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     expect(screen.getByText('to continue to Acme')).toBeInTheDocument();
+    await passwordCardGone();
     expect(screen.getByText(EMAIL)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit email address' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
@@ -487,6 +493,7 @@ describe('signing in from a new device', () => {
     });
 
     expect(await emailCodeHeading()).toBeInTheDocument();
+    await passwordCardGone();
     expect(screen.getByText(EMAIL)).toBeInTheDocument();
     await codeSent();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
