@@ -43,6 +43,14 @@ export function InviteFlow({
   });
   const teammate = nameOf(params.teammate);
 
+  if (route === undefined) {
+    return (
+      <section className='rounded-lg border p-4'>
+        <p className='text-muted-foreground text-sm'>Waiting for the URL…</p>
+      </section>
+    );
+  }
+
   return (
     <section className='flex flex-col gap-3 rounded-lg border p-4'>
       <div className='flex flex-wrap items-baseline justify-between gap-2'>

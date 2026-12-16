@@ -13,6 +13,11 @@ const routes = { members: '', invitations: 'invitations', settings: 'settings' }
 
 export default function TabsModalContent({ close, routing, routingKey }: ModalContentProps<TabsModalOptions>) {
   const { route, go } = useRouterScope(routes, { routing, routingKey, root: 'members' });
+
+  if (route === undefined) {
+    return null;
+  }
+
   return (
     <Card.Root>
       <Card.Header>

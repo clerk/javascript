@@ -15,6 +15,10 @@ export default function DomainModalContent({ close, routing, routingKey }: Modal
   const { route, go } = useRouterScope(routes, { routing, routingKey, root: 'index' });
   const help = useModal(dnsHelpModal);
 
+  if (route === undefined) {
+    return null;
+  }
+
   return (
     <Card.Root>
       <Card.Header>

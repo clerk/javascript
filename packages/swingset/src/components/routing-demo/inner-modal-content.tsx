@@ -10,6 +10,10 @@ const routes = { index: '', example: 'example' } as const;
 export default function DnsHelpModalContent({ close, routing, routingKey }: ModalContentProps<undefined>) {
   const { route, go } = useRouterScope(routes, { routing, routingKey, root: 'index' });
 
+  if (route === undefined) {
+    return null;
+  }
+
   return (
     <Card.Root>
       <Card.Header>

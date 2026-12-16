@@ -24,6 +24,11 @@ function Tabs({ mode }: { mode: Mode }) {
     path: mode === 'path' ? pagePath : undefined,
     root: 'members',
   });
+
+  if (route === undefined) {
+    return null;
+  }
+
   return (
     <RoutedTabs
       value={route}

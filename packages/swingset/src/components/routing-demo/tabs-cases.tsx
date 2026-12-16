@@ -31,6 +31,11 @@ export function TabsInLocation({ routing }: { routing: RoutingMode }) {
     name: 'TabsInLocation',
     root: 'members',
   });
+
+  if (route === undefined) {
+    return null;
+  }
+
   return (
     <Case
       title='Tabs in the location'
@@ -96,6 +101,11 @@ export function TabsInStep({ routing }: { routing: RoutingMode }) {
     name: 'TabsInStep',
     root: 'list',
   });
+
+  if (route === undefined) {
+    return null;
+  }
+
   return (
     <Case
       title='Tabs inside a step'

@@ -32,7 +32,9 @@ export default function SideBySidePage() {
               that reads <code className='font-mono text-xs'>#/teammates/ada?sidebar=/teammates/grace</code>, and in{' '}
               <code className='font-mono text-xs'>query</code>{' '}
               <code className='font-mono text-xs'>?route=/teammates/ada&amp;sidebar=/teammates/grace</code>. Navigating
-              one leaves the other where it is. Without the key the two would move each other, and Mosaic warns.
+              one leaves the other where it is. Without the key the two would move each other, and Mosaic warns. That
+              goes for <code className='font-mono text-xs'>virtual</code> too: the URL shows nothing, but the two would
+              share one step in memory, and the link below uses the key to reach the right one.
             </p>
             <p>
               <code className='font-mono text-xs'>path</code> is not offered here. The pathname says one thing, so one
