@@ -1603,6 +1603,10 @@ export const idID: LocalizationResource = {
   paginationButton__previous: 'Sebelumnya',
   paginationRowText__displaying: 'Menampilkan',
   paginationRowText__of: 'dari',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Dapatkan bantuan',
@@ -2119,6 +2123,9 @@ export const idID: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

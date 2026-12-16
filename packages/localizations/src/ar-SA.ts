@@ -1598,6 +1598,10 @@ export const arSA: LocalizationResource = {
   paginationButton__previous: 'السابق',
   paginationRowText__displaying: 'عرض',
   paginationRowText__of: 'من',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: undefined,
@@ -2108,6 +2112,9 @@ export const arSA: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

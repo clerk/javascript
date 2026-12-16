@@ -1603,6 +1603,10 @@ export const mnMN: LocalizationResource = {
   paginationButton__previous: 'Өмнөх',
   paginationRowText__displaying: 'Харуулж байна',
   paginationRowText__of: 'аас',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: undefined,
@@ -2114,6 +2118,9 @@ export const mnMN: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

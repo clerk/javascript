@@ -1615,6 +1615,10 @@ export const deDE: LocalizationResource = {
   paginationButton__previous: 'Vorherige',
   paginationRowText__displaying: 'Anzeigen',
   paginationRowText__of: 'von',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Klicken Sie hier, um eine alternative Methode zu verwenden',
@@ -2130,6 +2134,9 @@ export const deDE: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

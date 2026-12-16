@@ -1608,6 +1608,10 @@ export const faIR: LocalizationResource = {
   paginationButton__previous: 'قبلی',
   paginationRowText__displaying: 'در حال نمایش',
   paginationRowText__of: 'از',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'کمک بگیرید',
@@ -2124,6 +2128,9 @@ export const faIR: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

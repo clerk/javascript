@@ -1601,6 +1601,10 @@ export const plPL: LocalizationResource = {
   paginationButton__previous: 'Poprzedni',
   paginationRowText__displaying: 'Wyświetlanie',
   paginationRowText__of: 'z',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Uzyskaj pomoc',
@@ -2117,6 +2121,9 @@ export const plPL: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

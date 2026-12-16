@@ -1601,6 +1601,10 @@ export const trTR: LocalizationResource = {
   paginationButton__previous: 'Geri',
   paginationRowText__displaying: 'Sayfa bilgisi:',
   paginationRowText__of: '-',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Yardım almak için buraya tıklayın',
@@ -2113,6 +2117,9 @@ export const trTR: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

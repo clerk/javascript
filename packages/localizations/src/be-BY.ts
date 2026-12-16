@@ -1605,6 +1605,10 @@ export const beBY: LocalizationResource = {
   paginationButton__previous: 'Назад',
   paginationRowText__displaying: 'Адлюстраванне',
   paginationRowText__of: 'з',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Выкарыстаць альтэрнатыўны метад',
@@ -2117,6 +2121,9 @@ export const beBY: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

@@ -46,6 +46,28 @@ describe('TimerButton', () => {
       expect(button).toHaveTextContent('Test Button (5)');
     });
 
+    it('interpolates the remaining seconds in a custom countdown', async () => {
+      const { wrapper, fixtures } = await createFixtures();
+      fixtures.options.localization = { locale: 'fr-CA', timerButton: { countdown: '({{seconds}}\u00a0s)' } };
+      vi.useFakeTimers();
+      render(
+        <TimerButton
+          startDisabled
+          throttleTimeInSec={5}
+        >
+          Renvoyer le code
+        </TimerButton>,
+        { wrapper },
+      );
+
+      const button = screen.getByRole('button');
+      expect(button.textContent).toBe('Renvoyer le code (5\u00a0s)');
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(button.textContent).toBe('Renvoyer le code (4\u00a0s)');
+    });
+
     it('renders without counter when showCounter is false', async () => {
       const { wrapper } = await createFixtures();
       const mockOnClick = vi.fn();

@@ -1610,6 +1610,10 @@ export const itIT: LocalizationResource = {
   paginationButton__previous: 'Precedente',
   paginationRowText__displaying: 'Visualizzando',
   paginationRowText__of: 'di',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Clicca qui per utilizzare un metodo alternativo',
@@ -2121,6 +2125,9 @@ export const itIT: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

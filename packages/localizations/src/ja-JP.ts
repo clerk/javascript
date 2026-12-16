@@ -1609,6 +1609,10 @@ export const jaJP: LocalizationResource = {
   paginationButton__previous: '前へ',
   paginationRowText__displaying: '表示中',
   paginationRowText__of: '全',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'ヘルプを取得',
@@ -2130,6 +2134,9 @@ export const jaJP: LocalizationResource = {
         title: '認証アプリを追加',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

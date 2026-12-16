@@ -1611,6 +1611,10 @@ export const roRO: LocalizationResource = {
   paginationButton__previous: 'Înapoi',
   paginationRowText__displaying: 'Afișare',
   paginationRowText__of: 'din',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Obține ajutor',
@@ -2127,6 +2131,9 @@ export const roRO: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

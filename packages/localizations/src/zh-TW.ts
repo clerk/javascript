@@ -1594,6 +1594,10 @@ export const zhTW: LocalizationResource = {
   paginationButton__previous: '上一頁',
   paginationRowText__displaying: '顯示',
   paginationRowText__of: '的',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: '取得協助',
@@ -2102,6 +2106,9 @@ export const zhTW: LocalizationResource = {
         title: '新增驗證器應用程式',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

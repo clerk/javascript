@@ -1608,6 +1608,10 @@ export const bnIN: LocalizationResource = {
   paginationButton__previous: 'পূর্ববর্তী',
   paginationRowText__displaying: 'প্রদর্শন করা হচ্ছে',
   paginationRowText__of: 'এর মধ্যে',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'সাহায্য পান',
@@ -2130,6 +2134,9 @@ export const bnIN: LocalizationResource = {
         title: 'অথেনটিকেটর অ্যাপ্লিকেশন যোগ করুন',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

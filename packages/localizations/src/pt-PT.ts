@@ -1611,6 +1611,10 @@ export const ptPT: LocalizationResource = {
   paginationButton__previous: 'Anterior',
   paginationRowText__displaying: 'Apresentando',
   paginationRowText__of: 'de',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Obter ajuda',
@@ -2131,6 +2135,9 @@ export const ptPT: LocalizationResource = {
         title: 'Adicionar aplicação autenticadora',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

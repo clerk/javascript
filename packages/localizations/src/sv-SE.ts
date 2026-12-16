@@ -1601,6 +1601,10 @@ export const svSE: LocalizationResource = {
   paginationButton__previous: 'Föregående',
   paginationRowText__displaying: 'Visar',
   paginationRowText__of: 'av',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Få hjälp',
@@ -2115,6 +2119,9 @@ export const svSE: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

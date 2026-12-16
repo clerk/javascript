@@ -1608,6 +1608,10 @@ export const ruRU: LocalizationResource = {
   paginationButton__previous: 'Назад',
   paginationRowText__displaying: 'Отображение',
   paginationRowText__of: 'из',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Получить помощь',
@@ -2124,6 +2128,9 @@ export const ruRU: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

@@ -1608,6 +1608,10 @@ export const viVN: LocalizationResource = {
   paginationButton__previous: 'Trước',
   paginationRowText__displaying: 'Hiển thị',
   paginationRowText__of: 'của',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Liên hệ hỗ trợ',
@@ -2130,6 +2134,9 @@ export const viVN: LocalizationResource = {
         title: 'Thêm ứng dụng xác thực',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

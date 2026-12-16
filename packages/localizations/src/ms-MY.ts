@@ -1612,6 +1612,10 @@ export const msMY: LocalizationResource = {
   paginationButton__previous: 'Sebelumnya',
   paginationRowText__displaying: 'Memaparkan',
   paginationRowText__of: 'daripada',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Dapatkan bantuan',
@@ -2137,6 +2141,9 @@ export const msMY: LocalizationResource = {
         title: 'Tambah aplikasi pengesah',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

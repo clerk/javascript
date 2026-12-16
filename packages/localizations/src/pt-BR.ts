@@ -1611,6 +1611,10 @@ export const ptBR: LocalizationResource = {
   paginationButton__previous: 'Anterior',
   paginationRowText__displaying: 'Exibindo',
   paginationRowText__of: 'de',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Solicitar ajuda',
@@ -2126,6 +2130,9 @@ export const ptBR: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

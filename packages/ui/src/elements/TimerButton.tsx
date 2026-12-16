@@ -1,7 +1,7 @@
 import { useSafeLayoutEffect } from '@clerk/shared/react';
 import React, { useEffect } from 'react';
 
-import { Button, useLocalizations } from '../customizables';
+import { Button, localizationKeys, useLocalizations } from '../customizables';
 import type { PropsOfComponent } from '../styledSystem';
 
 type TimerButtonProps = PropsOfComponent<typeof Button> & {
@@ -63,7 +63,9 @@ export const TimerButton = (props: TimerButtonProps) => {
       onClick={handleOnClick}
     >
       {t(localizationKey) || children}
-      {remainingSeconds && showCounter ? ` (${remainingSeconds})` : ''}
+      {remainingSeconds && showCounter
+        ? ` ${t(localizationKeys('timerButton.countdown', { seconds: remainingSeconds }))}`
+        : ''}
     </Button>
   );
 };

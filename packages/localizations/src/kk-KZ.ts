@@ -1593,6 +1593,10 @@ export const kkKZ: LocalizationResource = {
   paginationButton__previous: 'Алдыңғы',
   paginationRowText__displaying: 'Көрсетілуде',
   paginationRowText__of: '/',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Көмек алу',
@@ -2104,6 +2108,9 @@ export const kkKZ: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

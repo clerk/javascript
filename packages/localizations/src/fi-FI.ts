@@ -1610,6 +1610,10 @@ export const fiFI: LocalizationResource = {
   paginationButton__previous: 'Edellinen',
   paginationRowText__displaying: 'Näytetään',
   paginationRowText__of: 'yhteensä',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Hae apua',
@@ -2132,6 +2136,9 @@ export const fiFI: LocalizationResource = {
         title: 'Lisää todennussovellus',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked:

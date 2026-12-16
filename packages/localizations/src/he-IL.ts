@@ -1595,6 +1595,10 @@ export const heIL: LocalizationResource = {
   paginationButton__previous: 'הקודם',
   paginationRowText__displaying: 'מציג',
   paginationRowText__of: 'מתוך',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'השג עזרה',
@@ -2102,6 +2106,9 @@ export const heIL: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

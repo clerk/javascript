@@ -1605,6 +1605,10 @@ export const esCR: LocalizationResource = {
   paginationButton__previous: 'Anterior',
   paginationRowText__displaying: 'Mostrando',
   paginationRowText__of: 'de',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Solicitar ayuda',
@@ -2120,6 +2124,9 @@ export const esCR: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

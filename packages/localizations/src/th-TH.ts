@@ -1601,6 +1601,10 @@ export const thTH: LocalizationResource = {
   paginationButton__previous: 'ก่อนหน้า',
   paginationRowText__displaying: 'แสดง',
   paginationRowText__of: 'จาก',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'รับความช่วยเหลือ',
@@ -2112,6 +2116,9 @@ export const thTH: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

@@ -1600,6 +1600,10 @@ export const srRS: LocalizationResource = {
   paginationButton__previous: 'Prethodni',
   paginationRowText__displaying: 'Prikazujem',
   paginationRowText__of: 'od',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: undefined,
@@ -2110,6 +2114,9 @@ export const srRS: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,
