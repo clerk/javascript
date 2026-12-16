@@ -232,7 +232,7 @@ export interface SignUpProps extends CardElevationProps {
   unsafeMetadata?: SignUpUnsafeMetadata;
   /**
    * When set to `true`, shows the fields your app's settings in the Clerk Dashboard mark as optional,
-   * each labeled **Optional**. Otherwise only required fields appear, plus the email or phone field when
+   * each labeled **Optional**. Otherwise only required fields show, plus the email or phone field when
    * the user can sign up with either.
    *
    * @default false

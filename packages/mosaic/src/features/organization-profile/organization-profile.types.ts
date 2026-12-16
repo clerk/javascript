@@ -89,7 +89,7 @@ export interface OrganizationProfileProps extends Pick<
    */
   fallback?: ReactNode;
   /**
-   * Options for the API keys page, which appears only when Organization API keys are turned on for
+   * Options for the API keys page, which shows only when Organization API keys are turned on for
    * your app and the user can use them. `hide` removes the page, `perPage` sets how many keys each page
    * of the table lists, and `showDescription` adds an optional description field to the create form.
    */

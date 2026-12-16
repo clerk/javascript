@@ -13,8 +13,8 @@ import { useRequestsTableModel } from './requests-table-tab.model';
 
 /**
  * The Members page of `<OrganizationProfile />` on its own: the active Organization's members, invitations and
- * membership requests, with ways to invite, change roles and remove members. It reads the Organization and the
- * user's permissions from Clerk, so it takes no data, and shows only the tabs those permissions allow. It renders
+ * Membership Requests, with ways to invite, change Roles and remove members. It reads the Organization and the
+ * user's Permissions from Clerk, so it takes no data, and shows only the tabs those Permissions allow. It renders
  * `fallback` until Clerk loads, and nothing at all when no Organization is active or the user can neither read
  * members nor manage invitations.
  *

@@ -10,11 +10,11 @@ import { InviteMembersButtonView } from './invite-members-button.view';
 
 /**
  * A headless button that opens the invite-members dialog for the active Organization. It ships no
- * styles: it renders a plain `<button>` labelled "Invite members", `children` replaces the label, and
+ * styles: it renders a plain `<button>` labeled "Invite members", `children` replaces the label, and
  * `render` swaps the element for your own. Your `onClick` runs after the dialog opens. It reads
- * the Organization and the user's permissions from Clerk, so it takes no data. It renders `fallback`
+ * the Organization and the user's Permissions from Clerk, so it takes no data. It renders `fallback`
  * until Clerk loads, and nothing at all without an active Organization or the
- * `org:sys_memberships:manage` permission.
+ * `org:sys_memberships:manage` Permission.
  *
  * @example
  * ```tsx

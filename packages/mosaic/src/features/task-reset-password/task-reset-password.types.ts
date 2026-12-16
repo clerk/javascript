@@ -39,8 +39,8 @@ export interface TaskResetPasswordProps extends CardElevationProps {
   /**
    * Full URL or path to navigate to once the user's session has no tasks left. When the user finishes
    * this task and another one is still waiting, they go to that task first. If the session's current
-   * task isn't resetting their password when this renders, it navigates here straight away. Defaults to your app's
-   * after-sign-in URL.
+   * task isn't resetting their password when this renders, it navigates here right away. Defaults to
+   * your app's after-sign-in URL.
    */
   redirectUrlComplete?: ClerkTaskResetPasswordProps['redirectUrlComplete'];
   /** Rendered while Clerk loads. */

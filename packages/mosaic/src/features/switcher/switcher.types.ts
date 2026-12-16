@@ -35,7 +35,8 @@ type CombinedSwitcherProps = SwitcherBaseProps &
     /**
      * Which one the button and the menu's header lead with when an Organization is active. When set to
      * `'user'`, the button shows the account's avatar with the Organization's logo on it, and names the
-     * Organization beneath the account's name.
+     * Organization beneath the account's name. With `triggerVariant='condensed'`, it shows the account's
+     * avatar and name without the Organization's logo or name.
      *
      * @default 'organization'
      */
@@ -318,7 +319,7 @@ interface SwitcherMenuItemBase {
 
 /** An action of your own, beside Settings. */
 export interface SwitcherMenuAction extends SwitcherMenuItemBase {
-  /** Runs when the row is clicked, after the menu closes. */
+  /** Runs when the user selects the row, after the menu closes. */
   onClick: () => void;
   href?: never;
 }

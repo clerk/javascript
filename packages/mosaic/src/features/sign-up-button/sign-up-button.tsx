@@ -10,7 +10,7 @@ import type { SignUpButtonElementProps } from './sign-up-button.view';
 import { SignUpButtonView } from './sign-up-button.view';
 
 /**
- * A headless button that starts sign-up. It ships no styles: it renders a plain `<button>` labelled
+ * A headless button that starts sign-up. It ships no styles: it renders a plain `<button>` labeled
  * "Sign up", `children` replaces the label, and `render` swaps the element for your own. Your
  * `onClick` runs after sign-up starts, so it can't cancel it. It navigates to the sign-up page, or
  * opens sign-up in a modal when `mode` is `'modal'`. It renders whether or not someone is signed in,

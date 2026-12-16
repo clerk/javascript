@@ -15,8 +15,8 @@ import { SSOBypassSection } from './sso-bypass-section';
 /**
  * The Security page of `<OrganizationProfile />` on its own: the active Organization's single sign-on (SSO) bypass settings, or an
  * empty state when there are none to show. It reads the Organization, its enterprise connections and the user's
- * permissions from Clerk, so it takes no data. It renders `fallback` until Clerk loads, and nothing at all when no
- * Organization is active or the user can't configure its security.
+ * Permissions from Clerk, so it takes no data. It renders `fallback` until Clerk loads and the user's access is
+ * known, and nothing at all when no Organization is active or the user can't manage its security.
  *
  * @example
  * ```tsx

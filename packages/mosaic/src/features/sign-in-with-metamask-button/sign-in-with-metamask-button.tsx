@@ -11,7 +11,7 @@ import { SignInWithMetamaskButtonView } from './sign-in-with-metamask-button.vie
 
 /**
  * A headless button that signs the user in with their MetaMask wallet. It ships no styles: it renders
- * a plain `<button>` labelled "Sign in with MetaMask", `children` replaces the label, and `render`
+ * a plain `<button>` labeled "Sign in with MetaMask", `children` replaces the label, and `render`
  * swaps the element for your own. Your `onClick` runs after sign-in starts, so it can't cancel
  * it. The button is disabled while the wallet asks for a signature. It renders `fallback` until Clerk
  * loads, and nothing at all when MetaMask isn't turned on as a sign-in option for your app.

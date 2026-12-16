@@ -16,7 +16,7 @@ export interface APIKeysProps {
   showDescription?: boolean;
   /**
    * Rendered while Clerk loads, and in place of the table when API keys are turned off for your app or
-   * the user can't read the active Organization's keys. Nothing renders once Clerk loads if
+   * the user can't read or manage the active Organization's keys. Nothing renders once Clerk loads if
    * nobody is signed in.
    */
   fallback?: ReactNode;

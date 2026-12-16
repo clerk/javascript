@@ -29,7 +29,7 @@ import { TaskChooseOrganizationSteps } from './task-choose-organization.view';
  * they're allowed to create Organizations, a button opens the create-organization form in place of
  * the list. Once the user chooses an Organization, they go on to their next task, or to
  * `redirectUrlComplete` when none is left. A user who doesn't need to choose an Organization is redirected
- * straight away.
+ * right away.
  *
  * @example
  * ```tsx

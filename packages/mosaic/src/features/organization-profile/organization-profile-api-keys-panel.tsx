@@ -10,7 +10,7 @@ import { useOrganizationProfileOrganizationModel } from './organization-profile-
  * The API keys page of `<OrganizationProfile />` on its own: a titled table of the active Organization's API keys,
  * with ways to search, create and revoke them. It reads the Organization from Clerk, so it takes no data. It renders
  * `fallback` until Clerk loads, and nothing at all when no Organization is active, your app turns Organization
- * API keys off, or the user can't read the Organization's keys.
+ * API keys off, or the user can't read or manage the Organization's keys.
  *
  * @example
  * ```tsx

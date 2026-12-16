@@ -101,7 +101,7 @@ export interface UserProfileProps extends Pick<UserProfileConnectedAccountsSecti
    */
   fallback?: ReactNode;
   /**
-   * Options for the API keys page, which appears only when user API keys are turned on for your app.
+   * Options for the API keys page, which shows only when user API keys are turned on for your app.
    * `hide` removes the page, `perPage` sets how many keys each page of the table lists, and
    * `showDescription` adds an optional description field to the create form.
    */

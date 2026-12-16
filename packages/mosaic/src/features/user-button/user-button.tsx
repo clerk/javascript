@@ -10,7 +10,7 @@ export type { UserButtonProps };
 /**
  * The signed-in user's avatar, and the account menu behind it: switch or add an account, open the
  * profile, and sign out. It never lists an Organization, even when one is active. Switching and adding
- * accounts appear only when your app allows more than one signed-in account. It renders `fallback`
+ * accounts show only when your app allows more than one signed-in account. It renders `fallback`
  * until Clerk loads, and nothing at all when nobody is signed in. It's `<Switcher mode='user' />`;
  * use `<Switcher />` for accounts and Organizations in one menu.
  *
