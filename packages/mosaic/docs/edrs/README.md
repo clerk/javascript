@@ -55,3 +55,4 @@ Bug fixes, implementation detail inside a decided design, and open questions. Op
 | [MEDR-0011](./0011-reads-outside-the-app-tree.md)      | Nothing that wraps the app reads routing state; Mosaic's own reads render beside it in their own Suspense boundaries.                          |
 | [MEDR-0012](./0012-one-default-slot-per-page.md)       | One default slot per page, `#/step`, `?route=/step` or the pathname; every other routed component takes a `routingKey`.                        |
 | [MEDR-0013](./0013-routes-in-the-hash.md)              | `#/step?params` addresses the default slot's owner in every mode; the route waits in the hash for its owner, Clerk's params move to the query. |
+| [MEDR-0014](./0014-wait-for-the-final-url.md)          | A component that uses the URL renders only its `fallback` until what the hash holds has moved and the host has rendered it.                    |

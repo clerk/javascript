@@ -19,7 +19,7 @@ The same component code runs in every mode. The host, not the component, decides
 
 A page has one default slot, and the routed component without a `routingKey` uses it: the pathname under `path`, `#/security`, `?route=/security`, or in virtual mode nothing, with returns from a redirect coming back through `#/security`. A page with one routed component needs nothing more, and its URLs look as they did with the legacy components.
 
-Every other routed component on the page takes a `routingKey` and keeps its segment under it, `#billing=/plans` or `?billing=/plans`. In virtual mode a key names its segment in memory and its returns, `#billing=/plans`. Two components in the default slot, or two with one key, keep correcting each other, and Mosaic warns with both their names. A key starts with a letter or digit and holds only letters, digits, `.`, `-` and `_`; it cannot be a param Clerk's own URLs carry, such as `redirect_url`, the initial values or anything starting with `__clerk_`, or the provider's `queryParam`. Path mode takes no key: the pathname under `path` is the component's own.
+Every other routed component on the page takes a `routingKey` and keeps its segment under it, `#billing=/plans` or `?billing=/plans`. In virtual mode a key names its segment in memory and its returns, `#billing=/plans`. Two components in the default slot, or two with one key, keep correcting each other, and Mosaic warns with both their names. That holds in virtual mode too: nothing shows in the URL, but the two would share one segment, and a link or a return from a redirect uses the key to open the right one. A key starts with a letter or digit and holds only letters, digits, `.`, `-` and `_`; it cannot be a param Clerk's own URLs carry, such as `redirect_url`, the initial values or anything starting with `__clerk_`, or the provider's `queryParam`. Path mode takes no key: the pathname under `path` is the component's own.
 
 ## URL modes
 
@@ -29,7 +29,8 @@ Every other routed component on the page takes a `routingKey` and keeps its segm
 - In `hash` mode the hash is shaped like a URL: the default slot's path, then the keyed entries as a query, `#/security?billing=/plans`. A host anchor such as `#top` is kept beside them, `#/security?top`, and comes back once Mosaic's entries are gone, but it stops scrolling while they are there. A host that routes with the hash cannot also host a hash-mode component: give its Mosaic components a `routingKey` and another mode.
 - A navigation pushes a history entry; a correction to the first page and a modal closing replace. Back moves through a component's pages. Reloading or sharing the URL opens the page it names.
 - `routing` is fixed when the component mounts; a changed prop warns and is ignored. The profiles remount themselves on their first page when their prop changes.
-- Without an adapter the URL modes read and write `window.location`. The server renders the first page and the client corrects it after hydration. A host router that is not given `push` and `replace` does not see Mosaic's history entries in its blockers or scroll restoration.
+- The server renders the component's `fallback` in every mode, since the hash it cannot see may name the page. See [Wait for the URL](#wait-for-the-url).
+- Without an adapter the URL modes read and write `window.location`. A host router that is not given `push` and `replace` does not see Mosaic's history entries in its blockers or scroll restoration.
 - Where there is no `window` at all, as in a native app, virtual mode works as it is and the URL modes need an adapter that is the location: the hooks, `readUrl`, `push` and `replace`.
 
 ### The host router
@@ -68,12 +69,36 @@ const { route, params, go, scope } = useRouterScope(routes, { routing, path, rou
 
 - `root` is the route that lives at the root of the slot. `go(root)` writes the segment with no parts, and parts nothing matches show the root and are corrected to it.
 - `notFound(parts)` may name the route unknown parts go to instead of the root, as the combined profile does for an unknown organization page.
-- `route` is a name from the table and never undefined. If the table depends on data that has not arrived, pass `ready: false` until it has; `route` is then `undefined` and nothing is written, so parts the table cannot match yet are kept.
+- `route` is a name from the table, or `undefined` while the component has to wait: render its `fallback` then. It waits for the URL on its own ([Wait for the URL](#wait-for-the-url)). If the table depends on data that has not arrived, pass `ready: false` until it has; nothing is written meanwhile, so parts the table cannot match yet are kept.
 - `go('statement', { statementId })` writes the parts for a name. Param types come from the pattern. There is no way to navigate to a URL from here; anything outside the segment is an exit through `clerk-js`.
 - A pattern literal is written decoded, `api keys` not `api%20keys`; `:name` captures a part, `:name?` may be absent. The pattern `''` is the root itself. A part may contain any character except a slash.
 - Render `<MosaicRoutingScope scope={scope}>` around children that route inside the segment. They call `useRouter()` and get the owner's `route`, `params` and `go`, never redirecting on their own. `useRouter<typeof routes>()` types the names; an owner module can export that as a hook beside its table.
 
 One owner per slot on a page. Two owners of one slot keep correcting each other, and Mosaic warns; give one of them a `routingKey`.
+
+## Wait for the URL
+
+A link from outside carries its route and Clerk's params in the hash, and Mosaic moves them before anything uses them ([Routes in the hash](#routes-in-the-hash)). Until the URL is final a component does not know what to show, so it renders its `fallback`.
+
+- A component with routes gets this from `useRouterScope`: `route` is `undefined` until then.
+- A component without routes that reads the URL, such as `Waitlist`, calls `useUrlReady()`. It takes no slot and no `routingKey`.
+- Read params with `useSearchParams()`, in a component that renders only after the wait. It returns the page's query string and follows it, in any framework.
+
+```tsx
+export function Waitlist(props: WaitlistProps) {
+  const isUrlReady = useUrlReady();
+  return isUrlReady ? <WaitlistContent {...props} /> : <>{props.fallback}</>;
+}
+
+function WaitlistContent(props: WaitlistProps) {
+  const email = useSearchParams().get('email_address') ?? '';
+  // …
+}
+```
+
+With nothing in the hash for it, a component is ready before the browser paints. When the host's router never applies a change, it stops waiting after a second.
+
+`useSearchParams()` keeps nothing. A component that needs a value after the host may have dropped it copies it, as `SignUp` does with an invitation's ticket; one that only prefills a form passes it as the form's initial value. Take a param that has been used up out of the URL with `useRemoveQueryParams()`.
 
 ## Profiles
 
@@ -83,7 +108,7 @@ One owner per slot on a page. Two owners of one slot keep correcting each other,
 - `routing` picks the mode, `routingKey` the slot and, in path mode, `path` where the profile is mounted; a profile in path mode without one warns and uses `/user` or `/organization`. All three can be set once for every profile through the provider's `profile.userProfileProps` and `profile.organizationProfileProps`. Two routed profiles on one page need a `routingKey` on at least one of them.
 - A profile that unmounts and mounts again starts on its first page. One that is parked and shown again, by `Activity` or anything else that keeps its state, comes back on the page it was on.
 - A custom page's `path` is its part of the segment, exactly: no leading, trailing or doubled slash, no leading colon, no percent-encoding, and not a built-in page's. A path that breaks a rule is left out with a warning saying what to write instead.
-- A profile shows its loading fallback until every model its pages depend on is ready. A page written before then, by a modal opening at it, is shown once the pages are known.
+- A profile shows its `fallback` until the URL and every model its pages depend on are ready. A page written before then, by a modal opening at it, is shown once the pages are known.
 
 ## Modals
 
@@ -101,17 +126,17 @@ export const userProfileModal = defineModalSurface<UserProfileModalOptions>({
 
 `useModal(userProfileModal).open({ page: 'security' })` opens a profile on a page. A segment written from outside, by a route in the hash or a URL, opens the modal too, and its content loads whenever it is open. The handle has `open`, `close` and `preload` and nothing that reads: a modal's reads and its dialog render beside the app in a `Suspense` boundary of their own, so a modal never holds up the page. Content that suspends needs a boundary of its own inside the modal.
 
-Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on the provider puts them in the query string, `'hash'` in the hash, for every modal at once. Their keys are `modal.profile`, `modal.user-profile` and `modal.organization-profile`; `routing={{ modalKeys: { userProfile: 'account' } }}` renames one that clashes with the host's params or another component's `routingKey`. In the URL modes opening pushes a history entry and closing replaces it, so Back closes the modal and a URL with its entry opens it. Modals never use the pathname. In every mode a modal closes when the host moves to another pathname, even when the navigation carries its entry along; a change of the query string or the hash alone leaves it open. A URL in hash or query mode can carry segments for more than one modal, so two can be open at once; the host keeps them in opening order and an outside press or Escape closes the one on top only.
+Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on the provider puts them in the query string, `'hash'` in the hash, for every modal at once. The profiles' keys are `modal.profile`, `modal.user-profile` and `modal.organization-profile`, and the create organization and invite members modals use `modal.create-organization` and `modal.invite-members`; `routing={{ modalKeys: { userProfile: 'account' } }}` renames a profile's when it clashes with the host's params or another component's `routingKey`. In the URL modes opening pushes a history entry and closing replaces it, so Back closes the modal and a URL with its entry opens it. Modals never use the pathname. In every mode a modal closes when the host moves to another pathname, even when the navigation carries its entry along; a change of the query string or the hash alone leaves it open. A URL in hash or query mode can carry segments for more than one modal, so two can be open at once; the host keeps them in opening order and an outside press or Escape closes the one on top only.
 
 ## Routes in the hash
 
 The hash addresses a component from outside, in every mode. `#/security` opens the component in the page's default slot on Security, whether it routes in memory, the pathname, the hash or the query string. It is the format Clerk's URL builders and the legacy components already use, `/sign-up#/continue?redirect_url=…`, so links Clerk builds reach a Mosaic component unchanged. `#billing=/plans` opens the virtual component keyed `billing` on Plans, and `#modal.user-profile=/security` the profile modal.
 
 - Once the owner is on the page, the route moves to where the owner keeps it, in one replace: under `path` in path mode, into its param in query mode, into memory in virtual mode. A hash-mode owner reads it where it is.
-- Clerk's params in the hash, such as `redirect_url` or `email_address`, move into the query string with the default slot's route, replacing a param of the same name in place. The host's own params stay in the hash.
+- Clerk's params in the hash, such as `redirect_url` or `email_address`, move into the query string with the default slot's route, replacing a param of the same name in place. The host's own params stay in the hash. Clerk's params belong to the page, not to a component: without a route, `#/?email_address=…`, they move for any component that uses the URL, with or without a `routingKey`.
 - A route that would leave a path-mode component's `path` is not moved, and stays in the hash with its params.
 - The route stays in the hash until its owner mounts, so a component that appears later on the same page, behind a tab or once its data loads, still opens on it. With no owner, the hash is the host's and nothing touches it.
-- Mosaic reads the hash inside a `Suspense` boundary of its own, so a host needs nothing for it. A route arrives after the page hydrates: the server never sees the hash and renders the component's own page first. A component that reads the URL once when it mounts misses what the move brings in.
+- Mosaic reads the hash inside a `Suspense` boundary of its own, so a host needs nothing for it. The server never sees the hash, so a component renders its `fallback` until the hash has been dealt with ([Wait for the URL](#wait-for-the-url)).
 - A host that routes with the hash owns the page's default slot. Its Mosaic components take a `routingKey`.
 
 ### Returning after a redirect
