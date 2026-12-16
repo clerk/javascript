@@ -63,12 +63,12 @@ function socialEnvironment(overrides: FapiEnvironmentOverrides = {}) {
 
 async function startWithGoogle(
   seed: FakeFapiSeed,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   provider: RegExp = /Google/,
   ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
   const fapi = serveFapi({ environment: socialEnvironment(), ...seed });
-  const first = await renderWithClerk(ui, options);
+  const first = await renderWithClerk(ui, { loadOptions: options });
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: provider }));
@@ -79,11 +79,11 @@ async function startWithGoogle(
 async function returnFromGoogle(
   fapi: ReturnType<typeof serveFapi>,
   first: Awaited<ReturnType<typeof renderWithClerk>>,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
   window.history.replaceState(null, '', leaveForCallback(fapi, first));
-  return renderWithClerk(ui, options);
+  return renderWithClerk(ui, { loadOptions: options });
 }
 
 function leaveForCallback(
@@ -122,7 +122,7 @@ const legalConsentEnvironment = (google: { required: boolean }) =>
     },
   });
 
-const signUpWithPassword = { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) };
+const signUpWithPassword = { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) };
 
 describe('starting with a social provider', () => {
   it.each([
@@ -269,7 +269,11 @@ describe('starting with a social provider', () => {
     const submitted = holdRequests('post', '/v1/client/sign_ups');
     await submitStart(user);
     await waitFor(() => expect(submitted.requests).toHaveLength(1));
-    submitted.fail('signup_rate_limit_exceeded', 'Sign-up rate limit exceeded for this instance.');
+    submitted.fail({
+      status: 400,
+      code: 'signup_rate_limit_exceeded',
+      longMessage: 'Sign-up rate limit exceeded for this instance.',
+    });
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.'),
     );
@@ -277,7 +281,7 @@ describe('starting with a social provider', () => {
     const google = holdRequests('post', '/v1/client/sign_ups');
     await user.click(screen.getByRole('button', { name: /Google/ }));
     await waitFor(() => expect(google.requests).toHaveLength(1));
-    google.fail('form_param_invalid', 'Google could not be reached.');
+    google.fail({ status: 400, code: 'form_param_invalid', longMessage: 'Google could not be reached.' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Google could not be reached.'));
     expect(screen.getByRole('alert')).not.toHaveTextContent('Too many requests');
@@ -389,7 +393,9 @@ describe('coming back from the provider', () => {
       const { navigate } = await returnFromGoogle(fapi, first, undefined, <SignUp {...props} />);
 
       expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      expect(window.location.pathname).toBe(props.routing === 'path' ? '/sign-up/continue' : page);
+      expect(window.location.pathname).toBe(
+        'routing' in props && props.routing === 'path' ? '/sign-up/continue' : page,
+      );
       expect(window.location.href).not.toContain('sso-callback');
       const user = userEvent.setup();
       await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
@@ -451,11 +457,11 @@ describe('coming back from the provider', () => {
         ...fapiClient(),
         sign_up: fapiSignUp({
           email_address: EMAIL,
-          has_password: true,
+          password_enabled: true,
           verifications: {
-            ...fapiSignUp().verifications!,
+            ...fapiSignUp().verifications,
             email_address: {
-              ...fapiSignUp().verifications!.email_address,
+              supported_strategies: ['email_code'],
               ...fapiVerification('email_code', { status: 'verified' }),
               next_action: '',
             },
@@ -491,7 +497,7 @@ describe('coming back from the provider', () => {
     visitWithQuery('/sign-up/continue');
     const fapi = serveFapi({
       environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
     });
     const first = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
@@ -791,7 +797,7 @@ describe('coming back with an account that already has a user', () => {
     fapi.signUp.returnFromOAuth();
     const transfer = holdRequests('post', '/v1/client/sign_ins');
 
-    const { navigate } = await renderWithClerk(<SignUp />, { signInFallbackRedirectUrl: '/home' });
+    const { navigate } = await renderWithClerk(<SignUp />, { loadOptions: { signInFallbackRedirectUrl: '/home' } });
 
     expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
     await waitFor(() => expect(transfer.requests).toHaveLength(1));
@@ -888,7 +894,9 @@ describe('coming back with an account that already has a user', () => {
     window.history.replaceState(null, '', '/sign-up');
 
     const { clerk, navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-      signInFallbackRedirectUrl: '/home',
+      loadOptions: {
+        signInFallbackRedirectUrl: '/home',
+      },
     });
 
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();

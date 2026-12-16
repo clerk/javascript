@@ -13,11 +13,11 @@ describe('fill', () => {
   });
 
   it('leaves an unknown placeholder in place', () => {
-    expect(fill('Hi {name}', {})).toBe('Hi {name}');
+    expect(fill<string>('Hi {name}', {})).toBe('Hi {name}');
   });
 
   it('ignores inherited object properties', () => {
-    expect(fill('{constructor}{toString}', {})).toBe('{constructor}{toString}');
+    expect(fill<string>('{constructor}{toString}', {})).toBe('{constructor}{toString}');
   });
 
   it('drops tag markers and keeps the text inside them', () => {
@@ -112,17 +112,17 @@ describe('rich', () => {
   });
 
   it('renders children inline when a component is missing', () => {
-    const { container } = render(<p>{rich('See {#a}terms{/a}')}</p>);
+    const { container } = render(<p>{rich<string>('See {#a}terms{/a}')}</p>);
     expect(container.innerHTML).toBe('<p>See terms</p>');
   });
 
   it('leaves an unknown placeholder in place', () => {
-    const { container } = render(<p>{rich('Hi {name}!')}</p>);
+    const { container } = render(<p>{rich<string>('Hi {name}!')}</p>);
     expect(container.innerHTML).toBe('<p>Hi {name}!</p>');
   });
 
   it('leaves an unmatched closing tag in place', () => {
-    const { container } = render(<p>{rich('Use {/strong} literally', { components: {} })}</p>);
+    const { container } = render(<p>{rich('Use {/strong} literally')}</p>);
     expect(container.innerHTML).toBe('<p>Use {/strong} literally</p>');
   });
 
@@ -135,7 +135,7 @@ describe('rich', () => {
 
   it('ignores inherited object properties', () => {
     const { container } = render(
-      <p>{rich('{#constructor}x{/constructor}{toString}', { values: {}, components: {} })}</p>,
+      <p>{rich<string>('{#constructor}x{/constructor}{toString}', { values: {}, components: {} })}</p>,
     );
     expect(container.innerHTML).toBe('<p>x{toString}</p>');
   });

@@ -7,6 +7,7 @@ import {
   demandReverificationOnce,
   fapiUrl,
   holdRequests,
+  reseedFapi,
   serveFapi,
   worker,
 } from '../../../../__tests__/feature/fake-fapi';
@@ -136,11 +137,11 @@ describe('connected accounts', () => {
 
     await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
-    request.fail('oauth_error', 'GitHub is unavailable right now.');
+    request.fail({ status: 400, code: 'oauth_error', longMessage: 'GitHub is unavailable right now.' });
 
     expect(await screen.findByText('GitHub is unavailable right now.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeEnabled();
-    serveFapi(signedIn([]));
+    reseedFapi(signedIn([]));
     await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
   });
@@ -237,7 +238,9 @@ describe('connected accounts', () => {
     serveFapi(signedIn([]));
     const open = vi.fn(() => Promise.resolve({ callbackUrl: 'myapp://sso-callback?rotating_token_nonce=abc' }));
     await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'myapp://sso-callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'myapp://sso-callback', open },
+      },
     });
     const request = holdRequests('get', '/v1/me');
     const user = userEvent.setup();
@@ -265,7 +268,9 @@ describe('connected accounts', () => {
     const getRedirectUrl = vi.fn(() => redirect.promise);
     const open = vi.fn(() => Promise.resolve({ callbackUrl: 'https://app.example/callback' }));
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl, open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl, open },
+      },
     });
     const original = clerk.user;
     if (!original) {
@@ -302,7 +307,9 @@ describe('connected accounts', () => {
     const callback = deferred<{ callbackUrl: string }>();
     const open = vi.fn(() => callback.promise);
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      },
     });
     await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(open).toHaveBeenCalledOnce());
@@ -341,7 +348,9 @@ describe('connected accounts', () => {
     );
     const open = vi.fn(() => Promise.resolve({ callbackUrl: 'https://app.example/callback' }));
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      },
     });
     const original = clerk.user;
     if (!original) {
@@ -380,7 +389,9 @@ describe('connected accounts', () => {
     const callback = deferred<{ callbackUrl: string }>();
     const open = vi.fn(() => callback.promise);
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      },
     });
     const original = clerk.user;
     if (!original) {
@@ -413,7 +424,9 @@ describe('connected accounts', () => {
         <UserProfileConnectedAccountsSection />
       </UserProfileProvider>,
       {
-        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+        loadOptions: {
+          __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+        },
       },
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
@@ -554,7 +567,7 @@ describe('connected accounts', () => {
     await userEvent.setup().click(first.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     expect(second.getByRole('button', { name: 'Connect GitHub' })).not.toHaveAttribute('aria-busy', 'true');
-    request.fail('oauth_error', 'Provider unavailable');
+    request.fail({ status: 400, code: 'oauth_error', longMessage: 'Provider unavailable' });
     expect(await first.findByText('Provider unavailable')).toBeInTheDocument();
     expect(second.queryByText('Provider unavailable')).toBeNull();
   });
@@ -568,10 +581,12 @@ describe('connected accounts', () => {
         <UserProfileConnectedAccountsSection />
       </MosaicProvider>,
       {
-        __internal_oauthTransport: {
-          getRedirectUrl: () =>
-            stage === 'preparation' ? Promise.reject(new Error('private failure')) : 'https://app.example/callback',
-          open: () => Promise.reject(new Error('private failure')),
+        loadOptions: {
+          __internal_oauthTransport: {
+            getRedirectUrl: () =>
+              stage === 'preparation' ? Promise.reject(new Error('private failure')) : 'https://app.example/callback',
+            open: () => Promise.reject(new Error('private failure')),
+          },
         },
       },
     );
@@ -596,7 +611,7 @@ describe('connected accounts', () => {
     const request = holdRequests('post', '/v1/me/external_accounts');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
-    request.fail('verification_invalid_strategy', 'Server copy');
+    request.fail({ status: 400, code: 'verification_invalid_strategy', longMessage: 'Server copy' });
     expect(await screen.findByText('Cette connexion est indisponible.')).toBeInTheDocument();
     expect(screen.queryByText('Server copy')).toBeNull();
   });

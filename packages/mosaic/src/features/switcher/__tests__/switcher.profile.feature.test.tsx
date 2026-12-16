@@ -37,11 +37,11 @@ const alice = fapiUser({
 
 const inOrganization: FakeFapiSeed = {
   client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: 'org_1' })]),
-  memberships,
+  memberships: { user_1: memberships },
 };
 const inPersonalAccount: FakeFapiSeed = {
   client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]),
-  memberships,
+  memberships: { user_1: memberships },
 };
 
 const keysMemberships = [fapiMembership(acme, { permissions: ['org:sys_api_keys:read'] })];
@@ -56,7 +56,7 @@ const withOrganizationApiKeys: FakeFapiSeed = {
       last_active_organization_id: 'org_1',
     }),
   ]),
-  memberships: keysMemberships,
+  memberships: { user_1: keysMemberships },
 };
 
 const terms = { label: 'Terms', path: 'terms', content: <p>Terms body</p> };
@@ -71,8 +71,8 @@ async function renderWithProfile(
   seed: FakeFapiSeed = inOrganization,
   experimental: { newProfiles?: boolean } = { newProfiles: true },
 ) {
-  serveFapi(seed);
-  return renderWithClerk(ui, undefined, undefined, experimental, profile);
+  serveFapi({ activeDevices: [], ...seed });
+  return renderWithClerk(ui, { experimental: experimental, profile: profile });
 }
 
 const buttonTrigger = () => screen.getByRole('button', { name: /Open account menu/ });

@@ -54,7 +54,7 @@ function restrictedEnvironment(mode: 'restricted' | 'waitlist') {
   });
 }
 
-function removeNavigationApi() {
+function removeNavigationApi(): void {
   const navigation = Object.getOwnPropertyDescriptor(window, 'navigation');
   Object.defineProperty(window, 'navigation', { value: undefined, configurable: true });
   onTestFinished(() => {
@@ -330,7 +330,9 @@ describe('opening an invitation while signed in', () => {
     });
     const creations = holdRequests('post', '/v1/client/sign_ups');
     const sawForm = watchForHeading('Create your account');
-    const { clerk, navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+    const { clerk, navigate } = await renderWithClerk(<SignUp />, {
+      loadOptions: { signUpFallbackRedirectUrl: '/welcome' },
+    });
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
 
@@ -352,7 +354,7 @@ describe('opening an invitation while signed in', () => {
           tasks: [{ key: 'choose-organization' }],
         }),
       ]),
-      memberships: [fapiMembership(acme)],
+      memberships: { user_existing: [fapiMembership(acme)] },
       signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } },
     });
     const creations = holdRequests('post', '/v1/client/sign_ups');
@@ -391,8 +393,8 @@ describe('opening an invitation that cannot be redeemed', () => {
   });
 
   it.each([
-    { mode: 'restricted' as const, browser: 'any browser', prepare: () => undefined },
-    { mode: 'waitlist' as const, browser: 'any browser', prepare: () => undefined },
+    { mode: 'restricted' as const, browser: 'any browser', prepare: (): void => {} },
+    { mode: 'waitlist' as const, browser: 'any browser', prepare: (): void => {} },
     { mode: 'restricted' as const, browser: 'a browser without the Navigation API', prepare: removeNavigationApi },
   ])(
     'shows the restricted notice, never the form, when a rejected invitation opens in $mode mode in $browser',
@@ -716,7 +718,7 @@ describe('when the invitation is all the sign-up needs', () => {
     const { navigate } = await renderWithClerk(<SignUp />);
 
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    hold.fail('form_param_invalid', 'The session could not be activated.');
+    hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The session could not be activated.' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
@@ -735,7 +737,7 @@ describe('when the invitation is all the sign-up needs', () => {
       const { navigate } = await renderWithClerk(<SignUp />);
 
       await waitFor(() => expect(hold.requests).toHaveLength(1));
-      hold.fail('form_param_invalid', 'The session could not be activated.');
+      hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The session could not be activated.' });
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
       expect(screen.getByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();

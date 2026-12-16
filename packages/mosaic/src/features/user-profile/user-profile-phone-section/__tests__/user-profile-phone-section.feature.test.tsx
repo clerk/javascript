@@ -1,4 +1,4 @@
-import type { EnterpriseAccountConnectionJSON, PhoneNumberJSON } from '@clerk/shared/types';
+import type { EnterpriseAccountConnectionJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -9,6 +9,7 @@ import {
   type FakeFapiSeed,
   fapiUrl,
   holdRequests,
+  reseedFapi,
   serveFapi,
   VERIFICATION_CODE,
   worker,
@@ -26,6 +27,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import type { PhoneNumberJSON } from '../../../../__tests__/feature/wire';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfilePhoneSection } from '../user-profile-phone-section';
 
@@ -233,14 +235,14 @@ describe('the user profile phone section', () => {
       await addPhone(actor, '8015550100');
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
       expect(screen.getByRole('dialog', { name: 'Add phone number' })).toBeVisible();
-      prepare.fail('phone_number_invalid', 'Unable to send a code.');
+      prepare.fail({ status: 400, code: 'phone_number_invalid', longMessage: 'Unable to send a code.' });
     } finally {
       prepare.release();
     }
 
     expect(await screen.findByText('Unable to send a code.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
-    const retryFapi = serveFapi(fapi);
+    const retryFapi = reseedFapi({ ...fapi, memberships: undefined });
     await actor.click(screen.getByRole('button', { name: 'Resend' }));
     expect(await screen.findByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
     await enterCode(actor, VERIFICATION_CODE);
@@ -290,7 +292,9 @@ describe('the user profile phone section', () => {
 
   it('disables Cancel while resending a phone code and allows cancellation once sent', async ({ onTestFinished }) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    onTestFinished(() => vi.useRealTimers());
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     await renderSection();
     const actor = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await addPhone(actor, '8015550100');
@@ -380,7 +384,7 @@ describe('the user profile phone section', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove phone number?' });
     await actor.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(destroy.requests).toHaveLength(1));
-    destroy.fail('action_blocked', 'Raw server sentence.');
+    destroy.fail({ status: 400, code: 'action_blocked', longMessage: 'Raw server sentence.' });
 
     expect(await within(dialog).findByText(/Please try again later or contact support/)).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent('Raw server sentence.');
@@ -559,7 +563,12 @@ describe('phone reverification', () => {
     await actor.keyboard('{Escape}{Enter}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(retry.requests).toHaveLength(1);
-    retry.fail('form_identifier_exists', 'That phone number is taken.', 'phone_number');
+    retry.fail({
+      status: 400,
+      code: 'form_identifier_exists',
+      longMessage: 'That phone number is taken.',
+      meta: { param_name: 'phone_number' },
+    });
 
     const phone = await screen.findByRole('textbox', { name: 'Phone' });
     await waitFor(() => expect(phone).toHaveAccessibleDescription(/That phone number is taken/));
@@ -574,7 +583,12 @@ describe('phone reverification', () => {
     await addPhone(actor, '8015550100');
     await actor.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
     await waitFor(() => expect(retry.requests).toHaveLength(1));
-    retry.fail('form_identifier_exists', 'That phone number is taken.', 'phone_number');
+    retry.fail({
+      status: 400,
+      code: 'form_identifier_exists',
+      longMessage: 'That phone number is taken.',
+      meta: { param_name: 'phone_number' },
+    });
 
     const phone = await screen.findByRole('textbox', { name: 'Phone' });
     await waitFor(() => expect(phone).toHaveFocus());
@@ -585,7 +599,7 @@ describe('phone reverification', () => {
     const { actor, fapi, clerk } = await renderSection({
       ...seed,
       client: fapiClient([
-        ...seed.client.sessions,
+        ...(seed.client?.sessions ?? []),
         fapiSession({ id: 'sess_2', user: fapiUser({ id: 'user_2', username: 'bob' }) }),
       ]),
     });
@@ -601,7 +615,11 @@ describe('phone reverification', () => {
 
   it('closes the host from the challenge error card', async () => {
     const { actor, fapi } = await renderSection(challenged());
-    holdRequests('post', '/v1/client/sessions/sess_1/verify').fail('some_new_error', 'Nope');
+    holdRequests('post', '/v1/client/sessions/sess_1/verify').fail({
+      status: 400,
+      code: 'some_new_error',
+      longMessage: 'Nope',
+    });
     demandReverificationOnce('/v1/me/phone_numbers');
 
     await addPhone(actor, '8015550100');
@@ -681,7 +699,7 @@ describe('phone reverification', () => {
     expect(dialog).toBeVisible();
     expect(fapi.client.sessions[0]?.user?.primary_phone_number_id).toBe('idn_home');
 
-    replay.fail('action_blocked', 'Unable to set primary number.');
+    replay.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to set primary number.' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() =>
       expect(within(row()).getByRole('alert')).toHaveTextContent("This action couldn't be completed."),

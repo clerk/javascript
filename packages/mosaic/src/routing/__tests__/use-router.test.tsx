@@ -288,9 +288,10 @@ describe('useRouterScope', () => {
   });
 
   it('keeps the router while an equal table is passed as a new object', () => {
+    const initialTable: RouteTable = { ...routes };
     const { result, rerender } = renderHook(
       ({ table }: { table: RouteTable }) => useRouterScope(table, { ...userScope, root: 'account' }),
-      { initialProps: { table: { ...routes } }, wrapper: wrapperWith({ '/user': ['security'] }) },
+      { initialProps: { table: initialTable }, wrapper: wrapperWith({ '/user': ['security'] }) },
     );
     const { go } = result.current;
 

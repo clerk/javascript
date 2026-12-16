@@ -8,7 +8,14 @@ describe('UserProfileContactListRowView', () => {
   it.each(['email', 'phone'] as const)('hides the menu when no %s action applies', kind => {
     const onVerify = vi.fn();
     const onSetPrimary = vi.fn();
-    const item = { id: 'contact_1', value: 'Contact', isDefault: true, isVerified: true };
+    const item = {
+      id: 'contact_1',
+      value: 'Contact',
+      isVerifyPending: false,
+      isPrimaryPending: false,
+      isDefault: true,
+      isVerified: true,
+    };
     render(
       <UserProfileContactListRowView
         kind={kind}
@@ -28,8 +35,22 @@ describe('UserProfileContactListRowView', () => {
         kind={kind}
         label='Contacts'
         items={[
-          { id: 'contact_1', value: 'Verified contact', isDefault: false, isVerified: true },
-          { id: 'contact_2', value: 'Pending contact', isDefault: false, isVerified: false },
+          {
+            id: 'contact_1',
+            value: 'Verified contact',
+            isVerifyPending: false,
+            isPrimaryPending: false,
+            isDefault: false,
+            isVerified: true,
+          },
+          {
+            id: 'contact_2',
+            value: 'Pending contact',
+            isVerifyPending: false,
+            isPrimaryPending: false,
+            isDefault: false,
+            isVerified: false,
+          },
         ]}
       />,
     );
@@ -41,7 +62,14 @@ describe('UserProfileContactListRowView', () => {
   it('offers removal when it applies', async () => {
     const user = userEvent.setup();
     const onRemove = vi.fn();
-    const item = { id: 'contact_1', value: 'Contact', isDefault: false, isVerified: true };
+    const item = {
+      id: 'contact_1',
+      value: 'Contact',
+      isVerifyPending: false,
+      isPrimaryPending: false,
+      isDefault: false,
+      isVerified: true,
+    };
     render(
       <UserProfileContactListRowView
         kind='phone'
@@ -51,7 +79,7 @@ describe('UserProfileContactListRowView', () => {
       />,
     );
     await user.click(screen.getByRole('button', { name: 'Manage Contact' }));
-    expect(screen.queryByRole('menuitem', { name: 'Manage', exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Manage' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Remove phone number' }));
     expect(onRemove).toHaveBeenCalledExactlyOnceWith(item);
   });

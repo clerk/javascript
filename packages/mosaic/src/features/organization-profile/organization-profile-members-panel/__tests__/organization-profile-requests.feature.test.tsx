@@ -1,9 +1,9 @@
-import type { OrganizationMembershipRequestJSON } from '@clerk/shared/types';
+import { __createClerkTestQueryClient } from '@clerk/shared/react';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
+import { holdRequests, reseedFapi, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEnvironment,
@@ -13,6 +13,7 @@ import {
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import type { OrganizationMembershipRequestJSON } from '../../../../__tests__/feature/wire';
 import { OrganizationProfileMembersPanel } from '../organization-profile-members-panel';
 
 const organization = fapiOrganization({ id: 'org_requests', name: 'Acme' });
@@ -33,15 +34,15 @@ const request: OrganizationMembershipRequestJSON = {
   updated_at: 1_785_000_000_000,
 };
 
-function serve(permissions: string[], domainsEnabled = true) {
+function serve(permissions: string[], setup = serveFapi, domainsEnabled = true) {
   const membership = fapiMembership(organization, { permissions });
   const user = fapiUser({ id: 'user_manager', organization_memberships: [membership] });
-  return serveFapi({
+  return setup({
     environment: fapiEnvironment({
       organization_settings: { domains: { enabled: domainsEnabled, enrollment_modes: [], default_role: null } },
     }),
     client: fapiClient([fapiSession({ id: 'sess_requests', user, last_active_organization_id: organization.id })]),
-    memberships: [membership],
+    memberships: { user_manager: [membership] },
     organizationMembershipRequests: [request],
   });
 }
@@ -66,7 +67,7 @@ describe('connected organization requests', () => {
   ])(
     'does not request a hidden tab for $permissions with domains $domainsEnabled',
     async ({ permissions, domainsEnabled }) => {
-      serve(permissions, domainsEnabled);
+      serve(permissions, serveFapi, domainsEnabled);
       const requests = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
       await renderWithClerk(<OrganizationProfileMembersPanel />);
       expect(screen.queryByRole('tab', { name: 'Requests' })).toBeNull();
@@ -138,17 +139,18 @@ describe('connected organization requests', () => {
   });
 
   it('shows an initial load error and retries', async () => {
+    __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
     serve(['org:sys_memberships:manage']);
     const initial = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(initial.requests).toHaveLength(1));
-    initial.fail('network_error', 'Unavailable');
+    initial.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByText('Unable to load requests', {}, { timeout: 12_000 })).toBeVisible();
-    serve(['org:sys_memberships:manage']);
+    expect(await screen.findByText('Unable to load requests', {})).toBeVisible();
+    serve(['org:sys_memberships:manage'], reseedFapi);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: 'Accept Ada Lovelace' })).toBeVisible();
-  }, 20_000);
+  });
 
   it('locks both decisions while accepting, shows a seat error, and allows retry', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
@@ -159,19 +161,20 @@ describe('connected organization requests', () => {
     await user.click(await screen.findByRole('button', { name: 'Accept Ada Lovelace' }));
     await waitFor(() => expect(accept.requests).toHaveLength(1));
     expect(screen.getByRole('button', { name: 'Decline Ada Lovelace' })).toBeDisabled();
-    accept.fail('organization_membership_quota_exceeded', 'Seat limit reached');
+    accept.fail({ status: 400, code: 'organization_membership_quota_exceeded', longMessage: 'Seat limit reached' });
     await waitFor(() =>
       expect(
         screen.getByText('You have reached your limit of organization memberships, including outstanding invitations.'),
       ).toBeVisible(),
     );
     expect(fapi.organizationMembershipRequests[0]?.status).toBe('pending');
-    serve(['org:sys_memberships:manage']);
+    serve(['org:sys_memberships:manage'], reseedFapi);
     await user.click(screen.getByRole('button', { name: 'Accept Ada Lovelace' }));
     expect(await screen.findByText('No pending requests')).toBeVisible();
   });
 
   it('replaces rows with the table error state and retries when refreshing after a decline fails', async () => {
+    __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
     const fapi = serve(['org:sys_memberships:manage']);
     fapi.organizationMembershipRequests.push({
       ...request,
@@ -191,19 +194,19 @@ describe('connected organization requests', () => {
     const refresh = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
     await user.click(screen.getByRole('button', { name: 'Decline Ada Lovelace' }));
     await waitFor(() => expect(refresh.requests).toHaveLength(1));
-    refresh.fail('network_error', 'Unavailable');
-    await waitFor(() => expect(screen.getByText('Unable to load requests')).toBeVisible(), { timeout: 12_000 });
+    refresh.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
+    await waitFor(() => expect(screen.getByText('Unable to load requests')).toBeVisible());
     expect(screen.queryByText('Unable to decline this request. Please try again.')).toBeNull();
     expect(screen.queryByText('grace@example.com')).toBeNull();
     const table = within(screen.getByRole('table', { name: 'Requests' }));
     expect(table.getByRole('alert')).toHaveTextContent('Unable to load requests');
     expect(fapi.organizationMembershipRequests[0]?.status).toBe('rejected');
-    const retry = serve(['org:sys_memberships:manage']);
+    const retry = serve(['org:sys_memberships:manage'], reseedFapi);
     retry.organizationMembershipRequests = fapi.organizationMembershipRequests;
     await user.click(table.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByText('Unable to load requests')).toBeNull());
     expect(screen.getByText('grace@example.com')).toBeVisible();
-  }, 20_000);
+  });
 
   it('keeps previous rows while paging and returns after removing the sole row on page two', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
@@ -279,7 +282,7 @@ describe('connected organization requests', () => {
         organization_settings: { domains: { enabled: true, enrollment_modes: [], default_role: null } },
       }),
       client: fapiClient([fapiSession({ id: 'sess_requests', user, last_active_organization_id: organization.id })]),
-      memberships: [first, second],
+      memberships: { user_manager: [first, second] },
       organizationMembershipRequests: [
         request,
         {

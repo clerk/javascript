@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { demandReverificationOnce, holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
+import { demandReverificationOnce, holdRequests, reseedFapi, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnterpriseAccount, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
@@ -61,12 +61,16 @@ describe('connected accounts', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
-    request.fail('last_identification', 'You cannot remove your last sign-in method.');
+    request.fail({
+      status: 400,
+      code: 'last_identification',
+      longMessage: 'You cannot remove your last sign-in method.',
+    });
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent('You cannot remove your last sign-in method.'),
     );
 
-    serveFapi(signedIn([google]));
+    reseedFapi(signedIn([google]));
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });

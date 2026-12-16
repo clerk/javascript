@@ -23,6 +23,7 @@ import { signedIn } from '../user-profile-connected-accounts-section/__tests__/u
 
 function serve({ userAPIKeysEnabled = false } = {}) {
   return serveFapi({
+    activeDevices: [],
     environment: fapiEnvironment({ api_keys_settings: { user_api_keys_enabled: userAPIKeysEnabled } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]),
   });
@@ -65,10 +66,12 @@ describe('UserProfile', () => {
 
   it('localizes navigation and headings through the connected profile', async () => {
     serve();
-    await renderWithClerk(<UserProfile />, undefined, {
-      overrides: {
-        'userProfile.pages.account': 'Compte',
-        'userProfile.pages.security': 'Sécurité',
+    await renderWithClerk(<UserProfile />, {
+      localization: {
+        overrides: {
+          'userProfile.pages.account': 'Compte',
+          'userProfile.pages.security': 'Sécurité',
+        },
       },
     });
     expect(screen.getByRole('tab', { name: 'Compte' })).toHaveAttribute('aria-selected', 'true');
@@ -283,9 +286,11 @@ describe('UserProfile', () => {
 
   it("adds the provider's account pages", async () => {
     serve();
-    await renderWithClerk(<UserProfile />, undefined, undefined, undefined, {
-      userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
-      organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+    await renderWithClerk(<UserProfile />, {
+      profile: {
+        userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
+        organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+      },
     });
     expect(tabNames()).toEqual(['Account', 'Security', 'Usage']);
   });
@@ -308,7 +313,7 @@ describe('UserProfile with an active organization', () => {
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
     await renderWithClerk(<UserProfile />);
     expect(tabNames()).toEqual(['Account', 'Security']);
@@ -395,8 +400,10 @@ describe('UserProfile routed in the URL', () => {
   it('takes the mode from MosaicProvider', async () => {
     serve();
     startAt('/app?.account=security');
-    await renderWithClerk(<UserProfile />, undefined, undefined, undefined, {
-      userProfileProps: { routing: 'query', path: '/account' },
+    await renderWithClerk(<UserProfile />, {
+      profile: {
+        userProfileProps: { routing: 'query', path: '/account' },
+      },
     });
     expectSelected('Security');
   });

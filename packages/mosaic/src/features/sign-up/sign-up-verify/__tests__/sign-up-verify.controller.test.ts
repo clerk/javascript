@@ -15,7 +15,7 @@ describe('useSignUpVerifyController', () => {
           target: 'alice@example.com',
           needsCode: true,
           send,
-          verify: () => Promise.resolve({ type: 'complete' }),
+          verify: () => Promise.resolve({ type: 'complete', createdSessionId: 'sess_1' }),
         },
         onNext: () => {},
         isPending: false,

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { openDialog } from '../../../__tests__/feature/dialog';
 import { dragFilesOver, dropFiles } from '../../../__tests__/feature/drag';
-import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { type FakeFapiSeed, holdRequests, reseedFapi, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEnvironment,
@@ -41,7 +41,7 @@ function signedIn({
   return {
     environment: fapiEnvironment({ organization_settings: { slug: { disabled: slugDisabled } } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
-    memberships,
+    memberships: { user_1: memberships },
   } satisfies FakeFapiSeed;
 }
 
@@ -196,7 +196,12 @@ describe('OrganizationProfileGeneralPanel', () => {
       );
       await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
       expect(dialog).toBeVisible();
-      update.fail('form_param_invalid', 'Name is unavailable', 'name');
+      update.fail({
+        status: 400,
+        code: 'form_param_invalid',
+        longMessage: 'Name is unavailable',
+        meta: { param_name: 'name' },
+      });
       await waitFor(() => expect(within(dialog).getByText('Name is unavailable')).toBeVisible());
       expect(field).toHaveValue('Rejected');
       await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -205,7 +210,7 @@ describe('OrganizationProfileGeneralPanel', () => {
       expect(within(reopened).getByRole('textbox', { name: 'Name' })).toHaveValue('Acme');
       await user.clear(within(reopened).getByRole('textbox', { name: 'Name' }));
       await user.type(within(reopened).getByRole('textbox', { name: 'Name' }), 'Acme retry');
-      const retry = serveFapi(signedIn());
+      const retry = reseedFapi(signedIn());
       await user.click(within(reopened).getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(retry.memberships[0]?.organization.name).toBe('Acme retry'));
     });
@@ -247,7 +252,7 @@ describe('OrganizationProfileGeneralPanel', () => {
       const update = holdRequests('post', '/v1/organizations/:organizationId');
       await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
-      update.fail('', '');
+      update.fail({ status: 400, code: '', longMessage: '' });
       await waitFor(() =>
         expect(within(dialog).getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'),
       );
@@ -321,7 +326,12 @@ describe('OrganizationProfileGeneralPanel', () => {
       const update = holdRequests('post', '/v1/organizations/:organizationId');
       await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
-      update.fail('form_param_invalid', 'Slug is taken', 'slug');
+      update.fail({
+        status: 400,
+        code: 'form_param_invalid',
+        longMessage: 'Slug is taken',
+        meta: { param_name: 'slug' },
+      });
       await waitFor(() => expect(within(dialog).getByText('Slug is taken')).toBeVisible());
       expect(field).toHaveValue('acme-new');
       expect(field).toBeInvalid();
@@ -344,10 +354,10 @@ describe('OrganizationProfileGeneralPanel', () => {
       const update = holdRequests('post', '/v1/organizations/:organizationId');
       await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
-      update.fail('slug_taken', 'Server copy');
+      update.fail({ status: 400, code: 'slug_taken', longMessage: 'Server copy' });
       await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('Ce slug est indisponible.'));
       expect(field).toHaveValue('new-slug');
-      const retry = serveFapi(signedIn());
+      const retry = reseedFapi(signedIn());
       await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(retry.memberships[0]?.organization.slug).toBe('new-slug'));
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -358,7 +368,7 @@ describe('OrganizationProfileGeneralPanel', () => {
     it('uploads and removes a logo while holding each pending action', async () => {
       const { container, fapi } = await renderPanel();
       const user = userEvent.setup();
-      const input = container.querySelector('input[type="file"]');
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]');
       if (!input) {
         throw new Error('Logo upload input is missing');
       }
@@ -425,7 +435,7 @@ describe('OrganizationProfileGeneralPanel', () => {
         </MosaicProvider>,
       );
       const user = userEvent.setup();
-      const input = container.querySelector('input[type="file"]');
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]');
       if (!input) {
         throw new Error('Logo upload input is missing');
       }
@@ -439,7 +449,7 @@ describe('OrganizationProfileGeneralPanel', () => {
     it('rolls back a rejected logo preview and permits another upload', async () => {
       const { container } = await renderPanel();
       const user = userEvent.setup();
-      const input = container.querySelector('input[type="file"]');
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]');
       if (!input) {
         throw new Error('Logo upload input is missing');
       }
@@ -449,11 +459,11 @@ describe('OrganizationProfileGeneralPanel', () => {
       await saveCrop(user, 'Adjust logo');
       await waitFor(() => expect(upload.requests).toHaveLength(1));
       await waitFor(() => expect(container.querySelector('img[alt="Acme"]')?.getAttribute('src')).toMatch(/^blob:/));
-      upload.fail('image_invalid', 'Server rejected logo');
+      upload.fail({ status: 400, code: 'image_invalid', longMessage: 'Server rejected logo' });
       await waitFor(() => expect(screen.getByRole('button', { name: 'Upload' })).toBeVisible());
       await waitFor(() => expect(screen.getByText('Server rejected logo')).toBeVisible());
       await waitFor(() => expect(container.querySelector('img[alt="Acme"]')).toBeNull());
-      const retry = serveFapi(signedIn());
+      const retry = reseedFapi(signedIn());
       await user.upload(input, await imageFile('second.png'));
       await saveCrop(user, 'Adjust logo');
       await waitFor(() => expect(retry.memberships[0]?.organization.has_image).toBe(true));

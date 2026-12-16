@@ -1,4 +1,4 @@
-import type { UserJSON, Web3Strategy } from '@clerk/shared/types';
+import type { Web3Strategy } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ import { demandReverificationOnce, holdRequests, serveFapi } from '../../../../_
 import { fapiVerification, fapiWeb3Wallet } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import type { UserJSON } from '../../../../__tests__/feature/wire';
 import { UserProfileWeb3WalletsSection } from '../user-profile-web3-wallets-section';
 import { signedInWallets } from './user-profile-web3-wallets.fixtures';
 
@@ -31,7 +32,7 @@ function savedWallet(id: string, address: string, strategy: Web3Strategy = 'web3
 }
 
 describe('Web3 wallet selection races', () => {
-  it.each(['matching', 'null strategy', 'unrelated'] as const)(
+  it.each(['matching', 'absent verification', 'unrelated'] as const)(
     'handles a %s saved wallet published during account selection',
     async kind => {
       const selection = deferred<string[]>();
@@ -48,11 +49,11 @@ describe('Web3 wallet selection races', () => {
         throw new Error('Missing user');
       }
       session.user.web3_wallets = [savedWallet('published_wallet', kind === 'unrelated' ? '0x1234' : '0xAbCd')];
-      if (kind === 'null strategy' && session.user.web3_wallets[0]?.verification) {
-        session.user.web3_wallets[0].verification.strategy = null;
+      if (kind === 'absent verification' && session.user.web3_wallets[0]?.verification) {
+        session.user.web3_wallets[0].verification = null;
       }
       await act(() => clerk.user?.reload());
-      if (kind !== 'null strategy') {
+      if (kind !== 'absent verification') {
         expect(screen.queryByRole('button', { name: 'Connect MetaMask' })).toBeNull();
       }
       selection.resolve(['0xabcd']);
@@ -226,7 +227,7 @@ describe('Web3 wallet selection races', () => {
     signature.reject(new Error('User rejected the request.'));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'));
     request.mockImplementation(({ method }) =>
-      Promise.resolve(method === 'eth_requestAccounts' ? ['0xabcd'] : 'signature'),
+      method === 'eth_requestAccounts' ? Promise.resolve(['0xabcd']) : Promise.resolve('signature'),
     );
     const creation = holdRequests('post', '/v1/me/web3_wallets');
     await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));

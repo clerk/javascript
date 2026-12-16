@@ -75,6 +75,7 @@ function clearCookies() {
 window.addEventListener('pagehide', clearCookies);
 
 afterEach(() => {
+  switchFapiHost();
   cleanup();
   __resetClerkQueryClientForTest();
   for (const channel of [...openChannels]) {
@@ -86,7 +87,7 @@ afterEach(() => {
   worker.resetHandlers();
   const unhandled = takeUnhandledRequests();
   const unsettled = takeUnsettledHolds();
-  expect(unhandled, 'Frontend API requests without a handler').toEqual([]);
+  expect(unhandled, 'Unhandled Frontend API requests or handler exceptions').toEqual([]);
   expect(unsettled, 'Held Frontend API requests never released or failed').toEqual([]);
 });
 

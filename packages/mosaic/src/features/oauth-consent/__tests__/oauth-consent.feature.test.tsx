@@ -1,3 +1,4 @@
+import { __createClerkTestQueryClient } from '@clerk/shared/react';
 import type { OAuthConsentInfoJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -76,7 +77,7 @@ async function renderOAuthConsent(
   localization?: MosaicLocalization,
 ) {
   const fapi = serveFapi(seed);
-  const view = await renderWithClerk(<OAuthConsent {...props} />, undefined, localization);
+  const view = await renderWithClerk(<OAuthConsent {...props} />, { localization: localization });
   return { ...view, fapi, user: userEvent.setup() };
 }
 
@@ -602,10 +603,14 @@ describe('OAuthConsent', () => {
       await user.click(await screen.findByRole('option', { name: 'Globex' }));
       await user.keyboard('{Escape}');
 
+      fapi.memberships = fapi.memberships.filter(membership => membership.organization.id === acme.id);
       fapi.client = fapiClient([
         fapiSession({
           id: 'sess_1',
-          user: { ...alice, organization_memberships: [fapiMembership(acme)] },
+          user: {
+            ...alice,
+            organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === alice.id),
+          },
           last_active_organization_id: null,
         }),
       ]);
@@ -898,7 +903,8 @@ describe('OAuthConsent', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('The redirect URI is missing.');
     });
 
-    it('shows why consent could not load', { timeout: 20_000 }, async () => {
+    it('shows why consent could not load', async () => {
+      __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
       visitOAuthConsent();
       serveFapi(signedIn());
       worker.use(
@@ -911,9 +917,7 @@ describe('OAuthConsent', () => {
       );
       await renderWithClerk(<OAuthConsent />);
 
-      expect(await screen.findByRole('alert', undefined, { timeout: 15_000 })).toHaveTextContent(
-        'Consent metadata unavailable',
-      );
+      expect(await screen.findByRole('alert')).toHaveTextContent('Consent metadata unavailable');
       expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
     });
   });

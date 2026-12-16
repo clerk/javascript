@@ -29,6 +29,7 @@ beforeAll(() => page.viewport(1280, 800));
 
 function serve() {
   serveFapi({
+    activeDevices: [],
     environment: fapiEnvironment(),
     client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]),
   });
@@ -229,7 +230,7 @@ describe('UserProfile return after a redirect', () => {
             last_active_organization_id: 'org_1',
           }),
         ]),
-        memberships,
+        memberships: { user_1: memberships },
       });
     }
 
@@ -237,7 +238,7 @@ describe('UserProfile return after a redirect', () => {
       serveInOrganization();
       visit('?__clerk_link.modal.user=account');
 
-      await renderWithClerk(<p>Page</p>, undefined, undefined, undefined, profile);
+      await renderWithClerk(<p>Page</p>, { profile: profile });
 
       const dialog = await screen.findByRole('dialog');
       await within(dialog).findByRole('tab', { name: 'Account' });

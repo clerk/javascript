@@ -73,7 +73,7 @@ async function renderOneTap(
     props?: GoogleOneTapProps;
     seed?: FakeFapiSeed;
     page?: string;
-    options?: Parameters<typeof renderWithClerk>[1];
+    options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'];
     ui?: ReactElement;
   } = {},
 ) {
@@ -85,9 +85,11 @@ async function renderOneTap(
     signUp: { ...seed.signUp, googleOneTap: accounts },
   });
   const view = await renderWithClerk(ui, {
-    signInUrl: '/sign-in',
-    signUpUrl: '/sign-up',
-    ...options,
+    loadOptions: {
+      signInUrl: '/sign-in',
+      signUpUrl: '/sign-up',
+      ...options,
+    },
   });
   return { ...view, fapi, google };
 }

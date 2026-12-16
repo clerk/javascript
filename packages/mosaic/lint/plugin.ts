@@ -4,6 +4,7 @@ import { forwardRefParts } from './rules/forward-ref-parts.ts';
 import { noClassnameClobber } from './rules/no-classname-clobber.ts';
 import { noDomDirection } from './rules/no-dom-direction.ts';
 import { noDynamicMessageCatalogs } from './rules/no-dynamic-message-catalogs.ts';
+import { noFeatureTestDelays } from './rules/no-feature-test-delays.ts';
 import { noModelReactState } from './rules/no-model-react-state.ts';
 import { noPhysicalProperties } from './rules/no-physical-properties.ts';
 import { noProviderAlias } from './rules/no-provider-alias.ts';
@@ -26,6 +27,7 @@ export default {
     'no-classname-clobber': noClassnameClobber,
     'no-dom-direction': noDomDirection,
     'no-dynamic-message-catalogs': noDynamicMessageCatalogs,
+    'no-feature-test-delays': noFeatureTestDelays,
     'no-model-react-state': noModelReactState,
     'no-physical-properties': noPhysicalProperties,
     'no-provider-alias': noProviderAlias,

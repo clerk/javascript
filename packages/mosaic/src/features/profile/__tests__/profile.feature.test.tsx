@@ -50,7 +50,7 @@ describe('Profile with an active organization', () => {
         api_keys_settings: { user_api_keys_enabled: userAPIKeysEnabled, orgs_api_keys_enabled: orgAPIKeysEnabled },
       }),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
   }
 
@@ -186,7 +186,7 @@ describe('Profile with an active organization', () => {
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
     const { clerk } = await renderWithClerk(<Profile />);
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
@@ -212,7 +212,7 @@ describe('Profile with an active organization', () => {
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
     const { clerk } = await renderWithClerk(<Profile />);
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
@@ -235,13 +235,13 @@ describe('Profile with an active organization', () => {
     },
   ])('without a mode, follows the provider: $name', async ({ profile, tabs }) => {
     serveWithOrganization();
-    await renderWithClerk(<Profile />, undefined, undefined, undefined, profile);
+    await renderWithClerk(<Profile />, { profile: profile });
     expect(tabNames()).toEqual(tabs);
   });
 
   it('lists the organization pages when the mode is combined, whatever the provider says', async () => {
     serveWithOrganization();
-    await renderWithClerk(<Profile mode='combined' />, undefined, undefined, undefined, { combined: false });
+    await renderWithClerk(<Profile mode='combined' />, { profile: { combined: false } });
     expect(tabsDescribedBy('Organization')).toEqual(['General', 'Members']);
   });
 
@@ -259,21 +259,19 @@ describe('Profile with an active organization', () => {
 
   it('leaves out the organization pages when the provider keeps profiles separate, even with organization options', async () => {
     serveWithOrganization();
-    await renderWithClerk(
-      <Profile organizationProfileProps={{ pageOrder: ['members'] }} />,
-      undefined,
-      undefined,
-      undefined,
-      { combined: false },
-    );
+    await renderWithClerk(<Profile organizationProfileProps={{ pageOrder: ['members'] }} />, {
+      profile: { combined: false },
+    });
     expect(tabNames()).toEqual(['Account', 'Security']);
   });
 
   it("adds the provider's pages to both groups", async () => {
     serveWithOrganization();
-    await renderWithClerk(<Profile />, undefined, undefined, undefined, {
-      userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
-      organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+    await renderWithClerk(<Profile />, {
+      profile: {
+        userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
+        organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+      },
     });
     expect(tabsDescribedBy('Account')).toEqual(['Account', 'Security', 'Usage']);
     expect(tabsDescribedBy('Organization')).toEqual(['General', 'Members', 'Audit log']);

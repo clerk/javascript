@@ -19,7 +19,7 @@ function signedIn(sessions = [fapiSession({ id: 'sess_1', user: alice })]) {
 
 async function renderSection(seed: FakeFapiSeed = signedIn()) {
   const fapi = serveFapi(seed);
-  const view = await renderWithClerk(<UserProfileDangerSection />, { afterSignOutUrl: '/signed-out' });
+  const view = await renderWithClerk(<UserProfileDangerSection />, { loadOptions: { afterSignOutUrl: '/signed-out' } });
   return { ...view, fapi };
 }
 
@@ -32,7 +32,7 @@ async function confirm(user: User, dialog: HTMLElement, phrase = 'Delete account
   await user.click(within(dialog).getByRole('button', { name: 'Delete account' }));
 }
 
-const signedInUsers = (fapi: FakeFapiSeed) => fapi.client?.sessions.map(session => session.user.id);
+const signedInUsers = (fapi: Pick<FakeFapiSeed, 'client'>) => fapi.client?.sessions.map(session => session.user.id);
 
 describe('UserProfileDangerSection', () => {
   it('renders the fallback until Clerk has loaded the user', async () => {
@@ -110,7 +110,7 @@ describe('UserProfileDangerSection', () => {
     const destroy = holdRequests('post', '/v1/me', { _method: 'DELETE' });
 
     await confirm(user, dialog);
-    destroy.fail('subscription_active', 'Your subscription is still active.');
+    destroy.fail({ status: 400, code: 'subscription_active', longMessage: 'Your subscription is still active.' });
 
     expect(await within(dialog).findByText('Your subscription is still active.')).toBeInTheDocument();
     expect(screen.getByRole('alertdialog')).toBeVisible();

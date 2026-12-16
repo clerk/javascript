@@ -1,8 +1,9 @@
-import type { ClientJSON, SignInFirstFactorJSON, SignInJSON, UserJSON } from '@clerk/shared/types';
-import { http, HttpResponse } from 'msw';
+import type { SignInFirstFactorJSON } from '@clerk/shared/types';
+import { http } from 'msw';
 
 import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
-import { envelope, missing, VERIFICATION_CODE } from './shared';
+import type { ClientJSON, SignInJSON, UserJSON } from '../wire';
+import { envelope, errorResponse, missing, VERIFICATION_CODE } from './shared';
 
 export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code' | 'phone_code';
 
@@ -44,7 +45,7 @@ const CODE_TARGETS: Partial<Record<string, { param: string; id: string }>> = {
 };
 
 function rejected(code: string, message: string, status: number, meta: Record<string, unknown>) {
-  return HttpResponse.json({ errors: [{ code, message, long_message: message, meta }] }, { status });
+  return errorResponse({ errors: [{ code, message, long_message: message, meta }] }, { status });
 }
 
 function isEmailAddress(identifier: string): boolean {
@@ -132,11 +133,11 @@ export function signInHandlers(
       return envelope(signIn, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_first_factor'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const signIn = current(params.id);
       if (!signIn) {
         return isSeeded() ? missing() : undefined;
       }
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
       const target = CODE_TARGETS[strategy];
       const user = state.signIn.users[signIn.identifier];
@@ -149,11 +150,11 @@ export function signInHandlers(
       return envelope(prepared, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/attempt_first_factor'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const signIn = current(params.id);
       if (!signIn) {
         return isSeeded() ? missing() : undefined;
       }
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
       state.signIn.attempts.push({ signInId: signIn.id, strategy });
       const user = state.signIn.users[signIn.identifier];

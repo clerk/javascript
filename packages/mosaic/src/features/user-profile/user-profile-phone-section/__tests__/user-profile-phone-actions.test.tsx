@@ -222,7 +222,9 @@ describe('phone actions', () => {
   });
   it('shows why the primary update failed, without opening a dialog', async () => {
     const user = userEvent.setup();
-    const onSetPrimaryPhone = vi.fn().mockRejectedValue(new SaveError({ global: { message: 'Not verified yet.' } }));
+    const onSetPrimaryPhone = vi
+      .fn()
+      .mockRejectedValue(new SaveError({ global: { code: 'test_error', message: 'Not verified yet.' } }));
     renderPhone({ onSetPrimaryPhone });
     await user.click(screen.getByRole('button', { name: 'Manage +1 (801) 555-0100' }));
     await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));

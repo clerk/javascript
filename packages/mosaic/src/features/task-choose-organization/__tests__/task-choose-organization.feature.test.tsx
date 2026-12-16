@@ -52,7 +52,7 @@ function pending({
   return {
     environment: fapiEnvironment({ organization_settings: { force_organization_selection: true } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, status: 'pending', tasks })]),
-    memberships,
+    memberships: { user_1: memberships },
     ...overrides,
   };
 }
@@ -135,7 +135,7 @@ describe('TaskChooseOrganization', () => {
 
       await user.click(screen.getByRole('button', { name: 'Other' }));
       await waitFor(() => expect(touch.requests).toHaveLength(1));
-      touch.fail('organization_not_found_or_unauthorized');
+      touch.fail({ status: 400, code: 'organization_not_found_or_unauthorized' });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent(
@@ -166,7 +166,7 @@ describe('TaskChooseOrganization', () => {
       const { navigate } = await renderWithClerk(<TaskChooseOrganization redirectUrlComplete='/done' />);
 
       await waitFor(() => expect(touch.requests).toHaveLength(1));
-      touch.fail('organization_not_found_or_unauthorized');
+      touch.fail({ status: 400, code: 'organization_not_found_or_unauthorized' });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent(

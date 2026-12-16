@@ -73,9 +73,14 @@ function recordAuthRequests() {
   return requests;
 }
 
-async function renderWeb3SignUp(seed: FakeFapiSeed = {}, options?: Parameters<typeof renderWithClerk>[1]) {
+async function renderWeb3SignUp(
+  seed: FakeFapiSeed = {},
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
+) {
   const fapi = serveFapi({ environment: web3Environment(), ...seed });
-  const view = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome', ...options });
+  const view = await renderWithClerk(<SignUp />, {
+    loadOptions: { signUpFallbackRedirectUrl: '/welcome', ...options },
+  });
   stubEvmModules(view.clerk);
   const user = userEvent.setup();
   return { ...view, fapi, user };
@@ -550,7 +555,12 @@ describe('when the wallet cannot sign up', () => {
 
     await user.click(await walletButton(/MetaMask/));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
-    creation.fail('form_identifier_exists', 'That web3 wallet is taken. Please try another.', 'web3_wallet');
+    creation.fail({
+      status: 400,
+      code: 'form_identifier_exists',
+      longMessage: 'That web3 wallet is taken. Please try another.',
+      meta: { param_name: 'web3_wallet' },
+    });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('That web3 wallet is taken.'));
     expect(await walletButton(/MetaMask/)).toBeEnabled();
@@ -855,7 +865,7 @@ describe('signing up with a Solana wallet', () => {
 
     await user.click(await walletButton(/Phantom/));
     await waitFor(() => expect(activation.requests).toHaveLength(1));
-    activation.fail('form_param_invalid', ACTIVATION_ERROR);
+    activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
     expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();

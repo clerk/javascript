@@ -117,7 +117,9 @@ describe('Otp', () => {
 
     it('keeps the typed text and caret hidden in forced-colors mode', async () => {
       await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
-      onTestFinished(() => cdp().send('Emulation.setEmulatedMedia', { features: [] }));
+      onTestFinished(async () => {
+        await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+      });
       render(<Harness defaultValue='12' />);
       const style = getComputedStyle(input());
       expect(style.color).toBe('rgba(0, 0, 0, 0)');

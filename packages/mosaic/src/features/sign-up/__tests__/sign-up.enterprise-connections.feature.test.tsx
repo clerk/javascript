@@ -75,7 +75,7 @@ afterEach(() => {
 
 async function submitEnterpriseEmail(
   signUp: FakeFapiSeed['signUp'] = severalConnections,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   props: SignUpProps = {},
 ) {
   const first = await renderSignUp({ signUp }, props, options);
@@ -107,7 +107,7 @@ async function arriveOnEnterpriseRoute(signUp: FakeFapiSeed['signUp'] = severalC
     environment: environment(),
     client: {
       ...fapiClient(),
-      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }),
+      sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }),
     },
     signUp,
   });
@@ -202,7 +202,9 @@ describe('choosing between several enterprise connections', () => {
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
     const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-      signUpFallbackRedirectUrl: '/welcome',
+      loadOptions: {
+        signUpFallbackRedirectUrl: '/welcome',
+      },
     });
     await passProtectCheck(userEvent.setup());
 
@@ -426,7 +428,7 @@ describe("the browser's Back on a sign-up that needs enterprise SSO", () => {
     window.history.pushState(null, '', '/sign-up/sso-callback');
     serveFapi({
       environment: environment(),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       signUp: severalConnections,
     });
     await renderWithClerk(<SignUp {...PATH_ROUTING} />);
@@ -470,7 +472,7 @@ describe('when the connections cannot be listed', () => {
   it('leaves the reason behind when the route moves from the enterprise route to the form', async () => {
     serveFapi({
       environment: environment(),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       signUp: { ...severalConnections, enterpriseConnectionListing: 'feature_not_enabled' },
     });
     await renderWithClerk(

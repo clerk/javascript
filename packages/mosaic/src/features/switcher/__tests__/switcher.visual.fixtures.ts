@@ -35,7 +35,7 @@ export function serveSwitcherFixture({ otherSessions = [] }: { otherSessions?: F
       fapiSession({ id: 'session_alice', user, last_active_organization_id: acme.id }),
       ...otherSessions,
     ]),
-    memberships,
+    memberships: { user_1: memberships },
     invitations: [fapiInvitation('invitation_north', invitation)],
     suggestions: [fapiSuggestion('suggestion_field', suggestion)],
   });

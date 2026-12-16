@@ -551,10 +551,12 @@
     "test:browser": "vitest run --project browser",
     "test:ci": "vitest run --project primitives --project lint-rules --project mosaic --maxWorkers=70%",
     "test:feature": "vitest run --project feature",
+    "test:feature:confidence": "node scripts/test-feature-confidence.mjs",
     "test:visual": "bash ./scripts/test-visual.sh compare",
     "test:visual:update": "bash ./scripts/test-visual.sh update",
     "test:webkit": "vitest run --project webkit",
-    "typecheck": "tsc --noEmit && tsc -p lint"
+    "typecheck": "tsc --noEmit && tsc -p lint",
+    "typecheck:test": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
     "@clerk/shared": "workspace:^",

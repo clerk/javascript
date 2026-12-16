@@ -1,4 +1,4 @@
-import type { CustomPage, UserJSON, Web3WalletJSON } from '@clerk/shared/types';
+import type { CustomPage } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -20,6 +20,7 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import type { UserJSON, Web3WalletJSON } from '../../../__tests__/feature/wire';
 import { PortalProvider } from '../../../primitives/portal';
 import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
 import type { SwitcherProps } from '../switcher';
@@ -54,7 +55,7 @@ const bobSession = fapiSession({ id: 'sess_2', user: bob });
 function signedIn(overrides: FakeFapiSeed = {}): FakeFapiSeed {
   return {
     client: fapiClient([aliceSession, bobSession]),
-    memberships: aliceMemberships,
+    memberships: { user_1: aliceMemberships },
     invitations: [fapiInvitation('inv_1', gamma)],
     suggestions: [fapiSuggestion('sug_1', beta)],
     ...overrides,
@@ -71,7 +72,7 @@ function tree(props: SwitcherProps = {}) {
 
 function renderSwitcher(props: SwitcherProps = {}, seed: FakeFapiSeed = signedIn(), profile?: MosaicProfile) {
   const fapi = serveFapi(seed);
-  return renderWithClerk(tree(props), undefined, undefined, undefined, profile).then(view => ({ ...view, fapi }));
+  return renderWithClerk(tree(props), { profile: profile }).then(view => ({ ...view, fapi }));
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -335,7 +336,15 @@ describe('Switcher', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await waitFor(() => expect(host()).toBeEmptyDOMElement());
 
-      fapi.client = fapiClient([aliceSession]);
+      fapi.client = fapiClient([
+        fapiSession({
+          ...aliceSession,
+          user: {
+            ...alice,
+            organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === alice.id),
+          },
+        }),
+      ]);
       await act(async () => {
         await clerk.client?.reload();
         await clerk.setActive({ session: 'sess_1' });
@@ -354,7 +363,15 @@ describe('Switcher', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await waitFor(() => expect(host()).toBeEmptyDOMElement());
 
-      fapi.client = fapiClient([aliceSession]);
+      fapi.client = fapiClient([
+        fapiSession({
+          ...aliceSession,
+          user: {
+            ...alice,
+            organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === alice.id),
+          },
+        }),
+      ]);
       await act(async () => {
         await clerk.client?.reload();
         await clerk.setActive({ session: 'sess_1' });
@@ -434,7 +451,7 @@ describe('Switcher', () => {
 
       await user.click(screen.getByRole('button', { name: 'Accept' }));
       fapi.invitations = [fapiInvitation('inv_1', gamma, { status: 'revoked' })];
-      accept.fail('organization_invitation_not_pending');
+      accept.fail({ status: 400, code: 'organization_invitation_not_pending' });
 
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull());
       expect(reading('Gamma')).toEqual([]);
@@ -453,7 +470,7 @@ describe('Switcher', () => {
 
       await user.click(screen.getByRole('button', { name: 'Join' }));
       fapi.suggestions = [fapiSuggestion('sug_1', beta, { status: 'accepted' })];
-      join.fail('organization_suggestion_already_accepted');
+      join.fail({ status: 400, code: 'organization_suggestion_already_accepted' });
 
       await waitFor(() => expect(reading('Beta', 'Requested')).toEqual(['Beta', 'Requested']));
       expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
@@ -500,7 +517,11 @@ describe('Switcher', () => {
 
       await openSettings(user, 'Manage account');
 
-      expect(openUserProfile.mock.calls[0]?.[0]?.getContainer?.()).toBe(container);
+      const options = openUserProfile.mock.calls[0]?.[0];
+      if (!options || !('getContainer' in options) || typeof options.getContainer !== 'function') {
+        throw new Error('Expected a portal container callback');
+      }
+      expect(options.getContainer()).toBe(container);
     });
 
     it('runs a custom menu item and closes', async () => {
@@ -610,7 +631,7 @@ describe('Switcher', () => {
                 last_active_organization_id: 'org_1',
               }),
             ]),
-            memberships,
+            memberships: { user_1: memberships },
           }),
           { organizationProfileProps: { customPages: [terms], pageOrder: ['terms'] } },
         );
@@ -643,7 +664,7 @@ describe('Switcher', () => {
         {},
         signedIn({
           client: fapiClient([fapiSession({ ...aliceSession, user: { ...alice, organization_memberships: plain } })]),
-          memberships: plain,
+          memberships: { user_1: plain },
         }),
       );
       await open();
@@ -674,7 +695,11 @@ describe('Switcher', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Add organization' }));
 
-      expect(openCreateOrganization.mock.calls[0]?.[0]?.getContainer?.()).toBe(container);
+      const options = openCreateOrganization.mock.calls[0]?.[0];
+      if (!options || !('getContainer' in options) || typeof options.getContainer !== 'function') {
+        throw new Error('Expected a portal container callback');
+      }
+      expect(options.getContainer()).toBe(container);
     });
 
     it('navigates to create an organization when a URL routes it', async () => {
@@ -802,7 +827,7 @@ describe('Switcher', () => {
       await user.click(screen.getByRole('button', { name: 'Other' }));
       expect(waiting()).toBe(true);
 
-      touch.fail('session_touch_failed');
+      touch.fail({ status: 400, code: 'session_touch_failed' });
 
       await waitFor(() => expect(waiting()).toBe(false));
       expect(popup()).toBeInTheDocument();
@@ -880,7 +905,10 @@ describe('Switcher', () => {
 
   it('loads the next page of organizations when the end of the list scrolls into view', async () => {
     const many = Array.from({ length: 15 }, (_, i) => fapiOrganization({ id: `org_p${i + 1}`, name: `Org ${i + 1}` }));
-    await renderSwitcher({}, signedIn({ memberships: [fapiMembership(acme), ...many.map(o => fapiMembership(o))] }));
+    await renderSwitcher(
+      {},
+      signedIn({ memberships: { user_1: [fapiMembership(acme), ...many.map(o => fapiMembership(o))] } }),
+    );
     await open();
 
     const last = await screen.findByRole('button', { name: 'Org 9' });
@@ -904,7 +932,10 @@ describe('Switcher', () => {
 
   it('lists the active organization where its page puts it, and lists it once', async () => {
     const many = Array.from({ length: 15 }, (_, i) => fapiOrganization({ id: `org_p${i + 1}`, name: `Org ${i + 1}` }));
-    await renderSwitcher({}, signedIn({ memberships: [...many.map(o => fapiMembership(o)), fapiMembership(acme)] }));
+    await renderSwitcher(
+      {},
+      signedIn({ memberships: { user_1: [...many.map(o => fapiMembership(o)), fapiMembership(acme)] } }),
+    );
     await open();
 
     const last = await screen.findByRole('button', { name: 'Org 9' });
@@ -1019,7 +1050,7 @@ describe('Switcher', () => {
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
       const user = await open();
 
-      const header = requiredPopup().querySelector('.cl-switcher-header');
+      const header = requiredPopup().querySelector<HTMLElement>('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Acme$/);
       expect(within(header ?? requiredPopup()).getByText('Alice Smith')).toBeInTheDocument();
       expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
@@ -1058,8 +1089,8 @@ describe('Switcher', () => {
       await renderSwitcher({}, signedIn({ client: fapiClient([fapiSession({ ...aliceSession, user: longNamed })]) }));
       const user = await open();
 
-      const header = requiredPopup().querySelector('.cl-switcher-header') ?? requiredPopup();
-      const role = within(header as HTMLElement).getByText('· Member');
+      const header = requiredPopup().querySelector<HTMLElement>('.cl-switcher-header') ?? requiredPopup();
+      const role = within(header).getByText('· Member');
       expect(role.scrollWidth).toBe(role.clientWidth);
       expect(role.getBoundingClientRect().right).toBeLessThanOrEqual(header.getBoundingClientRect().right);
 
@@ -1137,7 +1168,10 @@ describe('Switcher', () => {
       const loner = fapiUser({ ...alice, organization_memberships: [] });
       await renderSwitcher(
         {},
-        noOffers({ memberships: [], client: fapiClient([fapiSession({ id: 'sess_1', user: loner }), bobSession]) }),
+        noOffers({
+          memberships: { user_1: [] },
+          client: fapiClient([fapiSession({ id: 'sess_1', user: loner }), bobSession]),
+        }),
       );
       await open();
 
@@ -1185,7 +1219,7 @@ describe('Switcher', () => {
 
   describe('the organization list', () => {
     it('lists the organizations held in the order they come, then the invitations, then the suggestions', async () => {
-      await renderSwitcher({}, signedIn({ memberships: [fapiMembership(other), fapiMembership(acme)] }));
+      await renderSwitcher({}, signedIn({ memberships: { user_1: [fapiMembership(other), fapiMembership(acme)] } }));
       await openWithList();
 
       expect(reading('Gamma', 'Beta', 'Personal account', 'Acme', 'Other')).toEqual([
@@ -1225,7 +1259,7 @@ describe('Switcher', () => {
       await renderSwitcher(
         {},
         signedIn({
-          memberships: [],
+          memberships: { user_1: [] },
           suggestions: [],
           client: fapiClient([fapiSession({ id: 'sess_1', user: loner })]),
         }),
@@ -1530,7 +1564,7 @@ describe('Switcher', () => {
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
       const user = await open();
 
-      const header = requiredPopup().querySelector('.cl-switcher-header');
+      const header = requiredPopup().querySelector<HTMLElement>('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Alice Smith$/);
       expect(within(header ?? requiredPopup()).getByText('Acme')).toBeInTheDocument();
       expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);

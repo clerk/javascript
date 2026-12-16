@@ -57,8 +57,7 @@ async function renderAccount(
         );
       }}
     </Host>,
-    undefined,
-    localization,
+    { localization: localization },
   );
   const user = userEvent.setup();
   const trigger = () => screen.getByRole('button', { name: 'Remove Google' });
@@ -394,7 +393,7 @@ describe('Confirmation with reverification', () => {
     const cleanupDone = deferred<void>();
     const cleanup = vi.fn(() => cleanupDone.promise);
     const { user } = await renderReverified({ action: interruptedOnce(), cleanup });
-    holdRequests('post', VERIFY).fail('some_new_error', 'Nope');
+    holdRequests('post', VERIFY).fail({ status: 400, code: 'some_new_error', longMessage: 'Nope' });
 
     await confirmIntoVerification(user);
 

@@ -12,7 +12,7 @@ import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { deferred } from '../../../__tests__/async';
+import { deferred, tick } from '../../../__tests__/async';
 import { type FakeFapiSeed, fapiUrl, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import type { FakeVerificationSeed } from '../../../__tests__/feature/fake-fapi/verification';
 import { fapiClient, fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
@@ -151,14 +151,13 @@ function renderReverification(
   action = guardedAction(),
   seed: FakeFapiSeed = signedIn(),
   localization?: MosaicLocalization,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
 ) {
   const fapi = serveFapi(seed);
   const host = <Host action={action} />;
-  return renderWithClerk(
-    localization ? <MosaicProvider localization={localization}>{host}</MosaicProvider> : host,
-    options,
-  ).then(view => ({ ...view, fapi, action }));
+  return renderWithClerk(localization ? <MosaicProvider localization={localization}>{host}</MosaicProvider> : host, {
+    loadOptions: options,
+  }).then(view => ({ ...view, fapi, action }));
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -217,8 +216,6 @@ function captureNavigations() {
   navigation.addEventListener('navigate', onNavigate);
   return { urls, stop: () => navigation.removeEventListener('navigate', onNavigate) };
 }
-
-const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
 async function pasteCode(user: User, code: string) {
   await user.click(codeField());
@@ -465,7 +462,12 @@ describe('Reverification', () => {
 
       await user.type(passwordField(), `${PASSWORD}{Enter}`);
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
-      attempt.fail('unrelated_parameter', 'This session cannot be verified.', 'session_id');
+      attempt.fail({
+        status: 400,
+        code: 'unrelated_parameter',
+        longMessage: 'This session cannot be verified.',
+        meta: { param_name: 'session_id' },
+      });
 
       expect(await screen.findByText('This session cannot be verified.')).toBeVisible();
       expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
@@ -668,12 +670,23 @@ describe('Reverification', () => {
         firstFactors: SignInFirstFactorJSON[] = [emailFactor, passwordFactor],
         action = guardedAction(),
       ) {
-        await renderReverification(action, verificationSeed({ firstFactors }, { environment: preferring('otp') }));
+        const { clerk } = await renderReverification(
+          action,
+          verificationSeed({ firstFactors }, { environment: preferring('otp') }),
+        );
+        const requests = vi.spyOn(clerk.getFapiClient(), 'request');
         const prepare = holdRequests('post', PREPARE_FIRST);
         const user = await startVerification();
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
-        await waitFor(() => expect(prepare.requests).toHaveLength(1));
-        return { prepare, user };
+        await prepare.received;
+        const index = requests.mock.calls.findIndex(([request]) =>
+          request.path?.endsWith('/verify/prepare_first_factor'),
+        );
+        const operation = requests.mock.results[index];
+        if (operation?.type !== 'return') {
+          throw new Error('Expected the code preparation request');
+        }
+        return { prepare, user, completed: operation.value.catch(() => {}) };
       }
 
       const back = (user: User) => user.click(screen.getByRole('button', { name: 'Back' }));
@@ -681,15 +694,19 @@ describe('Reverification', () => {
       it.each(['picker', 'help'] as const)(
         'shows a failure that arrives on the %s step once the user returns',
         async step => {
-          const { prepare, user } = await startSendingCode();
+          const { prepare, user, completed } = await startSendingCode();
           await useAnotherMethod(user);
           if (step === 'help') {
             await user.click(await screen.findByRole('button', { name: 'Get help' }));
             expect(await screen.findByText(/If you have trouble verifying your account/)).toBeVisible();
           }
 
-          prepare.fail('preparation_failed', 'Could not send your code');
-          await settle();
+          prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
+          await act(async () => {
+            await prepare.responded;
+            await completed;
+            await tick();
+          });
           if (step === 'help') {
             expect(screen.getByText(/If you have trouble verifying your account/)).toBeVisible();
             await back(user);
@@ -711,11 +728,15 @@ describe('Reverification', () => {
       );
 
       it('keeps the cooldown of a code sent while the picker is open', async () => {
-        const { prepare, user } = await startSendingCode();
+        const { prepare, user, completed } = await startSendingCode();
         await useAnotherMethod(user);
 
         prepare.release();
-        await settle();
+        await act(async () => {
+          await prepare.responded;
+          await completed;
+          await tick();
+        });
         expect(screen.getByRole('button', { name: 'Continue with your password' })).toBeVisible();
         await back(user);
 
@@ -734,7 +755,7 @@ describe('Reverification', () => {
           expect(await screen.findByText(STEP.emailCode)).toBeVisible();
 
           await pasteCode(user, CODE);
-          await settle();
+          expect(codeField()).toHaveValue(CODE);
           expect(attempt.requests).toHaveLength(0);
 
           if (result === 'sent') {
@@ -743,7 +764,7 @@ describe('Reverification', () => {
             attempt.release();
             await untilResolved();
           } else {
-            prepare.fail('preparation_failed', 'Could not send your code');
+            prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
             expect(await screen.findByText('Could not send your code')).toBeVisible();
             expect(attempt.requests).toHaveLength(0);
             expect(screen.getByRole('button', { name: /Resend/ })).toBeEnabled();
@@ -754,13 +775,17 @@ describe('Reverification', () => {
       );
 
       it('drops a held submit when the user opens the picker', async () => {
-        const { prepare, user } = await startSendingCode();
+        const { prepare, user, completed } = await startSendingCode();
         const attempt = holdRequests('post', ATTEMPT_FIRST);
         await pasteCode(user, CODE);
         await useAnotherMethod(user);
 
         prepare.release();
-        await settle();
+        await act(async () => {
+          await prepare.responded;
+          await completed;
+          await tick();
+        });
         expect(screen.getByRole('button', { name: 'Continue with your password' })).toBeVisible();
         expect(attempt.requests).toHaveLength(0);
 
@@ -774,26 +799,34 @@ describe('Reverification', () => {
       });
 
       it('ignores a late failure after the user picks the password', async () => {
-        const { prepare, user } = await startSendingCode();
+        const { prepare, user, completed } = await startSendingCode();
         await useAnotherMethod(user);
         await user.click(await screen.findByRole('button', { name: 'Continue with your password' }));
         expect(await screen.findByText(STEP.password)).toBeVisible();
 
-        prepare.fail('preparation_failed', 'Could not send your code');
-        await settle();
+        prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
+        await act(async () => {
+          await prepare.responded;
+          await completed;
+          await tick();
+        });
         expect(screen.getByText(STEP.password)).toBeVisible();
         expect(screen.queryByText('Could not send your code')).toBeNull();
       });
 
       it('ignores a late failure after the user picks another email address', async () => {
-        const { prepare, user } = await startSendingCode([emailFactor, workEmailFactor]);
+        const { prepare, user, completed } = await startSendingCode([emailFactor, workEmailFactor]);
         await useAnotherMethod(user);
         const second = holdRequests('post', PREPARE_FIRST);
         await user.click(await screen.findByRole('button', { name: 'Email code to alice@work.example' }));
         await waitFor(() => expect(second.requests).toHaveLength(1));
 
-        prepare.fail('preparation_failed', 'Could not send your code');
-        await settle();
+        prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
+        await act(async () => {
+          await prepare.responded;
+          await completed;
+          await tick();
+        });
         expect(screen.getByRole('button', { name: 'Email code to alice@work.example' })).toBeVisible();
         expect(screen.queryByText('Could not send your code')).toBeNull();
         expect(prepare.requests).toHaveLength(1);
@@ -806,7 +839,7 @@ describe('Reverification', () => {
           .fn()
           .mockResolvedValueOnce(reverificationError())
           .mockResolvedValueOnce(reverificationError());
-        const { prepare, user } = await startSendingCode(undefined, action);
+        const { prepare, user, completed } = await startSendingCode(undefined, action);
         await useAnotherMethod(user);
         await dismiss(user);
         await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
@@ -817,8 +850,12 @@ describe('Reverification', () => {
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
         await waitFor(() => expect(next.requests).toHaveLength(1));
 
-        prepare.fail('preparation_failed', 'Could not send your code');
-        await settle();
+        prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
+        await act(async () => {
+          await prepare.responded;
+          await completed;
+          await tick();
+        });
         expect(screen.getByText(STEP.emailCode)).toBeVisible();
         expect(screen.queryByText('Could not send your code')).toBeNull();
         expect(screen.getByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
@@ -859,7 +896,7 @@ describe('Reverification', () => {
         // A submit made while a resend is in flight is held and sent once the resend has been sent
         const attempt = holdRequests('post', ATTEMPT_FIRST);
         await pasteCode(user, CODE);
-        await settle();
+        expect(codeField()).toHaveValue(CODE);
         expect(attempt.requests).toHaveLength(0);
         prepare.release();
         await vi.waitFor(() => expect(attempt.requests).toHaveLength(1));
@@ -1084,7 +1121,7 @@ describe('Reverification', () => {
 
         await user.click(screen.getByRole('button', { name: 'Continue' }));
         await waitFor(() => expect(getCredential).toHaveBeenCalledTimes(1));
-        await settle();
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
 
         // The step stays open and ready for another attempt, without an error
         expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
@@ -1121,7 +1158,7 @@ describe('Reverification', () => {
 
         await user.click(screen.getByRole('button', { name: 'Continue' }));
         await waitFor(() => expect(getCredential).toHaveBeenCalledTimes(2));
-        await settle();
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
 
         expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
         expect(screen.getByRole('alert').textContent).toBe('');
@@ -1582,11 +1619,19 @@ describe('Reverification', () => {
     });
 
     it('ignores a late failure from an attempt that was in flight when dismissed', async () => {
-      await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor] }));
+      const { clerk } = await renderReverification(
+        guardedAction(),
+        verificationSeed({ firstFactors: [passwordFactor] }),
+      );
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
-      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      await screen.findByLabelText('Password');
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
+      const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
+      await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await attempt.received;
 
       // The card closes and the action is rejected as cancelled
       await dismiss(user);
@@ -1595,22 +1640,35 @@ describe('Reverification', () => {
 
       // The late failure does not reopen the card or show an error
       attempt.fail();
-      await settle();
+      await act(async () => {
+        await attempt.responded;
+        const operation = attemptOperation.mock.results[0];
+        if (operation?.type !== 'return') {
+          throw new Error('Expected the verification operation');
+        }
+        await operation.value.catch(() => {});
+        await tick();
+      });
       expect(screen.queryByText(TITLE)).toBeNull();
       expect(screen.queryByText('form_param_invalid')).toBeNull();
       expect(outcome()).toBe('rejected: reverification_cancelled');
     });
 
     it('ignores a late success from an attempt that was in flight when dismissed', async () => {
-      const { fapi, action } = await renderReverification(
+      const { fapi, action, clerk } = await renderReverification(
         guardedAction(),
         verificationSeed({ firstFactors: [passwordFactor] }),
       );
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      const touch = holdRequests('post', TOUCH);
+      const setActive = vi.spyOn(clerk, 'setActive');
       const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
-      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      await screen.findByLabelText('Password');
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
+      const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
+      await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await attempt.received;
 
       // The card closes and the action is rejected as cancelled
       await dismiss(user);
@@ -1620,9 +1678,16 @@ describe('Reverification', () => {
       // The session is not activated
       attempt.release();
       await waitFor(() => expect(fapi.verification.status).toBe('complete'));
-      await settle();
-      expect(touch.requests).toHaveLength(0);
-      touch.release();
+      await act(async () => {
+        await attempt.responded;
+        const operation = attemptOperation.mock.results[0];
+        if (operation?.type !== 'return') {
+          throw new Error('Expected the verification operation');
+        }
+        await operation.value.catch(() => {});
+        await tick();
+      });
+      expect(setActive).not.toHaveBeenCalled();
 
       // The action is not retried
       expect(action).toHaveBeenCalledTimes(1);
@@ -1635,12 +1700,17 @@ describe('Reverification', () => {
         .mockResolvedValueOnce(reverificationError())
         .mockResolvedValueOnce(reverificationError())
         .mockResolvedValue({ done: true });
-      await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
+      const { clerk } = await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      const touch = holdRequests('post', TOUCH);
+      const setActive = vi.spyOn(clerk, 'setActive');
       const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
-      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      await screen.findByLabelText('Password');
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
+      const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
+      await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await attempt.received;
       await dismiss(user);
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
@@ -1653,12 +1723,19 @@ describe('Reverification', () => {
 
       // The late response from the dismissed attempt has no effect
       attempt.release();
-      await settle();
+      await act(async () => {
+        await attempt.responded;
+        const operation = attemptOperation.mock.results[0];
+        if (operation?.type !== 'return') {
+          throw new Error('Expected the verification operation');
+        }
+        await operation.value.catch(() => {});
+        await tick();
+      });
       expect(passwordField()).toHaveValue('');
       expect(passwordField()).toBeEnabled();
       expect(screen.getByText(STEP.password)).toBeVisible();
-      expect(touch.requests).toHaveLength(0);
-      touch.release();
+      expect(setActive).not.toHaveBeenCalled();
       expect(action).toHaveBeenCalledTimes(2);
     });
   });
@@ -1772,7 +1849,6 @@ describe('Reverification', () => {
 
       await act(() => clerk.setActive({ session: 'sess_2' }));
       await act(() => clerk.signOut());
-      await settle();
       expect(outcome()).toBe('');
 
       retry.resolve({ done: true });
@@ -1836,7 +1912,6 @@ describe('Reverification', () => {
       await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
 
       rerender(<p>Gone</p>);
-      await settle();
       expect(onOutcome).not.toHaveBeenCalled();
 
       retry.resolve({ done: true });
@@ -1926,6 +2001,9 @@ describe('Reverification', () => {
       );
       const user = await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
       vi.spyOn(clerk.session, 'attemptFirstFactorVerification').mockRejectedValue('not an error');
 
       await user.type(passwordField(), `${PASSWORD}{Enter}`);

@@ -4,14 +4,10 @@ import type {
   AttributeDataJSON,
   AttributesJSON,
   AuthConfigJSON,
-  ClientJSON,
   DisplayConfigJSON,
-  EmailAddressJSON,
   EnterpriseAccountConnectionJSON,
-  EnterpriseAccountJSON,
   EnterpriseConnectionJSON,
   EnvironmentJSON,
-  ExternalAccountJSON,
   OAuthConsentInfoJSON,
   OAuthDeviceVerificationInfoJSON,
   OAuthProviders,
@@ -19,23 +15,30 @@ import type {
   OrganizationMembershipJSON,
   OrganizationSettingsJSON,
   OrganizationSuggestionJSON,
-  PasskeyJSON,
-  PhoneNumberJSON,
   PublicKeyCredentialRequestOptionsJSON,
   PublicOrganizationDataJSON,
+  PublicUserDataJSON,
+  TokenJSON,
+  UserOrganizationInvitationJSON,
+  UserSettingsJSON,
+  Web3Strategy,
+} from '@clerk/shared/types';
+
+import type {
+  ClientJSON,
+  EmailAddressJSON,
+  EnterpriseAccountJSON,
+  ExternalAccountJSON,
+  PasskeyJSON,
+  PhoneNumberJSON,
   SessionJSON,
   SessionVerificationJSON,
   SignInJSON,
   SignUpJSON,
-  SignUpVerificationJSON,
-  TokenJSON,
   UserJSON,
-  UserOrganizationInvitationJSON,
-  UserSettingsJSON,
   VerificationJSON,
-  Web3Strategy,
   Web3WalletJSON,
-} from '@clerk/shared/types';
+} from './wire';
 
 type Settings<T> = Omit<T, 'id' | 'object'>;
 
@@ -317,6 +320,7 @@ export function fapiEnterpriseConnection(
 export function fapiUser(overrides: Partial<UserJSON> & Pick<UserJSON, 'id'>): UserJSON {
   return {
     object: 'user',
+    timezone: null,
     external_id: null,
     primary_email_address_id: overrides.email_addresses?.[0]?.id ?? null,
     primary_phone_number_id: null,
@@ -454,15 +458,16 @@ export function fapiPasskeyRequestOptions(): PublicKeyCredentialRequestOptionsJS
 }
 
 export function fapiVerification(strategy: string, overrides: Partial<VerificationJSON> = {}): VerificationJSON {
+  const oauth = strategy.startsWith('oauth_');
   return {
-    object: verificationObjects[strategy] ?? 'verification',
+    object: verificationObjects[strategy] ?? (oauth ? 'verification_oauth' : 'verification'),
     status: 'unverified',
     strategy,
-    attempts: 0,
+    attempts: oauth ? null : 0,
     expire_at: farFuture,
     ...(strategy === 'passkey' ? { nonce: JSON.stringify(fapiPasskeyRequestOptions()) } : {}),
     ...overrides,
-  } as VerificationJSON;
+  };
 }
 
 export function fapiSessionVerification(
@@ -470,7 +475,7 @@ export function fapiSessionVerification(
   overrides: Partial<SessionVerificationJSON> = {},
 ): SessionVerificationJSON {
   return {
-    object: 'session_verification',
+    object: 'session_reverification',
     id: `sessverif_${session.id}`,
     status: 'needs_first_factor',
     level: 'first_factor',
@@ -496,16 +501,6 @@ export function fapiClient(sessions: SessionJSON[] = []): ClientJSON {
     created_at: createdAt,
     updated_at: createdAt,
   };
-}
-
-export function fapiUnpreparedVerification(): SignUpVerificationJSON {
-  return {
-    ...fapiVerification(''),
-    strategy: null,
-    status: null,
-    next_action: 'needs_prepare',
-    supported_strategies: [],
-  } as SignUpVerificationJSON;
 }
 
 const signInFieldsFapiStillSends = { supported_identifiers: [] };
@@ -543,7 +538,7 @@ export function fapiSignUp(overrides: Partial<SignUpJSON> = {}): SignUpJSON {
     web3_wallet: null,
     external_account_strategy: null,
     external_account: null,
-    has_password: false,
+    password_enabled: false,
     unsafe_metadata: {},
     created_session_id: null,
     created_user_id: null,
@@ -552,10 +547,10 @@ export function fapiSignUp(overrides: Partial<SignUpJSON> = {}): SignUpJSON {
     locale: null,
     timezone: null,
     verifications: {
-      email_address: fapiUnpreparedVerification(),
-      phone_number: fapiUnpreparedVerification(),
-      web3_wallet: fapiUnpreparedVerification(),
-      external_account: fapiUnpreparedVerification(),
+      email_address: null,
+      phone_number: null,
+      web3_wallet: null,
+      external_account: null,
     },
     ...overrides,
   };
@@ -582,11 +577,19 @@ export function fapiOrganization(
 
 export function fapiMembership(
   organization: OrganizationJSON,
+  overrides: Partial<OrganizationMembershipJSON> & { public_user_data: PublicUserDataJSON },
+): OrganizationMembershipJSON & { public_user_data: PublicUserDataJSON };
+export function fapiMembership(
+  organization: OrganizationJSON,
+  overrides?: Partial<OrganizationMembershipJSON>,
+): OrganizationMembershipJSON;
+export function fapiMembership(
+  organization: OrganizationJSON,
   overrides: Partial<OrganizationMembershipJSON> = {},
 ): OrganizationMembershipJSON {
   return {
     object: 'organization_membership',
-    id: `orgmem_${organization.id}`,
+    id: `orgmem_${organization.id}${overrides.public_user_data ? `_${overrides.public_user_data.user_id}` : ''}`,
     organization,
     permissions: [],
     public_metadata: {},

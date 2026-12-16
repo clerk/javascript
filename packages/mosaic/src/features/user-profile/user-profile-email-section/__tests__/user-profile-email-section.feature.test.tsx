@@ -1,4 +1,4 @@
-import type { EmailAddressJSON, EnterpriseAccountConnectionJSON } from '@clerk/shared/types';
+import type { EnterpriseAccountConnectionJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -26,6 +26,7 @@ import {
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import type { EmailAddressJSON } from '../../../../__tests__/feature/wire';
 import { UserProfileEmailSection } from '../user-profile-email-section';
 
 const VERIFIED = fapiVerification('email_code', { status: 'verified' });
@@ -461,7 +462,7 @@ describe('email reverification', () => {
     expect(dialog).toBeVisible();
     expect(fapi.client.sessions[0]?.user?.primary_email_address_id).toBe('idn_primary');
 
-    replay.fail('action_blocked', 'Unable to set primary address.');
+    replay.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to set primary address.' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() =>
       expect(within(emailRow()).getByRole('alert')).toHaveTextContent("This action couldn't be completed."),
@@ -496,7 +497,7 @@ describe('email reverification', () => {
 
     await manageEmail(actor, 'bob@example.com', 'Set as primary');
     await waitFor(() => expect(start.requests).toHaveLength(1));
-    start.fail('verification_failed', 'Unable to start verification.');
+    start.fail({ status: 400, code: 'verification_failed', longMessage: 'Unable to start verification.' });
 
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(within(dialog).getAllByRole('button', { name: 'Close' })[0]).toHaveFocus());
@@ -635,7 +636,12 @@ describe('email reverification', () => {
     await actor.keyboard('{Escape}{Enter}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(retry.requests).toHaveLength(1);
-    retry.fail('form_param_invalid', 'That email is taken.', 'email_address');
+    retry.fail({
+      status: 400,
+      code: 'form_param_invalid',
+      longMessage: 'That email is taken.',
+      meta: { param_name: 'email_address' },
+    });
 
     const email = await screen.findByRole('textbox', { name: 'Email' });
     expect(email).toHaveValue('new@example.com');
@@ -651,7 +657,12 @@ describe('email reverification', () => {
     await beginAdd(actor);
     await actor.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
     await waitFor(() => expect(retry.requests).toHaveLength(1));
-    retry.fail('form_param_invalid', 'That email is taken.', 'email_address');
+    retry.fail({
+      status: 400,
+      code: 'form_param_invalid',
+      longMessage: 'That email is taken.',
+      meta: { param_name: 'email_address' },
+    });
 
     const email = await screen.findByRole('textbox', { name: 'Email' });
     await waitFor(() => expect(email).toHaveFocus());
@@ -662,7 +673,7 @@ describe('email reverification', () => {
     const { actor, fapi, clerk } = await renderSection({
       ...seed,
       client: fapiClient([
-        ...seed.client.sessions,
+        ...(seed.client?.sessions ?? []),
         fapiSession({ id: 'sess_2', user: fapiUser({ id: 'user_2', username: 'bob' }) }),
       ]),
     });
@@ -678,7 +689,11 @@ describe('email reverification', () => {
 
   it('closes the host from the challenge error card', async () => {
     const { actor, fapi } = await renderSection(challengedSeed());
-    holdRequests('post', '/v1/client/sessions/sess_1/verify').fail('some_new_error', 'Nope');
+    holdRequests('post', '/v1/client/sessions/sess_1/verify').fail({
+      status: 400,
+      code: 'some_new_error',
+      longMessage: 'Nope',
+    });
     demandReverificationOnce('/v1/me/email_addresses');
 
     await beginAdd(actor);
@@ -729,7 +744,11 @@ describe('Removing an address', () => {
     expect(manageAlice()).toHaveAttribute('aria-disabled', 'true');
     expect(addEmail()).toBeDisabled();
 
-    removal.fail('last_identification', 'You cannot remove your last sign-in method.');
+    removal.fail({
+      status: 400,
+      code: 'last_identification',
+      longMessage: 'You cannot remove your last sign-in method.',
+    });
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent('You cannot remove your last sign-in method.'),
     );

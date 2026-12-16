@@ -32,7 +32,7 @@ function signedIn({
   return {
     environment: fapiEnvironment({ display_config: { after_leave_organization_url: '/after-leave' } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: activeOrganizationId })]),
-    memberships,
+    memberships: { user_1: memberships },
   } satisfies FakeFapiSeed;
 }
 
@@ -110,10 +110,11 @@ describe('OrganizationProfileDangerSection', () => {
       const leave = holdRequests('post', '/v1/me/organization_memberships/:organizationId');
 
       await confirm(user, dialog, 'Leave organization');
-      leave.fail(
-        'organization_minimum_permissions_needed',
-        'There has to be at least one organization member with the minimum required permissions.',
-      );
+      leave.fail({
+        status: 400,
+        code: 'organization_minimum_permissions_needed',
+        longMessage: 'There has to be at least one organization member with the minimum required permissions.',
+      });
 
       await waitFor(() =>
         expect(within(dialog).getByRole('textbox')).toHaveAccessibleDescription(

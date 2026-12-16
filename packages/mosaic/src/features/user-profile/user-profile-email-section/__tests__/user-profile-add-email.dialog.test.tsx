@@ -127,7 +127,7 @@ describe('UserProfileAddEmailDialog', () => {
     verifyForm.requestSubmit();
     expect(props.onSubmit).toHaveBeenCalledOnce();
 
-    await user.click(screen.getByRole('button', { name: 'Verify', exact: true }));
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
 
     expect(props.onSubmit).toHaveBeenCalledTimes(2);
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -143,7 +143,7 @@ describe('UserProfileAddEmailDialog', () => {
       expect(slot).toHaveAttribute('aria-disabled', 'true');
       expect(slot).toHaveAttribute('readonly');
     }
-    const verify = screen.getByRole('button', { name: 'Verify', exact: true });
+    const verify = screen.getByRole('button', { name: 'Verify' });
     expect(verify).toHaveAttribute('aria-busy', 'true');
     await user.click(verify);
     await user.click(screen.getByRole('button', { name: 'Resend' }));
@@ -244,6 +244,6 @@ describe('UserProfileAddEmailDialog', () => {
 
   it('disables Verify when the code cannot be submitted', () => {
     renderView({ step: 'verify', canSubmitCode: false });
-    expect(screen.getByRole('button', { name: 'Verify', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Verify' })).toBeDisabled();
   });
 });

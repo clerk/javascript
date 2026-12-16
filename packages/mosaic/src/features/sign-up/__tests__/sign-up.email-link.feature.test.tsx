@@ -1,12 +1,13 @@
-import type { SignUpVerificationJSON } from '@clerk/shared/types';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { tick } from '../../../__tests__/async';
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import type { SignUpVerificationJSON } from '../../../__tests__/feature/wire';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -35,15 +36,15 @@ const RESEND_COOLDOWN_MS = 60_000;
 const ACTIVATION = '/v1/client/sessions/:id/touch';
 const ACTIVATION_ERROR = 'The session could not be activated.';
 
-const byLink = (verifications = ['email_link']) =>
+const byLink = (verifications: Array<'email_link' | 'email_code'> = ['email_link']) =>
   environment({ attributes: { email_address: { required: true, verifications } } });
 
 function signUpWithLink(emailAddress: Partial<SignUpVerificationJSON>, hasPassword = true) {
-  const signUp = fapiSignUp({ email_address: EMAIL, has_password: hasPassword });
+  const signUp = fapiSignUp({ email_address: EMAIL, password_enabled: hasPassword });
   return {
     ...signUp,
     verifications: {
-      ...signUp.verifications!,
+      ...signUp.verifications,
       email_address: {
         ...fapiVerification('email_link'),
         next_action: 'needs_attempt',
@@ -72,8 +73,6 @@ const linkOutWithPhone = () => ({
 });
 
 const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
-
-const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
 const checkedSignUp = (request: Request) => CHECK_PATH.exec(new URL(request.url).pathname)?.[1];
 
@@ -189,7 +188,7 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('button', { name: 'Edit email address' })).toBeDisabled();
 
-      hold.fail('form_param_invalid', 'The email link could not be sent.');
+      hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The email link could not be sent.' });
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The email link could not be sent.'));
       expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
@@ -222,7 +221,11 @@ describe('SignUp', () => {
 
         await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
         await waitFor(() => expect(send.requests).toHaveLength(1));
-        send.fail('too_many_requests', 'Too many requests. Please try again later.');
+        send.fail({
+          status: 400,
+          code: 'too_many_requests',
+          longMessage: 'Too many requests. Please try again later.',
+        });
 
         await waitFor(() =>
           expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again later.'),
@@ -283,7 +286,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
       expect(await codeSent()).toBeDisabled();
-      await settle();
       expect(fapi.signUp.preparations).toEqual(['email_link', 'phone_code:sms']);
     });
 
@@ -316,7 +318,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
       expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
-      await settle();
       expect(fapi.signUp.preparations).toEqual(['email_link']);
       expect(sawPhoneScreen()).toBe(false);
     });
@@ -364,7 +365,7 @@ describe('SignUp', () => {
         checks.release();
         await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-        activation.fail('form_param_invalid', ACTIVATION_ERROR);
+        activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
 
         await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
         await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
@@ -452,7 +453,6 @@ describe('SignUp', () => {
         act(() => window.history.back());
 
         expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-        await settle();
         expect(fapi.signUp.preparations).toEqual(['email_link', 'phone_code:sms']);
       },
     );
@@ -487,7 +487,9 @@ describe('SignUp', () => {
       window.history.replaceState(null, '', `${landing.pathname}${landing.search}`);
       const sawInvalid = watchForHeading('This verification link is invalid');
       const { navigate, clerk } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-        signUpFallbackRedirectUrl: '/welcome',
+        loadOptions: {
+          signUpFallbackRedirectUrl: '/welcome',
+        },
       });
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
@@ -572,7 +574,7 @@ describe('SignUp', () => {
         const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
         await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-        activation.fail('form_param_invalid', ACTIVATION_ERROR);
+        activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
 
         expect(await screen.findByRole('heading', { name: 'This verification link is invalid' })).toBeInTheDocument();
         expect(screen.getByText('Return to the original tab to continue.')).toBeInTheDocument();
@@ -640,7 +642,7 @@ describe('SignUp', () => {
       const { clerk, fapi } = await renderSignUp(
         {
           environment: byLink(),
-          client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+          client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
           signUp: {
             enterpriseDomains: ['example.com'],
             oauth: { enterprise_sso: { emailAddress: EMAIL } },
@@ -650,7 +652,7 @@ describe('SignUp', () => {
       );
       const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
       await waitFor(() => expect(window.location.pathname).toBe('/sign-up/enterprise-connections'));
-      await settle();
+      await act(tick);
 
       expect(screen.getByRole('heading', { name: 'This verification link has expired' })).toBeInTheDocument();
       expect([...fapi.signUp.creations, ...fapi.signUp.updates]).toHaveLength(0);

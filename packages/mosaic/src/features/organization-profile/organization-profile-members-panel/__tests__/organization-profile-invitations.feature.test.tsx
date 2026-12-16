@@ -1,3 +1,4 @@
+import { __createClerkTestQueryClient } from '@clerk/shared/react';
 import type { OrganizationInvitationJSON, RoleJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,7 +6,8 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent as browserEvent } from 'vitest/browser';
 
-import { fapiUrl, holdRequests, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
+import { tick } from '../../../../__tests__/async';
+import { fapiUrl, holdRequests, reseedFapi, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEnvironment,
@@ -33,12 +35,12 @@ const invitation: OrganizationInvitationJSON = {
   updated_at: 1_785_000_000_000,
 };
 
-function serve(permissions: string[]) {
+function serve(permissions: string[], setup = serveFapi) {
   const membership = fapiMembership(organization, { permissions });
   const user = fapiUser({ id: 'user_invitations', organization_memberships: [membership] });
-  return serveFapi({
+  return setup({
     client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id })]),
-    memberships: [membership],
+    memberships: { user_invitations: [membership] },
     organizationInvitations: [invitation],
   });
 }
@@ -108,17 +110,18 @@ describe('connected organization invitations', () => {
   });
 
   it('shows a failed initial load and retries the invitation list', async () => {
+    __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
     serve(['org:sys_memberships:manage']);
     const initial = holdRequests('get', '/v1/organizations/:organizationId/invitations');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(initial.requests).toHaveLength(1));
-    initial.fail('network_error', 'Unavailable');
-    expect(await screen.findByText('Unable to load invitations', {}, { timeout: 12_000 })).toBeVisible();
-    serve(['org:sys_memberships:manage']);
+    initial.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
+    expect(await screen.findByText('Unable to load invitations', {})).toBeVisible();
+    serve(['org:sys_memberships:manage'], reseedFapi);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('ada@example.com')).toBeVisible();
-  }, 20_000);
+  });
 
   it('revokes only after confirmation and restores focus after the final row', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
@@ -135,7 +138,7 @@ describe('connected organization invitations', () => {
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Invitations' })).toContainElement(document.activeElement),
     );
-  }, 20_000);
+  });
 
   it('keeps a failed revoke open for retry', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
@@ -146,14 +149,14 @@ describe('connected organization invitations', () => {
     const revoke = holdRequests('post', '/v1/organizations/:organizationId/invitations/:invitationId/revoke');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(revoke.requests).toHaveLength(1));
-    revoke.fail('network_error', 'Unavailable');
+    revoke.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await waitFor(() =>
       expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent(
         'Unable to reach the server. Check your connection and try again.',
       ),
     );
     expect(fapi.organizationInvitations[0]?.status).toBe('pending');
-    const retry = serve(['org:sys_memberships:manage']);
+    const retry = serve(['org:sys_memberships:manage'], reseedFapi);
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(retry.organizationInvitations[0]?.status).toBe('revoked'));
   });
@@ -214,6 +217,7 @@ describe('connected organization invitations', () => {
   });
 
   it('replaces rows with the table error state and retries when refreshing after a revoke fails', async () => {
+    __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
     const fapi = serve(['org:sys_memberships:manage']);
     const other = { ...invitation, id: 'orginv_other', email_address: 'other@example.com' };
     fapi.organizationInvitations.push(other);
@@ -224,20 +228,20 @@ describe('connected organization invitations', () => {
     const refresh = holdRequests('get', '/v1/organizations/:organizationId/invitations');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(refresh.requests).toHaveLength(1));
-    refresh.fail('network_error', 'Unavailable');
-    await waitFor(() => expect(screen.getByText('Unable to load invitations')).toBeVisible(), { timeout: 12_000 });
+    refresh.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
+    await waitFor(() => expect(screen.getByText('Unable to load invitations')).toBeVisible());
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(fapi.organizationInvitations.find(item => item.id === invitation.id)?.status).toBe('revoked');
     expect(screen.queryByText('other@example.com')).toBeNull();
     const table = within(screen.getByRole('table', { name: 'Invitations' }));
     expect(table.getByRole('alert')).toHaveTextContent('Unable to load invitations');
-    const retry = serve(['org:sys_memberships:manage']);
+    const retry = serve(['org:sys_memberships:manage'], reseedFapi);
     retry.organizationInvitations = [other];
     await user.click(table.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByText('Unable to load invitations')).toBeNull());
     expect(screen.getByText('other@example.com')).toBeVisible();
     expect(screen.queryByText('ada@example.com')).toBeNull();
-  }, 20_000);
+  });
 
   it('shows localized role names in invitation rows', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
@@ -323,7 +327,7 @@ describe('connected organization invitations', () => {
     });
     serveFapi({
       client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id })]),
-      memberships: [firstMembership, secondMembership],
+      memberships: { user_invitations: [firstMembership, secondMembership] },
       organizationInvitations: [
         invitation,
         {
@@ -352,7 +356,7 @@ describe('connected organization invitations', () => {
     const user = fapiUser({ id: 'user_invitations', organization_memberships: [firstMembership, secondMembership] });
     const fapi = serveFapi({
       client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id })]),
-      memberships: [firstMembership, secondMembership],
+      memberships: { user_invitations: [firstMembership, secondMembership] },
       organizationInvitations: [
         invitation,
         {
@@ -426,7 +430,7 @@ function serveInvite({
       },
     }),
     client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: org.id })]),
-    memberships: [membership, { ...bob, organization: org }],
+    memberships: { user_invitations: [membership], user_bob: [{ ...bob, organization: org }] },
     organizationInvitations: [invitation],
     roles,
   });
@@ -662,7 +666,7 @@ describe('inviting members', () => {
     const roles = holdRequests('get', '/v1/organizations/:organizationId/roles');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(roles.requests).toHaveLength(1));
-    roles.fail('network_error', 'Unavailable');
+    roles.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'Invitations' }));
     expect(await screen.findByText('ada@example.com')).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Manage ada@example.com' })).toBeVisible());
@@ -731,14 +735,9 @@ describe('inviting members', () => {
     [
       'the manage permission was removed',
       (fapi: ReturnType<typeof serveInvite>) => {
-        const session = fapi.client.sessions[0];
-        const membership = session?.user.organization_memberships?.[0];
-        if (!session || !membership) {
-          throw new Error('Expected a signed-in member');
-        }
-        fapi.client = fapiClient([
-          { ...session, user: { ...session.user, organization_memberships: [{ ...membership, permissions: [] }] } },
-        ]);
+        fapi.memberships = fapi.memberships.map(membership =>
+          membership.public_user_data?.user_id === 'user_invitations' ? { ...membership, permissions: [] } : membership,
+        );
         return fapi;
       },
       {},
@@ -861,7 +860,17 @@ describe('inviting members', () => {
         throw new Error('Expected a signed-in user');
       }
       const otherOrganization = fapiOrganization({ id: 'org_other', name: 'Other' });
-      const otherMembership = fapiMembership(otherOrganization, { permissions: MANAGE });
+      const otherMembership = fapiMembership(otherOrganization, {
+        permissions: MANAGE,
+        public_user_data: {
+          user_id: currentUser.id,
+          first_name: '',
+          last_name: '',
+          identifier: '',
+          image_url: '',
+          has_image: false,
+        },
+      });
       const sessionUser = {
         ...currentUser,
         organization_memberships: [...(currentUser.organization_memberships ?? []), otherMembership],
@@ -945,21 +954,33 @@ describe('inviting members', () => {
         fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id }),
         fapiSession({ id: 'sess_second', user, last_active_organization_id: organization.id }),
       ]),
-      memberships: [firstMembership, secondMembership],
+      memberships: { user_invitations: [firstMembership, secondMembership] },
       organizationInvitations: [invitation],
       roles: [adminRole, memberRole],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
+    if (!clerk.organization) {
+      throw new Error('Expected an organization');
+    }
+    const inviteOperation = vi.spyOn(clerk.organization, 'inviteMembers');
     const { user: actor, dialog } = await openInviteDialog();
     await addEmails(dialog, 'grace@example.com');
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
     await actor.click(dialog.getByRole('button', { name: 'Send invites' }));
-    await waitFor(() => expect(bulk.requests).toHaveLength(1));
+    await bulk.received;
     await act(() => change(clerk));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
     bulk.release();
     await waitFor(() => expect(fapi.organizationInvitations).toHaveLength(invitationCount));
-    await act(() => new Promise(resolve => setTimeout(resolve, 300)));
+    await act(async () => {
+      await bulk.responded;
+      const operation = inviteOperation.mock.results[0];
+      if (operation?.type !== 'return') {
+        throw new Error('Expected the invitation operation');
+      }
+      await operation.value.catch(() => {});
+      await tick();
+    });
     expect(screen.queryByRole('heading', { name: 'Invitation sent' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();
   });

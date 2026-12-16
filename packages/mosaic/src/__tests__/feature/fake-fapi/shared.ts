@@ -1,5 +1,41 @@
-import type { ClientJSON, SessionJSON, UserJSON } from '@clerk/shared/types';
+import type { ClerkAPIErrorJSON } from '@clerk/shared/types';
 import { HttpResponse, type JsonBodyType } from 'msw';
+
+import type { ClientJSON, SessionJSON, UserJSON } from '../wire';
+
+export type WireError = Omit<ClerkAPIErrorJSON, 'meta'> & { meta?: Record<string, unknown> };
+
+type ErrorBody = { errors: WireError[]; meta?: { client: ClientJSON } };
+
+export interface ErrorDetails {
+  status: number;
+  code: string;
+  message?: string;
+  longMessage?: string;
+  meta?: WireError['meta'];
+  headers?: HeadersInit;
+}
+
+export function errorResponse(
+  body: ErrorBody,
+  init: { status: number; headers?: HeadersInit },
+): HttpResponse<ErrorBody> {
+  return HttpResponse.json(body, init);
+}
+
+export function failure({
+  status,
+  code,
+  message = code,
+  longMessage = message,
+  meta,
+  headers,
+}: ErrorDetails): HttpResponse<ErrorBody> {
+  return errorResponse(
+    { errors: [{ code, message, long_message: longMessage, ...(meta ? { meta } : {}) }] },
+    { status, headers },
+  );
+}
 
 export const VERIFICATION_CODE = '424242';
 
@@ -14,7 +50,7 @@ export function findSession(state: ClientState, id: unknown): SessionJSON | unde
 }
 
 export function error(code: string, status = 400) {
-  return HttpResponse.json({ errors: [{ code, message: code, long_message: code }] }, { status });
+  return errorResponse({ errors: [{ code, message: code, long_message: code }] }, { status });
 }
 
 export function requestUser(state: ClientState, request: Request): UserJSON | undefined {
@@ -30,7 +66,7 @@ export function updateUser(state: ClientState, user: UserJSON): void {
 }
 
 export function missing() {
-  return HttpResponse.json({ errors: [{ code: 'resource_not_found', message: 'not found' }] }, { status: 404 });
+  return errorResponse({ errors: [{ code: 'resource_not_found', message: 'not found' }] }, { status: 404 });
 }
 
 const paginationParams = ['limit', 'offset', 'paginated'];
@@ -40,7 +76,7 @@ export function rejectUnknownParams(url: URL, allowed: readonly string[]) {
     key => !key.startsWith('_') && !paginationParams.includes(key) && !allowed.includes(key),
   );
   return unknown
-    ? HttpResponse.json(
+    ? errorResponse(
         {
           errors: [
             {

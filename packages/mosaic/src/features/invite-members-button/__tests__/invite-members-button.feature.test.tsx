@@ -52,7 +52,7 @@ function serve({
         last_active_organization_id: withOrganization ? organization.id : null,
       }),
     ]),
-    memberships: [membership],
+    memberships: { user_invite_button: [membership] },
     roles: [role('org:admin', 'Admin'), role('org:member', 'Member')],
   });
 }

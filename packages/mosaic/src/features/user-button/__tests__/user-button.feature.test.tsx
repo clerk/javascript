@@ -43,7 +43,7 @@ async function renderUserButton(props: UserButtonProps = {}) {
       fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: 'org_1' }),
       fapiSession({ id: 'sess_2', user: bob }),
     ]),
-    memberships,
+    memberships: { user_1: memberships },
     invitations: [fapiInvitation('inv_1', fapiOrganization({ id: 'org_3', name: 'Gamma' }))],
     suggestions: [fapiSuggestion('sug_1', fapiOrganization({ id: 'org_2', name: 'Beta' }))],
   });

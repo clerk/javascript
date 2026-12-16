@@ -56,7 +56,7 @@ afterEach(() => {
 
 async function submitEnterpriseEmail(
   seed: FakeFapiSeed = oneConnection,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   props: SignUpProps = {},
 ) {
   const first = await renderSignUp(seed, props, options);
@@ -88,7 +88,7 @@ async function arriveOnEnterpriseRoute(seed: FakeFapiSeed) {
     environment: environment(),
     client: {
       ...fapiClient(),
-      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }),
+      sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }),
     },
     ...seed,
   });
@@ -169,7 +169,7 @@ describe('submitting the continue form with an email that belongs to an enterpri
   }
 
   it('keeps the continue form busy while it sends the user to the identity provider, then gives it back', async () => {
-    const { fapi, leave, user } = await openContinue({ has_password: true });
+    const { fapi, leave, user } = await openContinue({ password_enabled: true });
 
     await user.type(emailField(), EMAIL);
     await user.click(continueButton());
@@ -193,7 +193,7 @@ describe('submitting the continue form with an email that belongs to an enterpri
   it('waits for Continue when sign-up opens on the continue form with the redirect still to start', async () => {
     const { fapi, leave, user } = await openContinue({
       email_address: EMAIL,
-      has_password: true,
+      password_enabled: true,
     });
 
     expect(leave).not.toHaveBeenCalled();
@@ -229,7 +229,7 @@ describe('opening the callback route on a sign-up that still needs enterprise SS
     visitWithQuery('/sign-up/sso-callback');
     const fapi = serveFapi({
       environment: environment(),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       ...oneConnection,
     });
     const { clerk } = await renderWithClerk(
@@ -323,7 +323,9 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
     const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-      signUpFallbackRedirectUrl: '/welcome',
+      loadOptions: {
+        signUpFallbackRedirectUrl: '/welcome',
+      },
     });
 
     expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();

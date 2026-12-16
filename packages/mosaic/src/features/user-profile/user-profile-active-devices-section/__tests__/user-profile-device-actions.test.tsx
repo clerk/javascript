@@ -1,8 +1,8 @@
-import { createDeferredPromise } from '@clerk/shared/utils';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { deferred } from '../../../../__tests__/async';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import type { UserProfileDevice } from '../user-profile-active-devices.types';
 import { useUserProfileActiveDevicesController } from '../user-profile-active-devices-section.controller';
@@ -94,7 +94,7 @@ describe('signing out of all other devices', () => {
 
   it('ignores a second press while one is in flight', async () => {
     const user = userEvent.setup();
-    const signOutAll = createDeferredPromise();
+    const signOutAll = deferred<void>();
     const onSignOutAllOtherDevices = vi.fn(() => signOutAll.promise);
     renderAll(onSignOutAllOtherDevices);
     await user.click(screen.getByRole('button', { name: 'Sign out of all devices' }));

@@ -1,11 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-    "outDir": "node_modules/.cache/tsconfig-test",
-    "tsBuildInfoFile": "node_modules/.cache/tsconfig-test.tsbuildinfo"
+    "noEmit": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
   "include": [
     "src/**/*.test.ts",

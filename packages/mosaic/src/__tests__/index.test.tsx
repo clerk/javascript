@@ -23,7 +23,7 @@ describe('@clerk/mosaic', () => {
     render(
       <Provider
         values={[
-          [TagContext, { tone: 'danger' }],
+          [TagContext, { tone: 'danger' as const }],
           [LabelContext, 'Expired'],
         ]}
       >

@@ -85,7 +85,9 @@ describe('UserProfileEditUsernameDialog', () => {
 
   it('submits from the action and from enter in the field', async () => {
     const user = userEvent.setup();
-    const props = renderView({ onSubmit: vi.fn(() => Promise.reject(new SaveError({ global: { message: 'no' } }))) });
+    const props = renderView({
+      onSubmit: vi.fn(() => Promise.reject(new SaveError({ global: { code: 'test_error', message: 'no' } }))),
+    });
 
     await user.type(usernameField(), 'x');
     await user.click(saveButton());
@@ -108,7 +110,10 @@ describe('UserProfileEditUsernameDialog', () => {
   it('announces a general failure in a negative banner', async () => {
     const user = userEvent.setup();
     renderView({
-      onSubmit: () => Promise.reject(new SaveError({ global: { message: 'Your username could not be updated.' } })),
+      onSubmit: () =>
+        Promise.reject(
+          new SaveError({ global: { code: 'test_error', message: 'Your username could not be updated.' } }),
+        ),
     });
 
     await user.type(usernameField(), 'x');

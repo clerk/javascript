@@ -55,7 +55,7 @@ const personalSession = fapiSession({ id: 'sess_1', user: alice });
 function signedIn(overrides: FakeFapiSeed = {}): FakeFapiSeed {
   return {
     client: fapiClient([aliceSession, bobSession]),
-    memberships: aliceMemberships,
+    memberships: { user_1: aliceMemberships },
     invitations: [fapiInvitation('inv_1', gamma)],
     suggestions: [fapiSuggestion('sug_1', beta)],
     ...overrides,
@@ -78,7 +78,7 @@ function renderSwitcher(
   profile?: MosaicProfile,
 ) {
   const fapi = serveFapi(seed);
-  return renderWithClerk(tree(props), undefined, undefined, undefined, profile).then(view => ({ ...view, fapi }));
+  return renderWithClerk(tree(props), { profile: profile }).then(view => ({ ...view, fapi }));
 }
 
 const host = () => screen.getByTestId('host');
@@ -143,7 +143,7 @@ describe('OrganizationSwitcher', () => {
     const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
     const user = await openWithList();
 
-    const header = requiredPopup().querySelector('.cl-organization-switcher-header') ?? requiredPopup();
+    const header = requiredPopup().querySelector<HTMLElement>('.cl-organization-switcher-header') ?? requiredPopup();
     expect(within(header).getByText('Acme')).toBeInTheDocument();
     expect(within(header).getByText('3 members')).toBeInTheDocument();
     expect(within(header).queryAllByRole('button')).toEqual([]);
@@ -270,7 +270,7 @@ describe('OrganizationSwitcher', () => {
       serveFapi(
         noOffers({
           client: fapiClient([personalSession]),
-          memberships: fullFirstPage,
+          memberships: { user_1: fullFirstPage },
           invitations: [fapiInvitation('inv_1', gamma)],
         }),
       );
@@ -312,9 +312,13 @@ describe('OrganizationSwitcher', () => {
       const memberships = [fapiMembership(acme, { permissions }), fapiMembership(other)];
       const user = fapiUser({ ...alice, organization_memberships: memberships });
       const session = fapiSession({ id: 'sess_1', user, last_active_organization_id: 'org_1' });
-      const { clerk } = await renderSwitcher({}, noOffers({ client: fapiClient([session]), memberships }), {
-        organizationProfileProps: { customPages: [termsPage], pageOrder: ['terms', 'security'] },
-      });
+      const { clerk } = await renderSwitcher(
+        {},
+        noOffers({ client: fapiClient([session]), memberships: { user_1: memberships } }),
+        {
+          organizationProfileProps: { customPages: [termsPage], pageOrder: ['terms', 'security'] },
+        },
+      );
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
       const clicker = await openWithList();
 
@@ -421,7 +425,7 @@ describe('OrganizationSwitcher with experimental.newProfiles', () => {
     await page.viewport(1280, 800);
     onTestFinished(() => page.viewport(414, 896));
     serveFapi(noOffers());
-    return renderWithClerk(tree(), undefined, undefined, { newProfiles: true }, profile);
+    return renderWithClerk(tree(), { experimental: { newProfiles: true }, profile: profile });
   }
 
   it('opens the OrganizationProfile, without the account pages, from Settings', async () => {

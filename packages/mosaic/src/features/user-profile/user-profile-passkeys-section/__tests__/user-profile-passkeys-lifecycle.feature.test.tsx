@@ -38,7 +38,7 @@ function serveAccounts(enabled = true) {
 
 function authenticator() {
   vi.spyOn(navigator, 'webdriver', 'get').mockReturnValue(false);
-  return vi.spyOn(navigator.credentials, 'create').mockResolvedValue({
+  const credential = {
     id: 'credential_1',
     type: 'public-key',
     rawId: new Uint8Array([1, 2, 3]).buffer,
@@ -48,7 +48,8 @@ function authenticator() {
       attestationObject: new Uint8Array([4, 5, 6]).buffer,
       getTransports: () => ['internal'],
     },
-  });
+  };
+  return vi.spyOn(navigator.credentials, 'create').mockResolvedValue(credential);
 }
 
 describe('Passkey action errors', () => {
@@ -88,7 +89,7 @@ describe('Changing the active passkey account', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add passkey' }));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
-    creation.fail('form_param_invalid', 'Alice credential failed');
+    creation.fail({ status: 400, code: 'form_param_invalid', longMessage: 'Alice credential failed' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Alice credential failed'));
     await act(() => clerk.setActive({ session: 'sess_b' }));
     expect(await screen.findByText('Bob phone')).toBeVisible();
@@ -104,7 +105,7 @@ describe('Changing the active passkey account', () => {
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     await act(() => clerk.setActive({ session: 'sess_b' }));
     expect(await screen.findByText('Bob phone')).toBeVisible();
-    creation.fail('form_param_invalid', 'Alice pending credential failed');
+    creation.fail({ status: 400, code: 'form_param_invalid', longMessage: 'Alice pending credential failed' });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add passkey' })).toBeEnabled());
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -116,7 +117,7 @@ describe('Changing the active passkey account', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add passkey' }));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
-    creation.fail('form_param_invalid', 'Signed-out account error');
+    creation.fail({ status: 400, code: 'form_param_invalid', longMessage: 'Signed-out account error' });
     expect(await screen.findByRole('alert')).toBeVisible();
     await act(() => clerk.signOut({ sessionId: 'sess_a' }));
     await act(() => clerk.setActive({ session: 'sess_b' }));
@@ -132,7 +133,7 @@ describe('Changing the active passkey account', () => {
     await user.click(screen.getByRole('button', { name: 'Add passkey' }));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     await act(() => clerk.signOut());
-    creation.fail('form_param_invalid');
+    creation.fail({ status: 400, code: 'form_param_invalid' });
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Passkeys' })).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -318,7 +319,7 @@ describe('Passkey identity and policy at action time', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add passkey' }));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
-    creation.fail('form_param_invalid', 'Old session error');
+    creation.fail({ status: 400, code: 'form_param_invalid', longMessage: 'Old session error' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Old session error'));
     await act(() => clerk.setActive({ session: 'sess_a2' }));
     expect(clerk.session?.id).toBe('sess_a2');
@@ -417,7 +418,9 @@ describe('Replacing instance policy while editing', () => {
     nextEnvironment.user_settings.attributes.passkey.enabled = false;
     fapi.environment = nextEnvironment;
     const rename = holdRequests('post', '/v1/me/passkeys/pk_a');
-    await act(() => clerk.__internal_setEnvironment(nextEnvironment));
+    await act(async () => {
+      await clerk.__internal_environment?.reload();
+    });
     expect(input).toHaveValue('Blocked rename');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     rename.release();

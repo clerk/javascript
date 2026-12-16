@@ -1,9 +1,9 @@
-import type { PasskeyJSON } from '@clerk/shared/types';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 
 import type { FakeFapiState } from '../fake-fapi';
 import { fapiPasskey } from '../fapi';
-import { envelope, error, missing, requestUser, updateUser } from './shared';
+import type { PasskeyJSON } from '../wire';
+import { envelope, error, errorResponse, missing, requestUser, updateUser } from './shared';
 
 export interface FakePasskeysSeed {
   name?: string;
@@ -70,6 +70,7 @@ export function passkeyHandlers(
       return envelope(passkey, state.client);
     }),
     http.post(fapiUrl('/v1/me/passkeys/:id/attempt_verification'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const pending = typeof params.id === 'string' ? pendingPasskeys.get(params.id) : undefined;
       const user = requestUser(state, request);
       if (!user || !pending) {
@@ -83,9 +84,8 @@ export function passkeyHandlers(
       if (!verification || pending.expiresAt <= Date.now()) {
         return error('verification_expired', 400);
       }
-      const body = new URLSearchParams(await request.text());
       if (body.get('strategy') !== 'passkey' || !body.get('public_key_credential')) {
-        return HttpResponse.json(
+        return errorResponse(
           { errors: [{ code: 'form_param_missing', message: 'Passkey credential required.' }] },
           { status: 400 },
         );
@@ -97,7 +97,7 @@ export function passkeyHandlers(
         verification: {
           ...verification,
           status: 'verified' as const,
-          attempts: verification.attempts + 1,
+          attempts: (verification.attempts ?? 0) + 1,
           verified_at_client: state.client.id,
           nonce: undefined,
           error: undefined,
@@ -108,6 +108,7 @@ export function passkeyHandlers(
       return envelope(verified, state.client);
     }),
     http.post(fapiUrl('/v1/me/passkeys/:id'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const user = requestUser(state, request);
       if (!user || typeof params.id !== 'string') {
         return missing();
@@ -126,10 +127,9 @@ export function passkeyHandlers(
         return envelope({ object: 'passkey', id: passkey.id, deleted: true }, state.client);
       }
       if (method === 'PATCH') {
-        const body = new URLSearchParams(await request.text());
         const name = body.get('name');
         if (name !== null && new TextEncoder().encode(name).length > 256) {
-          return HttpResponse.json(
+          return errorResponse(
             {
               errors: [
                 {

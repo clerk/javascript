@@ -21,6 +21,10 @@ function Web3Wallets({
 }) {
   const controller = useUserProfileWeb3WalletsController({
     wallets,
+    verify: () => Promise.resolve(),
+    removeReverification: { status: 'idle', visible: false },
+    setPrimaryReverification: { status: 'idle', visible: false },
+    createReverification: { status: 'idle', visible: false },
     availableProviders: [],
     connect: () => Promise.resolve(),
     setPrimary: () => Promise.resolve(),
@@ -142,7 +146,7 @@ describe('UserProfileProfilePanelView', () => {
               isVerified: true,
             },
           ]}
-          availableProviders={[{ id: 'disconnected', provider: 'Coinbase Wallet' }]}
+          availableProviders={[{ id: 'web3_coinbase_wallet_signature', provider: 'Coinbase Wallet' }]}
           onConnect={vi.fn()}
           onSetPrimary={vi.fn()}
         />

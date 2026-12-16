@@ -12,7 +12,13 @@ import {
   VERIFICATION_CODE,
   worker,
 } from '../../../../__tests__/feature/fake-fapi';
-import { fapiClient, fapiPhoneNumber, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
+import {
+  fapiClient,
+  fapiPhoneNumber,
+  fapiSession,
+  fapiUser,
+  fapiVerification,
+} from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { MosaicProvider } from '../../../../mosaic-provider';
@@ -151,7 +157,7 @@ describe('User profile MFA management', () => {
     await user.keyboard('{Escape}');
     expect(dialog).toBeVisible();
 
-    replay.fail('action_blocked', 'Unable to update the default method.');
+    replay.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to update the default method.' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent("This action couldn't be completed."));
     expect(defaultUpdates(fapi)).toEqual([]);
@@ -195,8 +201,10 @@ describe('User profile MFA management', () => {
         fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1', totp_enabled: true, two_factor_enabled: true }) }),
       ]),
     });
-    await renderWithClerk(<UserProfileMfaSection />, undefined, {
-      overrides: { 'errors.action_blocked': 'This authenticator must remain enabled.' },
+    await renderWithClerk(<UserProfileMfaSection />, {
+      localization: {
+        overrides: { 'errors.action_blocked': 'This authenticator must remain enabled.' },
+      },
     });
     worker.use(
       http.post(fapiUrl('/v1/me/totp'), ({ request }) =>
@@ -286,8 +294,10 @@ describe('User profile MFA management', () => {
         }),
       ]),
     });
-    await renderWithClerk(<UserProfileMfaSection />, undefined, {
-      overrides: { 'userProfile.mfa.removeDialog.cancel': 'Annuler' },
+    await renderWithClerk(<UserProfileMfaSection />, {
+      localization: {
+        overrides: { 'userProfile.mfa.removeDialog.cancel': 'Annuler' },
+      },
     });
     const user = userEvent.setup();
     const action = screen.getByRole('button', { name: 'Manage SMS verification +1 (555) 555-0101' });
@@ -307,7 +317,7 @@ describe('User profile MFA management', () => {
       ]),
     });
     const { clerk } = await renderWithClerk(<UserProfileMfaSection />);
-    let release = () => undefined;
+    let release: () => void = () => {};
     const gate = new Promise<void>(resolve => {
       release = resolve;
     });
@@ -389,7 +399,7 @@ describe('User profile MFA management', () => {
     await openMenu(user, trigger);
     await user.click(screen.getByRole('menuitem', { name: 'Regenerate' }));
     await waitFor(() => expect(held.requests).toHaveLength(1));
-    held.fail('action_blocked', 'Unable to create backup codes.');
+    held.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to create backup codes.' });
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
         "This action couldn't be completed. Please try again later or contact support if this persists.",
@@ -535,7 +545,7 @@ describe('User profile MFA management', () => {
     await user.keyboard('{Escape}');
     expect(dialog).toBeVisible();
 
-    replay.fail('action_blocked', 'Unable to create backup codes.');
+    replay.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to create backup codes.' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('alert')).toHaveTextContent(
       "This action couldn't be completed. Please try again later or contact support if this persists.",
@@ -634,7 +644,7 @@ describe('User profile MFA management', () => {
   });
 
   it('keeps SMS code verification open until its reservation challenge can be cancelled', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }), mfaEnvironment(), {
       verification: { secrets: { password: 'hunter2' } },
     });
@@ -805,7 +815,11 @@ describe('User profile MFA management', () => {
       ].join('\n'),
     );
     expect(click).toHaveBeenCalledOnce();
-    expect(click.mock.instances[0]?.download).toBe('Acme_backup_codes.txt');
+    const anchor = click.mock.instances[0];
+    if (!(anchor instanceof HTMLAnchorElement)) {
+      throw new Error('Expected the download anchor');
+    }
+    expect(anchor.download).toBe('Acme_backup_codes.txt');
     expect(revoke).toHaveBeenCalledWith('blob:backup-codes');
     expect(screen.getByText('CODE0001')).toBeVisible();
   });
@@ -1001,7 +1015,7 @@ describe('User profile MFA management', () => {
       environment: mfaEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]),
     });
-    await renderWithClerk(<UserProfileMfaSection />, undefined, { overrides });
+    await renderWithClerk(<UserProfileMfaSection />, { localization: { overrides } });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));
     await user.click(screen.getByRole('button', { name: /Authenticator app/ }));

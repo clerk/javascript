@@ -168,7 +168,7 @@ describe('opening the continue route for a sign-up that needs fields and an emai
     const { clerk } = await renderSignUp(
       {
         environment: environment({ attributes: { username: { enabled: true, required: true } } }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       },
       { routing: 'path', path: '/sign-up' },
     );
@@ -187,7 +187,7 @@ describe('opening a route from the hash, as legacy SignIn and Clerk URL builders
     await renderSignUp(
       {
         environment: environment({ attributes: { username: { enabled: true, required: true } } }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       },
       { routing: 'path', path: '/sign-up' },
     );
@@ -250,7 +250,7 @@ describe('opening sign-up on a sign-up that is already complete', () => {
       await submitStart(user);
       await enterCode(user);
       await waitFor(() => expect(failed.requests).toHaveLength(1));
-      failed.fail('form_param_invalid', ACTIVATION_ERROR);
+      failed.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
 
       const retry = holdRequests('post', ACTIVATION);

@@ -132,7 +132,9 @@ describe('CreateOrganization', () => {
 
     it('shows the server error on the slug and stays on the form', async () => {
       const seed = signedIn();
-      seed.memberships = [fapiMembership(fapiOrganization({ id: 'org_taken', name: 'Taken', slug: 'acme' }))];
+      seed.memberships = {
+        user_1: [fapiMembership(fapiOrganization({ id: 'org_taken', name: 'Taken', slug: 'acme' }))],
+      };
       await renderCreateOrganization(seed);
       const user = userEvent.setup();
 
@@ -162,7 +164,11 @@ describe('CreateOrganization', () => {
       const hold = holdRequests('post', '/v1/organizations');
 
       await create(user, 'Acme');
-      hold.fail('organization_quota_exceeded', 'You have reached your limit of organizations.');
+      hold.fail({
+        status: 400,
+        code: 'organization_quota_exceeded',
+        longMessage: 'You have reached your limit of organizations.',
+      });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('You have reached your limit of organizations.'),
@@ -355,7 +361,7 @@ describe('CreateOrganization', () => {
       await user.click(await screen.findByRole('option', { name: 'Admin' }));
       const hold = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
       await user.click(screen.getByRole('button', { name: 'Send invitations' }));
-      hold.fail('bulk_size_exceeded');
+      hold.fail({ status: 400, code: 'bulk_size_exceeded' });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('You can invite up to 50 email addresses at a time.'),

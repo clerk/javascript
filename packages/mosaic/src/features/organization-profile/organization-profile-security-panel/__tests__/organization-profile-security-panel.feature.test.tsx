@@ -1,8 +1,9 @@
+import { __createClerkTestQueryClient } from '@clerk/shared/react';
 import type { OrganizationMembershipJSON, RoleJSON } from '@clerk/shared/types';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { fapiUrl, holdRequests, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import { fapiSSOBypassUser } from '../../../../__tests__/feature/fake-fapi/organization-security';
@@ -70,7 +71,7 @@ function serve({
   allowlisted?: OrganizationMembershipJSON[];
   selfServeSso?: boolean;
   selfServeDirectorySync?: boolean;
-  ssoBypass?: Parameters<typeof serveFapi>[0]['ssoBypass'];
+  ssoBypass?: NonNullable<Parameters<typeof serveFapi>[0]>['ssoBypass'];
 } = {}) {
   const own = fapiMembership(
     {
@@ -102,7 +103,7 @@ function serve({
   return serveFapi({
     environment,
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: acme.id })]),
-    memberships: [own, bob, carol, dave],
+    memberships: { user_1: [own], user_2: [bob], user_3: [carol], user_4: [dave] },
     roles: [adminRole, memberRole],
     enterpriseConnections: connections,
     ssoBypass: { users: allowlisted.map(fapiSSOBypassUser), ...ssoBypass },
@@ -185,38 +186,23 @@ describe('Who sees the Security page', () => {
   });
 
   it('hides the SSO bypass section when the instance does not offer it', async () => {
+    __createClerkTestQueryClient();
     serve({ permissions: [BYPASS, CONNECTIONS], selfServeSso: true, ssoBypass: { enabled: false } });
-    const settle = () => new Promise(resolve => setTimeout(resolve, 50));
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      await renderWithClerk(<OrganizationProfileSecurityPanel />);
-      expect(await screen.findByText('Security')).toBeVisible();
-
-      for (let step = 0; step < 20 && screen.queryByText('SSO bypass'); step++) {
-        await act(async () => vi.advanceTimersByTimeAsync(1_000));
-        await settle();
-      }
-
-      expect(screen.queryByText('SSO bypass')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    const connections = holdRequests('get', '/v1/organizations/:organizationId/enterprise_connections');
+    await renderWithClerk(<OrganizationProfileSecurityPanel />);
+    await connections.received;
+    connections.release();
+    await connections.responded;
+    expect(await screen.findByText('Security')).toBeVisible();
+    await waitFor(() => expect(screen.queryByText('SSO bypass')).toBeNull());
   });
 });
 
 describe('When the connections request fails', () => {
   const ERROR_TEXT = 'Could not check this organization’s SSO connections';
-  const settle = () => new Promise(resolve => setTimeout(resolve, 50));
-
-  beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
 
   async function renderWithFailedConnections() {
+    __createClerkTestQueryClient();
     serve({ allowlisted: [bob] });
     const outage = { active: true, requests: 0 };
     worker.use(
@@ -235,12 +221,9 @@ describe('When the connections request fails', () => {
         );
       }),
     );
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const user = userEvent.setup();
     await renderWithClerk(<OrganizationProfileSecurityPanel />);
-    for (let step = 0; step < 20 && !screen.queryByText(ERROR_TEXT); step++) {
-      await act(async () => vi.advanceTimersByTimeAsync(1_000));
-      await settle();
-    }
+    expect(await screen.findByText(ERROR_TEXT)).toBeVisible();
     return { user, outage };
   }
 
@@ -407,7 +390,7 @@ describe('Managing the SSO bypass allow list', () => {
     const remove = holdRequests('post', '/v1/organizations/:organizationId/sso_bypass_allowlist_users/:userId');
 
     const dialog = await removeMember(user, 'Bob');
-    remove.fail('resource_not_found', 'That member is not on the allow list.');
+    remove.fail({ status: 400, code: 'resource_not_found', longMessage: 'That member is not on the allow list.' });
 
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent('That member is not on the allow list.'),

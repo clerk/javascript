@@ -105,7 +105,9 @@ describe('email actions', () => {
 
   it('shows why the primary update failed, without opening a dialog', async () => {
     const user = userEvent.setup();
-    const onSetPrimaryEmail = vi.fn().mockRejectedValue(new SaveError({ global: { message: 'Not verified yet.' } }));
+    const onSetPrimaryEmail = vi
+      .fn()
+      .mockRejectedValue(new SaveError({ global: { code: 'test_error', message: 'Not verified yet.' } }));
     renderEmail({ onSetPrimaryEmail });
     await user.click(screen.getByRole('button', { name: 'Manage test@example.com' }));
     await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));

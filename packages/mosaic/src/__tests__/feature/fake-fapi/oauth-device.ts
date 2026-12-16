@@ -1,8 +1,8 @@
 import type { OAuthDeviceVerificationInfoJSON, OAuthDeviceVerificationResultJSON } from '@clerk/shared/types';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 
 import type { FakeFapiState } from '../fake-fapi';
-import { envelope, error, missing, requestUser } from './shared';
+import { envelope, error, errorResponse, missing, requestUser } from './shared';
 
 export interface FakeOAuthDeviceRequest {
   user_code: string;
@@ -37,7 +37,7 @@ const normalizeUserCode = (userCode: string) => userCode.toUpperCase().replace(/
 const tooManyRequests = () => error('too_many_requests', 429);
 
 const notPending = () =>
-  HttpResponse.json(
+  errorResponse(
     { errors: [{ code: 'bad_request', message: 'The user code is no longer pending', long_message: '' }] },
     { status: 400 },
   );
@@ -79,13 +79,13 @@ export function oauthDeviceHandlers(state: FakeFapiState, fapiUrl: (path: string
 
   return [
     http.post(fapiUrl('/v1/me/oauth/device/lookup'), async ({ request }) => {
-      const body = new URLSearchParams(await request.text());
+      const body = new URLSearchParams(await request.clone().text());
       device.lookups.push(body);
       const lookup = findRequest(request, body);
       return 'response' in lookup ? lookup.response : envelope(lookup.found.info, null);
     }),
     http.post(fapiUrl('/v1/me/oauth/device'), async ({ request }) => {
-      const body = new URLSearchParams(await request.text());
+      const body = new URLSearchParams(await request.clone().text());
       device.decisions.push(body);
       const approved = body.get('approved');
       if (approved !== 'true' && approved !== 'false') {

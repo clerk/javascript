@@ -92,7 +92,7 @@ describe('useUserProfilePictureController', () => {
   });
 
   it('reports a failed removal the same way', async () => {
-    const onRemove = vi.fn().mockRejectedValue(new SaveError({ global: { message: 'Nope.' } }));
+    const onRemove = vi.fn().mockRejectedValue(new SaveError({ global: { code: 'test_error', message: 'Nope.' } }));
     const { result } = renderController({ onRemove });
 
     await act(async () => result.current.onRemove?.());
@@ -129,7 +129,7 @@ describe('useUserProfilePictureController', () => {
     expect(result.current.previewUrl).toBe('blob:preview-1');
 
     await act(async () => {
-      upload.reject(new SaveError({ global: { message: 'Nope.' } }));
+      upload.reject(new SaveError({ global: { code: 'test_error', message: 'Nope.' } }));
       await upload.promise.catch(() => undefined);
     });
     expect(result.current.previewUrl).toBeUndefined();

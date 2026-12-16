@@ -1,8 +1,8 @@
-import type { ClientJSON, PhoneNumberJSON, UserJSON } from '@clerk/shared/types';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 
 import { type FapiEnvironment, fapiPhoneNumber, fapiVerification } from '../fapi';
-import { envelope, missing, requestUser, updateUser, VERIFICATION_CODE } from './shared';
+import type { ClientJSON, PhoneNumberJSON, UserJSON } from '../wire';
+import { envelope, errorResponse, missing, requestUser, updateUser, VERIFICATION_CODE } from './shared';
 
 export interface FakeMfaState {
   totpCreations: number;
@@ -42,7 +42,7 @@ export function mfaHandlers(
     user.phone_numbers.filter(phone => phone.reserved_for_second_factor && phone.verification?.status === 'verified')
       .length;
   const error = (code: string, message: string, status = 400) =>
-    HttpResponse.json({ errors: [{ code, message, long_message: message }] }, { status });
+    errorResponse({ errors: [{ code, message, long_message: message }] }, { status });
   const updatePhone = (user: UserJSON, id: string, transform: (phone: PhoneNumberJSON) => PhoneNumberJSON) => {
     const phone = user.phone_numbers.find(phone => phone.id === id);
     if (!phone) {
@@ -101,6 +101,7 @@ export function mfaHandlers(
       );
     }),
     http.post(fapiUrl('/v1/me/totp/attempt_verification'), async ({ request }) => {
+      const code = new URLSearchParams(await request.clone().text()).get('code') ?? '';
       const currentUser = requestUser(state, request);
       if (!currentUser) {
         return missing();
@@ -108,10 +109,9 @@ export function mfaHandlers(
       if (state.mfa.totpCreations === 0 || currentUser.totp_enabled) {
         return error('form_param_value_invalid', 'No authenticator setup is pending.', 422);
       }
-      const code = new URLSearchParams(await request.text()).get('code') ?? '';
       state.mfa.totpAttempts.push(code);
       if (code !== '123456') {
-        return HttpResponse.json(
+        return errorResponse(
           { errors: [{ code: 'form_code_incorrect', message: 'Incorrect code', long_message: 'Incorrect code' }] },
           { status: 422 },
         );
@@ -158,14 +158,14 @@ export function mfaHandlers(
       );
     }),
     http.post(fapiUrl('/v1/me/phone_numbers/'), async ({ request }) => {
+      const number = new URLSearchParams(await request.clone().text()).get('phone_number') ?? '';
       const currentUser = requestUser(state, request);
       if (!currentUser) {
         return missing();
       }
-      const number = new URLSearchParams(await request.text()).get('phone_number') ?? '';
       state.mfa.phoneCreations.push(number);
       if (currentUser.phone_numbers.some(phone => phone.phone_number === number)) {
-        return HttpResponse.json(
+        return errorResponse(
           {
             errors: [
               {
@@ -206,12 +206,12 @@ export function mfaHandlers(
       return phone ? envelope(phone, state.client) : missing();
     }),
     http.post(fapiUrl('/v1/me/phone_numbers/:id/attempt_verification'), async ({ params, request }) => {
+      const code = new URLSearchParams(await request.clone().text()).get('code') ?? '';
       const currentUser = requestUser(state, request);
       if (!currentUser) {
         return missing();
       }
       const id = String(params.id);
-      const code = new URLSearchParams(await request.text()).get('code') ?? '';
       state.mfa.phoneAttempts.push({ id, code });
       if (code !== VERIFICATION_CODE) {
         return error('form_code_incorrect', 'Incorrect code');
@@ -223,11 +223,11 @@ export function mfaHandlers(
       return phone ? envelope(phone, state.client) : missing();
     }),
     http.post(fapiUrl('/v1/me/phone_numbers/:id'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       if (new URL(request.url).searchParams.get('_method') !== 'PATCH') {
         return undefined;
       }
       const id = String(params.id);
-      const body = new URLSearchParams(await request.text());
       const reserved = body.has('reserved_for_second_factor')
         ? body.get('reserved_for_second_factor') === 'true'
         : undefined;

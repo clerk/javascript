@@ -97,7 +97,11 @@ describe('Waitlist', () => {
 
       await join('alice@example.com');
       await waitFor(() => expect(request.requests).toHaveLength(1));
-      request.fail('waitlist_unavailable', 'The waitlist is not accepting new entries.');
+      request.fail({
+        status: 400,
+        code: 'waitlist_unavailable',
+        longMessage: 'The waitlist is not accepting new entries.',
+      });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('The waitlist is not accepting new entries.'),

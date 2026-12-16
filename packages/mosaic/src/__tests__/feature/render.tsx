@@ -16,12 +16,16 @@ interface ClientClass {
 
 let Client: ClientClass | undefined;
 
+interface RenderWithClerkOptions {
+  loadOptions?: Parameters<Clerk['load']>[0];
+  localization?: MosaicLocalization;
+  experimental?: MosaicExperimental;
+  profile?: MosaicProfile;
+}
+
 export async function renderWithClerk(
   ui: ReactElement,
-  options?: Parameters<Clerk['load']>[0],
-  localization?: MosaicLocalization,
-  experimental?: MosaicExperimental,
-  profile?: MosaicProfile,
+  { loadOptions, localization, experimental, profile }: RenderWithClerkOptions = {},
 ) {
   Client?.clearInstance();
   const clerk = new Clerk(publishableKey());
@@ -48,7 +52,7 @@ export async function renderWithClerk(
       standardBrowser: false,
       routerPush: to => navigate(to),
       routerReplace: to => navigate(to),
-      ...options,
+      ...loadOptions,
     }),
   );
   Client = clerk.client?.constructor as unknown as ClientClass | undefined;

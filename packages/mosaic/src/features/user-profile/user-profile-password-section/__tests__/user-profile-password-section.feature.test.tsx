@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { demandReverificationOnce, holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
+import { demandReverificationOnce, holdRequests, reseedFapi, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEmailAddress,
@@ -18,13 +18,18 @@ const email = fapiEmailAddress({ id: 'idn_1', email_address: 'person@example.com
 const alice = fapiUser({ id: 'user_1', email_addresses: [email] });
 
 async function renderPassword(user = alice, environment = fapiEnvironment()) {
-  const fapi = serveFapi({ environment, client: fapiClient([fapiSession({ id: 'sess_1', user })]) });
+  const fapi = serveFapi({
+    passwords: { user_1: 'old-secret' },
+    environment,
+    client: fapiClient([fapiSession({ id: 'sess_1', user })]),
+  });
   await renderWithClerk(<UserProfilePasswordSection />);
   return fapi;
 }
 
 async function renderWithReverification(prepare?: () => void) {
   const fapi = serveFapi({
+    passwords: { user_1: 'old-secret' },
     environment: fapiEnvironment({ auth_config: { reverification: true } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]),
     verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
@@ -51,7 +56,10 @@ async function fillPassword() {
 
 describe('Changing a password', () => {
   it('omits a zero loading fallback in the standalone section', async () => {
-    serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
+    serveFapi({
+      passwords: { user_1: 'old-secret' },
+      client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]),
+    });
     const loading = renderWithClerk(<UserProfilePasswordSection fallback={0} />);
     try {
       const hasFallback = screen.queryByText('0') !== null;
@@ -66,6 +74,7 @@ describe('Changing a password', () => {
     'discards the password draft after %s',
     async change => {
       const fapi = serveFapi({
+        passwords: { user_1: 'old-secret' },
         client: fapiClient([
           fapiSession({ id: 'sess_1', user: alice }),
           fapiSession({ id: 'sess_2', user: change === 'switch user' ? fapiUser({ id: 'user_2' }) : alice }),
@@ -94,6 +103,7 @@ describe('Changing a password', () => {
     'rejects saving an open dialog after the %s changes',
     async change => {
       const fapi = serveFapi({
+        passwords: { user_1: 'old-secret' },
         client: fapiClient([
           fapiSession({
             id: 'sess_1',
@@ -129,7 +139,10 @@ describe('Changing a password', () => {
   );
 
   it('shows an unexpected update failure in the dialog and keeps the draft', async () => {
-    const fapi = serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
+    const fapi = serveFapi({
+      passwords: { user_1: 'old-secret' },
+      client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]),
+    });
     const { clerk } = await renderWithClerk(<UserProfilePasswordSection />);
     if (!clerk.user) {
       throw new Error('Expected a signed-in user');
@@ -154,7 +167,11 @@ describe('Changing a password', () => {
   it('keeps showing the length rule when the strength checker cannot load, then reports the failure', async () => {
     const environment = fapiEnvironment();
     environment.user_settings.password_settings.show_zxcvbn = true;
-    serveFapi({ environment, client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
+    serveFapi({
+      passwords: { user_1: 'old-secret' },
+      environment,
+      client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]),
+    });
     const { clerk } = await renderWithClerk(<UserProfilePasswordSection />);
     const modules = clerk.__internal_moduleManager;
     if (!modules) {
@@ -237,6 +254,7 @@ describe('Changing a password', () => {
 
   it('cancels an in-progress password verification when the active session changes', async () => {
     const fapi = serveFapi({
+      passwords: { user_1: 'old-secret' },
       environment: fapiEnvironment({ auth_config: { reverification: true } }),
       client: fapiClient([fapiSession({ id: 'sess_1', user: alice }), fapiSession({ id: 'sess_2', user: alice })]),
       verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
@@ -265,7 +283,7 @@ describe('Changing a password', () => {
 
     await user.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
     await waitFor(() => expect(update.requests).toHaveLength(1));
-    update.fail('form_password_pwned', undefined, 'new_password');
+    update.fail({ status: 400, code: 'form_password_pwned', meta: { param_name: 'new_password' } });
 
     const field = await screen.findByLabelText('New password');
     expect(field).toHaveValue('new-password-123');
@@ -276,7 +294,11 @@ describe('Changing a password', () => {
 
   it('closes the dialog from the verification error card', async () => {
     const { fapi, user } = await renderWithReverification(() =>
-      holdRequests('post', '/v1/client/sessions/sess_1/verify').fail('some_new_error', 'Nope'),
+      holdRequests('post', '/v1/client/sessions/sess_1/verify').fail({
+        status: 400,
+        code: 'some_new_error',
+        longMessage: 'Nope',
+      }),
     );
 
     expect(await screen.findByText('Something went wrong')).toBeVisible();
@@ -294,12 +316,12 @@ describe('Changing a password', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(update.requests).toHaveLength(1));
-    update.fail('form_param_invalid');
+    update.fail({ status: 400, code: 'form_param_invalid' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('form_param_invalid'));
     expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
     expect(update.requests).toHaveLength(1);
-    serveFapi(fapi);
+    reseedFapi({ ...fapi, memberships: undefined });
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(1);
@@ -312,7 +334,7 @@ describe('Changing a password', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(update.requests).toHaveLength(1));
-    update.fail('form_password_pwned', undefined, 'new_password');
+    update.fail({ status: 400, code: 'form_password_pwned', meta: { param_name: 'new_password' } });
 
     await waitFor(() =>
       expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
@@ -330,7 +352,7 @@ describe('Changing a password', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(update.requests).toHaveLength(1));
-    update.fail('form_password_incorrect', undefined, 'current_password');
+    update.fail({ status: 400, code: 'form_password_incorrect', meta: { param_name: 'current_password' } });
 
     await waitFor(() =>
       expect(screen.getByLabelText('Current password')).toHaveAccessibleDescription(
@@ -359,6 +381,7 @@ describe('Changing a password', () => {
 
   it('hides the section when a loaded user has no active session', async () => {
     serveFapi({
+      passwords: { user_1: 'old-secret' },
       client: fapiClient([
         fapiSession({
           id: 'sess_1',

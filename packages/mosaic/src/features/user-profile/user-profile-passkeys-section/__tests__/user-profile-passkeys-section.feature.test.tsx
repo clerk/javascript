@@ -1,4 +1,3 @@
-import type { PasskeyJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -9,6 +8,7 @@ import {
   type FakeFapiSeed,
   fapiUrl,
   holdRequests,
+  reseedFapi,
   serveFapi,
   worker,
 } from '../../../../__tests__/feature/fake-fapi';
@@ -22,6 +22,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import type { PasskeyJSON } from '../../../../__tests__/feature/wire';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileSecurityPanelView } from '../../user-profile-security-panel.view';
 import { UserProfilePasskeysSection } from '../user-profile-passkeys-section';
@@ -284,11 +285,11 @@ describe('Adding a passkey', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add passkey' }));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
-    creation.fail('form_param_invalid');
+    creation.fail({ status: 400, code: 'form_param_invalid' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('form_param_invalid'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(creation.requests).toHaveLength(1);
-    const retried = serveFapi(fapi);
+    const retried = reseedFapi({ ...fapi, memberships: undefined });
     await user.click(screen.getByRole('button', { name: 'Add passkey' }));
     expect(await screen.findByText('Chrome on macOS')).toBeVisible();
     expect(retried.client.sessions[0]?.user.passkeys).toHaveLength(1);
@@ -450,7 +451,7 @@ describe('Renaming a passkey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('form_param_invalid'));
     expect(input).toHaveValue('Work laptop');
     await user.type(input, ' updated');
-    const retried = serveFapi(fapi);
+    const retried = reseedFapi({ ...fapi, memberships: undefined });
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByText('Work laptop updated')).toBeVisible();
