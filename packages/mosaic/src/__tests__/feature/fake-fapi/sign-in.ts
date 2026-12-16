@@ -34,9 +34,18 @@ export interface FakeSignInUser {
   secondFactors?: readonly FakeSignInSecondFactor[];
   /**
    * Set for a browser Clerk has not seen. The right first factor answers with `client_trust_state: 'new'` and this
-   * status, listing `secondFactors`.
+   * status, listing `secondFactors`. Unless the user `hasTwoFactor`, FAPI's `ClientTrustIdentifications` picks the
+   * channels: the email code goes to the address typed, or to the first address for a username, and there is no SMS
+   * code.
    */
   newDevice?: 'needs_client_trust' | 'needs_second_factor';
+  /** The user turned on two-step verification, so a new device gets the user's own second factors as listed. */
+  hasTwoFactor?: boolean;
+  /**
+   * The instance's `client_trust_all_channels` flag. The new-device check then also offers the first email address and
+   * the phone number.
+   */
+  clientTrustAllChannels?: boolean;
   /** Email addresses for `email_code` and `email_link` factors. Defaults to the identifier. */
   emails?: readonly string[];
   /** The number the `phone_code` factor sends to. Default `+15555550100`. A second factor lists it masked. */
@@ -127,6 +136,15 @@ function maskedPhone(phoneNumber: string): string {
   return `+${'*'.repeat(phoneNumber.length - 3)}${phoneNumber.slice(-2)}`;
 }
 
+function listsNewDeviceChannels(user: FakeSignInUser): boolean {
+  return Boolean(user.newDevice) && !user.hasTwoFactor;
+}
+
+function newDeviceEmail(email: string, index: number, identifier: string, user: FakeSignInUser): boolean {
+  const typed = isEmailAddress(identifier) ? email === identifier : index === 0;
+  return typed || (index === 0 && Boolean(user.clientTrustAllChannels));
+}
+
 function secondFactorsFor(
   strategy: FakeSignInSecondFactor,
   identifier: string,
@@ -134,14 +152,16 @@ function secondFactorsFor(
 ): SignInSecondFactorJSON[] {
   if (strategy === 'email_code' || strategy === 'email_link') {
     const emails = user.emails?.length ? user.emails : [identifier];
-    return emails.map((email, index) => ({
-      strategy,
-      email_address_id: emailId(index),
-      safe_identifier: email,
-      primary: index === 0,
-    }));
+    return emails.flatMap((email, index) =>
+      !listsNewDeviceChannels(user) || newDeviceEmail(email, index, identifier, user)
+        ? [{ strategy, email_address_id: emailId(index), safe_identifier: email, primary: index === 0 }]
+        : [],
+    );
   }
   if (strategy === 'phone_code') {
+    if (listsNewDeviceChannels(user) && !user.clientTrustAllChannels) {
+      return [];
+    }
     return [
       {
         strategy,

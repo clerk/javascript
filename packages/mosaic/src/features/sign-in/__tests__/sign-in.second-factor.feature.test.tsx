@@ -421,7 +421,11 @@ describe('signing in from a new device', () => {
   );
 
   it('shows the notice on the authenticator app, as legacy does, and keeps it when the session cannot be activated', async () => {
-    const { user } = await signInWithPassword({ secondFactors: ['totp'], newDevice: 'needs_second_factor' });
+    const { user } = await signInWithPassword({
+      secondFactors: ['totp'],
+      newDevice: 'needs_second_factor',
+      hasTwoFactor: true,
+    });
     expect(await totpHeading()).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     const activation = holdRequests('post', ACTIVATION, {}, { once: true });
@@ -443,7 +447,7 @@ describe('signing in from a new device', () => {
 
   it('shows no notice on a second factor the instance has of its own, as legacy does', async () => {
     await signInWithPassword(
-      { secondFactors: ['phone_code'], newDevice: 'needs_second_factor' },
+      { secondFactors: ['phone_code'], newDevice: 'needs_second_factor', hasTwoFactor: true },
       { environment: fapiEnvironment({ attributes: { phone_number: { used_for_second_factor: true } } }) },
     );
 
@@ -452,10 +456,25 @@ describe('signing in from a new device', () => {
     expect(screen.queryByText(NEW_DEVICE_NOTICE)).toBeNull();
   });
 
+  it('offers only the email address typed, as FAPI does without its all-channels flag', async () => {
+    const { fapi } = await signInWithPassword({
+      secondFactors: ['email_code', 'phone_code'],
+      newDevice: 'needs_client_trust',
+      emails: [EMAIL, 'ada.work@example.com'],
+    });
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    await codeSent();
+    expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
+    expect(fapi.signIn.secondFactorPreparations.map(({ identificationId }) => identificationId)).toEqual([EMAIL_ID]);
+  });
+
   it('offers an SMS code and an email code only, and opens on the SMS code', async () => {
     const { user } = await signInWithPassword({
       secondFactors: ['email_code', 'totp', 'backup_code', 'phone_code'],
       newDevice: 'needs_client_trust',
+      clientTrustAllChannels: true,
     });
 
     expect(await phoneCodeHeading()).toBeInTheDocument();
