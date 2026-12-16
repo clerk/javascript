@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { QRCodeSVG } from 'qrcode.react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
@@ -17,6 +17,7 @@ export interface UserProfileAuthenticatorSetupViewProps {
 
 export function UserProfileAuthenticatorSetupView({ secret, uri }: UserProfileAuthenticatorSetupViewProps) {
   const m = useMessages('userProfile').mfa.authenticatorSetup;
+  const qrCodeId = `${useId()}-totp-qr-code`;
   const [showSetupKey, setShowSetupKey] = useState(false);
 
   return (
@@ -54,6 +55,7 @@ export function UserProfileAuthenticatorSetupView({ secret, uri }: UserProfileAu
         ) : (
           <div {...stylex.props(styles.qrCode)}>
             <QRCodeSVG
+              id={qrCodeId}
               value={uri}
               size={160}
               marginSize={4}
