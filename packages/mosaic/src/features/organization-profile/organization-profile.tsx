@@ -2,39 +2,19 @@
 
 import type { ReactNode } from 'react';
 
-import type { APIKeysPageProps } from '../api-keys/api-keys-table';
 import { Profile } from '../profile/profile';
-import type { OrganizationProfileOptions } from './organization-profile.provider';
-import type { OrganizationProfileViewProps } from './organization-profile.view';
-
-/** Everything `<OrganizationProfile />` takes: your own pages and their order, the page it opens on, and where leaving the organization lands. */
-export interface OrganizationProfileProps
-  extends
-    Pick<OrganizationProfileViewProps, 'customPages' | 'pageOrder'>,
-    Pick<OrganizationProfileOptions, 'afterLeaveOrganizationUrl'> {
-  /**
-   * The base the profile's pages are nested under. Two profiles on one page need different bases.
-   *
-   * @default '/organization'
-   */
-  path?: string;
-  /**
-   * Rendered while Clerk is loading. Nothing renders once the answer is that there is no active
-   * organization.
-   */
-  fallback?: ReactNode;
-  /**
-   * Options for the API keys page: `hide` leaves it out of the navigation, `perPage` sets how many
-   * keys a page lists, and `showDescription` adds an optional description when creating a key.
-   */
-  apiKeysProps?: APIKeysPageProps;
-}
+import type { OrganizationProfileProps } from './organization-profile.types';
 
 /**
- * The active organization's profile, the same as `<Profile mode='organization' />`: General, Members when the user may read or manage
- * memberships, and API keys when the instance enables them and the user may use them, with your own
- * pages alongside. It reads the organization from Clerk, so it takes no data. It renders `fallback`
- * until Clerk answers, and nothing at all when there is no active organization or nobody is signed in.
+ * The active Organization's profile, the same as `<Profile mode='organization' />`, with your own pages
+ * alongside the built-in ones. It reads the Organization from Clerk, so it takes no data. It renders
+ * `fallback` until Clerk loads, and nothing at all when there's no active Organization or nobody is
+ * signed in.
+ *
+ * **General** always shows. **Members** shows when the user can read or manage memberships. **Security**
+ * shows when the user can set up the Organization's single sign-on (SSO) or Directory Sync, or when they
+ * can manage SSO bypass and the Organization has an enterprise connection. **API keys** shows when your
+ * app turns them on and the user can use them.
  *
  * @example
  * ```tsx
@@ -42,8 +22,8 @@ export interface OrganizationProfileProps
  * ```
  *
  * @example
- * `fallback` holds the space while Clerk is still answering. Nothing stands in once the answer is
- * that there is no active organization.
+ * `fallback` holds the space while Clerk loads. Nothing renders once Clerk loads if
+ * there's no active Organization.
  * ```tsx
  * <OrganizationProfile fallback={<ProfileSkeleton />} />
  * ```
@@ -58,7 +38,7 @@ export interface OrganizationProfileProps
  * ```
  *
  * @example
- * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the organization.
+ * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the Organization.
  * ```tsx
  * <OrganizationProfile afterLeaveOrganizationUrl='/organizations' />
  * ```

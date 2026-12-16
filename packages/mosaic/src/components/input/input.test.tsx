@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { Input } from './input';
+import { Input, InputContext } from './input';
 
 const atoms = stylex.create({
   spaced: { marginTop: '8px' },
@@ -17,6 +17,37 @@ describe('Mosaic Input', () => {
     expect(input).toHaveAttribute('data-size', 'md');
     expect(input).not.toHaveAttribute('data-disabled');
     expect(input).toBeEnabled();
+  });
+
+  it('reads defaults from InputContext, with own props winning', () => {
+    render(
+      <InputContext.Provider value={{ size: 'lg', variant: 'ghost' }}>
+        <Input aria-label='Name' />
+        <Input
+          size='sm'
+          aria-label='Code'
+        />
+      </InputContext.Provider>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('data-variant', 'ghost');
+    expect(screen.getByRole('textbox', { name: 'Code' })).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('takes any input prop from InputContext, with own props winning', () => {
+    render(
+      <InputContext.Provider value={{ name: 'email', placeholder: 'you@example.com' }}>
+        <Input aria-label='Name' />
+        <Input
+          aria-label='Other'
+          placeholder='Own'
+        />
+      </InputContext.Provider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    expect(input).toHaveAttribute('name', 'email');
+    expect(input).toHaveAttribute('placeholder', 'you@example.com');
+    expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAttribute('placeholder', 'Own');
   });
 
   it.each(['sm', 'md', 'lg'] as const)('reflects the %s size', size => {

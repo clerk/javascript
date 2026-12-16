@@ -24,7 +24,7 @@ export default {
         size: {
           type: 'InputGroupSize',
           doc: '`sm`, `md` or `lg`. The input and addon buttons follow it.',
-          default: "'md'",
+          default: "From `InputGroupContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
         },
         disabled: {
           type: 'boolean',
@@ -49,6 +49,11 @@ export default {
     'InputGroup.End': {
       description: 'A `span` after the input. Sets the defaults for any `Button` inside it.',
       slot: 'cl-input-group-end',
+    },
+  },
+  exports: {
+    InputGroupContext: {
+      description: 'Sets defaults for InputGroup.Root. Explicit props win; a nested group resets these defaults.',
     },
   },
   examples: [

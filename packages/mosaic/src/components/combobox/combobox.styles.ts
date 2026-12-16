@@ -5,7 +5,6 @@ import {
   durationVars,
   easingVars,
   fontFamilyVars,
-  fontWeightVars,
   radiusVars,
   shadowVars,
   space,
@@ -15,7 +14,7 @@ import { inputGroupScope } from '../input-group/input-group.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
 const inset = space['1.5'];
-const optionRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
+const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 
 export const styles = stylex.create({
   positioner: {
@@ -71,46 +70,14 @@ export const styles = stylex.create({
     flexDirection: 'column',
     maxHeight: '16rem',
   },
-  option: {
-    borderRadius: optionRadius,
-    gap: space['1'],
+  item: {
+    borderRadius: itemRadius,
     outline: {
       default: 'none',
       '@media (forced-colors: active)': {
         default: null,
         ':is([data-active])': '2px solid CanvasText',
       },
-    },
-    alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':is([data-active])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      '@media (hover: hover)': {
-        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      },
-    },
-    cursor: {
-      default: 'pointer',
-      ':is([data-disabled])': 'not-allowed',
-    },
-    display: 'flex',
-    flexShrink: 0,
-    fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-sm-size'],
-    fontWeight: fontWeightVars['--cl-font-medium'],
-    opacity: {
-      default: 1,
-      ':is([data-disabled])': 0.5,
-    },
-    paddingInlineEnd: space['1.5'],
-    paddingInlineStart: space['1.5'],
-    position: 'relative',
-    height: space['8'],
-    '::before': {
-      insetBlock: `calc(-1 * ${space['0.5']})`,
-      insetInline: `calc(-1 * ${space['0.5']})`,
-      content: '""',
-      position: 'absolute',
     },
   },
   empty: {
@@ -131,31 +98,11 @@ export const styles = stylex.create({
     },
     textAlign: 'center',
   },
-  media: {
-    alignItems: 'center',
-    aspectRatio: '1/1',
-    display: 'flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    width: space['4'],
-  },
-  label: {
-    flexGrow: 1,
-    minWidth: 0,
-  },
   detail: {
     color: colorVars['--cl-color-foreground-secondary'],
     flexShrink: 0,
     fontVariantNumeric: 'tabular-nums',
     whiteSpace: 'nowrap',
-  },
-  indicator: {
-    alignItems: 'center',
-    display: 'inline-flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    marginInlineStart: 'auto',
-    width: space['4'],
   },
 });
 

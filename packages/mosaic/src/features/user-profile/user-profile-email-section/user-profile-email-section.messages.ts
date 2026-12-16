@@ -11,4 +11,5 @@ export const userProfileEmailSectionMessages = {
     confirm: 'Remove',
     cancel: 'Cancel',
   },
+  linkClientMismatch: 'To verify this email address, open the link on the device and browser where you requested it',
 } as const;

@@ -1114,6 +1114,11 @@ export const faIR: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1587,12 +1592,14 @@ export const faIR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'فهرست همه حساب‌ها',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'ایجاد سازمان',
     action__invitationAccept: 'بپیوندید',
     action__manageOrganization: 'مدیریت',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'درخواست عضویت',
+    membershipListLabel: 'فهرست همه عضویت‌های سازمانی',
     notSelected: 'هیچ سازمانی انتخاب نشده است',
     personalWorkspace: 'حساب شخصی',
     suggestionsAcceptedLabel: 'در انتظار تایید',
@@ -1854,6 +1861,8 @@ export const faIR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1974,6 +1983,8 @@ export const faIR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2100,6 +2111,7 @@ export const faIR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2190,6 +2202,10 @@ export const faIR: LocalizationResource = {
       requireUppercase: 'یک حرف بزرگ',
       sentencePrefix: 'رمز عبور شما باید حاوی',
     },
+    password_confirmation_attempt_remaining: 'رمز عبور نادرست است. ۱ تلاش دیگر باقی مانده است.',
+    password_confirmation_attempts_remaining: 'رمز عبور نادرست است. {{remainingAttempts}} تلاش دیگر باقی مانده است.',
+    password_confirmation_session_ended:
+      'جلسه شما به پایان رسید زیرا به حد مجاز تلاش‌های تأیید رمز عبور رسیدید. حساب شما قفل شده است. برای باز کردن قفل آن با پشتیبانی تماس بگیرید.',
     phone_number_exists: 'این شماره تلفن قبلاً استفاده شده است.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2208,6 +2224,7 @@ export const faIR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'افزونه‌ی کیف پول وب۳ پیدا نشد. برای ادامه، لطفاً یکی نصب کنید.',
     web3_signature_request_rejected: 'درخواست امضا را رد کرده‌اید. برای ادامه دوباره تلاش کنید.',
     web3_solana_signature_generation_failed: 'هنگام ایجاد امضا خطایی رخ داد. برای ادامه دوباره تلاش کنید.',
@@ -2384,6 +2401,9 @@ export const faIR: LocalizationResource = {
         successMessage: 'ایمیل {{identifier}} به حساب شما اضافه شد.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'برای تأیید این آدرس ایمیل، لینک را در دستگاه و مرورگری که از آن درخواست کرده‌اید باز کنید.',
+        },
         formHint: 'ایمیلی حاوی لینک تأیید به این آدرس ایمیل ارسال خواهد شد.',
         formSubtitle: 'روی لینک تأیید در ایمیل ارسال شده به {{identifier}} کلیک کنید',
         formTitle: 'لینک تأیید',
@@ -2445,6 +2465,7 @@ export const faIR: LocalizationResource = {
           'مطمئن شوید که رمزهای عبور مبتنی بر زمان یا یکبار مصرف فعال هستند، سپس اتصال حساب خود را تکمیل کنید.',
         inputLabel__unableToScan2:
           'از طرف دیگر، اگر تأییدکننده‌ی هویت شما از TOTP URI پشتیبانی می‌کند، می‌توانید URI کامل را نیز کپی کنید.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'کدهای تأیید از این تأییدکننده هویت دیگر هنگام ورود به سیستم لازم نخواهند بود.',

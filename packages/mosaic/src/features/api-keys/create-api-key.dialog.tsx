@@ -55,10 +55,7 @@ export function CreateAPIKeyDialog(props: CreateAPIKeyDialogProps) {
         initialFocus={props.secret ? undefined : nameInput}
         finalFocus={props.finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Flow.Root
             value={props.secret ? 'copy' : 'create'}
             state={props}
@@ -159,7 +156,7 @@ function CreateKeyStep(props: CreateAPIKeyDialogProps & { inputRef: Ref<HTMLInpu
           </Field.Root>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           form={form.id}
           isPending={form.isSubmitting}
@@ -168,7 +165,7 @@ function CreateKeyStep(props: CreateAPIKeyDialogProps & { inputRef: Ref<HTMLInpu
         >
           {m.add}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -220,9 +217,9 @@ function CopyKeyStep(props: CreateAPIKeyDialogProps) {
           </InputGroup.Root>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton form={formId}>{m.copyAndClose}</SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

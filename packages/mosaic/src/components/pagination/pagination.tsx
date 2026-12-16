@@ -66,13 +66,20 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
     step = 1,
     siblingCount = 1,
     disabled = false,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     label = 'Pagination',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     rangeLabel = '{start}–{end} of {total}',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     pageSizeLabel = 'Results per page',
     pageSizeLabelCompact = 'Show',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     firstPageLabel = 'First page',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     previousPageLabel = 'Previous page',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     nextPageLabel = 'Next page',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     lastPageLabel = 'Last page',
     xstyle,
     ...rest
@@ -145,9 +152,9 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
                   />
                   <Select.Popup>
                     {pageSizeItems.map(item => (
-                      <Select.Option
+                      <Select.Item
                         key={item.value}
-                        xstyle={styles.pageSizeOption}
+                        xstyle={styles.pageSizeItem}
                         {...item}
                       />
                     ))}

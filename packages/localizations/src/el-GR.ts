@@ -1111,6 +1111,11 @@ export const elGR: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1584,12 +1589,14 @@ export const elGR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Λίστα όλων των λογαριασμών',
     action__closeOrganizationSwitcher: 'Κλείσιμο επιλογέα οργανισμού',
     action__createOrganization: 'Δημιουργία οργανισμού',
     action__invitationAccept: 'Συμμετοχή',
     action__manageOrganization: 'Διαχείριση οργανισμού',
     action__openOrganizationSwitcher: 'Άνοιγμα επιλογέα οργανισμού',
     action__suggestionsAccept: 'Αίτηση συμμετοχής',
+    membershipListLabel: 'Λίστα όλων των συμμετοχών σε οργανισμούς',
     notSelected: 'Δεν επιλέχθηκε οργανισμός',
     personalWorkspace: 'Προσωπικός χώρος εργασίας',
     suggestionsAcceptedLabel: 'Εκκρεμεί έγκριση',
@@ -1747,7 +1754,7 @@ export const elGR: LocalizationResource = {
       clientMismatch: {
         subtitle:
           'Για να συνεχίσετε, ανοίξτε το σύνδεσμο επαλήθευσης στην ίδια συσκευή και φυλλομετρητή που τον ζητήσατε.',
-        title: 'Δεν βρέθηκε έγκυρος σύνδεσμος επαλήθευσης',
+        title: 'Αυτός ο σύνδεσμος επαλήθευσης δεν είναι έγκυρος σε αυτήν τη συσκευή',
       },
       expired: {
         subtitle: 'Επιστροφή στην αρχική καρτέλα για να συνεχίσετε.',
@@ -1853,6 +1860,8 @@ export const elGR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1975,6 +1984,8 @@ export const elGR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2099,6 +2110,7 @@ export const elGR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2200,6 +2212,11 @@ export const elGR: LocalizationResource = {
       requireUppercase: 'ένα κεφαλαίο γράμμα',
       sentencePrefix: 'Ο κωδικός πρόσβασής σας πρέπει να περιέχει',
     },
+    password_confirmation_attempt_remaining: 'Λανθασμένος κωδικός πρόσβασης. Σας απομένει 1 προσπάθεια.',
+    password_confirmation_attempts_remaining:
+      'Λανθασμένος κωδικός πρόσβασης. Σας απομένουν {{remainingAttempts}} προσπάθειες.',
+    password_confirmation_session_ended:
+      'Η συνεδρία σας έληξε επειδή φτάσατε το όριο προσπαθειών επιβεβαίωσης κωδικού πρόσβασης. Ο λογαριασμός σας είναι κλειδωμένος. Επικοινωνήστε με την υποστήριξη για να τον ξεκλειδώσετε.',
     phone_number_exists: 'Αυτός ο αριθμός τηλεφώνου χρησιμοποιείται ήδη. Δοκιμάστε έναν άλλο.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2218,6 +2235,7 @@ export const elGR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Δεν εντοπίστηκε αναγνωριστικό Web3. Παρακαλώ δοκιμάστε ξανά.',
     web3_signature_request_rejected: 'Απορρίψατε το αίτημα υπογραφής. Δοκιμάστε ξανά για να συνεχίσετε.',
     web3_solana_signature_generation_failed:
@@ -2397,6 +2415,10 @@ export const elGR: LocalizationResource = {
         successMessage: 'Το email {{identifier}} έχει προστεθεί στον λογαριασμό σας.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Για να επαληθεύσετε αυτήν τη διεύθυνση email, ανοίξτε τον σύνδεσμο στη συσκευή και τον φυλλομετρητή από τον οποίο τον ζητήσατε.',
+        },
         formHint: 'Θα σταλεί ένα email που περιέχει έναν σύνδεσμο επαλήθευσης σε αυτήν τη διεύθυνση email.',
         formSubtitle: 'Κάντε κλικ στον σύνδεσμο επαλήθευσης στο email που εστάλη στην {{identifier}}',
         formTitle: 'Σύνδεσμος επαλήθευσης',
@@ -2459,6 +2481,7 @@ export const elGR: LocalizationResource = {
           'Βεβαιωθείτε ότι οι κωδικοί που βασίζονται στον χρόνο ή μίας χρήσης είναι ενεργοποιημένοι και ολοκληρώστε τη σύνδεση του λογαριασμού σας.',
         inputLabel__unableToScan2:
           'Εναλλακτικά, εάν η εφαρμογή αυθεντικοποίησής σας υποστηρίζει TOTP URIs, μπορείτε επίσης να αντιγράψετε τον πλήρη URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

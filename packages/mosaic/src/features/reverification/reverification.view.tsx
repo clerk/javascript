@@ -69,7 +69,7 @@ export function ReverificationError({ reason, onClose }: { reason: Reverificatio
         <Card.Description>{copy.description}</Card.Description>
       </Card.Header>
       {onClose ? (
-        <Card.Footer>
+        <Card.Actions>
           <Button
             type='button'
             variant='outline'
@@ -78,7 +78,7 @@ export function ReverificationError({ reason, onClose }: { reason: Reverificatio
           >
             {m.error.close}
           </Button>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
     </>
   );
@@ -99,7 +99,7 @@ export function ReverificationPending() {
       >
         <Spinner />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           type='button'
           disabled
@@ -108,7 +108,7 @@ export function ReverificationPending() {
         >
           {m.continue}
         </Button>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

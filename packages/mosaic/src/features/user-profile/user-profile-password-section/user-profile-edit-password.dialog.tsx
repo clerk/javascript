@@ -113,7 +113,7 @@ export function UserProfileEditPasswordDialog({
           </Field.Content>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -132,7 +132,7 @@ export function UserProfileEditPasswordDialog({
         >
           {m.save}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 
@@ -148,10 +148,7 @@ export function UserProfileEditPasswordDialog({
         variant='card'
         initialFocus={initialFocusRef}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           {reverification ? (
             <Flow.Root
               value={step}

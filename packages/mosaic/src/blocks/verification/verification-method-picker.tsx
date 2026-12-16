@@ -96,22 +96,23 @@ export function VerificationMethodPicker({
               </Item.Root>
             );
           })}
-          {onBack ? (
-            <Button
-              type='button'
-              color='neutral'
-              variant='ghost'
-              disabled={Boolean(pendingMethodId)}
-              onClick={onBack}
-            >
-              {messages.backButton}
-            </Button>
-          ) : null}
         </Item.Group>
-        <Text
-          size='xs'
-          xstyle={styles.helpText}
-        >
+      </Card.Content>
+      {onBack ? (
+        <Card.Actions>
+          <Button
+            type='button'
+            color='neutral'
+            variant='outline'
+            disabled={Boolean(pendingMethodId)}
+            onClick={onBack}
+          >
+            {messages.backButton}
+          </Button>
+        </Card.Actions>
+      ) : null}
+      <Card.Footer xstyle={styles.footer}>
+        <Text>
           {messages.helpText}{' '}
           <Button
             type='button'
@@ -128,7 +129,7 @@ export function VerificationMethodPicker({
             {messages.helpButton}
           </Button>
         </Text>
-      </Card.Content>
+      </Card.Footer>
     </>
   );
 }

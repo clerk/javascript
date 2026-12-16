@@ -2,6 +2,7 @@ import { isOrganizationId } from '@clerk/shared/internal/clerk-js/organization';
 import type { ReactNode } from 'react';
 
 import { useMessages } from '../../localization';
+import type { APIKeysProps } from './api-keys.types';
 import { useAPIKeysTableController, useAPIKeysTableSearchController } from './api-keys-table.controller';
 import { resolveAPIKeysTableMessages } from './api-keys-table.messages';
 import { PAGE_SIZE, useAPIKeysTableModel } from './api-keys-table.model';
@@ -9,16 +10,10 @@ import { APIKeysTableSkeleton } from './api-keys-table.skeleton';
 import type { APIKeysTableMessages } from './api-keys-table.types';
 import { APIKeysTableView } from './api-keys-table.view';
 
-export interface APIKeysTableProps {
+export interface APIKeysTableProps extends Pick<APIKeysProps, 'perPage' | 'showDescription'> {
   subject: string;
-  perPage?: number;
-  showDescription?: boolean;
   messages?: Partial<APIKeysTableMessages>;
   fallback?: ReactNode;
-}
-
-export interface APIKeysPageProps extends Pick<APIKeysTableProps, 'perPage' | 'showDescription'> {
-  hide?: boolean;
 }
 
 export function APIKeysTable(props: APIKeysTableProps) {

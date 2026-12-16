@@ -31,6 +31,12 @@ import {
   ERROR_CODES,
 } from '@clerk/shared/internal/clerk-js/constants';
 import { hasMultipleEnterpriseConnections } from '@clerk/shared/internal/clerk-js/enterpriseSSOFactors';
+import {
+  CLERK_ENVIRONMENT_STORAGE_ENTRY,
+  PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY,
+  SafeLocalStorage,
+} from '@clerk/shared/internal/clerk-js/localStorage';
+import { PASSWORD_CONFIRMATION_NOTICE_TTL } from '@clerk/shared/internal/clerk-js/passwordConfirmation';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import {
   getTaskEndpoint,
@@ -175,7 +181,6 @@ import {
   stripOrigin,
   web3,
 } from '../utils';
-import { CLERK_ENVIRONMENT_STORAGE_ENTRY, SafeLocalStorage } from '../utils/localStorage';
 import { memoizeListenerCallback } from '../utils/memoizeStateListenerCallback';
 import { AuthCookieService } from './auth/AuthCookieService';
 import { CaptchaHeartbeat } from './auth/CaptchaHeartbeat';
@@ -2006,16 +2011,35 @@ export class Clerk implements ClerkInterface {
         );
       }
 
+      const blockingActiveContext = this.session === null ? this.#authService?.getBlockingActiveContext() : undefined;
+      let clientRefreshed = false;
+      const refreshClient = async () => {
+        const sessionsBeforeReload = this.client?.sessions;
+        await this.client?.reload();
+        clientRefreshed = this.client?.sessions !== sessionsBeforeReload;
+      };
+
       if (typeof session === 'string') {
         const sessionId = session;
         const findSession = () =>
           (this.client?.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? null;
         session = findSession();
         if (!session) {
-          await this.client.reload();
+          await refreshClient();
           session = findSession();
         }
       }
+
+      if (session && blockingActiveContext && !clientRefreshed) {
+        const sessionId = session.id;
+        await refreshClient().catch(error => {
+          debugLogger.warn('Client reload failed when setting active session', { error, sessionId }, 'clerk');
+        });
+        session =
+          (this.client.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? session;
+      }
+
+      const activationContext = session && clientRefreshed ? blockingActiveContext : undefined;
 
       const onBeforeSetActive: SetActiveHook =
         typeof window !== 'undefined' && typeof window.__internal_onBeforeSetActive === 'function'
@@ -2124,6 +2148,12 @@ export class Clerk implements ClerkInterface {
         const token = await newSession?.getToken();
         if (!token) {
           eventBus.emit(events.TokenUpdate, { token: null });
+        } else if (newSession && activationContext) {
+          this.#authService?.writeActivationCookie(token, {
+            sessionId: newSession.id,
+            organizationId: newSession.lastActiveOrganizationId || '',
+            expectedContext: activationContext,
+          });
         }
       } catch (error) {
         if (ClerkOfflineError.is(error)) {
@@ -2525,7 +2555,11 @@ export class Clerk implements ClerkInterface {
 
   public redirectToSignIn = async (options?: SignInRedirectOptions): Promise<unknown> => {
     if (inBrowser()) {
-      return this.navigate(this.buildSignInUrl(options));
+      const url = this.buildSignInUrl(options);
+      if (url && new URL(url, window.location.href).origin !== window.location.origin) {
+        SafeLocalStorage.removeItem(`${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${this.publishableKey}`);
+      }
+      return this.navigate(url);
     }
     return;
   };
@@ -3089,10 +3123,7 @@ export class Clerk implements ClerkInterface {
       if (this.session) {
         return;
       }
-      if (opts.broadcast) {
-        eventBus.emit(events.UserSignOut, null);
-      }
-      return this.setActive({ session: null });
+      return this.#completeSignOut(opts);
     } catch (err) {
       // `/client` can fail with either a 401, a 403, 500 or network errors.
       // 401 is already handled internally in our fetcher.
@@ -3104,6 +3135,31 @@ export class Clerk implements ClerkInterface {
         throw err;
       }
     }
+  };
+
+  /**
+   * Completes a sign-out that FAPI already performed, such as when a failed password
+   * confirmation ended the session and the piggybacked client no longer contains it.
+   *
+   * @internal
+   */
+  public __internal_handleSessionEnded = (client?: ClientResource): Promise<void> => {
+    SafeLocalStorage.setItem(
+      `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${this.publishableKey}`,
+      `${this.publishableKey}:${Date.now()}`,
+      PASSWORD_CONFIRMATION_NOTICE_TTL,
+    );
+    if (client) {
+      this.updateClient(client);
+    }
+    return this.#completeSignOut({ broadcast: true });
+  };
+
+  #completeSignOut = (opts: { broadcast: boolean }): Promise<void> => {
+    if (opts.broadcast) {
+      eventBus.emit(events.UserSignOut, null);
+    }
+    return this.setActive({ session: null });
   };
 
   public __internal_handleUnauthenticatedDevBrowser = async (): Promise<void> => {
@@ -3844,11 +3900,14 @@ export class Clerk implements ClerkInterface {
     });
 
     /**
-     * Background tabs get notified of cross-tab signout events.
+     * Background tabs get notified of cross-tab signout and client change events.
      */
     this.#broadcastChannel?.addEventListener('message', (event: MessageEvent) => {
       if (event.data?.type === 'signout') {
         void this.handleUnauthenticated({ broadcast: false });
+      }
+      if (event.data?.type === 'client-changed') {
+        Client.markClientStale();
       }
     });
 
@@ -3857,6 +3916,14 @@ export class Clerk implements ClerkInterface {
      */
     eventBus.on(events.UserSignOut, () => {
       this.#broadcastChannel?.postMessage({ type: 'signout' });
+    });
+
+    eventBus.on(events.ClientChanged, () => {
+      try {
+        this.#broadcastChannel?.postMessage({ type: 'client-changed' });
+      } catch (error) {
+        debugLogger.warn('Failed to notify other tabs of a client change', { error }, 'clerk');
+      }
     });
 
     eventBus.on(events.EnvironmentUpdate, () => {
@@ -3942,6 +4009,10 @@ export class Clerk implements ClerkInterface {
    */
   #updateAccessors = (session?: SignedInSessionResource | null, options?: { dangerouslySkipEmit?: boolean }) => {
     const { session: newSession, organization, user } = this.#getAccessorsFromSession(session);
+
+    if (newSession?.status === 'active' && (this.session?.id !== newSession.id || this.session?.status !== 'active')) {
+      SafeLocalStorage.removeItem(`${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${this.publishableKey}`);
+    }
 
     this.session = newSession;
     this.organization = organization;

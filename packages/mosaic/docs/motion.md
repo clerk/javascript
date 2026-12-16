@@ -42,7 +42,7 @@ Reuse `card.styles.ts` (`Card.Banner`) for a row that opens around content. `Fie
 
 The content leads and the row follows: no hard clip edge is ever visible, and the row moves fast only while its content is invisible. Break either and one motion reads as two.
 
-- **Enter.** The row opens on `--cl-ease-enter` at `slow`. The surface waits one `fast`, then fades in at `fast` on `--cl-ease-enter` and scales from `0.96` at `base` on `--cl-ease-default`, about the top edge.
+- **Enter.** The row opens on `--cl-ease-enter` at `slow`. The surface waits one `fast`, then fades in at `fast` on `--cl-ease-enter`. It does not scale.
 - **Exit.** The surface leaves at once, at `fast` on `--cl-ease-exit`. The row collapses on `--cl-ease-in-out` at `slow` with no delay; its slow start holds the row near rest until the content is gone. Do not delay the collapse.
 - **Inline text** with no box, such as a field error, takes the opacity timing and delay only, with no transform.
 - The `slow` row duration was tuned on a 54px row. Treat it as soft guidance for other heights and check per frame.
@@ -50,7 +50,7 @@ The content leads and the row follows: no hard clip edge is ever visible, and th
 - **The clip layer spans into the implicit second row.** An `fr` track resolves twice, so an item stretched to the track alone lags the wrapper's edge.
 - Padding on the clip layer holds the `0fr` track open, so put the content's spacing on margins one level down.
 - The wrapper cannot sit in a grid parent with a gap, since a closed row still costs the gap. Use a flex or gapless parent.
-- The fade on the clipped edge is a static mask on the wrapper. `INSET` in `card.styles.ts` is both the mask length and the surface's top margin and must stay one constant. Do not animate `mask-size`. A hard line at the moving edge means the clip layer and wrapper heights differ; compare them per frame.
+- The fade on the clipped edge is a static mask on the wrapper. `HALF_GAP` in `card.styles.ts` is both the mask length and the surface's top margin and must stay one constant. Do not animate `mask-size`. A hard line at the moving edge means the clip layer and wrapper heights differ; compare them per frame.
 
 ### The measured-height variant
 
@@ -62,7 +62,7 @@ The content leads and the row follows: no hard clip edge is ever visible, and th
 
 ### Reduced motion for a row
 
-The row takes `transition-property: none` and snaps. The surface keeps its fade and pins its scale, and its entrance delay goes to `instant`.
+The row takes `transition-property: none` and snaps. The surface keeps its fade, and its entrance delay goes to `instant`.
 
 ## Color and state changes
 

@@ -2,6 +2,7 @@ import { logger } from '@clerk/shared/logger';
 import React from 'react';
 
 import { Icon } from '../../components/icon';
+import { Panel } from '../../components/panel';
 import { useMessages } from '../../localization';
 import type {
   OrganizationProfilePageId,
@@ -11,12 +12,12 @@ import { organizationProfilePageList } from '../organization-profile/organizatio
 import type { ProfilePage, ProfilePageGroup, ProfilePagesViewProps } from '../profile-pages/profile-pages.view';
 import { ProfilePagesView } from '../profile-pages/profile-pages.view';
 import { ORGANIZATION_PAGE_PREFIX, USER_PROFILE_PAGE_ICONS, userProfileNavEntries } from './user-profile.layout';
-import type { CustomProfilePage, UserProfilePageId, UserProfilePages } from './user-profile.types';
+import type { UserProfilePageId, UserProfilePages, UserProfileProps } from './user-profile.types';
 
-export interface UserProfileViewProps extends Omit<
-  ProfilePagesViewProps,
-  'label' | 'groups' | 'activePage' | 'onPageChange'
-> {
+export interface UserProfileViewProps
+  extends
+    Omit<ProfilePagesViewProps, 'label' | 'groups' | 'activePage' | 'onPageChange'>,
+    Pick<UserProfileProps, 'customPages' | 'pageOrder'> {
   /** Names the surface, and the dialog it opens in. Defaults to the `userProfile.label` message. */
   label?: string;
   /**
@@ -25,13 +26,6 @@ export interface UserProfileViewProps extends Omit<
    */
   activePage: UserProfilePageId | `organization/${OrganizationProfilePageId}` | (string & {});
   pages: UserProfilePages;
-  /** Pages of the consumer's own, added to the navigation after the built-ins. */
-  customPages?: readonly CustomProfilePage[];
-  /**
-   * The order the navigation runs in, by id: a built-in page's id, or a custom page's `path`. Ids
-   * left out keep their default place behind the ones named.
-   */
-  pageOrder?: readonly (UserProfilePageId | (string & {}))[];
   /** Adds the organization's pages, in a group of their own. */
   organization?: OrganizationProfilePageListOptions;
   onPageChange: (page: UserProfileViewProps['activePage']) => void;
@@ -52,8 +46,9 @@ export const UserProfileView = React.forwardRef<HTMLDivElement, UserProfileViewP
   const accountPages = userProfilePageList({ pages, customPages, pageOrder }, m.pages);
   const groups: ProfilePageGroup[] = organization
     ? [
-        { label: m.accountGroup, pages: accountPages },
+        { id: 'account', label: m.accountGroup, pages: accountPages },
         {
+          id: 'organization',
           label: m.organizationGroup,
           pages: organizationProfilePageList(organization, organizationLabels).map(page => ({
             ...page,
@@ -61,7 +56,7 @@ export const UserProfileView = React.forwardRef<HTMLDivElement, UserProfileViewP
           })),
         },
       ]
-    : [{ pages: accountPages }];
+    : [{ id: 'account', pages: accountPages }];
   if (accountPages.length === 0) {
     logger.warnOnce('[Clerk] UserProfile has no pages to show.');
   }
@@ -83,7 +78,19 @@ function userProfilePageList(
 ): ProfilePage[] {
   return userProfileNavEntries({ pages, customPages, pageOrder }).map(entry =>
     entry.custom
-      ? { id: entry.id, label: entry.custom.label, icon: entry.custom.icon, content: entry.custom.content }
+      ? {
+          id: entry.id,
+          label: entry.custom.label,
+          icon: entry.custom.icon,
+          content: (
+            <Panel.Root>
+              <Panel.Body>
+                <Panel.Title>{entry.custom.label}</Panel.Title>
+                {entry.custom.content}
+              </Panel.Body>
+            </Panel.Root>
+          ),
+        }
       : {
           id: entry.id,
           label: labels[entry.id],

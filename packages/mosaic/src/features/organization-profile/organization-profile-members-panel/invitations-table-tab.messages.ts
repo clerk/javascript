@@ -23,4 +23,8 @@ export const invitationsTableTabMessages = {
   previousPage: 'Previous invitations page',
   nextPage: 'Next invitations page',
   pageSize: 'Results per page',
+  range: '{start}–{end} of {total}',
+  pageSizeCompact: 'Show',
+  firstPage: 'First page',
+  lastPage: 'Last page',
 } as const;

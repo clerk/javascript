@@ -1,3 +1,4 @@
+import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
 import type { TaskSetupMfaReadyModel } from '@clerk/mosaic/features/task-setup-mfa/task-setup-mfa.controller';
 import { useTaskSetupMfaController } from '@clerk/mosaic/features/task-setup-mfa/task-setup-mfa.controller';
 import type { TaskSetupMfaMethod } from '@clerk/mosaic/features/task-setup-mfa/task-setup-mfa.types';
@@ -43,6 +44,12 @@ interface HarnessProps {
   withPhones?: boolean;
 }
 
+const APPLICATION_LOGO = applicationLogo({
+  logoImageUrl: 'https://avatars.githubusercontent.com/u/49538330?v=4',
+  applicationName: 'Acme',
+  homeUrl: 'https://example.com',
+});
+
 function fakeModel({ methods = ['sms', 'authenticator'], withPhones = true }: HarnessProps, onComplete: () => void) {
   const knownPhones = withPhones ? phones : [];
   const model: TaskSetupMfaReadyModel = {
@@ -52,6 +59,7 @@ function fakeModel({ methods = ['sms', 'authenticator'], withPhones = true }: Ha
     isOnTask: true,
     onLeave: () => {},
     renderBranding: true,
+    applicationLogo: APPLICATION_LOGO,
     applicationName: 'Acme',
     identifier: 'alice@example.com',
     methods,

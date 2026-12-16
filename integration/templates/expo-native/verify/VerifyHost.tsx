@@ -20,6 +20,7 @@ import { type Destination, homeLinksFor } from '../screens/destinations';
 import { EmbeddedProfile } from '../screens/EmbeddedProfile';
 import { Home } from '../screens/Home';
 import { NativeModules } from '../screens/NativeModules';
+import { NativeToWeb } from '../screens/NativeToWeb';
 import { readClientTokenKept, TokenCache } from '../screens/TokenCache';
 import { publishableKeyFailure, type VerifyFailure, type VerifyLaunch } from './launch';
 import { type VerifyState, verifyStateJson, type VerifyTicket } from './state';
@@ -159,7 +160,11 @@ function RoutedHost({ launch, clientTokenKeptAtLaunch }: RoutedHostProps): React
     );
   }, [isLoaded, isSignedIn, launch.signInTicket, signIn]);
 
-  const showsAuthView = opened === 'auth' || opened === 'nativeAuth';
+  const showsAuthView =
+    opened === 'auth' ||
+    opened === 'authPreferringEmailCode' ||
+    opened === 'authWithSignUpMetadata' ||
+    opened === 'nativeAuth';
   const finished = showsAuthView
     ? authView.isAuthFlowComplete
     : !homeLinksFor(Boolean(isSignedIn)).some(link => link.opens === opened);
@@ -220,6 +225,22 @@ function RoutedHost({ launch, clientTokenKeptAtLaunch }: RoutedHostProps): React
           isDismissible={false}
         />
       );
+    case 'authPreferringEmailCode':
+      return (
+        <AuthView
+          mode={launch.authMode}
+          isDismissible={false}
+          preferredEmailStrategy='email_code'
+        />
+      );
+    case 'authWithSignUpMetadata':
+      return (
+        <AuthView
+          mode={launch.authMode}
+          isDismissible={false}
+          unsafeMetadata={{ referralCode: 'SPRING26' }}
+        />
+      );
     case 'nativeAuth':
       return (
         <AuthView
@@ -237,6 +258,8 @@ function RoutedHost({ launch, clientTokenKeptAtLaunch }: RoutedHostProps): React
       return <EmbeddedProfile onHostBack={goHome} />;
     case 'nativeModules':
       return <NativeModules />;
+    case 'nativeToWeb':
+      return <NativeToWeb onDone={goHome} />;
   }
 }
 

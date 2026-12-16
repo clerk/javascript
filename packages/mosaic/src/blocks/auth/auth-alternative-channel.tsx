@@ -5,7 +5,7 @@ import type { ReactNode, Ref } from 'react';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Field } from '../../components/field';
-import type { FieldFeedback, UseFormResult } from '../../components/form';
+import type { UseFormResult } from '../../components/form';
 import { PhoneInput } from '../../components/phone-input';
 import { fill } from '../../localization';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
@@ -33,9 +33,7 @@ interface AuthAlternativeChannelProps<TValues extends { phoneNumber: string }> {
   messages: AuthAlternativeChannelMessages;
   channel: AuthProvider;
   applicationName: string;
-  logo?: { src: string; alt: string };
   form: UseFormResult<TValues>;
-  errorMessage?: string;
   globalErrorMessage?: string;
   isPending: boolean;
   isDisabled: boolean;
@@ -49,9 +47,7 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
   messages,
   channel,
   applicationName,
-  logo,
   form,
-  errorMessage,
   globalErrorMessage,
   isPending,
   isDisabled,
@@ -62,21 +58,12 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
 }: AuthAlternativeChannelProps<TValues>) {
   const { ref: phoneFieldRef, ...phone } = form.registerValue('phoneNumber');
   const phoneRef = useMergeRefs<HTMLElement>([phoneFieldRef, focusRef, useFlowAutoFocus<HTMLInputElement>()]);
-  const feedback: FieldFeedback | undefined = errorMessage ? { type: 'error', message: errorMessage } : undefined;
+  const { feedback } = form.fields.phoneNumber;
   const provider = channel.name;
 
   return (
     <>
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{fill(messages.title, { applicationName, provider })}</Card.Title>
         <Card.Description>{fill(messages.description, { provider })}</Card.Description>
       </Card.Header>
@@ -117,28 +104,28 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         </Form>
         <AuthCaptcha />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
+        <SubmitButton
+          form={form.id}
+          disabled={!form.canSubmit}
+          focusableWhenDisabled
+          isPending={isPending}
+          pendingLabel={messages.pendingLabel}
+        >
+          {messages.primaryActionLabel}
+        </SubmitButton>
         {onCancel ? (
           <Button
             type='button'
             variant='outline'
             color='neutral'
-            fullWidth
             disabled={isDisabled}
             onClick={onCancel}
           >
             {messages.secondaryActionLabel}
           </Button>
         ) : null}
-        <SubmitButton
-          form={form.id}
-          fullWidth
-          isPending={isPending}
-          pendingLabel={messages.pendingLabel}
-        >
-          {messages.primaryActionLabel}
-        </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

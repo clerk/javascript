@@ -5,6 +5,7 @@ import React from 'react';
 
 import type { SpinDelayOptions } from '../../hooks/use-spin-delay';
 import { useSpinDelay } from '../../hooks/use-spin-delay';
+import { useContextProps } from '../../primitives/utils/context';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
@@ -53,9 +54,10 @@ export const ProviderButton = React.forwardRef<HTMLButtonElement, ProviderButton
     shortLabel,
     badge,
     isPending = false,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     pendingLabel = 'pending',
     spinDelay,
-    size = 'md',
+    size: sizeProp,
     disabled: disabledProp,
     focusableWhenDisabled = false,
     xstyle,
@@ -63,8 +65,7 @@ export const ProviderButton = React.forwardRef<HTMLButtonElement, ProviderButton
   },
   ref,
 ) {
-  const defaults = React.useContext(ButtonContext);
-  const disabled = defaults.disabled || disabledProp || false;
+  const { size = 'md', disabled = false } = useContextProps({ size: sizeProp, disabled: disabledProp }, ButtonContext);
   const showPending = useSpinDelay(isPending || null, spinDelay) !== null;
 
   return (

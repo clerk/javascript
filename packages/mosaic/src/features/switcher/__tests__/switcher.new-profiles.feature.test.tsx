@@ -17,7 +17,7 @@ import {
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { PortalProvider } from '../../../primitives/portal';
-import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
 import { signedIn as withConnectedAccounts } from '../../user-profile/user-profile-connected-accounts-section/__tests__/user-profile-connected-accounts.fixtures';
 import type { SwitcherProps } from '../switcher';
 import { Switcher } from '../switcher';
@@ -128,8 +128,8 @@ describe('Switcher with experimental.newProfiles', () => {
   });
 
   it.each([
-    { name: 'combined', props: {}, expected: 'profile/account' },
-    { name: 'user-only', props: { mode: 'user' as const }, expected: 'user-profile/account' },
+    { name: 'combined', props: {}, expected: 'l.modal.profile' },
+    { name: 'user-only', props: { mode: 'user' as const }, expected: 'l.modal.user' },
   ])('opens the $name profile as a modal, so an OAuth connection returns to it', async ({ props, expected }) => {
     await renderWithNewProfiles(props, withConnectedAccounts([]));
     const request = holdRequests('post', '/v1/me/external_accounts');
@@ -141,7 +141,7 @@ describe('Switcher with experimental.newProfiles', () => {
 
     const body = new URLSearchParams(await request.requests[0]?.text());
     const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get('__clerk_mosaic_modal')).toBe(expected);
+    expect(params.get(expected)).toBe('');
     expect(params.has('__clerk_modal_state')).toBe(false);
     request.fail();
   });

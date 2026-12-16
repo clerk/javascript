@@ -34,9 +34,9 @@ export function Default() {
             <Heading size='sm'>Ada Lovelace</Heading>
             <Text>ada@example.com</Text>
           </Card.Header>
-          <Card.Footer>
+          <Card.Actions>
             <Button color='negative'>Sign out of all accounts</Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Popover.Popup>
     </Popover.Root>

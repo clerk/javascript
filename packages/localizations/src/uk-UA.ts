@@ -1109,6 +1109,11 @@ export const ukUA: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1579,12 +1584,14 @@ export const ukUA: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Список усіх облікових записів',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Створити організацію',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Управління організацією',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Request to join',
+    membershipListLabel: 'Список усіх членств в організаціях',
     notSelected: 'Організація не обрана',
     personalWorkspace: 'Особистий робочий простір',
     suggestionsAcceptedLabel: 'Pending approval',
@@ -1736,8 +1743,9 @@ export const ukUA: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle:
+          'Щоб продовжити, відкрийте посилання для підтвердження на пристрої та в браузері, з яких ви почали вхід',
+        title: 'Посилання для підтвердження недійсне для цього пристрою',
       },
       expired: {
         subtitle: 'Поверніться на початкову вкладку, щоб продовжити.',
@@ -1842,6 +1850,8 @@ export const ukUA: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1961,6 +1971,8 @@ export const ukUA: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2085,6 +2097,7 @@ export const ukUA: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2177,6 +2190,10 @@ export const ukUA: LocalizationResource = {
       requireUppercase: 'букву у верхньому регістрі',
       sentencePrefix: 'Ваш пароль повинен містити',
     },
+    password_confirmation_attempt_remaining: 'Неправильний пароль. У вас залишилася 1 спроба.',
+    password_confirmation_attempts_remaining: 'Неправильний пароль. Залишилося спроб: {{remainingAttempts}}.',
+    password_confirmation_session_ended:
+      'Ваш сеанс завершено, оскільки ви досягли ліміту спроб підтвердження пароля. Ваш обліковий запис заблоковано. Зверніться до служби підтримки, щоб розблокувати його.',
     phone_number_exists: 'Цей номер телефону вже використовується. Спробуйте інший.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2195,6 +2212,7 @@ export const ukUA: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Ви відхилили запит на підпис. Будь ласка, спробуйте ще раз, щоб продовжити.',
     web3_solana_signature_generation_failed:
@@ -2371,6 +2389,10 @@ export const ukUA: LocalizationResource = {
         successMessage: 'Адресу електронної пошти {{identifier}} було додано до вашого облікового запису.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Щоб підтвердити цю адресу електронної пошти, відкрийте посилання на пристрої та в браузері, з яких ви його запитали',
+        },
         formHint: 'На цю адресу електронної пошти буде надіслано верифікаційне посилання.',
         formSubtitle: 'Натисніть на верифікаційне посилання в листі, відправленому на {{identifier}}',
         formTitle: 'Верифікаційне посилання',
@@ -2432,6 +2454,7 @@ export const ukUA: LocalizationResource = {
           "Переконайтеся, що ввімкнено одноразові паролі на основі часу, потім завершіть зв'язування свого облікового запису.",
         inputLabel__unableToScan2:
           'Крім того, якщо ваш додаток аутентифікації підтримує URI TOTP, ви також можете скопіювати повний URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

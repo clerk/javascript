@@ -63,26 +63,63 @@ export function Descriptions() {
   );
 }
 
+const seats = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'billing', label: 'Billing manager', description: 'No seats left.', disabled: true },
+  { value: 'basic', label: 'Basic member' },
+  { value: 'member', label: 'Member' },
+];
+
+/** The arrow keys reach the disabled row, but typing skips it. */
+export function Disabled() {
+  return (
+    <Field.Root xstyle={styles.stack}>
+      <Field.Label>Role</Field.Label>
+      <Select.Root
+        items={seats}
+        defaultValue='admin'
+      >
+        <Select.Trigger />
+        <Select.Popup />
+      </Select.Root>
+    </Field.Root>
+  );
+}
+
 const organizations = [
   { value: 'acme', label: 'Acme Inc.', description: 'Owner', initials: 'AI' },
   { value: 'globex', label: 'Globex', description: 'Member', initials: 'GX' },
   { value: 'initech', label: 'Initech', initials: 'IN' },
 ];
 
-/** Rows lead with an avatar; the trigger shows the label only. */
 export function Media() {
+  const [value, setValue] = useState('acme');
+  const selected = organizations.find(organization => organization.value === value);
   return (
     <Field.Root xstyle={styles.stack}>
       <Field.Label>Organization</Field.Label>
       <Select.Root
         items={organizations}
-        defaultValue='acme'
+        value={value}
+        onValueChange={setValue}
         alignItemWithTrigger={false}
       >
-        <Select.Trigger />
+        <Select.Trigger>
+          {selected ? (
+            <Select.Media>
+              <Avatar.Root
+                shape='square'
+                size='fit'
+              >
+                <Avatar.Fallback>{selected.initials}</Avatar.Fallback>
+              </Avatar.Root>
+            </Select.Media>
+          ) : null}
+          <Select.Value />
+        </Select.Trigger>
         <Select.Popup>
           {organizations.map(organization => (
-            <Select.Option
+            <Select.Item
               key={organization.value}
               value={organization.value}
               label={organization.label}
@@ -99,7 +136,8 @@ export function Media() {
                 <Select.Label>{organization.label}</Select.Label>
                 {organization.description ? <Select.Description>{organization.description}</Select.Description> : null}
               </Select.Content>
-            </Select.Option>
+              <Select.ItemIndicator />
+            </Select.Item>
           ))}
         </Select.Popup>
       </Select.Root>
@@ -232,6 +270,56 @@ export function Multiple() {
       <Select.Trigger>{renderLanguages}</Select.Trigger>
       <Select.Popup />
     </Select.Root>
+  );
+}
+
+/** A select-all row selects every enabled option, shows a dash while only some are selected, and clears them all on a second press. */
+export function SelectAll() {
+  return (
+    <Select.Root
+      items={languages}
+      multiple
+      defaultValue={['javascript']}
+    >
+      <Select.Trigger>{renderLanguages}</Select.Trigger>
+      <Select.Popup>
+        <Select.SelectAll label='Select all' />
+        <Select.Separator />
+        {languages.map(language => (
+          <Select.Item
+            key={language.value}
+            {...language}
+          />
+        ))}
+      </Select.Popup>
+    </Select.Root>
+  );
+}
+
+export function MaxSelected() {
+  return (
+    <Field.Root xstyle={styles.stack}>
+      <Field.Label>Languages</Field.Label>
+      <Select.Root
+        items={languages}
+        multiple
+        maxSelected={3}
+        defaultValue={['javascript', 'typescript']}
+      >
+        <Select.Trigger>{renderLanguages}</Select.Trigger>
+        <Select.Popup>
+          <Select.SelectAll label='Select all' />
+          <Select.Separator />
+          {languages.map(language => (
+            <Select.Item
+              key={language.value}
+              {...language}
+            />
+          ))}
+        </Select.Popup>
+      </Select.Root>
+      <Field.Description>Pick up to 3.</Field.Description>
+    </Field.Root>
   );
 }
 

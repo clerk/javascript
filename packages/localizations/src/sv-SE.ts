@@ -1109,6 +1109,11 @@ export const svSE: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1580,12 +1585,14 @@ export const svSE: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista över alla konton',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Skapa organisation',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Hantera organisation',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Request to join',
+    membershipListLabel: 'Lista över alla organisationsmedlemskap',
     notSelected: 'Ingen organisation vald',
     personalWorkspace: 'Personligt Arbetsområde',
     suggestionsAcceptedLabel: 'Pending approval',
@@ -1846,6 +1853,8 @@ export const svSE: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1967,6 +1976,8 @@ export const svSE: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2091,6 +2102,7 @@ export const svSE: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2182,6 +2194,10 @@ export const svSE: LocalizationResource = {
       requireUppercase: 'Kräver stora bokstäver',
       sentencePrefix: 'Lösenordet måste innehålla',
     },
+    password_confirmation_attempt_remaining: 'Felaktigt lösenord. Du har 1 försök kvar.',
+    password_confirmation_attempts_remaining: 'Felaktigt lösenord. Du har {{remainingAttempts}} försök kvar.',
+    password_confirmation_session_ended:
+      'Din session har avslutats eftersom du nådde gränsen för försök att bekräfta lösenordet. Ditt konto är låst. Kontakta supporten för att låsa upp det.',
     phone_number_exists: 'Detta telefonnummer är taget. Vänligen prova ett annat.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2200,6 +2216,7 @@ export const svSE: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Du avvisade signaturbegäran. Försök igen för att fortsätta.',
     web3_solana_signature_generation_failed:
@@ -2376,6 +2393,10 @@ export const svSE: LocalizationResource = {
         successMessage: 'E-postadressen {{identifier}} har lagts till i ditt konto.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'För att verifiera den här e-postadressen, öppna länken på den enhet och i den webbläsare där du begärde den',
+        },
         formHint: 'Ett e-postmeddelande med en verifieringslänk kommer att skickas till denna e-postadress.',
         formSubtitle: 'Klicka på verifieringslänken i e-postmeddelandet som skickats till {{identifier}}',
         formTitle: 'Verifieringslänk',
@@ -2436,6 +2457,7 @@ export const svSE: LocalizationResource = {
           'Se till att tidsbaserade eller engångslösenord är aktiverade och slutför sedan länkningen till ditt konto.',
         inputLabel__unableToScan2:
           'Alternativt, om din autentiseringsapp stödjer TOTP URI kan du också kopiera hela URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verifieringskoder från denna autentiseringsapp kommer inte längre att krävas vid inloggning.',

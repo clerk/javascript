@@ -5,6 +5,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Checkbox } from './checkbox';
+import { CheckboxContext } from './checkbox.context';
 import { styles } from './checkbox.styles';
 
 const atoms = stylex.create({
@@ -105,5 +106,31 @@ describe('Mosaic Checkbox', () => {
     expect(ref.current).toBe(input);
     expect(input).toHaveAttribute('name', 'rows');
     expect(input).toHaveAttribute('value', '1');
+  });
+
+  it('takes defaults from CheckboxContext, with its own props winning', () => {
+    render(
+      <CheckboxContext.Provider value={{ checked: true, disabled: true, size: 'sm' }}>
+        <Checkbox
+          aria-label='Defaults'
+          readOnly
+        />
+        <Checkbox
+          aria-label='Overrides'
+          checked={false}
+          disabled={false}
+          size='md'
+          readOnly
+        />
+      </CheckboxContext.Provider>,
+    );
+    const defaults = screen.getByRole('checkbox', { name: 'Defaults' });
+    expect(defaults).toBeChecked();
+    expect(defaults).toBeDisabled();
+    expect(defaults.parentElement).toHaveAttribute('data-size', 'sm');
+    const overrides = screen.getByRole('checkbox', { name: 'Overrides' });
+    expect(overrides).not.toBeChecked();
+    expect(overrides).toBeEnabled();
+    expect(overrides.parentElement).toHaveAttribute('data-size', 'md');
   });
 });

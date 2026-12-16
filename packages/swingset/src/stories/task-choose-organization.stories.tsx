@@ -1,3 +1,4 @@
+import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
 import type { CreateOrganizationReadyModel } from '@clerk/mosaic/features/create-organization/create-organization.controller';
 import {
   useCreateOrganizationController,
@@ -60,6 +61,12 @@ const initialSuggestions: OrganizationListSuggestion[] = [
   { kind: 'suggestion', id: 'sug_1', organizationId: 'org_4', name: 'Umbrella', status: 'pending' },
 ];
 
+const APPLICATION_LOGO = applicationLogo({
+  logoImageUrl: 'https://avatars.githubusercontent.com/u/49538330?v=4',
+  applicationName: 'Acme',
+  homeUrl: 'https://example.com',
+});
+
 const createOrganization: CreateOrganizationReadyModel = {
   status: 'ready',
   slugEnabled: true,
@@ -92,6 +99,7 @@ function TaskChooseOrganizationHarness({
     status: 'ready',
     applicationName: 'Acme',
     renderBranding: true,
+    applicationLogo: APPLICATION_LOGO,
     hidePersonal: true,
     organizationsLoading: false,
     identifier: 'alice@example.com',
@@ -215,6 +223,7 @@ export function Loading(_args: Record<string, unknown>) {
       canCreate
       identifier='alice@example.com'
       renderBranding
+      applicationLogo={APPLICATION_LOGO}
     />
   );
 }

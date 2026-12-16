@@ -1,0 +1,68 @@
+import type { RouteName } from '../../routing/routes';
+import type { AuthSessionOverride } from '../auth-flow/auth-flow.types';
+import type { SignInNext, SignInResult, SignInStatus } from './sign-in.types';
+
+export const signInRoutes = {
+  start: '',
+  factorOne: 'factor-one',
+  factorTwo: 'factor-two',
+  clientTrust: 'client-trust',
+} as const;
+
+export type SignInRoute = RouteName<typeof signInRoutes>;
+
+const STATUS_NEXT = {
+  complete: 'finish',
+  first_factor: 'factorOne',
+  identifier: 'stay',
+  second_factor: 'factorTwo',
+  client_trust: 'clientTrust',
+  new_password: 'stay',
+  protect: 'stay',
+  transfer: 'stay',
+  unknown: 'stay',
+} as const satisfies Record<SignInStatus, 'finish' | SignInRoute | 'stay'>;
+
+function hasScreen(route: SignInRoute, result: SignInResult): boolean {
+  switch (route) {
+    case 'start':
+      return true;
+    case 'factorOne':
+      return Boolean(result.startingMethod) || result.noMethods;
+    case 'factorTwo':
+    case 'clientTrust':
+      return Boolean(result.factorTwo.startingMethod);
+  }
+}
+
+/** What the flow does with a result a screen on `from` returned. A status with no screen yet stays. */
+export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
+  if (result.status === 'complete') {
+    return { type: 'finish', sessionId: result.sessionId };
+  }
+  const next = STATUS_NEXT[result.status];
+  return next !== 'stay' && next !== from && hasScreen(next, result)
+    ? { type: 'route', route: next }
+    : { type: 'stay' };
+}
+
+/**
+ * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws or with no
+ * first factors at all, and stays for any later status, as `ui`'s does. Factor-two and the new-device check each need
+ * the sign-in to be waiting on them, and a sign-in waiting on the other one moves there. A complete sign-in lists no
+ * factors, and keeps its route while its session activates or after activating fails.
+ */
+export function correctRoute(
+  route: SignInRoute,
+  override: AuthSessionOverride<never>,
+  result: SignInResult,
+): SignInRoute {
+  if (override.type !== 'none' || route === 'start' || result.status === 'complete') {
+    return route;
+  }
+  if (route === 'factorOne') {
+    return result.status !== 'identifier' && hasScreen('factorOne', result) ? 'factorOne' : 'start';
+  }
+  const next = STATUS_NEXT[result.status];
+  return (next === 'factorTwo' || next === 'clientTrust') && hasScreen(next, result) ? next : 'start';
+}

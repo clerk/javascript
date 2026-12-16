@@ -4,6 +4,7 @@ import { Button } from '../../components/button';
 import { Icon } from '../../components/icon';
 import { Section } from '../../components/section';
 import { Plus } from '../../icons/glyphs/plus';
+import { useMessages } from '../../localization';
 
 export function UserProfileSecurityList({
   sectionRef,
@@ -24,6 +25,7 @@ export function UserProfileSecurityList({
   addControl?: ReactNode;
   children: ReactNode;
 }) {
+  const m = useMessages('userProfile');
   return (
     <Section.Root>
       <Section.Group
@@ -46,7 +48,7 @@ export function UserProfileSecurityList({
                 onClick={onAdd}
               >
                 <Icon glyph={Plus} />
-                Add
+                {m.security.add}
               </Button>
             </Section.Actions>
           ) : null}

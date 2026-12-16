@@ -3,7 +3,19 @@ import { isClerkAPIResponseError } from '@clerk/shared/error';
 import { inertProps } from '@clerk/shared/inert';
 import { ERROR_CODES, SIGN_UP_MODES } from '@clerk/shared/internal/clerk-js/constants';
 import { clerkInvalidFAPIResponse } from '@clerk/shared/internal/clerk-js/errors';
-import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import {
+  PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY,
+  SafeLocalStorage,
+} from '@clerk/shared/internal/clerk-js/localStorage';
+import {
+  isPasswordConfirmationNotice,
+  PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM,
+} from '@clerk/shared/internal/clerk-js/passwordConfirmation';
+import {
+  forwardClerkQueryParams,
+  getClerkQueryParam,
+  removeClerkQueryParam,
+} from '@clerk/shared/internal/clerk-js/queryParams';
 import { useClerk } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
@@ -36,7 +48,7 @@ import {
   withRedirectToSignInTask,
 } from '../../common';
 import { useCoreSignIn, useEnvironment, useSignInContext } from '../../contexts';
-import { Col, descriptors, Flow, localizationKeys } from '../../customizables';
+import { Col, descriptors, Flow, localizationKeys, useLocalizations } from '../../customizables';
 import { CaptchaElement } from '../../elements/CaptchaElement';
 import { useIsWebAuthnSupported, useLoadingStatus } from '../../hooks';
 import { useSupportEmail } from '../../hooks/useSupportEmail';
@@ -104,11 +116,28 @@ const useAutoFillPasskey = ({ enabled }: { enabled: boolean }) => {
 
 function SignInStartInternal(): JSX.Element {
   const card = useCardState();
+  const { setError } = card;
+  const { t } = useLocalizations();
   const clerk = useClerk();
+  const hasCheckedSessionEndedNotice = useRef(false);
+  useEffect(() => {
+    if (hasCheckedSessionEndedNotice.current) {
+      return;
+    }
+    hasCheckedSessionEndedNotice.current = true;
+    const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${clerk.publishableKey}`;
+    removeClerkQueryParam(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM);
+    if (isPasswordConfirmationNotice(SafeLocalStorage.getItem(key, null), clerk.publishableKey)) {
+      SafeLocalStorage.removeItem(key);
+      setError(t(localizationKeys('unstable__errors.password_confirmation_session_ended')));
+    }
+  }, [clerk.publishableKey, setError, t]);
   const status = useLoadingStatus();
   const { userSettings, authConfig } = useEnvironment();
   const signIn = useCoreSignIn();
-  const { navigate } = useRouter();
+  const { navigate, queryParams } = useRouter();
+  const navigateWithTicket = (to: string) =>
+    queryParams.__clerk_ticket ? navigate(to, { searchParams: forwardClerkQueryParams() }) : navigate(to);
   const ctx = useSignInContext();
   const { afterSignInUrl, signUpUrl, waitlistUrl, isCombinedFlow, signUpIfMissingEnabled, navigateOnSetActive } = ctx;
   const supportEmail = useSupportEmail();
@@ -261,7 +290,11 @@ function SignInStartInternal(): JSX.Element {
        * For instances with Enterprise SSO enabled, perform sign in with password only when it is allowed for the identified user.
        */
       const passwordField = fields.find(f => f.name === 'password')?.value;
-      if (!passwordField || signInResource.supportedFirstFactors?.some(ff => ff.strategy === 'enterprise_sso')) {
+      if (
+        !passwordField ||
+        signInResource.supportedFirstFactors?.some(ff => ff.strategy === 'enterprise_sso') ||
+        !signInResource.supportedFirstFactors?.some(ff => ff.strategy === 'password')
+      ) {
         return signInResource;
       }
       return signInResource.attemptFirstFactor({ strategy: 'password', password: passwordField });
@@ -357,28 +390,34 @@ function SignInStartInternal(): JSX.Element {
     }
   };
 
-  const authenticateWithEnterpriseSSO = useCallback(async () => {
-    const redirectUrl = ctx.ssoCallbackUrl;
-    const redirectUrlComplete = ctx.afterSignInUrl || '/';
+  const authenticateWithEnterpriseSSO = useCallback(
+    async (navigateToProtectCheck: (to: string) => Promise<unknown> = navigate) => {
+      const redirectUrl = ctx.ssoCallbackUrl;
+      const redirectUrlComplete = ctx.afterSignInUrl || '/';
 
-    try {
-      await signIn.authenticateWithRedirect({
-        strategy: 'enterprise_sso',
-        redirectUrl,
-        redirectUrlComplete,
-        oidcPrompt: chatGPTSIWCOIDCPrompt(ctx.oidcPrompt, ctx.queryParams),
-        continueSignIn: true,
-      });
-    } catch (err) {
-      // Preparing the hand-off can itself raise a challenge. No redirect was issued and the sign-in
-      // is sitting on the gate instead. Handled here because the callers' recovery path drops
-      // errors that didn't come from the API.
-      if (isProtectCheckRequiredError(err) && navigateOnSignInProtectGate(signIn, navigate, 'protect-check')) {
-        return;
+      try {
+        await signIn.authenticateWithRedirect({
+          strategy: 'enterprise_sso',
+          redirectUrl,
+          redirectUrlComplete,
+          oidcPrompt: chatGPTSIWCOIDCPrompt(ctx.oidcPrompt, ctx.queryParams),
+          continueSignIn: true,
+        });
+      } catch (err) {
+        // Preparing the hand-off can itself raise a challenge. No redirect was issued and the sign-in
+        // is sitting on the gate instead. Handled here because the callers' recovery path drops
+        // errors that didn't come from the API.
+        if (
+          isProtectCheckRequiredError(err) &&
+          navigateOnSignInProtectGate(signIn, navigateToProtectCheck, 'protect-check')
+        ) {
+          return;
+        }
+        throw err;
       }
-      throw err;
-    }
-  }, [ctx.afterSignInUrl, ctx.oidcPrompt, ctx.queryParams, ctx.ssoCallbackUrl, navigate, signIn]);
+    },
+    [ctx.afterSignInUrl, ctx.oidcPrompt, ctx.queryParams, ctx.ssoCallbackUrl, navigate, signIn],
+  );
 
   const attemptToRecoverFromSignInError = async (e: any) => {
     if (!e.errors) {
@@ -491,7 +530,7 @@ function SignInStartInternal(): JSX.Element {
         ticket: organizationTicket,
       })
       .then(res => {
-        if (navigateOnSignInProtectGate(res, navigate, 'protect-check')) {
+        if (navigateOnSignInProtectGate(res, navigateWithTicket, 'protect-check')) {
           return;
         }
         switch (res.status) {
@@ -500,7 +539,7 @@ function SignInStartInternal(): JSX.Element {
               return navigate('factor-one');
             }
 
-            return authenticateWithEnterpriseSSO();
+            return authenticateWithEnterpriseSSO(navigateWithTicket);
           }
           case 'needs_second_factor':
             return navigate('factor-two');
@@ -520,8 +559,10 @@ function SignInStartInternal(): JSX.Element {
           }
         }
       })
-      .catch(err => {
-        return attemptToRecoverFromSignInError(err);
+      .catch(async err => {
+        await attemptToRecoverFromSignInError(err);
+        status.setIdle();
+        card.setIdle();
       })
       .finally(() => {
         // Keep the card in loading state during SSO redirect to prevent UI flicker
@@ -935,6 +976,7 @@ const InstantPasswordRow = ({
         actionLabel={show ? localizationKeys('formFieldAction__forgotPassword') : undefined}
         onActionClicked={show ? onForgotPasswordClick : undefined}
         tabIndex={show ? undefined : -1}
+        autoComplete='current-password'
         ref={ref}
       />
     </Form.ControlRow>

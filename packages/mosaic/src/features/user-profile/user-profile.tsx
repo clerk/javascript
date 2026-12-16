@@ -2,36 +2,14 @@
 
 import type { ReactNode } from 'react';
 
-import type { APIKeysPageProps } from '../api-keys/api-keys-table';
 import { Profile } from '../profile/profile';
-import type { UserProfileOptions } from './user-profile.provider';
-import type { UserProfileViewProps } from './user-profile.view';
-
-/** Everything `<UserProfile />` takes: your own pages and their order, the page it opens on, and the OAuth scopes it asks for. */
-export interface UserProfileProps
-  extends Pick<UserProfileViewProps, 'customPages' | 'pageOrder'>, Pick<UserProfileOptions, 'additionalOAuthScopes'> {
-  /**
-   * The base the profile's pages are nested under. Two profiles on one page need different bases.
-   *
-   * @default '/user'
-   */
-  path?: string;
-  /**
-   * Rendered while Clerk is loading. Nothing renders once the answer is that nobody is signed in.
-   */
-  fallback?: ReactNode;
-  /**
-   * Options for the API keys page: `hide` leaves it out of the navigation, `perPage` sets how many
-   * keys a page lists, and `showDescription` adds an optional description when creating a key.
-   */
-  apiKeysProps?: APIKeysPageProps;
-}
+import type { UserProfileProps } from './user-profile.types';
 
 /**
- * The signed-in user's profile: Account, Security, and API keys when the instance enables them,
- * with your own pages alongside. It is `<Profile mode='user' />`, so it never lists the active
- * organization's pages. It reads the user from Clerk, so it takes no data. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in.
+ * The signed-in user's profile: Account, Security, and API keys when your app turns them on,
+ * with your own pages alongside. It's `<Profile mode='user' />`, so it never lists the active
+ * Organization's pages. It reads the user from Clerk, so it takes no data. It renders
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx
@@ -39,8 +17,8 @@ export interface UserProfileProps
  * ```
  *
  * @example
- * `fallback` holds the space while Clerk is still answering. Nothing stands in once the answer is
- * that nobody is signed in.
+ * `fallback` holds the space while Clerk loads. Nothing renders once Clerk loads if
+ * nobody is signed in.
  * ```tsx
  * <UserProfile fallback={<ProfileSkeleton />} />
  * ```

@@ -18,7 +18,9 @@ export const styles = stylex.create({
     inset: 0,
     borderRadius: 'inherit',
     alignItems: 'center',
+    // eslint-disable-next-line mosaic/use-style-tokens -- Crop controls need fixed contrast over photographs independent of the application color scheme.
     backgroundColor: 'color-mix(in oklab, oklch(0 0 0) 50%, transparent)',
+    // eslint-disable-next-line mosaic/use-style-tokens -- Crop controls need fixed contrast over photographs independent of the application color scheme.
     color: 'oklch(1 0 0)',
     display: 'flex',
     justifyContent: 'center',
@@ -108,6 +110,7 @@ export const styles = stylex.create({
       borderRadius: radiusVars['--cl-radius-full'],
       borderStyle: 'solid',
       borderWidth: '1px',
+      // eslint-disable-next-line mosaic/use-style-tokens -- Crop controls need fixed contrast over photographs independent of the application color scheme.
       backgroundColor: 'oklch(1 0 0)',
       boxShadow: shadowVars['--cl-shadow-sm'],
       height: THUMB,
@@ -129,6 +132,7 @@ export const styles = stylex.create({
       borderStyle: 'solid',
       borderWidth: '1px',
       appearance: 'none',
+      // eslint-disable-next-line mosaic/use-style-tokens -- Crop controls need fixed contrast over photographs independent of the application color scheme.
       backgroundColor: 'oklch(1 0 0)',
       boxShadow: shadowVars['--cl-shadow-sm'],
       height: THUMB,
@@ -136,7 +140,10 @@ export const styles = stylex.create({
       width: THUMB,
     },
   },
-  footerActions: {
+  cropActions: {
+    justifyContent: 'space-between',
+  },
+  endActions: {
     columnGap: space['2'],
     display: 'flex',
   },

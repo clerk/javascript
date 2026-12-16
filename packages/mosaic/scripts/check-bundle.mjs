@@ -1,6 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, relative, resolve } from 'node:path';
 
+import { baseSheet, optionalSheets } from './stylex-sheets.mjs';
+
 const packageDir = resolve(process.argv[2] ?? resolve(import.meta.dirname, '..'));
 const distDir = resolve(packageDir, 'dist');
 const jsFiles = (await readdir(distDir, { recursive: true })).filter(file => file.endsWith('.js'));
@@ -13,7 +15,12 @@ const unitEntryFiles = Object.entries(packageJson.exports)
 const glyphEntryFiles = Object.entries(packageJson.exports)
   .filter(([subpath]) => subpath.startsWith('./icons/glyphs/'))
   .map(([, target]) => entryFile(target));
-const entryFiles = [entryFile(packageJson.exports['.']), ...unitEntryFiles, ...glyphEntryFiles];
+const entryFiles = [
+  entryFile(packageJson.exports['.']),
+  entryFile(packageJson.exports['./ui']),
+  ...unitEntryFiles,
+  ...glyphEntryFiles,
+];
 
 const isClientModule = source => source.startsWith("'use client';") || source.startsWith('"use client";');
 const importsOf = source =>
@@ -84,6 +91,36 @@ if (!sources.some(source => /(?:from|import)\s*['"]@floating-ui\/react(?:\/[^'"]
   throw new Error('Published Mosaic JS does not import @floating-ui/react; it should be an external dependency.');
 }
 
+const classesIn = async fileName =>
+  new Set([...(await readFile(resolve(distDir, fileName), 'utf8')).matchAll(/\.(x[a-z0-9]+)/g)].map(m => m[1]));
+const baseClasses = await classesIn(baseSheet.fileName);
+const sheets = await Promise.all(
+  optionalSheets.map(async sheet => ({ ...sheet, classes: await classesIn(sheet.fileName) })),
+);
+const unstyled = jsFiles
+  .map((file, index) => ({ file, source: sources[index] ?? '' }))
+  .filter(({ file }) => file.endsWith('.styles.js'))
+  .map(({ file, source }) => {
+    const sheet = sheets.find(({ components }) => file.startsWith(components));
+    const classes = [...source.matchAll(/\{([^{}]*?)\$\$css: true\s*\}/g)].flatMap(([, block]) =>
+      [...(block ?? '').matchAll(/:\s*"([^"]*)"/g)].flatMap(m => (m[1] ?? '').split(' ')),
+    );
+    const missing = classes.filter(name => name && !baseClasses.has(name) && !sheet?.classes.has(name));
+    return { file, sheet, missing };
+  })
+  .filter(({ missing }) => missing.length > 0);
+if (unstyled.length > 0) {
+  throw new Error(
+    unstyled
+      .map(({ file, sheet, missing }) =>
+        sheet
+          ? `${file} uses ${missing.length} StyleX classes that neither ${baseSheet.fileName} nor ${sheet.fileName} defines. Export it from ${sheet.entry} so the CSS build extracts its styles.`
+          : `${file} uses ${missing.length} StyleX classes that ${baseSheet.fileName} does not define. Export it from ${baseSheet.entry} so the CSS build extracts its styles.`,
+      )
+      .join('\n'),
+  );
+}
+
 console.log(
-  '✅ Mosaic bundle is client-boundaried, imports @clerk/shared and @floating-ui/react, and is free of UI, Emotion, and StyleX runtime imports',
+  '✅ Mosaic bundle is client-boundaried, imports @clerk/shared and @floating-ui/react, is free of UI, Emotion, and StyleX runtime imports, and every StyleX class ships in styles.css or the sheet that owns its component',
 );

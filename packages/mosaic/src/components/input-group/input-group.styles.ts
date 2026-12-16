@@ -100,9 +100,9 @@ export const textSizes = stylex.create({
   },
   lg: {
     fontSize: {
-      default: typeScaleVars['--cl-text-base-size'],
-      '@media (pointer: coarse)': `max(1rem, ${typeScaleVars['--cl-text-base-size']})`,
+      default: typeScaleVars['--cl-text-sm-size'],
+      '@media (pointer: coarse)': `max(1rem, ${typeScaleVars['--cl-text-sm-size']})`,
     },
-    lineHeight: 1.375,
+    lineHeight: typeScaleVars['--cl-text-sm-leading'],
   },
 });

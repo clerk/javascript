@@ -4,12 +4,13 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import type { TypographyColor, TypographySize } from '../../styles/typography.styles';
 import { colors, sizes, styles as typographyStyles } from '../../styles/typography.styles';
-import { useContextProps } from '../../utils/context';
 import { styles as headingStyles } from './heading.styles';
 import type { HeadingLevel } from './heading-level';
 
@@ -38,7 +39,15 @@ export const Heading = React.forwardRef<HTMLHeadingElement, HeadingProps>(functi
   const Tag = `h${level}` as const;
   const props = mergeStyleProps(
     themeProps('heading', { size, color }),
-    stylex.props(reset.base, typographyStyles.base, headingStyles.base, sizes[size], colors[color], xstyle),
+    stylex.props(
+      reset.base,
+      focusOutline.programmatic,
+      typographyStyles.base,
+      headingStyles.base,
+      sizes[size],
+      colors[color],
+      xstyle,
+    ),
     rest,
   );
 

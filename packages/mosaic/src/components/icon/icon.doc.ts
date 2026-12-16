@@ -29,7 +29,7 @@ export default {
         'Renders the `glyph` as an `svg`, or its override. Takes its color from `currentColor` unless the container sets one.',
       slot: 'cl-icon',
       props: {
-        glyph: { type: 'IconComponent', doc: 'The glyph component, from `src/icons/glyphs`.' },
+        glyph: { type: 'IconComponent', doc: 'The glyph component, from `@clerk/mosaic/icons/glyphs/<name>`.' },
         size: {
           type: "'sm' | 'md' | 'lg' | 'inherit'",
           doc: '`sm`, `md`, `lg`, or `inherit` to follow the font size.',

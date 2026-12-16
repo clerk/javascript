@@ -1084,6 +1084,88 @@ describe('SignInStart', () => {
         });
       });
     });
+
+    it('does not attempt password first factor on Enterprise SSO instances when user only supports email_code', async () => {
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.withEmailAddress();
+        f.withPassword();
+        f.withEnterpriseSso();
+      });
+
+      fixtures.signIn.create.mockResolvedValueOnce({
+        status: 'needs_first_factor',
+        supportedFirstFactors: [
+          {
+            strategy: 'email_code',
+            emailAddressId: 'idn_123',
+            safeIdentifier: 'hello@clerk.com',
+          },
+        ],
+        attemptFirstFactor: fixtures.signIn.attemptFirstFactor,
+      } as any);
+
+      const { userEvent, container } = render(<SignInStart />, { wrapper });
+
+      const emailField = screen.getByLabelText(/email address/i);
+      await userEvent.type(emailField, 'hello@clerk.com');
+
+      const instantPasswordField = container.querySelector('#password-field') as Element;
+      expect(instantPasswordField).not.toBeNull();
+      fireEvent.change(instantPasswordField, { target: { value: 'some-password' } });
+
+      const form = container.querySelector('form') as Element;
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        expect(fixtures.signIn.create).toHaveBeenCalledWith({
+          identifier: 'hello@clerk.com',
+        });
+        expect(fixtures.router.navigate).toHaveBeenCalledWith('factor-one');
+      });
+
+      expect(fixtures.signIn.attemptFirstFactor).not.toHaveBeenCalled();
+    });
+
+    it('attempts password first factor on Enterprise SSO instances when user supports password', async () => {
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.withEmailAddress();
+        f.withPassword();
+        f.withEnterpriseSso();
+      });
+
+      fixtures.signIn.attemptFirstFactor.mockResolvedValueOnce({
+        status: 'complete',
+        createdSessionId: 'sess_123',
+      } as any);
+      fixtures.signIn.create.mockResolvedValueOnce({
+        status: 'needs_first_factor',
+        supportedFirstFactors: [
+          {
+            strategy: 'password',
+          },
+        ],
+        attemptFirstFactor: fixtures.signIn.attemptFirstFactor,
+      } as any);
+
+      const { userEvent, container } = render(<SignInStart />, { wrapper });
+
+      const emailField = screen.getByLabelText(/email address/i);
+      await userEvent.type(emailField, 'hello@clerk.com');
+
+      const instantPasswordField = container.querySelector('#password-field') as Element;
+      expect(instantPasswordField).not.toBeNull();
+      fireEvent.change(instantPasswordField, { target: { value: 'some-password' } });
+
+      const form = container.querySelector('form') as Element;
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        expect(fixtures.signIn.attemptFirstFactor).toHaveBeenCalledWith({
+          strategy: 'password',
+          password: 'some-password',
+        });
+      });
+    });
   });
 
   describe('Instant password field a11y', () => {
@@ -1096,6 +1178,7 @@ describe('SignInStart', () => {
 
       const passwordField = container.querySelector('#password-field') as HTMLElement;
       expect(passwordField).not.toBeNull();
+      expect(passwordField).toHaveAttribute('autocomplete', 'current-password');
 
       const row = passwordField.closest('[class*="formFieldRow"]') as HTMLElement;
       expect(row).toHaveAttribute('aria-hidden', 'true');

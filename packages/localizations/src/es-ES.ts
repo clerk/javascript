@@ -1115,6 +1115,11 @@ export const esES: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1589,12 +1594,14 @@ export const esES: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista de todas las cuentas',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Crear Organización',
     action__invitationAccept: 'Unirse',
     action__manageOrganization: 'Administrar Organización',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Solicitar unirse',
+    membershipListLabel: 'Lista de todas las pertenencias a organizaciones',
     notSelected: 'Ninguna organización seleccionada',
     personalWorkspace: 'Espacio de trabajo personal',
     suggestionsAcceptedLabel: 'Aprobación pendiente',
@@ -1748,7 +1755,7 @@ export const esES: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'El cliente no coincide con el solicitado. Por favor, intente de nuevo.',
-        title: 'Error de cliente no coincidente',
+        title: 'Este enlace de verificación no es válido en este dispositivo',
       },
       expired: {
         subtitle: 'Regrese a la pestaña original para continuar.',
@@ -1853,6 +1860,8 @@ export const esES: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1973,6 +1982,8 @@ export const esES: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2097,6 +2108,7 @@ export const esES: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2192,6 +2204,10 @@ export const esES: LocalizationResource = {
       requireUppercase: 'Al menos una letra mayúscula',
       sentencePrefix: 'Tu contraseña debe contener:',
     },
+    password_confirmation_attempt_remaining: 'Contraseña incorrecta. Te queda 1 intento.',
+    password_confirmation_attempts_remaining: 'Contraseña incorrecta. Te quedan {{remainingAttempts}} intentos.',
+    password_confirmation_session_ended:
+      'Tu sesión ha finalizado porque has alcanzado el límite de intentos de confirmación de contraseña. Tu cuenta está bloqueada. Ponte en contacto con el soporte para desbloquearla.',
     phone_number_exists: 'Este número de teléfono ya está en uso. Por favor, inténtelo con otro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2210,6 +2226,7 @@ export const esES: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Has rechazado la solicitud de firma. Inténtalo de nuevo para continuar.',
     web3_solana_signature_generation_failed:
@@ -2387,6 +2404,10 @@ export const esES: LocalizationResource = {
         successMessage: 'El correo electrónico {{identifier}} se ha agregado a su cuenta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar esta dirección de correo electrónico, abra el enlace en el dispositivo y navegador desde los que lo solicitó',
+        },
         formHint:
           'Se enviará un correo electrónico con un enlace de verificación a esta dirección de correo electrónico.',
         formSubtitle: 'Haga clic en el enlace de verificación en el correo electrónico enviado a {{identifier}}',
@@ -2450,6 +2471,7 @@ export const esES: LocalizationResource = {
           'Asegúrese de que las contraseñas basadas en el tiempo o de un solo uso estén habilitadas, luego termine de vincular su cuenta.',
         inputLabel__unableToScan2:
           'Alternativamente, si su autenticador admite TOTP URIs, también puede copiar el URI completo.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'El código de verificación de este autenticador ya no será necesario al iniciar sesión.',

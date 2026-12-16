@@ -73,10 +73,7 @@ function ConfirmCard<Payload>({
   });
 
   return (
-    <Card.Root
-      elevation='overlay'
-      renderBranding={false}
-    >
+    <Card.Root renderBranding={false}>
       {reverification ? (
         <Flow.Root
           value={step}
@@ -112,6 +109,7 @@ export function ConfirmShell<Payload>({
   trigger,
   initialFocus,
   finalFocus,
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone callers retain the existing fallback; features supply their own localized cancel label.
   cancelLabel = 'Cancel',
   ...card
 }: ConfirmShellProps<Payload>) {

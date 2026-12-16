@@ -81,7 +81,7 @@ export interface UseFormResult<TValues extends object> {
   touch: (name: keyof TValues) => void;
   submit: () => void;
   handleSubmit: (event: { preventDefault: () => void }) => void;
-  reset: (values?: TValues) => void;
+  reset: (values?: TValues | ((current: TValues) => TValues)) => void;
 }
 
 type ElementRef = (element: HTMLElement | null) => void;
@@ -172,7 +172,14 @@ export function useForm<TValues extends object, TResult = unknown>(
     },
     [submit],
   );
-  const reset = useCallback((nextValues?: TValues) => send({ type: 'RESET', values: nextValues }), [send]);
+  const reset = useCallback(
+    (nextValues?: TValues | ((current: TValues) => TValues)) =>
+      send({
+        type: 'RESET',
+        values: typeof nextValues === 'function' ? nextValues(actor.getSnapshot().context.values) : nextValues,
+      }),
+    [actor, send],
+  );
 
   const register = <K extends TextFieldName<TValues>>(name: K): RegisteredField<TValues, K> => ({
     name,

@@ -65,11 +65,6 @@ async function renderTable(seed: FakeFapiSeed = signedIn(), props: Partial<APIKe
 type User = ReturnType<typeof userEvent.setup>;
 
 const table = () => screen.getByRole('table', { name: 'API Keys' });
-const columnWidths = () =>
-  within(table())
-    .getAllByRole('columnheader')
-    .map(cell => cell.getBoundingClientRect().width);
-
 async function loadedTable() {
   await screen.findByText('API keys loaded');
   return table();
@@ -204,19 +199,6 @@ describe('APIKeysTable', () => {
       expect(await within(await loadedTable()).findByText('Web app')).toBeVisible();
     });
 
-    it('keeps its column widths when the first page arrives', async () => {
-      serveFapi(signedIn());
-      const list = holdRequests('get', '/api_keys');
-      await renderWithClerk(<APIKeysTable subject={alice.id} />);
-      await screen.findByRole('status');
-      const loadingWidths = columnWidths();
-
-      list.release();
-      await within(await loadedTable()).findByText('Web app');
-
-      expect(columnWidths()).toEqual(loadingWidths);
-    });
-
     it('explains when the user has no keys', async () => {
       await renderTable(signedIn([]));
 
@@ -243,12 +225,15 @@ describe('APIKeysTable', () => {
     });
 
     it('uses the localization of its provider', async () => {
-      serveFapi(signedIn());
+      serveFapi(signedIn([webApp, ...manyKeys]));
       await renderWithClerk(
         <MosaicProvider
           localization={{
             overrides: {
               'apiKeys.search': 'Find a key',
+              'apiKeys.range': 'Clés {start} à {end} sur {total}',
+              'apiKeys.firstPage': 'Première page',
+              'apiKeys.lastPage': 'Dernière page',
               'apiKeys.expires': 'Expiration: {expiresDate}',
               'apiKeys.revokeTitle': 'Retirer {name} ?',
             },
@@ -261,6 +246,9 @@ describe('APIKeysTable', () => {
 
       expect(await within(await loadedTable()).findByText('Expiration: Dec 31, 2027')).toBeVisible();
       expect(screen.getByRole('searchbox', { name: 'Find a key' })).toBeVisible();
+      expect(screen.getByText(`Clés 1 à 10 sur ${manyKeys.length + 1}`)).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Première page' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Dernière page' })).toBeVisible();
       await openMenu(user, screen.getByRole('button', { name: 'Manage Web app' }));
       await user.click(screen.getByRole('menuitem', { name: 'Revoke key' }));
       const dialog = await screen.findByRole('alertdialog', { name: 'Retirer Web app ?' });

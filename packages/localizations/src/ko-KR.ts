@@ -1111,6 +1111,11 @@ export const koKR: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1578,12 +1583,14 @@ export const koKR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: '모든 계정 목록',
     action__closeOrganizationSwitcher: '조직 전환기 닫기',
     action__createOrganization: '조직 만들기',
     action__invitationAccept: '참여',
     action__manageOrganization: '조직 관리',
     action__openOrganizationSwitcher: '조직 전환기 열기',
     action__suggestionsAccept: '참여 요청',
+    membershipListLabel: '모든 조직 멤버십 목록',
     notSelected: '선택한 조직 없음',
     personalWorkspace: '개인 워크스페이스',
     suggestionsAcceptedLabel: '승인 대기',
@@ -1839,6 +1846,8 @@ export const koKR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1959,6 +1968,8 @@ export const koKR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2083,6 +2094,7 @@ export const koKR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2176,6 +2188,10 @@ export const koKR: LocalizationResource = {
       requireUppercase: '대문자',
       sentencePrefix: '비밀번호에는 다음이 꼭 포함돼야 해요',
     },
+    password_confirmation_attempt_remaining: '비밀번호가 올바르지 않습니다. 남은 시도 횟수: 1회',
+    password_confirmation_attempts_remaining: '비밀번호가 올바르지 않습니다. 남은 시도 횟수: {{remainingAttempts}}회',
+    password_confirmation_session_ended:
+      '비밀번호 확인 시도 횟수 한도에 도달하여 세션이 종료되었습니다. 계정이 잠겼습니다. 잠금을 해제하려면 지원팀에 문의하세요.',
     phone_number_exists: '이 전화번호는 이미 사용 중이에요. 다른 번호를 시도해 주세요.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2194,6 +2210,7 @@ export const koKR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 지갑 확장 프로그램을 찾을 수 없어요. 계속하려면 설치해 주세요.',
     web3_signature_request_rejected: '서명 요청을 거부했어요. 계속하려면 다시 시도해 주세요.',
     web3_solana_signature_generation_failed: '서명을 생성하는 동안 오류가 발생했어요. 계속하려면 다시 시도해 주세요.',
@@ -2366,6 +2383,9 @@ export const koKR: LocalizationResource = {
         successMessage: '{{identifier}} 이메일이 계정에 추가됐어요.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: '이 이메일 주소를 인증하려면 링크를 요청한 기기와 브라우저에서 열어 주세요.',
+        },
         formHint: '인증 링크가 포함된 이메일이 이 이메일 주소로 전송돼요.',
         formSubtitle: '{{identifier}}에게 전송된 이메일의 링크를 클릭해 주세요.',
         formTitle: '인증 링크',
@@ -2421,6 +2441,7 @@ export const koKR: LocalizationResource = {
         infoText__unableToScan: '인증 장치에서 새 로그인 방법을 만든 다음 아래 키를 입력해 주세요.',
         inputLabel__unableToScan1: '시간 기반 또는 일회용 비밀번호가 켜져 있는지 확인한 뒤 계정 연결을 완료해 주세요.',
         inputLabel__unableToScan2: '인증 앱이 TOTP URI를 지원한다면 전체 URI를 복사해도 돼요.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: '로그인할 때 더 이상 이 인증자의 인증 코드가 필요하지 않아요.',

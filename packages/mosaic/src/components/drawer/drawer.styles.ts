@@ -5,7 +5,9 @@ import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } fr
 // The dialog's scrim, and the nested value a dialog paints over a `profile` or a `card` — see
 // `dialog.styles.ts` for the composite arithmetic. A sheet opening from inside a profile dialog is
 // the same relationship as a prompt opening there, and takes the same scrim.
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing sheet scrim and exit curve; changing them requires separate visual motion review.
 const BASE_SCRIM = 'color-mix(in oklab, oklch(0 0 0) 40%, transparent)';
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing sheet scrim and exit curve; changing them requires separate visual motion review.
 const NESTED_SCRIM = 'color-mix(in oklab, oklch(0 0 0) 46.67%, transparent)';
 // Safari 26 samples the bar color once, at mount, and skips layers under ~0.15 opacity.
 const SCRIM_ENTER_OPACITY = 0.2;
@@ -66,6 +68,11 @@ export const styles = stylex.create({
     position: 'fixed',
   },
 
+  /** With `repositionInputs`, the box starts where iOS has panned the visible band to. */
+  viewportKeyboard: {
+    paddingBlockStart: 'var(--_cl-keyboard-offset, 0px)',
+  },
+
   /**
    * The sheet. The prompt's surface — same background, shadow ring and padding — flush with the
    * sides and the bottom, rounded at the top only, and never wider than the screen.
@@ -104,7 +111,7 @@ export const styles = stylex.create({
     paddingBlockEnd: `calc(env(safe-area-inset-bottom, 0px) + ${BLEED})`,
     transitionDuration: {
       default: durationVars['--cl-duration-slow'],
-      ':where([data-ending-style])': `calc(${durationVars['--cl-duration-base']} * ${STRENGTH})`,
+      ':where([data-ending-style])': `max(${durationVars['--cl-duration-base']}, calc(${durationVars['--cl-duration-slow']} * ${STRENGTH}))`,
       ':where([data-swiping])': '0s',
     },
     transitionProperty: {
@@ -116,6 +123,7 @@ export const styles = stylex.create({
     // curve's slow start reads as lag.
     transitionTimingFunction: {
       default: easingVars['--cl-ease-enter'],
+      // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing sheet scrim and exit curve; changing them requires separate visual motion review.
       ':where([data-ending-style])': 'ease-out',
     },
     // Never above the bleed: whatever the drag engine hands over, the scrim cannot show beneath.
@@ -137,6 +145,11 @@ export const styles = stylex.create({
       ':where([data-swiping])': 'none',
     },
     overflowY: 'auto',
+  },
+
+  /** With `repositionInputs`, the sheet pads by the keyboard so its content reaches down to it. */
+  popupKeyboard: {
+    paddingBlockEnd: `calc(max(env(safe-area-inset-bottom, 0px), var(--_cl-keyboard-inset, 0px)) + ${BLEED})`,
   },
 
   /** The drag affordance: a short pill, centered, with a hit area taller than it looks. */

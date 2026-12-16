@@ -135,7 +135,7 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
           </Field.Root>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             variant='outline'
@@ -154,7 +154,7 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
         >
           {m.create.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -246,7 +246,7 @@ function InviteStep({ invite, onFinish }: CreateOrganizationStepsProps) {
           invite={invite}
         />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           variant='outline'
           color='neutral'
@@ -263,7 +263,7 @@ function InviteStep({ invite, onFinish }: CreateOrganizationStepsProps) {
         >
           {m.invite.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -278,14 +278,14 @@ function SentStep({ onFinish }: CreateOrganizationStepsProps) {
         <Card.Title>{m.sent.title}</Card.Title>
         <Card.Description>{m.sent.description}</Card.Description>
       </Card.Header>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           ref={finishButton}
           onClick={onFinish}
         >
           {m.sent.finish}
         </Button>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

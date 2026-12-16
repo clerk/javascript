@@ -2,62 +2,45 @@
 
 import type { ReactNode } from 'react';
 
-import type { APIKeysPageProps } from '../api-keys/api-keys-table';
-import type { OrganizationProfileProps } from '../organization-profile/organization-profile';
+import { MosaicRoutingScope } from '../../routing/routing-scope';
+import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { APIKeysPageProps } from '../api-keys/api-keys.types';
 import { organizationProfilePageIds } from '../organization-profile/organization-profile.layout';
 import { useOrganizationProfileModel } from '../organization-profile/organization-profile.model';
 import { OrganizationProfileProvider } from '../organization-profile/organization-profile.provider';
 import type {
   OrganizationProfilePageId,
   OrganizationProfilePages,
+  OrganizationProfileProps,
 } from '../organization-profile/organization-profile.types';
 import { OrganizationProfileView } from '../organization-profile/organization-profile.view';
 import { OrganizationProfileApiKeysPanel } from '../organization-profile/organization-profile-api-keys-panel';
 import { OrganizationProfileGeneralPanel } from '../organization-profile/organization-profile-general-panel';
 import { OrganizationProfileMembersPanel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel';
+import { OrganizationProfileSecurityPanel } from '../organization-profile/organization-profile-security-panel/organization-profile-security-panel';
 import { useProfilePagesController } from '../profile-pages/profile-pages.controller';
 import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useUserProfilePages } from '../switcher/switcher.pages';
-import type { UserProfileProps } from '../user-profile/user-profile';
 import { ORGANIZATION_PAGE_PREFIX, userProfilePageIds } from '../user-profile/user-profile.layout';
-import type { UserProfileOptions } from '../user-profile/user-profile.provider';
 import { UserProfileProvider } from '../user-profile/user-profile.provider';
+import type { UserProfileProps } from '../user-profile/user-profile.types';
 import type { UserProfileViewProps } from '../user-profile/user-profile.view';
 import { UserProfileView } from '../user-profile/user-profile.view';
 import { UserProfileApiKeysPanel } from '../user-profile/user-profile-api-keys-panel';
+import { useUserProfileEmailLinkStatusController } from '../user-profile/user-profile-email-section/user-profile-email-link-status.controller';
+import { UserProfileEmailLinkStatusView } from '../user-profile/user-profile-email-section/user-profile-email-link-status.view';
+import { useUserProfileEmailLinkReturn } from '../user-profile/user-profile-email-section/user-profile-email-section.model';
 import { UserProfileProfilePanel } from '../user-profile/user-profile-profile-panel';
 import { UserProfileSecurityPanel } from '../user-profile/user-profile-security-panel';
 import { useUserProfileUserModel } from '../user-profile/user-profile-user.model';
-
-/** Everything `<Profile />` takes in `combined` mode. */
-export interface CombinedProfileProps extends UserProfileProps {
-  /**
-   * Options for the organization's pages: your own pages and their order, the API keys page, and
-   * where leaving the organization lands. `pageOrder` names the organization's pages without the
-   * `organization/` prefix, as in `['members', 'general']`.
-   */
-  organizationProfileProps?: Pick<
-    OrganizationProfileProps,
-    'customPages' | 'pageOrder' | 'apiKeysProps' | 'afterLeaveOrganizationUrl'
-  >;
-}
-
-/**
- * Everything `<Profile />` takes. Each mode takes its own options: `combined` the account's with the
- * organization's in `organizationProfileProps`, `user` the account's, and `organization` the
- * organization's. A mode chosen at runtime takes any mode's options, and the ones its mode has no use for do nothing.
- */
-export type ProfileProps =
-  | ({ mode?: 'combined' } & CombinedProfileProps)
-  | ({ mode: 'user' } & UserProfileProps)
-  | ({ mode: 'organization' } & OrganizationProfileProps);
+import type { CombinedProfileProps, ProfileProps } from './profile.types';
 
 /**
  * The signed-in user's profile. `combined` lists the account's pages and then the active
- * organization's, `user` the account's alone, and `organization` the active organization's alone.
- * Without a `mode`, it follows `MosaicProvider`'s `profile.combined`: `false` shows the account's
- * pages alone. It reads from Clerk, so it takes no data. It renders `fallback` until Clerk answers,
- * and nothing at all when there is nothing to show.
+ * Organization's, `user` the account's alone, and `organization` the active Organization's alone.
+ * Without a `mode`, it follows `profile.combined` on `<UIProvider>`: `false` shows the account's
+ * pages alone. It renders `fallback` until Clerk loads, and nothing at all when nobody is signed in
+ * or, with `mode='organization'`, when there's no active Organization.
  *
  * @example
  * ```tsx
@@ -73,7 +56,7 @@ export type ProfileProps =
  * ```
  *
  * @example
- * `organizationProfileProps` adds your own pages to the organization's group.
+ * `organizationProfileProps` adds your own pages to the Organization's group.
  * ```tsx
  * <Profile
  *   organizationProfileProps={{
@@ -88,8 +71,10 @@ export function Profile(props: ProfileProps): ReactNode {
   if (props.mode === 'organization') {
     return (
       <OrganizationProfileSurface
+        key={props.routing ?? provider.organizationProfileProps?.routing}
         {...withOrganizationDefaults(props, provider.organizationProfileProps)}
         path={props.path ?? provider.organizationProfileProps?.path}
+        routing={props.routing ?? provider.organizationProfileProps?.routing}
       />
     );
   }
@@ -101,7 +86,6 @@ export function Profile(props: ProfileProps): ReactNode {
     return (
       <UserProfileSurface
         {...userProps}
-        presentation='mounted'
         combined={false}
       />
     );
@@ -114,7 +98,6 @@ export function Profile(props: ProfileProps): ReactNode {
         ('organizationProfileProps' in ownProps ? ownProps.organizationProfileProps : undefined) ?? {},
         provider.organizationProfileProps,
       )}
-      presentation='mounted'
       combined
     />
   );
@@ -124,7 +107,7 @@ function withUserDefaults(
   props: UserProfileProps,
   defaults: Pick<
     UserProfileProps,
-    'customPages' | 'pageOrder' | 'additionalOAuthScopes' | 'apiKeysProps' | 'path'
+    'customPages' | 'pageOrder' | 'additionalOAuthScopes' | 'apiKeysProps' | 'path' | 'routing'
   > = {},
 ): UserProfileProps {
   const {
@@ -133,9 +116,10 @@ function withUserDefaults(
     additionalOAuthScopes = defaults.additionalOAuthScopes,
     apiKeysProps = defaults.apiKeysProps,
     path = defaults.path,
+    routing = defaults.routing,
     fallback,
   } = props;
-  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, fallback };
+  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, routing, fallback };
 }
 
 function withOrganizationDefaults<Props extends NonNullable<CombinedProfileProps['organizationProfileProps']>>(
@@ -152,19 +136,23 @@ function withOrganizationDefaults<Props extends NonNullable<CombinedProfileProps
 }
 
 export function UserProfileSurface({
-  presentation,
   combined,
   organizationProfileProps,
   customPages,
   pageOrder,
   path = '/user',
+  routing = 'virtual',
   additionalOAuthScopes,
   fallback,
   apiKeysProps: { hide: hideAPIKeys = false, ...apiKeysProps } = {},
-}: CombinedProfileProps & { presentation: NonNullable<UserProfileOptions['mode']>; combined: boolean }) {
+}: CombinedProfileProps & { combined: boolean }) {
   const model = useUserProfileUserModel();
   const builtInPages = useUserProfilePages();
+  const emailLinkStatus = useUserProfileEmailLinkStatusController(useUserProfileEmailLinkReturn());
 
+  if (emailLinkStatus) {
+    return <UserProfileEmailLinkStatusView status={emailLinkStatus} />;
+  }
   if (model.status === 'loading') {
     return fallback ?? null;
   }
@@ -175,6 +163,7 @@ export function UserProfileSurface({
   const viewProps: AccountViewProps = {
     elevation: 'flush',
     path,
+    routing,
     customPages,
     pageOrder,
     pages: {
@@ -186,19 +175,19 @@ export function UserProfileSurface({
   };
 
   return (
-    <UserProfileProvider
-      additionalOAuthScopes={additionalOAuthScopes}
-      mode={presentation}
-      combined={combined}
-    >
+    <UserProfileProvider additionalOAuthScopes={additionalOAuthScopes}>
       {combined ? (
         <CombinedUserProfileView
+          key={routing}
           {...viewProps}
           organizationProfileProps={organizationProfileProps}
           fallback={fallback}
         />
       ) : (
-        <AccountUserProfileView {...viewProps} />
+        <AccountUserProfileView
+          key={routing}
+          {...viewProps}
+        />
       )}
     </UserProfileProvider>
   );
@@ -206,11 +195,12 @@ export function UserProfileSurface({
 
 type AccountViewProps = Omit<UserProfileViewProps, 'activePage' | 'onPageChange' | 'organization'> & {
   path: string;
+  routing: RoutingMode;
 };
 
-function AccountUserProfileView({ path, ...viewProps }: AccountViewProps) {
-  const { activePage, onPageChange } = useProfilePagesController(userProfilePageIds(viewProps), {
-    routing: 'virtual',
+function AccountUserProfileView({ path, routing, ...viewProps }: AccountViewProps) {
+  const { activePage, onPageChange, scope } = useProfilePagesController(userProfilePageIds(viewProps), {
+    routing,
     path,
   });
 
@@ -219,16 +209,19 @@ function AccountUserProfileView({ path, ...viewProps }: AccountViewProps) {
   }
 
   return (
-    <UserProfileView
-      {...viewProps}
-      activePage={activePage}
-      onPageChange={onPageChange}
-    />
+    <MosaicRoutingScope scope={scope}>
+      <UserProfileView
+        {...viewProps}
+        activePage={activePage}
+        onPageChange={onPageChange}
+      />
+    </MosaicRoutingScope>
   );
 }
 
 function CombinedUserProfileView({
   path,
+  routing,
   fallback,
   organizationProfileProps: { customPages, pageOrder, apiKeysProps, afterLeaveOrganizationUrl } = {},
   ...viewProps
@@ -239,8 +232,8 @@ function CombinedUserProfileView({
       ? { pages: organizationProfilePanels(model.pages, apiKeysProps), customPages, pageOrder }
       : undefined;
   const pageIds = model.status === 'loading' ? undefined : userProfilePageIds({ ...viewProps, organization });
-  const { activePage, onPageChange } = useProfilePagesController(pageIds, {
-    routing: 'virtual',
+  const { activePage, onPageChange, scope } = useProfilePagesController(pageIds, {
+    routing,
     path,
     notFound: parts =>
       `${parts[0]}/` === ORGANIZATION_PAGE_PREFIX
@@ -254,12 +247,14 @@ function CombinedUserProfileView({
 
   return (
     <OrganizationProfileProvider afterLeaveOrganizationUrl={afterLeaveOrganizationUrl}>
-      <UserProfileView
-        {...viewProps}
-        activePage={activePage}
-        onPageChange={onPageChange}
-        organization={organization}
-      />
+      <MosaicRoutingScope scope={scope}>
+        <UserProfileView
+          {...viewProps}
+          activePage={activePage}
+          onPageChange={onPageChange}
+          organization={organization}
+        />
+      </MosaicRoutingScope>
     </OrganizationProfileProvider>
   );
 }
@@ -268,15 +263,16 @@ export function OrganizationProfileSurface({
   customPages,
   pageOrder,
   path = '/organization',
+  routing = 'virtual',
   afterLeaveOrganizationUrl,
   fallback,
   apiKeysProps,
 }: OrganizationProfileProps) {
   const model = useOrganizationProfileModel();
   const pages = model.status === 'ready' ? organizationProfilePanels(model.pages, apiKeysProps) : undefined;
-  const { activePage, onPageChange } = useProfilePagesController(
+  const { activePage, onPageChange, scope } = useProfilePagesController(
     pages && organizationProfilePageIds({ pages, customPages, pageOrder }),
-    { routing: 'virtual', path },
+    { routing, path },
   );
 
   if (model.status === 'loading') {
@@ -288,14 +284,16 @@ export function OrganizationProfileSurface({
 
   return (
     <OrganizationProfileProvider afterLeaveOrganizationUrl={afterLeaveOrganizationUrl}>
-      <OrganizationProfileView
-        elevation='flush'
-        activePage={activePage}
-        onPageChange={onPageChange}
-        customPages={customPages}
-        pageOrder={pageOrder}
-        pages={pages}
-      />
+      <MosaicRoutingScope scope={scope}>
+        <OrganizationProfileView
+          elevation='flush'
+          activePage={activePage}
+          onPageChange={onPageChange}
+          customPages={customPages}
+          pageOrder={pageOrder}
+          pages={pages}
+        />
+      </MosaicRoutingScope>
     </OrganizationProfileProvider>
   );
 }
@@ -307,6 +305,7 @@ function organizationProfilePanels(
   return {
     general: <OrganizationProfileGeneralPanel />,
     members: available.includes('members') ? <OrganizationProfileMembersPanel /> : undefined,
+    security: available.includes('security') ? <OrganizationProfileSecurityPanel /> : undefined,
     apiKeys:
       available.includes('apiKeys') && !hideAPIKeys ? <OrganizationProfileApiKeysPanel {...apiKeysProps} /> : undefined,
   };

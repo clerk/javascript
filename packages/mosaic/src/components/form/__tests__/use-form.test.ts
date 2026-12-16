@@ -44,7 +44,13 @@ describe('useForm', () => {
     expectTypeOf(result.current.registerValue).parameter(0).toEqualTypeOf<'username' | 'age'>();
     expectTypeOf(result.current.fields.age.feedback).toEqualTypeOf<FieldFeedback | undefined>();
     expectTypeOf(result.current.error).toEqualTypeOf<string | undefined>();
-    expectTypeOf(result.current.reset).parameter(0).toEqualTypeOf<{ username: string; age: number } | undefined>();
+    expectTypeOf(result.current.reset)
+      .parameter(0)
+      .toEqualTypeOf<
+        | { username: string; age: number }
+        | ((current: { username: string; age: number }) => { username: string; age: number })
+        | undefined
+      >();
   });
 
   it('submits the current values once and ignores submits while pending', async () => {
@@ -90,6 +96,38 @@ describe('useForm', () => {
     expect(onSuccess.mock.calls[0]?.[0]).toBe(saved);
     expect(onSuccess.mock.calls[0]?.[1]).toBe(submittedValues);
     expect(replacement).not.toHaveBeenCalled();
+    expect(result.current.isSubmitting).toBe(false);
+  });
+
+  it('resets from the values at the time of the reset when given an updater', () => {
+    const { result } = renderHook(() => useForm({ initialValues: { username: '', password: '' }, onSubmit: resolved }));
+    const { reset } = result.current;
+    act(() => {
+      result.current.setValue('username', 'alex');
+      result.current.setValue('password', 'secret');
+      reset(values => ({ ...values, password: '' }));
+    });
+    expect(result.current.values).toEqual({ username: 'alex', password: '' });
+  });
+
+  it('applies a reset made from onSuccess', async () => {
+    const request = deferred<void>();
+    const { result } = renderHook(() => {
+      const form = useForm({
+        initialValues: { username: '', password: '' },
+        onSubmit: () => request.promise,
+        onSuccess: (_, submitted) => form.reset({ ...submitted, password: '' }),
+      });
+      return form;
+    });
+    act(() => result.current.setValue('username', 'alex'));
+    act(() => result.current.setValue('password', 'secret'));
+    act(() => result.current.submit());
+    await act(async () => {
+      request.resolve();
+      await tick();
+    });
+    expect(result.current.values).toEqual({ username: 'alex', password: '' });
     expect(result.current.isSubmitting).toBe(false);
   });
 

@@ -176,6 +176,22 @@ describe('Mosaic ProviderButtonGroup', () => {
     expect(screen.getByRole('button')).not.toHaveAttribute('disabled');
   });
 
+  it('sizes every button', () => {
+    render(
+      <ProviderButtonGroup size='sm'>
+        <ProviderButton {...googleProps} />
+        <ProviderButton
+          {...googleProps}
+          longLabel='Continue with GitHub'
+          shortLabel='GitHub'
+          size='lg'
+        />
+      </ProviderButtonGroup>,
+    );
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toHaveAttribute('data-size', 'sm');
+    expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toHaveAttribute('data-size', 'lg');
+  });
+
   it('disables every button', () => {
     render(
       <ProviderButtonGroup disabled>
@@ -190,5 +206,21 @@ describe('Mosaic ProviderButtonGroup', () => {
     for (const button of screen.getAllByRole('button')) {
       expect(button).toBeDisabled();
     }
+  });
+
+  it('lets a button enable itself in a disabled group', () => {
+    render(
+      <ProviderButtonGroup disabled>
+        <ProviderButton {...googleProps} />
+        <ProviderButton
+          {...googleProps}
+          longLabel='Continue with GitHub'
+          shortLabel='GitHub'
+          disabled={false}
+        />
+      </ProviderButtonGroup>,
+    );
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toBeEnabled();
   });
 });

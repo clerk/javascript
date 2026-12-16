@@ -85,8 +85,8 @@ transition fires `onOpenChange` just like a click or dismissal.
 Control the active point with `activeSnapPoint` / `onActiveSnapPointChange`. A slow release settles to
 the nearest point; a fast flick steps one point (up = larger, down = smaller, or dismiss from the
 first point when `dismissible`). An uncontrolled drawer returns to its default snap point when it
-closes, so the next open starts fresh. Dragging past the fully-open edge is square-root damped so the
-sheet resists overshooting.
+closes, so the next open starts fresh. Past the fully open position, the sheet resists upward pulls
+with the same 24px limit as a drawer without snap points.
 
 ### Handle-only dragging
 
@@ -114,21 +114,21 @@ sheet resists overshooting.
 
 ### `Drawer.Root`
 
-| Prop                      | Type                      | Default | Description                                     |
-| ------------------------- | ------------------------- | ------- | ----------------------------------------------- |
-| `open`                    | `boolean`                 | —       | Controlled open state                           |
-| `defaultOpen`             | `boolean`                 | `false` | Initial open state (uncontrolled)               |
-| `onOpenChange`            | `(open: boolean) => void` | —       | Called when open state changes                  |
-| `modal`                   | `boolean`                 | `true`  | Traps focus and blocks page interaction         |
-| `dismissible`             | `boolean`                 | `true`  | Allow drag / outside-press / Escape to close    |
-| `handleOnly`              | `boolean`                 | `false` | Only `Drawer.Handle` starts a drag              |
-| `handle`                  | `DrawerHandle`            | —       | Shared handle for a detached trigger            |
-| `snapPoints`              | `number[]`                | —       | Ascending viewport fractions (0..1) to rest at  |
-| `activeSnapPoint`         | `number`                  | —       | Controlled active snap index                    |
-| `defaultActiveSnapPoint`  | `number`                  | last    | Uncontrolled initial active snap index          |
-| `onActiveSnapPointChange` | `(index: number) => void` | —       | Called when the active snap index changes       |
-| `repositionInputs`        | `boolean`                 | `true`  | Keep a focused field above the virtual keyboard |
-| `autoFocus`               | `boolean`                 | `false` | Move focus into the sheet on open (see notes)   |
+| Prop                      | Type                      | Default | Description                                                                                                                              |
+| ------------------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`                    | `boolean`                 | —       | Controlled open state                                                                                                                    |
+| `defaultOpen`             | `boolean`                 | `false` | Initial open state (uncontrolled)                                                                                                        |
+| `onOpenChange`            | `(open: boolean) => void` | —       | Called when open state changes                                                                                                           |
+| `modal`                   | `boolean`                 | `true`  | Traps focus and blocks page interaction                                                                                                  |
+| `dismissible`             | `boolean`                 | `true`  | Allow drag / outside-press / Escape to close                                                                                             |
+| `handleOnly`              | `boolean`                 | `false` | Only `Drawer.Handle` starts a drag                                                                                                       |
+| `handle`                  | `DrawerHandle`            | —       | Shared handle for a detached trigger                                                                                                     |
+| `snapPoints`              | `number[]`                | —       | Ascending viewport fractions (0..1) to rest at                                                                                           |
+| `activeSnapPoint`         | `number`                  | —       | Controlled active snap index                                                                                                             |
+| `defaultActiveSnapPoint`  | `number`                  | last    | Uncontrolled initial active snap index                                                                                                   |
+| `onActiveSnapPointChange` | `(index: number) => void` | —       | Called when the active snap index changes                                                                                                |
+| `repositionInputs`        | `boolean`                 | `true`  | Publish `--_cl-keyboard-inset` on `<html>`, rest fully open while the keyboard is up, and keep focus and taps on fields working above it |
+| `autoFocus`               | `boolean`                 | `false` | Move focus into the sheet on open (see notes)                                                                                            |
 
 ### `Drawer.Trigger`
 
@@ -250,8 +250,7 @@ Lifecycle of the driving signals (all handled by the headless layer):
 
 - Directions other than bottom (top / left / right).
 - Full iOS keyboard hardening (the pre-focus `translateY` trick and a `focus` override) plus
-  snap-point-aware keyboard offsets and flick-focus suppression.
-- Resize-driven recomputation of snap offsets.
+  flick-focus suppression.
 - Per-trigger payloads on detached handles (`Drawer.createDrawerHandle<T>()` + a render-prop `Drawer.Root`).
 - `onActiveSnapPointChange` event details (the change `reason`, e.g. close-press vs. drag).
 - The mosaic styled layer and a playground.

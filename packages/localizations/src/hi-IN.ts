@@ -1115,6 +1115,11 @@ export const hiIN: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1587,12 +1592,14 @@ export const hiIN: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'सभी खातों की सूची',
     action__closeOrganizationSwitcher: 'संगठन स्विचर बंद करें',
     action__createOrganization: 'संगठन बनाएँ',
     action__invitationAccept: 'शामिल हों',
     action__manageOrganization: 'प्रबंधित करें',
     action__openOrganizationSwitcher: 'संगठन स्विचर खोलें',
     action__suggestionsAccept: 'शामिल होने का अनुरोध करें',
+    membershipListLabel: 'सभी संगठन सदस्यताओं की सूची',
     notSelected: 'कोई संगठन चयनित नहीं',
     personalWorkspace: 'व्यक्तिगत खाता',
     suggestionsAcceptedLabel: 'अनुमोदन के लिए लंबित',
@@ -1853,6 +1860,8 @@ export const hiIN: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1974,6 +1983,8 @@ export const hiIN: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2104,6 +2115,7 @@ export const hiIN: LocalizationResource = {
         infoText__unableToScan: 'अपने प्रमाणक में एक नई साइन-इन विधि सेट करें और नीचे दी गई कुंजी दर्ज करें।',
         inputLabel__unableToScan1:
           'सुनिश्चित करें कि समय-आधारित या एक-बार के पासवर्ड सक्षम हैं, फिर अपने खाते को लिंक करना पूरा करें।',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'जारी रखें',
@@ -2205,6 +2217,10 @@ export const hiIN: LocalizationResource = {
       requireUppercase: 'एक अपरकेस अक्षर',
       sentencePrefix: 'आपके पासवर्ड में होना चाहिए',
     },
+    password_confirmation_attempt_remaining: 'गलत पासवर्ड। आपके पास 1 प्रयास शेष है।',
+    password_confirmation_attempts_remaining: 'गलत पासवर्ड। आपके पास {{remainingAttempts}} प्रयास शेष हैं।',
+    password_confirmation_session_ended:
+      'पासवर्ड पुष्टि प्रयासों की सीमा पूरी होने के कारण आपका सत्र समाप्त हो गया है। आपका खाता लॉक कर दिया गया है। इसे अनलॉक करने के लिए सहायता से संपर्क करें।',
     phone_number_exists: 'यह फोन नंबर पहले से लिया गया है। कृपया दूसरा प्रयास करें।',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2223,6 +2239,7 @@ export const hiIN: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 वॉलेट एक्सटेंशन नहीं मिल सका। जारी रखने के लिए कृपया एक इंस्टॉल करें।',
     web3_signature_request_rejected:
       'आपने सिग्नेचर अनुरोध अस्वीकार कर दिया है। जारी रखने के लिए कृपया फिर से प्रयास करें।',
@@ -2400,6 +2417,10 @@ export const hiIN: LocalizationResource = {
         successMessage: 'ईमेल {{identifier}} को आपके खाते में जोड़ दिया गया है।',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'इस ईमेल पते को सत्यापित करने के लिए, लिंक को उसी डिवाइस और ब्राउज़र पर खोलें जिससे आपने इसका अनुरोध किया था',
+        },
         formHint: 'इस ईमेल पते पर एक सत्यापन लिंक वाला ईमेल भेजा जाएगा।',
         formSubtitle: '{{identifier}} पर भेजे गए ईमेल में सत्यापन लिंक पर क्लिक करें',
         formTitle: 'सत्यापन लिंक',
@@ -2462,6 +2483,7 @@ export const hiIN: LocalizationResource = {
           'सुनिश्चित करें कि समय-आधारित या वन-टाइम पासवर्ड सक्षम है, फिर अपने खाते को लिंक करना समाप्त करें।',
         inputLabel__unableToScan2:
           'वैकल्पिक रूप से, यदि आपका प्रमाणकर्ता TOTP URI का समर्थन करता है, तो आप पूर्ण URI को भी कॉपी कर सकते हैं।',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'साइन इन करते समय इस प्रमाणकर्ता से सत्यापन कोड की अब आवश्यकता नहीं होगी।',

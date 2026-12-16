@@ -127,6 +127,7 @@ export class Session extends BaseResource implements SessionResource {
       {
         method: 'POST',
         path: this.path('touch'),
+        search: isFocus && Client.isClientStale() ? { _include_client: 'true' } : undefined,
         // any is how we type the body in the BaseMutateParams as well
         body: { active_organization_id: organizationId, intent } as any,
       },
@@ -142,6 +143,9 @@ export class Session extends BaseResource implements SessionResource {
     }
     if (isFocus && !skipUpdateClient) {
       BaseResource._updateClient(json);
+      if (json?.client) {
+        Client.clearClientStale();
+      }
     }
 
     // Update session in-place from response (same as BaseResource._baseMutate)
@@ -248,7 +252,7 @@ export class Session extends BaseResource implements SessionResource {
   };
 
   #hydrateCache = (token: TokenResource | null) => {
-    if (token) {
+    if (token && (this.status === 'active' || this.status === 'pending')) {
       const tokenId = this.#getCacheId();
       // Dispatch tokenUpdate for __session tokens with the session's active organization ID
       const shouldDispatchTokenUpdate = true;
@@ -546,7 +550,7 @@ export class Session extends BaseResource implements SessionResource {
       const cachedToken = cacheResult.token ?? (await cacheResult.tokenResolver);
       // Only emit token updates when we have an actual token — emitting with an empty
       // token causes AuthCookieService to remove the __session cookie (looks like sign-out).
-      if (shouldDispatchTokenUpdate && cachedToken.getRawString()) {
+      if (shouldDispatchTokenUpdate && cachedToken.getRawString() && this.#isSignedInOnCurrentClient()) {
         eventBus.emit(events.TokenUpdate, { token: cachedToken });
       }
       result = cachedToken.getRawString() || null;
@@ -641,13 +645,15 @@ export class Session extends BaseResource implements SessionResource {
     debugLogger.info('Fetching new token from API', { organizationId, template, tokenId }, 'session');
 
     const tokenResolver = this.#createTokenResolver(template, organizationId, skipCache);
-    SessionTokenCache.set({
-      tokenId,
-      tokenResolver,
-      ...focusedRefresh(() =>
-        this.#refreshTokenInBackground(template, organizationId, tokenId, shouldDispatchTokenUpdate),
-      ),
-    });
+    if (this.#isSignedInOnCurrentClient()) {
+      SessionTokenCache.set({
+        tokenId,
+        tokenResolver,
+        ...focusedRefresh(() =>
+          this.#refreshTokenInBackground(template, organizationId, tokenId, shouldDispatchTokenUpdate),
+        ),
+      });
+    }
 
     return tokenResolver.then(token => {
       const rawString = token.getRawString();
@@ -656,7 +662,9 @@ export class Session extends BaseResource implements SessionResource {
         // rather than silently returning null (which callers interpret as "signed out").
         throw new ClerkRuntimeError('Token fetch returned empty response', { code: 'network_error' });
       }
-      this.#dispatchTokenEvents(token, shouldDispatchTokenUpdate);
+      if (this.#isSignedInOnCurrentClient()) {
+        this.#dispatchTokenEvents(token, shouldDispatchTokenUpdate);
+      }
       return rawString;
     });
   }
@@ -695,15 +703,18 @@ export class Session extends BaseResource implements SessionResource {
       return;
     }
 
+    if (!this.#isSignedInOnCurrentClient()) {
+      Session.#backgroundRefreshInProgress.delete(tokenId);
+      return;
+    }
+
     const tokenResolver = this.#createTokenResolver(template, organizationId, false);
 
     // Don't cache the promise immediately - only update cache on success
     // This allows concurrent calls to continue using the stale token
     tokenResolver
       .then(token => {
-        // Never cache or dispatch empty tokens — preserve the stale-but-valid
-        // token in cache instead of replacing it with an empty one.
-        if (!token.getRawString()) {
+        if (!token.getRawString() || !this.#isSignedInOnCurrentClient()) {
           return;
         }
 
@@ -725,6 +736,19 @@ export class Session extends BaseResource implements SessionResource {
       .finally(() => {
         Session.#backgroundRefreshInProgress.delete(tokenId);
       });
+  }
+
+  #isSignedInOnCurrentClient(): boolean {
+    if (this.status !== 'active' && this.status !== 'pending') {
+      return false;
+    }
+
+    const client = Session.clerk?.client;
+    if (!client) {
+      return true;
+    }
+
+    return client.signedInSessions.some(session => session.id === this.id);
   }
 
   get currentTask() {

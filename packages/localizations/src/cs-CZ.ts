@@ -1113,6 +1113,11 @@ export const csCZ: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1585,12 +1590,14 @@ export const csCZ: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Seznam všech účtů',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Vytvořit organizaci',
     action__invitationAccept: 'Připojit se',
     action__manageOrganization: 'Spravovat organizaci',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Požádat o připojení',
+    membershipListLabel: 'Seznam všech členství v organizacích',
     notSelected: 'Není vybrána žádná organizace',
     personalWorkspace: 'Osobní účet',
     suggestionsAcceptedLabel: 'Čeká na schválení',
@@ -1852,6 +1859,8 @@ export const csCZ: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1973,6 +1982,8 @@ export const csCZ: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2099,6 +2110,7 @@ export const csCZ: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2191,6 +2203,10 @@ export const csCZ: LocalizationResource = {
       requireUppercase: 'velké písmeno',
       sentencePrefix: 'Vaše heslo musí obsahovat',
     },
+    password_confirmation_attempt_remaining: 'Nesprávné heslo. Zbývá vám 1 pokus.',
+    password_confirmation_attempts_remaining: 'Nesprávné heslo. Počet zbývajících pokusů: {{remainingAttempts}}.',
+    password_confirmation_session_ended:
+      'Vaše relace byla ukončena, protože jste dosáhli limitu pokusů o potvrzení hesla. Váš účet je uzamčen. Pro jeho odemčení kontaktujte podporu.',
     phone_number_exists: 'Toto telefonní číslo se používá. Zkuste prosím jiný.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2209,6 +2225,7 @@ export const csCZ: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Rozšíření peněženky Web3 nebylo nalezeno. Pro pokračování prosím nainstalujte jednu.',
     web3_signature_request_rejected: 'Odmítli jste žádost o podpis. Chcete-li pokračovat, zkuste to prosím znovu.',
     web3_solana_signature_generation_failed:
@@ -2385,6 +2402,10 @@ export const csCZ: LocalizationResource = {
         successMessage: 'E-mail {{identifier}} byl přidán k vašemu účtu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Pro ověření této e-mailové adresy otevřete odkaz na zařízení a v prohlížeči, ze kterých jste o něj požádali',
+        },
         formHint: 'Na tuto e-mailovou adresu bude odeslán ověřovací odkaz.',
         formSubtitle: 'Klikněte na ověřovací odkaz v e-mailu odeslaném na {{identifier}}',
         formTitle: 'Ověřovací odkaz',
@@ -2447,6 +2468,7 @@ export const csCZ: LocalizationResource = {
           'Ujistěte se, že je povoleno časové nebo jednorázové heslo, a dokončete propojení svého účtu.',
         inputLabel__unableToScan2:
           'Alternativně, pokud vaše aplikace pro ověřování podporuje TOTP URI, můžete také zkopírovat celý URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Ověřovací kódy z této aplikace pro ověřování již nebudou vyžadovány při přihlašování.',

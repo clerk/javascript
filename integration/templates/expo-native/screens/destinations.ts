@@ -1,10 +1,13 @@
 export type Destination =
   | 'auth'
+  | 'authPreferringEmailCode'
+  | 'authWithSignUpMetadata'
   | 'nativeAuth'
   | 'customSignIn'
   | 'customSignUp'
   | 'nativeModules'
   | 'embeddedProfile'
+  | 'nativeToWeb'
   | 'tokenCache';
 
 type HomeLink = {
@@ -17,6 +20,18 @@ type HomeLink = {
 const homeLinks: readonly HomeLink[] = [
   { opens: 'auth', label: 'Sign in full screen', testID: 'e2e.auth.signInFullScreen', shownWhen: 'signedOut' },
   {
+    opens: 'authPreferringEmailCode',
+    label: 'Sign in preferring the email code',
+    testID: 'e2e.auth.signInPreferringEmailCode',
+    shownWhen: 'signedOut',
+  },
+  {
+    opens: 'authWithSignUpMetadata',
+    label: 'Sign up with a referral code',
+    testID: 'e2e.auth.signUpWithReferralCode',
+    shownWhen: 'signedOut',
+  },
+  {
     opens: 'nativeAuth',
     label: 'Sign in full screen with a close button',
     testID: 'e2e.home.nativeAuth',
@@ -26,6 +41,7 @@ const homeLinks: readonly HomeLink[] = [
   { opens: 'customSignUp', label: 'Custom sign-up', testID: 'e2e.home.customSignUp', shownWhen: 'signedOut' },
   { opens: 'nativeModules', label: 'Native modules', testID: 'e2e.home.nativeModules', shownWhen: 'signedOut' },
   { opens: 'embeddedProfile', label: 'Embedded profile', testID: 'e2e.home.embeddedProfile', shownWhen: 'signedIn' },
+  { opens: 'nativeToWeb', label: 'Native to Web SSO', testID: 'e2e.home.nativeToWeb', shownWhen: 'signedIn' },
   { opens: 'tokenCache', label: 'Token cache', testID: 'e2e.home.tokenCache', shownWhen: 'always' },
 ];
 

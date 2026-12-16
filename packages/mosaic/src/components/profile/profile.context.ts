@@ -24,5 +24,3 @@ export interface ProfileContextValue {
 }
 
 export const ProfileContext = React.createContext<ProfileContextValue | null>(null);
-
-export const ContentPanelContext = React.createContext(false);

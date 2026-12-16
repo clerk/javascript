@@ -23,7 +23,7 @@ export default {
   practices: [
     {
       do: false,
-      text: 'Use the primitive in a feature. Use the styled `Dialog` from `src/components/dialog` instead.',
+      text: 'Use the primitive where the styled `Dialog` fits. Use `Dialog` instead.',
     },
     { do: true, text: 'Render `Dialog.Popup` inside `Dialog.Viewport`, which owns the fixed overlay and scroll lock.' },
     {

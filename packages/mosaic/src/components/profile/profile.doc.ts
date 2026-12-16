@@ -17,18 +17,31 @@ export default {
     'a user or organization profile with several pages',
     'a settings surface with side navigation',
     'a tabbed page layout that collapses on small screens',
+    'a page that opens sub-pages with a back button, with `Panel.Steps`',
   ],
   keywords: ['profile', 'settings', 'navigation', 'sidebar', 'tabs', 'user profile', 'organization profile'],
   practices: [
     { do: true, text: 'Render a `Profile.Title`. It names the nav, and stays visually hidden.' },
     {
       do: true,
-      text: 'Give each `Profile.NavItem` a `value` that matches a `Profile.ContentPanel`, and pass the selected page name as `pageTitle`.',
+      text: 'Give each `Profile.NavItem` a `value` that matches a `Profile.ContentPanel`, and start each page with a `Panel.Title`, its page title.',
     },
     { do: true, text: 'Pass a string as a `Profile.NavItem` child, so it names the option when the nav is a select.' },
     {
+      do: true,
+      text: "Wrap each page's content in `Panel.Body`, and its actions in `Panel.Footer`. Inside `Profile.Content` the body scrolls and the footer stays pinned below it.",
+    },
+    {
+      do: true,
+      text: "For a page with sub-pages, put a `Panel.Steps` in its `Profile.ContentPanel`, one `Panel.Step` per page, and give each sub-page's `Panel.Root` a `back`.",
+    },
+    {
+      do: true,
+      text: 'Open a sub-page from a panel through a callback prop, such as `onManagePasskeys`, so the panel also works on its own.',
+    },
+    {
       do: false,
-      text: 'Render a `Panel.Title` inside `Profile.ContentPanel` and expect it to show. `Profile.Content` renders the page title.',
+      text: 'Wrap a sub-page in your own `Flow`. `Panel.Steps` swaps steps in place and focuses the new title.',
     },
   ],
   parts: {
@@ -76,14 +89,16 @@ export default {
       },
     },
     'Profile.Content': {
-      description: 'The scrolling page area. Renders the page title, then its children.',
+      description:
+        "The page area. Each page's `Panel.Body` scrolls in it and its `Panel.Footer` stays pinned below. Each page's `Panel.Title` is its page title, and the navigation's trigger on compact layouts.",
       slot: 'cl-profile-content',
-      props: { pageTitle: { type: 'React.ReactNode', doc: 'The selected page name, shown as the page title.' } },
     },
     'Profile.ContentPanel': {
       description: 'One page, shown while its `value` is selected. Sets the heading level one below the page title.',
       slot: 'cl-profile-content-panel',
-      props: { value: { type: 'string', doc: 'The page it shows for. Matches a `Profile.NavItem` value.' } },
+      props: {
+        value: { type: 'string', doc: 'The page it shows for. Matches a `Profile.NavItem` value.' },
+      },
     },
   },
   examples: [
@@ -96,11 +111,33 @@ export default {
     <Profile.NavItem value='account'>Account</Profile.NavItem>
     <Profile.NavItem value='security'>Security</Profile.NavItem>
   </Profile.Nav>
-  <Profile.Content pageTitle={titles[page]}>
-    <Profile.ContentPanel value='account'>…</Profile.ContentPanel>
+  <Profile.Content>
+    <Profile.ContentPanel value='account'>
+      <Panel.Root>
+        <Panel.Body>
+          <Panel.Title>Account</Panel.Title>
+          …
+        </Panel.Body>
+      </Panel.Root>
+    </Profile.ContentPanel>
     <Profile.ContentPanel value='security'>…</Profile.ContentPanel>
   </Profile.Content>
 </Profile.Root>
+`,
+    },
+    {
+      title: 'A page with a sub-page',
+      code: `
+<Profile.ContentPanel value='security'>
+  <Panel.Steps value={subPage ?? 'page'}>
+    <Panel.Step ids={['page']}>
+      <SecurityPanel onManagePasskeys={() => setSubPage('passkeys')} />
+    </Panel.Step>
+    <Panel.Step ids={['passkeys']}>
+      <PasskeysPanel back={{ label: 'Security', onClick: () => setSubPage(null) }} />
+    </Panel.Step>
+  </Panel.Steps>
+</Profile.ContentPanel>
 `,
     },
   ],

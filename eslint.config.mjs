@@ -685,6 +685,22 @@ export default tseslint.config([
     },
   },
   {
+    name: 'packages - no path guessing for Mosaic components',
+    files: ['packages/{nextjs,react-router,tanstack-react-start,nuxt}/src/**/*'],
+    ignores: TEST_FILES,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Program:has(ImportDeclaration[source.value=/^@clerk.(mosaic|react.preview)/]) CallExpression[callee.name=/^(useEnforceCorrectRoutingProps|usePathnameWithout)/]',
+          message:
+            'Mosaic components must not guess their path from the current route. Require a `path` prop and pass it to `useRoutingProps`.',
+        },
+      ],
+    },
+  },
+  {
     name: 'packages/upgrade',
     files: ['packages/upgrade/src/**/*'],
     rules: {

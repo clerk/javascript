@@ -2,8 +2,10 @@ import { Button } from '@clerk/mosaic/components/button';
 import { Card } from '@clerk/mosaic/components/card';
 import type { DialogCompactPlacement, DialogVariant } from '@clerk/mosaic/components/dialog';
 import { Dialog } from '@clerk/mosaic/components/dialog';
+import { Field } from '@clerk/mosaic/components/field';
+import { Flow } from '@clerk/mosaic/components/flow';
 import { Heading } from '@clerk/mosaic/components/heading';
-import { Input } from '@clerk/mosaic/components/input';
+import { Input, type InputProps } from '@clerk/mosaic/components/input';
 import { Text } from '@clerk/mosaic/components/text';
 import { UserProfileView } from '@clerk/mosaic/features/user-profile/user-profile.view';
 import type { RenderProps } from '@clerk/mosaic/primitives/utils';
@@ -111,17 +113,14 @@ export function Alert() {
     >
       <Dialog.Trigger render={deleteTrigger} />
       <Dialog.Popup>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Delete Acme Inc?</Card.Title>
             <Card.Description>
               The organization and everything in it will be permanently removed. This cannot be undone.
             </Card.Description>
           </Card.Header>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
             {/* Not a `Dialog.Close`: the action is where the work happens, so the caller closes
                 once it resolves rather than the button closing on press. */}
@@ -131,7 +130,7 @@ export function Alert() {
             >
               Delete organization
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -161,10 +160,7 @@ export function Sheet() {
     >
       <Dialog.Trigger render={addEmailTrigger} />
       <Dialog.Popup initialFocus={inputRef}>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Add email address</Card.Title>
             <Card.Description>You will need to verify this address before it can be used.</Card.Description>
@@ -192,7 +188,7 @@ export function Sheet() {
               onChange={event => setValue(event.target.value)}
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
             <Button
               type='submit'
@@ -200,7 +196,7 @@ export function Sheet() {
             >
               Add
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -238,10 +234,7 @@ export function Stacked() {
     >
       <Dialog.Trigger render={editProfileTrigger} />
       <Dialog.Popup initialFocus={nameRef}>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Update profile</Card.Title>
             <Card.Description>Change the name people see on your account.</Card.Description>
@@ -266,22 +259,19 @@ export function Stacked() {
               onChange={event => setName(event.target.value)}
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             {/* The confirmation lives INSIDE the dialog it guards, so the two share one floating
                 tree — which is what escape ordering, the stacking styles and the refcounted
                 scroll lock all read. */}
             <Dialog.Root role='alertdialog'>
               <Dialog.Trigger render={<Button variant='outline' />}>Cancel</Dialog.Trigger>
               <Dialog.Popup finalFocus={nameRef}>
-                <Card.Root
-                  elevation='overlay'
-                  renderBranding={false}
-                >
+                <Card.Root renderBranding={false}>
                   <Card.Header>
                     <Card.Title>Discard changes?</Card.Title>
                     <Card.Description>Your edits will be lost.</Card.Description>
                   </Card.Header>
-                  <Card.Footer>
+                  <Card.Actions>
                     <Dialog.Close render={<Button variant='outline' />}>Keep editing</Dialog.Close>
                     <Button
                       color='negative'
@@ -289,7 +279,7 @@ export function Stacked() {
                     >
                       Discard
                     </Button>
-                  </Card.Footer>
+                  </Card.Actions>
                 </Card.Root>
               </Dialog.Popup>
             </Dialog.Root>
@@ -300,7 +290,7 @@ export function Stacked() {
             >
               Save
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -380,10 +370,7 @@ export function DetachedTrigger() {
       />
       <Dialog.Root handle={notificationsDialog}>
         <Dialog.Popup>
-          <Card.Root
-            elevation='overlay'
-            renderBranding={false}
-          >
+          <Card.Root renderBranding={false}>
             <Card.Header>
               <Card.Title>Notifications</Card.Title>
               <Card.Description>You are all caught up. Good job!</Card.Description>
@@ -428,10 +415,7 @@ export function MultipleTriggers() {
       <Dialog.Root handle={memberDialog}>
         {({ payload }) => (
           <Dialog.Popup>
-            <Card.Root
-              elevation='overlay'
-              renderBranding={false}
-            >
+            <Card.Root renderBranding={false}>
               <Card.Header>
                 <Card.Title>{payload?.name}</Card.Title>
                 <Card.Description>{payload ? `${payload.role} of this organization.` : null}</Card.Description>
@@ -450,7 +434,7 @@ export function CardSurface() {
     <Dialog.Root>
       <Dialog.Trigger render={props => <Button {...props}>Sign in</Button>} />
       <Dialog.Popup variant='card'>
-        <Card.Root elevation='overlay'>
+        <Card.Root>
           <Card.Header>
             <Card.Title>Sign in</Card.Title>
             <Card.Description>Continue to your account.</Card.Description>
@@ -461,7 +445,7 @@ export function CardSurface() {
               placeholder='you@example.com'
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={props => (
                 <Button
@@ -473,7 +457,7 @@ export function CardSurface() {
               )}
             />
             <Button>Continue</Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -494,7 +478,7 @@ export function OutsideScroll() {
     <Dialog.Root>
       <Dialog.Trigger render={props => <Button {...props}>Review terms</Button>} />
       <Dialog.Popup variant='card'>
-        <Card.Root elevation='overlay'>
+        <Card.Root>
           <Card.Header>
             <Card.Title>Terms of service</Card.Title>
             <Card.Description>
@@ -511,7 +495,7 @@ export function OutsideScroll() {
               ))}
             </div>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={props => (
                 <Button
@@ -523,7 +507,7 @@ export function OutsideScroll() {
               )}
             />
             <Button>Accept</Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -537,10 +521,7 @@ export function CustomFocus() {
     <Dialog.Root>
       <Dialog.Trigger render={props => <Button {...props}>Give feedback</Button>} />
       <Dialog.Popup initialFocus={feedbackRef}>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Feedback</Card.Title>
             <Card.Description>
@@ -558,6 +539,121 @@ export function CustomFocus() {
               placeholder='Feedback'
             />
           </Card.Content>
+        </Card.Root>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+function StepFocusInput(props: InputProps) {
+  return (
+    <Input
+      {...props}
+      ref={Flow.useFlowAutoFocus<HTMLInputElement>()}
+    />
+  );
+}
+
+export function FixedHeight() {
+  const [step, setStep] = React.useState('domain');
+  const [domain, setDomain] = React.useState('acme.com');
+  const [metadataUrl, setMetadataUrl] = React.useState('https://idp.example.com/acme/metadata');
+
+  return (
+    <Dialog.Root onOpenChange={open => open && setStep('domain')}>
+      <Dialog.Trigger render={<Button />}>Set up SSO</Dialog.Trigger>
+      <Dialog.Popup height='30rem'>
+        <Card.Root
+          size='lg'
+          renderBranding={false}
+        >
+          <Flow.Root
+            value={step}
+            state={step}
+          >
+            {() => (
+              <>
+                <Flow.Step ids={['domain']}>
+                  <Card.Header>
+                    <Card.Title>Set up single sign-on</Card.Title>
+                    <Card.Description>Let your team sign in with their work account using SAML.</Card.Description>
+                  </Card.Header>
+                  <Card.Content>
+                    <Field.Root>
+                      <Field.Label>Email domain</Field.Label>
+                      <StepFocusInput
+                        value={domain}
+                        onChange={event => setDomain(event.target.value)}
+                        placeholder='acme.com'
+                      />
+                      <Field.Description>Enter the part after @ in your team’s email addresses.</Field.Description>
+                    </Field.Root>
+                  </Card.Content>
+                  <Card.Actions>
+                    <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
+                    <Button
+                      disabled={!domain.trim()}
+                      onClick={() => setStep('provider')}
+                    >
+                      Continue
+                    </Button>
+                  </Card.Actions>
+                </Flow.Step>
+                <Flow.Step ids={['provider']}>
+                  <Card.Header>
+                    <Card.Title>Connect your identity provider</Card.Title>
+                    <Card.Description>Configure SAML for {domain}.</Card.Description>
+                  </Card.Header>
+                  <Card.Content>
+                    <Heading size='xs'>1. Create a SAML application</Heading>
+                    <Text>
+                      In your identity provider’s admin console, create a SAML 2.0 application and copy these values
+                      into its sign-in settings.
+                    </Text>
+                    <Field.Root>
+                      <Field.Label>Assertion consumer service URL</Field.Label>
+                      <StepFocusInput
+                        readOnly
+                        value='https://accounts.example.com/saml/acs'
+                      />
+                    </Field.Root>
+                    <Field.Root>
+                      <Field.Label>Entity ID</Field.Label>
+                      <Input
+                        readOnly
+                        value='https://accounts.example.com/saml'
+                      />
+                      <Field.Description>Your provider may call this the audience URI.</Field.Description>
+                    </Field.Root>
+                    <Heading size='xs'>2. Map the email address</Heading>
+                    <Text>
+                      Set the Name ID format to email address and select the user’s primary work email as the value.
+                      Assign the application to your team.
+                    </Text>
+                    <Heading size='xs'>3. Add the provider metadata</Heading>
+                    <Field.Root>
+                      <Field.Label>Metadata URL</Field.Label>
+                      <Input
+                        type='url'
+                        value={metadataUrl}
+                        onChange={event => setMetadataUrl(event.target.value)}
+                      />
+                      <Field.Description>Copy the metadata URL from the application’s SAML settings.</Field.Description>
+                    </Field.Root>
+                  </Card.Content>
+                  <Card.Actions>
+                    <Button
+                      variant='outline'
+                      onClick={() => setStep('domain')}
+                    >
+                      Back
+                    </Button>
+                    <Dialog.Close render={<Button />}>Done</Dialog.Close>
+                  </Card.Actions>
+                </Flow.Step>
+              </>
+            )}
+          </Flow.Root>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

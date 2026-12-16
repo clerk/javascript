@@ -413,7 +413,6 @@ describe('FileUpload', () => {
         <FileUpload.Root>
           <FileUpload.Trigger
             render={props => (
-              // eslint-disable-next-line react/button-has-type -- `type` comes from the spread props; the Trigger sets type="button".
               <button
                 {...props}
                 data-custom='yes'
@@ -433,7 +432,9 @@ describe('FileUpload', () => {
   describe('context guards', () => {
     it('throws when a part is used outside Root', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(() => render(<FileUpload.Trigger>x</FileUpload.Trigger>)).toThrow(/must be used within <FileUpload.Root>/);
+      expect(() => render(<FileUpload.Trigger>x</FileUpload.Trigger>)).toThrow(
+        /Must be rendered inside <FileUpload.Root>/,
+      );
     });
   });
 

@@ -1,16 +1,32 @@
-import type { ReactNode } from 'react';
-
 import { useUserProfileConnectedAccountsController } from './user-profile-connected-accounts-section.controller';
 import type { UserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
 import { useUserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
+import type { UserProfileConnectedAccountsSectionProps } from './user-profile-connected-accounts-section.types';
 import { UserProfileConnectedAccountsSectionView } from './user-profile-connected-accounts-section.view';
 
-export type UserProfileConnectedAccountsSectionProps = {
-  fallback?: ReactNode;
-};
-
-export function UserProfileConnectedAccountsSection({ fallback }: UserProfileConnectedAccountsSectionProps) {
-  const model = useUserProfileConnectedAccountsModel();
+/**
+ * The social accounts connected to the user's account, with ways to connect another provider,
+ * reconnect and remove them. It reads the user from Clerk, so it takes no data. It renders
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in or your app
+ * turns on no social providers.
+ *
+ * @example
+ * ```tsx
+ * <UserProfileConnectedAccountsSection />
+ * ```
+ *
+ * @example
+ * `additionalOAuthScopes` asks for more access from a provider. A connected account missing any of
+ * the scopes offers Reconnect to grant them.
+ * ```tsx
+ * <UserProfileConnectedAccountsSection additionalOAuthScopes={{ google: ['https://www.googleapis.com/auth/calendar.readonly'] }} />
+ * ```
+ */
+export function UserProfileConnectedAccountsSection({
+  additionalOAuthScopes,
+  fallback,
+}: UserProfileConnectedAccountsSectionProps) {
+  const model = useUserProfileConnectedAccountsModel({ additionalOAuthScopes });
   if (model.status === 'loading') {
     return fallback ?? null;
   }

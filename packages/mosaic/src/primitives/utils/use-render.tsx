@@ -2,6 +2,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import * as React from 'react';
 
 import { keysOf } from './object';
+import { unwrapLazyElement } from './unwrap-lazy-element';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -44,6 +45,10 @@ export type ComponentProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit
   React.ComponentPropsWithRef<Tag>,
   'color'
 > & {
+  /**
+   * Swaps the rendered element for your own. Takes an element, such as `<MyButton />`, and merges the
+   * component's props into it, or a function that receives those props and returns an element.
+   */
   render?: RenderPropOrElement;
 };
 
@@ -135,8 +140,10 @@ function mergeStyles(aVal: unknown, bVal: unknown): unknown {
   if (!aVal) {
     return bVal;
   }
-  // eslint-disable-next-line typescript/consistent-type-assertions -- The render boundary merges element props whose specific type is not available here.
-  return { ...(aVal as object), ...(bVal as object) };
+  if (typeof aVal !== 'object' || typeof bVal !== 'object') {
+    return bVal;
+  }
+  return { ...aVal, ...bVal };
 }
 
 function mergeClassNames(aVal: unknown, bVal: unknown): unknown {
@@ -241,9 +248,10 @@ export function useRender<
   Tag extends keyof React.JSX.IntrinsicElements,
   State extends Record<string, unknown> = Record<string, never>,
 >(params: UseRenderParamsBase<Tag, State> & { enabled?: boolean }): React.ReactElement | null {
-  const { defaultTagName, render, ref, enabled = true, state, stateAttributesMapping, props } = params;
+  const { defaultTagName, ref, enabled = true, state, stateAttributesMapping, props } = params;
+  const render = enabled ? unwrapLazyElement(params.render) : params.render;
 
-  const normalizedRefs = ref == null ? [] : Array.isArray(ref) ? ref : [ref];
+  const normalizedRefs = Array.isArray(ref) ? ref : [ref];
   const elementRef = React.isValidElement(render) ? getReactElementRef(render) : undefined;
   const mergedRef = useMergeRefs([...normalizedRefs, elementRef]);
 

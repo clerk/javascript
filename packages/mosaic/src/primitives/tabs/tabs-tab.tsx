@@ -4,7 +4,8 @@ import React, { useCallback } from 'react';
 
 import { useCompositeItem } from '../hooks/use-composite';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useTabsContext } from './tabs-context';
+import { useRequiredContext } from '../utils/context';
+import { TabsContext } from './tabs-context';
 
 export interface TabsTabProps extends ComponentProps<'button'> {
   value: string;
@@ -13,7 +14,13 @@ export interface TabsTabProps extends ComponentProps<'button'> {
 
 export const TabsTab = React.forwardRef<HTMLButtonElement, TabsTabProps>(function TabsTab(props, ref) {
   const { render, value: tabValue, disabled, ...otherProps } = props;
-  const { value: selectedValue, setValue, activationMode, tabsId, registerTab } = useTabsContext();
+  const {
+    value: selectedValue,
+    setValue,
+    activationMode,
+    tabsId,
+    registerTab,
+  } = useRequiredContext(TabsContext, 'Tabs.Root');
 
   const compositeItem = useCompositeItem(tabValue);
 
@@ -42,6 +49,20 @@ export const TabsTab = React.forwardRef<HTMLButtonElement, TabsTabProps>(functio
   if (activationMode === 'automatic') {
     defaultProps.onFocus = () => {
       if (!disabled) {
+        setValue(tabValue);
+      }
+    };
+    // Back button can change the active tab but leave focus on an inactive one. In that
+    // case the focus event wont work to make the tab active again, since it's already
+    // focused, so this handler sets the value only in those scenarios.
+    defaultProps.onMouseDown = (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (!disabled && event.button === 0 && event.currentTarget === document.activeElement) {
+        setValue(tabValue);
+      }
+    };
+    defaultProps.onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
         setValue(tabValue);
       }
     };

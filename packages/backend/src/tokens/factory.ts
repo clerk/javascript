@@ -4,7 +4,7 @@ import type { AuthenticateRequest } from './request';
 import { authenticateRequest as authenticateRequestOriginal, debugRequestState } from './request';
 import type { AuthenticateRequestOptions } from './types';
 
-type RunTimeOptions = Omit<AuthenticateRequestOptions, 'apiUrl' | 'apiVersion'>;
+type RunTimeOptions = Omit<AuthenticateRequestOptions, 'apiUrl' | 'apiVersion' | 'userAgent'>;
 type BuildTimeOptions = Partial<
   Pick<
     AuthenticateRequestOptions,
@@ -18,6 +18,7 @@ type BuildTimeOptions = Partial<
     | 'publishableKey'
     | 'secretKey'
     | 'machineSecretKey'
+    | 'userAgent'
   >
 >;
 
@@ -27,6 +28,7 @@ const defaultOptions = {
   jwtKey: '',
   apiUrl: undefined,
   apiVersion: undefined,
+  userAgent: undefined,
   proxyUrl: '',
   publishableKey: '',
   isSatellite: false,
@@ -50,7 +52,7 @@ export function createAuthenticateRequest(params: CreateAuthenticateRequestOptio
   const apiClient = params.apiClient;
 
   const authenticateRequest: AuthenticateRequest = (request: Request, options: RunTimeOptions = {}) => {
-    const { apiUrl, apiVersion } = buildTimeOptions;
+    const { apiUrl, apiVersion, userAgent } = buildTimeOptions;
     const runTimeOptions = mergePreDefinedOptions(buildTimeOptions, options);
     return authenticateRequestOriginal(request, {
       ...options,
@@ -59,6 +61,7 @@ export function createAuthenticateRequest(params: CreateAuthenticateRequestOptio
       // to avoid runtime options override them.
       apiUrl,
       apiVersion,
+      userAgent,
       apiClient,
     });
   };

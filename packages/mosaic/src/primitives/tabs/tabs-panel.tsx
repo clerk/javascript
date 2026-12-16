@@ -5,7 +5,8 @@ import React, { useRef } from 'react';
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, Freeze, mergeProps, useRender } from '../utils';
-import { useTabsContext } from './tabs-context';
+import { useRequiredContext } from '../utils/context';
+import { TabsContext } from './tabs-context';
 
 export interface TabsPanelProps extends ComponentProps<'div'> {
   value: string;
@@ -15,7 +16,7 @@ export interface TabsPanelProps extends ComponentProps<'div'> {
 
 export const TabsPanel = React.forwardRef<HTMLDivElement, TabsPanelProps>(function TabsPanel(props, ref) {
   const { render, value: panelValue, keepMounted, children, ...otherProps } = props;
-  const { value: selectedValue, tabsId, direction } = useTabsContext();
+  const { value: selectedValue, tabsId, direction } = useRequiredContext(TabsContext, 'Tabs.Root');
 
   const isSelected = selectedValue === panelValue;
   const tabId = `${tabsId}-tab-${panelValue}`;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { SNAP_SKIP_VELOCITY } from './constants';
@@ -41,6 +41,8 @@ export interface UseSnapPointsOptions {
   setSwipe: (px: number) => void;
   /** Current open state; on close the uncontrolled active index resets to the default. */
   open: boolean;
+  /** While an on-screen keyboard is up, every snap point rests fully open, so the sheet clears it. */
+  keyboardOpen: boolean;
 }
 
 /**
@@ -53,7 +55,7 @@ export interface UseSnapPointsOptions {
  * index (which fires `onActiveSnapPointChange`).
  */
 export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null {
-  const { snapPoints, setVar, setSwipe, onActiveSnapPointChange, open } = opts;
+  const { snapPoints, setVar, setSwipe, onActiveSnapPointChange, open, keyboardOpen } = opts;
   // An empty array is treated as "no snap points" so `lastIndex` never goes
   // negative (which would seed the state with -1 and emit `NaNpx` offsets).
   const hasSnapPoints = !!snapPoints && snapPoints.length > 0;
@@ -77,25 +79,33 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
     }
   }, [open, isControlled, activeIndex, defaultIndex, setActiveIndex]);
 
+  const trackHeight = open && hasSnapPoints && !keyboardOpen;
+  const subscribe = useCallback(
+    (onResize: () => void) => {
+      if (!trackHeight) {
+        return () => {};
+      }
+      window.addEventListener('resize', onResize);
+      return () => window.removeEventListener('resize', onResize);
+    },
+    [trackHeight],
+  );
+  const height = useSyncExternalStore(
+    subscribe,
+    () => (trackHeight ? window.innerHeight : 0),
+    () => 0,
+  );
   const offset = useCallback(
     (i: number): number => {
-      // `offset` is read during render (via `restOffset` below), so it must be
-      // SSR-safe: `window` is absent on the server. Return 0 (fully open) until
-      // the client can measure; the popup's mount-effect writes the real offset.
-      const point = snapPoints?.[i];
-      if (point === undefined || typeof window === 'undefined') {
-        return 0;
-      }
-      const vh = window.innerHeight;
-      return vh - point * vh;
+      const point = snapPoints?.[i] ?? 1;
+      return height - point * height;
     },
-    [snapPoints],
+    [snapPoints, height],
   );
 
   // The resting `snapOffset` var is applied by `Drawer.Popup` (it owns the ref
   // and is guaranteed mounted), covering the initial position and controlled
   // `activeSnapPoint` changes; `snapTo` writes it eagerly during a release.
-  // Resize is not tracked yet — see the README follow-ups.
 
   const snapTo = useCallback(
     (index: number): void => {
@@ -109,7 +119,7 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
   const onDrag = useCallback(
     (dist: number): void => {
       // 1:1 with the finger, except past the fully-open edge where the movement
-      // is square-root damped so the sheet resists overshooting.
+      // is damped so the sheet resists overshooting.
       setSwipe(getSnapPointSwipeMovement(offset(activeIndex), dist));
     },
     [offset, activeIndex, setSwipe],
@@ -124,6 +134,15 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
       // drag down, then flick up — settles upward rather than dismissing.
       const speed = Math.abs(v);
       const down = v === 0 ? dist > 0 : v > 0;
+
+      if (keyboardOpen) {
+        if (speed > SNAP_SKIP_VELOCITY && down && activeIndex === 0 && dismissible) {
+          close();
+          return false;
+        }
+        snapTo(activeIndex);
+        return true;
+      }
 
       // Fast flick: skip straight to the neighbouring snap point (or dismiss).
       if (speed > SNAP_SKIP_VELOCITY) {
@@ -153,7 +172,7 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
       snapTo(closest);
       return true;
     },
-    [offset, activeIndex, lastIndex, snapTo],
+    [offset, activeIndex, lastIndex, snapTo, keyboardOpen],
   );
 
   const controller = useMemo<SnapController>(

@@ -42,6 +42,12 @@ export const assertAudienceClaim = (aud?: unknown, audience?: unknown) => {
         )}".`,
       });
     }
+  } else {
+    throw new TokenVerificationError({
+      action: TokenVerificationErrorAction.EnsureClerkJWT,
+      reason: TokenVerificationErrorReason.TokenVerificationFailed,
+      message: `Invalid JWT audience claim (aud) ${JSON.stringify(aud)}. Expected a string or an array of strings.`,
+    });
   }
 };
 

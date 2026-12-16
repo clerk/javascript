@@ -4,8 +4,12 @@ import { durationVars, easingVars, space, typeScaleVars } from '../../tokens.sty
 
 export const styles = stylex.create({
   root: {
-    overflow: 'clip',
     position: 'relative',
+    height: 'var(--_cl-card-flow-height, var(--cl-flow-step-height))',
+    minHeight: 'var(--_cl-card-flow-min-height, auto)',
+    overflowY: { default: 'visible', ':where([data-transitioning])': 'clip' },
+  },
+  rootScale: {
     transitionDuration: {
       default: durationVars['--cl-duration-slow'],
       ':where([data-initial])': durationVars['--cl-duration-instant'],
@@ -19,7 +23,6 @@ export const styles = stylex.create({
       default: easingVars['--cl-ease-enter'],
       ':where([data-height-change="shrink"])': easingVars['--cl-ease-in-out'],
     },
-    height: 'var(--cl-flow-step-height)',
   },
   step: {
     display: 'flex',
@@ -32,13 +35,18 @@ export const styles = stylex.create({
       default: null,
       ':where([data-closed])': 0,
     },
-    opacity: {
-      default: 1,
-      ':where([data-starting-style], [data-ending-style])': 0,
-    },
     position: {
       default: 'relative',
       ':where([data-closed])': 'absolute',
+    },
+    height: 'var(--_cl-card-flow-height, auto)',
+    minWidth: 0,
+    width: '100%',
+  },
+  stepScale: {
+    opacity: {
+      default: 1,
+      ':where([data-starting-style], [data-ending-style])': 0,
     },
     transform: {
       default: 'scale(1)',
@@ -66,7 +74,5 @@ export const styles = stylex.create({
       default: easingVars['--cl-ease-enter'],
       ':where([data-ending-style])': easingVars['--cl-ease-in-out'],
     },
-    minWidth: 0,
-    width: '100%',
   },
 });

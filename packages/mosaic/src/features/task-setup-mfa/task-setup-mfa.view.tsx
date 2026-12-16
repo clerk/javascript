@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
+import { ApplicationLogo, type ApplicationLogoProps } from '../../blocks/application-logo';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Flow, type FlowDirection } from '../../components/flow';
@@ -40,7 +41,6 @@ export interface TaskSetupMfaSuccessProps {
   copied: boolean;
   onCopy: () => void;
   onDownload: () => void;
-  onPrint: () => void;
   onContinue: () => void;
   pendingAction?: 'copy' | 'complete';
   errorMessage?: string;
@@ -57,6 +57,7 @@ export interface TaskSetupMfaViewProps {
   step: TaskSetupMfaStep;
   direction: FlowDirection;
   renderBranding: boolean;
+  applicationLogo?: ApplicationLogoProps;
   reverification: ReverificationController;
   select: TaskSetupMfaSelectProps;
   sms: UserProfileAddSmsViewProps;
@@ -72,7 +73,11 @@ const icons = {
 
 export function TaskSetupMfaView(props: TaskSetupMfaViewProps) {
   return (
-    <Card.Root renderBranding={props.renderBranding}>
+    <Card.Root
+      align='center'
+      renderBranding={props.renderBranding}
+    >
+      {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
       <Flow.Root
         value={props.step}
         direction={props.direction}
@@ -161,7 +166,6 @@ function SuccessStep({
   copied,
   onCopy,
   onDownload,
-  onPrint,
   onContinue,
   pendingAction,
   errorMessage,
@@ -173,7 +177,7 @@ function SuccessStep({
     <>
       <Card.Header>
         <Card.Title>{m[method].title}</Card.Title>
-        <Card.Description>{m[method].description}</Card.Description>
+        <Card.Description>{codes.length > 0 ? m.backupCodesDescription : m[method].description}</Card.Description>
       </Card.Header>
       <Card.Banner
         role='alert'
@@ -183,7 +187,6 @@ function SuccessStep({
       </Card.Banner>
       {codes.length > 0 ? (
         <Card.Content>
-          <Text color='foreground-secondary'>{m.backupCodesDescription}</Text>
           <ul
             aria-label={m.codesLabel}
             {...mergeStyleProps(themeProps('backup-codes'), stylex.props(reset.base, backupCodeStyles.codes))}
@@ -195,7 +198,6 @@ function SuccessStep({
               >
                 <Text
                   render={<code />}
-                  color='foreground-secondary'
                   xstyle={backupCodeStyles.code}
                 >
                   {code}
@@ -204,11 +206,22 @@ function SuccessStep({
             ))}
           </ul>
           <div {...stylex.props(styles.codeActions)}>
+            <Button
+              type='button'
+              variant='outline'
+              color='neutral'
+              fullWidth
+              disabled={pendingAction !== undefined}
+              onClick={onDownload}
+            >
+              <Icon glyph={Download} />
+              {m.download}
+            </Button>
             <SubmitButton
               type='button'
               variant='outline'
               color='neutral'
-              size='sm'
+              fullWidth
               isPending={pendingAction === 'copy'}
               disabled={pendingAction === 'complete'}
               pendingLabel={m.copy}
@@ -217,31 +230,10 @@ function SuccessStep({
               <Icon glyph={copied ? Checkmark : Clipboard} />
               {copied ? m.copied : m.copy}
             </SubmitButton>
-            <Button
-              type='button'
-              variant='outline'
-              color='neutral'
-              size='sm'
-              disabled={pendingAction !== undefined}
-              onClick={onDownload}
-            >
-              <Icon glyph={Download} />
-              {m.download}
-            </Button>
-            <Button
-              type='button'
-              variant='outline'
-              color='neutral'
-              size='sm'
-              disabled={pendingAction !== undefined}
-              onClick={onPrint}
-            >
-              {m.print}
-            </Button>
           </div>
         </Card.Content>
       ) : null}
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           ref={continueRef}
           type='button'
@@ -253,7 +245,7 @@ function SuccessStep({
         >
           {m.continue}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -275,7 +267,6 @@ function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskS
   return (
     <Card.Footer xstyle={styles.footer}>
       <Text
-        size='xs'
         color={errorMessage ? 'negative' : 'foreground-secondary'}
         role={errorMessage ? 'alert' : undefined}
         xstyle={styles.footerText}
@@ -285,7 +276,6 @@ function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskS
           type='button'
           variant='link'
           size='sm'
-          fullWidth={false}
           disabled={isPending}
           onClick={onSignOut}
         >

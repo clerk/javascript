@@ -18,11 +18,16 @@ export default {
         'Renders an `input` and forwards its ref. When the field keeps a disabled control focusable, the input goes `readOnly` and `aria-disabled` instead of `disabled`.',
       slot: 'cl-input',
       props: {
-        size: { type: "'sm' | 'md' | 'lg'", doc: '`sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'sm' | 'md' | 'lg'",
+          doc: '`sm`, `md` or `lg`.',
+          default:
+            "From `InputContext`, where an `InputGroup` sets its own size and a relaxed `Card` sets `'lg'`, else `'md'`",
+        },
         variant: {
           type: 'InputVariant',
           doc: '`default` draws the field chrome. `ghost` keeps the sizing and leaves chrome and focus to the container.',
-          default: '`ghost` inside an `InputGroup`, else `default`',
+          default: 'From `InputContext`, where an `InputGroup` sets `ghost`, else `default`',
         },
       },
     },
@@ -39,4 +44,10 @@ export default {
     },
   ],
   related: ['Field', 'InputGroup', 'PasswordInput', 'PhoneInput', 'Otp'],
+  exports: {
+    InputContext: {
+      description:
+        'Sets default props for every `Input` inside it, the default `size` of `Textarea`, `Combobox.Input`, `PasswordInput` and `PhoneInput`, and the default `variant` of `Combobox.Input`. A prop set on the control wins. `InputGroup.Root` provides its own size and the `ghost` variant to the inputs inside it.',
+    },
+  },
 } satisfies ComponentDoc<{ Input: InputProps }>;

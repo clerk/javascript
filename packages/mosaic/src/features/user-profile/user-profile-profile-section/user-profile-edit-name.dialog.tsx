@@ -61,10 +61,7 @@ export function UserProfileEditNameDialog({
         variant='card'
         initialFocus={initialFocusRef}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>{title ?? m.name.dialogTitle}</Card.Title>
           </Card.Header>
@@ -103,7 +100,7 @@ export function UserProfileEditNameDialog({
               />
             ) : null}
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
@@ -122,7 +119,7 @@ export function UserProfileEditNameDialog({
             >
               {m.name.save}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
