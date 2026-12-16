@@ -1,7 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import type { NativeDeviceBindingModule } from '../../specs/NativeClerkModule.types';
-import { createDeviceBinding, type FetchAttempt, jwtClaims, rejectsClientToken } from '../deviceBinding';
+import {
+  createDeviceBinding,
+  type FetchAttempt,
+  jwtClaims,
+  rejectsClientToken,
+  runsFetchAttemptHooks,
+} from '../deviceBinding';
 
 function token(claims: Record<string, unknown>): string {
   return `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
@@ -251,5 +257,17 @@ describe('rejectsClientToken', () => {
     expect(rejectsClientToken({ status: 401, payload: errors('device_binding_proof_invalid') })).toBe(false);
     expect(rejectsClientToken({ status: 401, payload: errors('authentication_invalid') })).toBe(false);
     expect(rejectsClientToken({ status: 401, payload: null })).toBe(false);
+  });
+});
+
+describe('runsFetchAttemptHooks', () => {
+  test('is true only for a clerk-js that has both fetch attempt hooks', () => {
+    const hook = () => undefined;
+
+    expect(runsFetchAttemptHooks({ __internal_onBeforeFetch: hook, __internal_onFetchResponse: hook })).toBe(true);
+    expect(runsFetchAttemptHooks({ __internal_onBeforeFetch: hook })).toBe(false);
+    expect(runsFetchAttemptHooks({ __internal_onFetchResponse: hook })).toBe(false);
+    expect(runsFetchAttemptHooks({})).toBe(false);
+    expect(runsFetchAttemptHooks(undefined)).toBe(false);
   });
 });

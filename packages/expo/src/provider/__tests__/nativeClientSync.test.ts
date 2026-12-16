@@ -345,7 +345,14 @@ describe('device binding', () => {
     const native = signingNative(null);
     const cache = userTokenCache(vi.fn().mockResolvedValue(null));
 
-    const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
+    const sync = createNativeClientSync(
+      native,
+      'pk_test_123',
+      null,
+      () => cache,
+      () => true,
+      () => true,
+    );
     await sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY);
 
     expect(native.setHostSignsRequests).toHaveBeenCalledWith(true);
@@ -354,6 +361,25 @@ describe('device binding', () => {
     );
     expect(native.configureNative).toHaveBeenCalledWith('pk_test_123', null, null);
     expect(sync.deviceBinding).not.toBeNull();
+  });
+
+  test('does not bind the client when clerk-js cannot sign each fetch attempt', async () => {
+    const createNativeClientSync = await loadEngine();
+    const native = signingNative(null);
+    const cache = userTokenCache(vi.fn().mockResolvedValue(null));
+
+    const sync = createNativeClientSync(
+      native,
+      'pk_test_123',
+      null,
+      () => cache,
+      () => true,
+      () => false,
+    );
+    await sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY);
+
+    expect(native.setHostSignsRequests).not.toHaveBeenCalled();
+    expect(native.configureNative).toHaveBeenCalledWith('pk_test_123', null, null);
   });
 
   test('configures a native module that cannot sign as before, and does not sign', async () => {

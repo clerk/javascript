@@ -713,6 +713,20 @@ describe('createClerkInstance', () => {
       expect(refetch).toBe(false);
     });
 
+    test('registers neither fetch attempt hook unless clerk-js has both', async () => {
+      class ClerkWithoutFetchResponseHook extends MockClerk {
+        __internal_onFetchResponse = undefined as unknown as MockClerk['__internal_onFetchResponse'];
+      }
+      const createClerkInstance = await loadCreateClerkInstance();
+      const getClerkInstance = createClerkInstance(ClerkWithoutFetchResponseHook as unknown as typeof Clerk);
+      const clerk = getClerkInstance({
+        publishableKey: 'pk_test_123',
+        __internal_deviceBinding: deviceBinding(),
+      }) as unknown as MockClerk;
+
+      expect(clerk.__internal_onBeforeFetch).not.toHaveBeenCalled();
+    });
+
     test('uses the binding of the latest provider render', async () => {
       const first = deviceBinding();
       const latest = deviceBinding();

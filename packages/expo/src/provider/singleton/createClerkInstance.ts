@@ -26,7 +26,7 @@ import { CLERK_CLIENT_JWT_KEY } from '../../constants';
 import { errorThrower } from '../../errorThrower';
 import { assertValidProxyUrl } from '../../utils/errors';
 import { isNative, waitUntilAppIsActive } from '../../utils/runtime';
-import { type DeviceBinding, type FetchAttempt, rejectsClientToken } from '../deviceBinding';
+import { type DeviceBinding, type FetchAttempt, rejectsClientToken, runsFetchAttemptHooks } from '../deviceBinding';
 import { clearClientTokenIfCurrent, type ClientTokenCache } from '../nativeClientSync';
 import type { BuildClerkOptions } from './types';
 
@@ -341,16 +341,15 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
         }
       });
 
-      // @ts-expect-error - This is an internal API
-      __internal_clerk.__internal_onBeforeFetch?.((attempt: FetchAttempt) =>
-        __internal_deviceBinding?.beforeFetch(attempt),
-      );
-
-      // @ts-expect-error - This is an internal API
-      __internal_clerk.__internal_onFetchResponse?.(
-        async (attempt: FetchAttempt, response: Response) =>
-          (await __internal_deviceBinding?.onFetchResponse(attempt, response)) ?? false,
-      );
+      if (runsFetchAttemptHooks(__internal_clerk)) {
+        __internal_clerk.__internal_onBeforeFetch((attempt: FetchAttempt) =>
+          __internal_deviceBinding?.beforeFetch(attempt),
+        );
+        __internal_clerk.__internal_onFetchResponse(
+          async (attempt: FetchAttempt, response: Response) =>
+            (await __internal_deviceBinding?.onFetchResponse(attempt, response)) ?? false,
+        );
+      }
 
       let nativeApiErrorShown = false;
       // @ts-expect-error - This is an internal API

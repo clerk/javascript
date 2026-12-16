@@ -9,6 +9,7 @@ import type { TokenCache } from '../cache/types';
 import { UpdateRequiredModal } from '../update-required/UpdateRequiredModal';
 import { ClerkExpoModule } from '../utils/native-module';
 import { isNative, isWeb } from '../utils/runtime';
+import { runsFetchAttemptHooks } from './deviceBinding';
 import { maybeCompleteAuthSession } from './maybeCompleteAuthSession';
 import { createNativeClientSync, type SyncableClerk } from './nativeClientSync';
 import { getClerkInstance } from './singleton';
@@ -95,6 +96,7 @@ export function ClerkProvider<TUi extends Ui = Ui>(props: ClerkProviderProps<TUi
             nativeProxyUrl,
             () => tokenCacheRef.current,
             () => nativeUpdateRequiredViewEnabledRef.current,
+            () => runsFetchAttemptHooks(getClerkInstance()),
           )
         : null,
     [nativeModule, pk, nativeProxyUrl],

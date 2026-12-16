@@ -149,6 +149,7 @@ function configureOnce(
   proxyUrl: string | null,
   tokenCache: TokenCache,
   updateRequiredViewEnabled: boolean,
+  hostSignsRequests: boolean,
 ) {
   if (configuration?.publishableKey !== publishableKey || configuration.proxyUrl !== proxyUrl) {
     let configured = false;
@@ -158,7 +159,7 @@ function configureOnce(
       await native
         .setUpdateRequiredViewEnabled?.(updateRequiredViewEnabled)
         .catch(error => warn('Failed to set whether the native SDK shows its update screen.', error));
-      if (signsRequests(native)) {
+      if (hostSignsRequests && signsRequests(native)) {
         await native
           .setHostSignsRequests(true)
           .catch(error => warn('Failed to bind the client to the device key; requests stay unsigned.', error));
@@ -205,9 +206,18 @@ export function createNativeClientSync(
   proxyUrl: string | null,
   getUserTokenCache: () => TokenCache | undefined,
   getNativeUpdateRequiredViewEnabled: () => boolean = () => true,
+  getClerkRunsFetchAttemptHooks: () => boolean = () => false,
 ) {
   const fallback = () => getUserTokenCache() ?? MemoryTokenCache;
-  const ready = () => configureOnce(native, publishableKey, proxyUrl, fallback(), getNativeUpdateRequiredViewEnabled());
+  const ready = () =>
+    configureOnce(
+      native,
+      publishableKey,
+      proxyUrl,
+      fallback(),
+      getNativeUpdateRequiredViewEnabled(),
+      getClerkRunsFetchAttemptHooks(),
+    );
   let mirroredToken: string | null = null;
   let lastFingerprint: string | undefined;
   let refreshFailure: { error: unknown } | null = null;

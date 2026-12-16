@@ -33,6 +33,20 @@ export type DeviceBinding = {
   onFetchResponse: (attempt: FetchAttempt, response: Response) => Promise<boolean>;
 };
 
+export type FetchAttemptHooks = {
+  __internal_onBeforeFetch: (callback: (attempt: FetchAttempt) => unknown) => void;
+  __internal_onFetchResponse: (
+    callback: (attempt: FetchAttempt, response: Response) => boolean | Promise<boolean>,
+  ) => void;
+};
+
+export function runsFetchAttemptHooks(clerk: object | null | undefined): clerk is FetchAttemptHooks {
+  const hooks = clerk as Partial<FetchAttemptHooks> | null | undefined;
+  return (
+    typeof hooks?.__internal_onBeforeFetch === 'function' && typeof hooks.__internal_onFetchResponse === 'function'
+  );
+}
+
 export function rejectsClientToken(response: FapiResponseLike): boolean {
   return (
     response.status === UNAUTHORIZED && !!response.payload?.errors?.some(error => CLIENT_TOKEN_UNUSABLE.has(error.code))
