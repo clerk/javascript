@@ -216,6 +216,7 @@ function FactorTwoTotp({
         <SignInFactorTwoTotpView
           form={withFieldError(form, 'code', error)}
           isPending={false}
+          showsNewDeviceNotice={false}
           onUseAnotherMethod={noop}
           onExit={noop}
           {...overrides}

@@ -36,7 +36,7 @@ import type {
   SignInResult,
   SignInStatus,
 } from './sign-in.types';
-import { isCodeMethod, startingFactorTwoMethod } from './sign-in.utils';
+import { isCodeMethod, showsNewDeviceNotice, startingFactorTwoMethod } from './sign-in.utils';
 import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
 import { signInFactorTwo } from './sign-in-factor-two/sign-in-factor-two.model';
 import { signInStart } from './sign-in-start/sign-in-start.model';
@@ -80,8 +80,6 @@ export interface SignInFactorTwoModel {
   startingMethod: SignInFactorTwoMethod | null;
   /** Drawn second-factor methods, in legacy's alternative-methods order. */
   methods: readonly SignInFactorTwoMethod[];
-  /** Whether the code card says the sign-in comes from a new device. */
-  showsNewDeviceNotice: boolean;
   /** The starting method's id when a code is already out on arrival. */
   initialPreparedMethodId: string | null;
   /** Whether opening `method` needs a code sent, given the method id this mount last prepared. */
@@ -150,7 +148,11 @@ function toFactorTwoMethod(factor: SignInSecondFactor): SignInFactorTwoMethod | 
   }
 }
 
-function toFactorTwo(signIn: SignInFutureResource, status: SignInStatus): SignInResult['factorTwo'] {
+function toFactorTwo(
+  signIn: SignInFutureResource,
+  status: SignInStatus,
+  hasSecondFactorAttribute: boolean,
+): SignInResult['factorTwo'] {
   const toMethods = (factors: readonly SignInSecondFactor[]) => {
     const methods = factors.flatMap(factor => toFactorTwoMethod(factor) ?? []);
     return status === 'client_trust' ? methods.filter(isCodeMethod) : methods;
@@ -158,10 +160,15 @@ function toFactorTwo(signIn: SignInFutureResource, status: SignInStatus): SignIn
   return {
     startingMethod: startingFactorTwoMethod(toMethods(signIn.supportedSecondFactors)),
     methods: toMethods([...signIn.supportedSecondFactors].sort(backupCodePrefFactorComparator)),
+    showsNewDeviceNotice: showsNewDeviceNotice(status, signIn.clientTrustState, hasSecondFactorAttribute),
   };
 }
 
-function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrategy): SignInResult {
+function toResult(
+  signIn: SignInFutureResource,
+  preferred: PreferredSignInStrategy,
+  hasSecondFactorAttribute: boolean,
+): SignInResult {
   const rawFactors = [...signIn.supportedFirstFactors];
   const factor = determineStartingSignInFactor([...rawFactors], signIn.identifier, preferred, isWebAuthnSupported());
   const startingMethod = factor ? toMethod(factor) : null;
@@ -171,7 +178,12 @@ function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrate
     .flatMap(factor => toMethod(factor) ?? []);
   const step = getSignInNextStep(signIn);
   const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
-  const factors = { startingMethod, methods, noMethods, factorTwo: toFactorTwo(signIn, step.type) };
+  const factors = {
+    startingMethod,
+    methods,
+    noMethods,
+    factorTwo: toFactorTwo(signIn, step.type, hasSecondFactorAttribute),
+  };
   if (step.type !== 'complete') {
     return { status: step.type, ...factors };
   }
@@ -202,7 +214,10 @@ export function useSignInModel({ redirects, routing }: SignInModelOptions): Sign
   const { displayConfig } = environment;
   const preferred = displayConfig.preferredSignInStrategy;
   const urls = signInRedirects(clerk, redirects, routing, router.getSearchParams(), displayConfig);
-  const next = (resource: SignInFutureResource) => toResult(resource, preferred);
+  const hasSecondFactorAttribute = Object.values(environment.userSettings.attributes).some(
+    attribute => attribute.used_for_second_factor,
+  );
+  const next = (resource: SignInFutureResource) => toResult(resource, preferred, hasSecondFactorAttribute);
   const scope: SignInModelScope = {
     clerk,
     environment,

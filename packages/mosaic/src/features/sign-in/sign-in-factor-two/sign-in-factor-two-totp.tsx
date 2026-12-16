@@ -10,6 +10,7 @@ export function SignInFactorTwoTotp(props: SignInFactorTwoScreen) {
 export function SignInFactorTwoTotpView({
   form,
   isPending,
+  showsNewDeviceNotice,
   globalErrorMessage,
   onUseAnotherMethod,
   onExit,
@@ -28,6 +29,7 @@ export function SignInFactorTwoTotpView({
         primaryActionLabel: m.continue,
         pendingLabel: m.verifying,
       }}
+      notice={showsNewDeviceNotice ? m.clientTrust.notice : undefined}
       value={code.value}
       onValueChange={code.onValueChange}
       errorMessage={feedback?.type === 'error' ? feedback.message : undefined}

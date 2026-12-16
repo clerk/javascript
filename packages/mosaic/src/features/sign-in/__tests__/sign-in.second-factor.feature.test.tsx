@@ -403,6 +403,44 @@ describe('signing in from a new device', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
+  it.each(['needs_client_trust', 'needs_second_factor'] as const)(
+    'keeps the notice when the session cannot be activated, on %s',
+    async newDevice => {
+      const { user } = await signInWithPassword({ secondFactors: ['email_code'], newDevice });
+      await emailCodeHeading();
+      await codeSent();
+      const activation = holdRequests('post', ACTIVATION, {}, { once: true });
+      await enterSecondFactorCode(user);
+      await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+      activation.fail('form_param_invalid', ACTIVATION_ERROR);
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
+    },
+  );
+
+  it('shows the notice on the authenticator app, as legacy does, and keeps it when the session cannot be activated', async () => {
+    const { user } = await signInWithPassword({ secondFactors: ['totp'], newDevice: 'needs_second_factor' });
+    expect(await totpHeading()).toBeInTheDocument();
+    expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
+    const activation = holdRequests('post', ACTIVATION, {}, { once: true });
+    await enterSecondFactorCode(user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+    activation.fail('form_param_invalid', ACTIVATION_ERROR);
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+    expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
+  });
+
+  it('shows no notice on the authenticator app of a known device', async () => {
+    await signInWithPassword({ secondFactors: ['totp'] });
+
+    expect(await totpHeading()).toBeInTheDocument();
+    expect(screen.queryByText(NEW_DEVICE_NOTICE)).toBeNull();
+  });
+
   it('shows no notice on a second factor the instance has of its own, as legacy does', async () => {
     await signInWithPassword(
       { secondFactors: ['phone_code'], newDevice: 'needs_second_factor' },
