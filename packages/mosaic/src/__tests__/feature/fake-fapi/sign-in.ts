@@ -254,10 +254,10 @@ const invalidStrategy = () =>
 /**
  * Sign-in with an identifier, then a password or an email or SMS code, then a second factor or the new-device check
  * when the user has one, as FAPI answers it with enumeration protection off. A reset code answers `needs_new_password`,
- * and `reset_password` sets the new password and moves on to the second factor or a session; it never asks for the
- * new-device check, as FAPI does not after a reset. The right code is `VERIFICATION_CODE`,
- * and the right backup code is `BACKUP_CODE`. It answers only once `users` is seeded, and leaves every other sign-in
- * request to the sign-up family's wallet, One Tap and transfer handlers.
+ * and `reset_password` holds the new password until the sign-in creates its session, as FAPI does, and moves on to the
+ * second factor or a session; it never asks for the new-device check, as FAPI does not after a reset. The right code
+ * is `VERIFICATION_CODE`, and the right backup code is `BACKUP_CODE`. It answers only once `users` is seeded, and
+ * leaves every other sign-in request to the sign-up family's wallet, One Tap and transfer handlers.
  */
 export function signInHandlers(
   state: { client: ClientJSON; signIn: FakeSignInState },
@@ -283,7 +283,13 @@ export function signInHandlers(
     state.client = { ...state.client, sign_in: next };
     return envelope(next, state.client);
   };
+  const newPasswords = new Map<string, string>();
   const completed = (signIn: SignInJSON) => {
+    const user = state.signIn.users[signIn.identifier];
+    const password = newPasswords.get(signIn.id);
+    if (user && password !== undefined) {
+      state.signIn.users = { ...state.signIn.users, [signIn.identifier]: { ...user, password } };
+    }
     const session = fapiSession({ id: `sess_${signIn.id}`, user: userFor(signIn.identifier) });
     const complete = {
       ...signIn,
@@ -369,6 +375,9 @@ export function signInHandlers(
       if (strategy !== 'password' && signIn.first_factor_verification?.strategy !== strategy) {
         return rejected('verification_missing', 'This verification is missing.', 400, {});
       }
+      if (strategy !== 'password' && signIn.first_factor_verification?.status === 'verified') {
+        return rejected('verification_already_verified', 'This verification has already been verified.', 400, {});
+      }
       const target = state.signIn.preparations.findLast(preparation => preparation.signInId === signIn.id);
       if (strategy !== 'password' && body.get('code') !== signInCodeFor(target?.identificationId ?? '')) {
         return rejected('form_code_incorrect', 'Incorrect code', 422, { param_name: 'code' });
@@ -408,7 +417,7 @@ export function signInHandlers(
           { param_name: 'password' },
         );
       }
-      state.signIn.users = { ...state.signIn.users, [signIn.identifier]: { ...user, password } };
+      newPasswords.set(signIn.id, password);
       return afterFirstFactor(signIn, { ...user, newDevice: undefined });
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_second_factor'), async ({ params, request }) => {

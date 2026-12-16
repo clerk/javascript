@@ -410,6 +410,24 @@ describe('a second factor after the reset', () => {
     },
   );
 
+  it('keeps the old password when the reset is left at its second factor, as FAPI sets it with the session', async () => {
+    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
+    await resetToNewPassword(user);
+    await submitNewPassword(user);
+    await totpHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await startHeading();
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user, RESET_PASSWORD);
+    expect(await screen.findByText('Password is incorrect.')).toBeInTheDocument();
+
+    await user.clear(passwordField());
+    await submitPassword(user);
+    expect(await totpHeading()).toBeInTheDocument();
+  });
+
   it('keeps the usual copy and signs in at once when the second factor follows a password', async () => {
     const { user, navigate } = await passwordCard({ secondFactors: ['totp'] });
     await submitPassword(user);
