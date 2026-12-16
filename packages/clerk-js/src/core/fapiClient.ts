@@ -8,7 +8,7 @@ import { camelToSnake } from '@clerk/shared/underscore';
 import { debugLogger } from '@/utils/debug';
 
 import { buildURL as buildUrlUtil, filterUndefinedValues } from '../utils';
-import { redactDeviceBindingSecrets } from './browserDeviceKey';
+import { type InternalFetchHooks, internalFetchHooks, redactDeviceBindingSecrets } from './browserDeviceCallback';
 import { SUPPORTED_FAPI_VERSION } from './constants';
 import { clerkNetworkError } from './errors';
 
@@ -151,7 +151,6 @@ function isMergeableBody(body: unknown): body is Record<string, unknown> | undef
   return prototype === Object.prototype || prototype === null;
 }
 
-const DEVICE_BINDING_PROOF_PARAM = '__clerk_dpop';
 const DEVICE_BINDING_SECRET_BODY_FIELDS = new Set([
   'code',
   'ticket',
@@ -161,31 +160,7 @@ const DEVICE_BINDING_SECRET_BODY_FIELDS = new Set([
   'handoff_code',
   '__clerk_dpop',
 ]);
-
 type SentAttempt = { fetchAttempt: FapiFetchAttempt; response: Response };
-
-type FapiSignCallback = (attempt: FapiFetchAttempt, request: FapiRequestInit) => Promise<Response | undefined>;
-
-type InternalFetchHooks = { sign?: FapiSignCallback; recover?: FapiRecoveryCallback };
-
-const internalFetchHooks = new WeakMap<FapiClient, InternalFetchHooks>();
-
-export function registerFetchRecovery(client: FapiClient, sign: FapiSignCallback, recover: FapiRecoveryCallback): void {
-  Object.assign(internalFetchHooks.get(client) ?? {}, { sign, recover });
-}
-
-function sanitizeFetchError(error: unknown, proofs: ReadonlySet<string>): unknown {
-  if (!proofs.size) {
-    return error;
-  }
-
-  try {
-    const message = error instanceof Error ? error.message : String(error);
-    return new Error(redactDeviceBindingSecrets(message, proofs));
-  } catch {
-    return new Error('Failed to fetch');
-  }
-}
 
 export function createFapiClient(options: FapiClientOptions): FapiClient {
   const onBeforeRequestCallbacks: Array<FapiRequestCallback<unknown>> = [];
@@ -194,21 +169,10 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
   const onFetchResponseCallbacks: Array<FapiFetchResponseCallback> = [];
   const internalHooks: InternalFetchHooks = {};
 
-  function onBeforeRequest(callback: FapiRequestCallback<unknown>) {
-    onBeforeRequestCallbacks.push(callback);
-  }
-
-  function onAfterResponse(callback: FapiRequestCallback<unknown>) {
-    onAfterResponseCallbacks.push(callback);
-  }
-
-  function onBeforeFetch(callback: FapiFetchCallback) {
-    onBeforeFetchCallbacks.push(callback);
-  }
-
-  function onFetchResponse(callback: FapiFetchResponseCallback) {
-    onFetchResponseCallbacks.push(callback);
-  }
+  const onBeforeRequest = (callback: FapiRequestCallback<unknown>) => onBeforeRequestCallbacks.push(callback);
+  const onAfterResponse = (callback: FapiRequestCallback<unknown>) => onAfterResponseCallbacks.push(callback);
+  const onBeforeFetch = (callback: FapiFetchCallback) => onBeforeFetchCallbacks.push(callback);
+  const onFetchResponse = (callback: FapiFetchResponseCallback) => onFetchResponseCallbacks.push(callback);
 
   async function fetchOnce(
     url: URL,
@@ -219,29 +183,23 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     sendGuard?: FapiSendGuard,
   ): Promise<SentAttempt | null> {
     const headers = new Headers(fetchOpts.headers);
-    const method = fetchOpts.method === 'GET' ? 'GET' : 'POST';
-    const fetchAttempt: FapiFetchAttempt = { url: new URL(url), method, headers, attempt };
+    const fetchAttempt: FapiFetchAttempt = {
+      url: new URL(url),
+      method: fetchOpts.method === 'GET' ? 'GET' : 'POST',
+      headers,
+      attempt,
+    };
     for (const callback of onBeforeFetchCallbacks) {
       await callback(fetchAttempt, requestInit);
     }
     const refusal = await internalHooks.sign?.(fetchAttempt, requestInit);
-    const proof = fetchAttempt.url.searchParams.get(DEVICE_BINDING_PROOF_PARAM);
+    const proof = fetchAttempt.url.searchParams.get('__clerk_dpop');
     if (proof) {
       attemptProofs.add(proof);
     }
-    if (sendGuard?.() === false) {
-      return null;
-    }
-    const response = refusal ?? (await fetch(fetchAttempt.url, { ...fetchOpts, headers }));
-    return { fetchAttempt, response };
-  }
-
-  async function wantsRefetch({ fetchAttempt, response }: SentAttempt, requestInit: FapiRequestInit) {
-    let refetch = false;
-    for (const callback of onFetchResponseCallbacks) {
-      refetch = (await callback(fetchAttempt, response, requestInit)) || refetch;
-    }
-    return refetch;
+    return sendGuard?.() === false
+      ? null
+      : { fetchAttempt, response: refusal ?? (await fetch(fetchAttempt.url, { ...fetchOpts, headers })) };
   }
 
   function createAttemptFetcher(
@@ -287,7 +245,11 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
         throw new Error('Request withdrawn');
       }
       let cur = first;
-      if (await wantsRefetch(cur, requestInit)) {
+      let refetch = false;
+      for (const callback of onFetchResponseCallbacks) {
+        refetch = (await callback(cur.fetchAttempt, cur.response, requestInit)) || refetch;
+      }
+      if (refetch) {
         cur = (await send()) ?? cur;
       }
       for (let retries = 2; ; retries--) {
@@ -515,7 +477,16 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
         response = new Response('{}', requestInit); // Mock an empty json response
       }
     } catch (e) {
-      const sanitizedError = sanitizeFetchError(e, attemptProofs);
+      let sanitizedError = e;
+      if (attemptProofs.size) {
+        try {
+          sanitizedError = new Error(
+            redactDeviceBindingSecrets(e instanceof Error ? e.message : String(e), attemptProofs),
+          );
+        } catch {
+          sanitizedError = new Error('Failed to fetch');
+        }
+      }
       const urlStr = redactDeviceBindingSecrets(url.toString(), attemptProofs);
       debugLogger.error('network error', { error: sanitizedError, url: urlStr, method }, 'fapiClient');
       clerkNetworkError(urlStr, sanitizedError as Error);

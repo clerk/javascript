@@ -433,7 +433,9 @@ export class SignIn extends BaseResource implements SignInResource {
       continueSignIn,
       enterpriseConnectionId,
     } = params || {};
-    const actionCompleteRedirectUrl = redirectUrlComplete;
+    const actionCompleteRedirectUrl =
+      (await SignIn.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)) ??
+      redirectUrlComplete;
 
     const redirectUrl = SignIn.clerk.buildUrlWithAuth(params.redirectUrl);
 

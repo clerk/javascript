@@ -458,12 +458,15 @@ export class SignUp extends BaseResource implements SignUpResource {
     } = params;
 
     const redirectUrlWithAuthToken = SignUp.clerk.buildUrlWithAuth(redirectUrl);
+    const actionCompleteRedirectUrl =
+      (await SignUp.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)) ??
+      redirectUrlComplete;
 
     const authenticateFn = () => {
       const authParams = {
         strategy,
         redirectUrl: redirectUrlWithAuthToken,
-        actionCompleteRedirectUrl: redirectUrlComplete,
+        actionCompleteRedirectUrl,
         unsafeMetadata,
         emailAddress,
         legalAccepted,

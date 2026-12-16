@@ -12,7 +12,7 @@ import type {
 
 import { debugLogger } from '@/utils/debug';
 
-import { browserDevice401s } from '../browserDeviceBinding';
+import { browserDevice401s } from '../browserDeviceCallback';
 import { clerkMissingFapiClientInResources } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient, FapiRequestInit, FapiResponse, FapiResponseJSON, HTTPMethod } from '../fapiClient';

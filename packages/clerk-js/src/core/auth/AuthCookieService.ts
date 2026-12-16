@@ -10,7 +10,7 @@ import { noop } from '@clerk/shared/utils';
 
 import { debugLogger } from '@/utils/debug';
 
-import { isSignedOutError } from '../browserDeviceBinding';
+import { isSignedOutError } from '../browserDeviceCallback';
 import { clerkMissingDevBrowser } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient } from '../fapiClient';
