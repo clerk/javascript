@@ -1,4 +1,5 @@
 import { ClerkAPIResponseError, ClerkRuntimeError } from '@clerk/shared/error';
+import { PRESERVED_QUERYSTRING_PARAMS } from '@clerk/shared/internal/clerk-js/constants';
 import type { SignUpResource } from '@clerk/shared/types';
 import { act, waitFor } from '@testing-library/react';
 import React from 'react';
@@ -7,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindCreateFixtures } from '@/test/create-fixtures';
 import { fireEvent, render } from '@/test/utils';
 
-import { PathRouter } from '../../../router';
+import { HashRouter, PathRouter } from '../../../router';
 import { SignUp } from '../index';
 import { SignUpProtectCheck } from '../SignUpProtectCheck';
 
@@ -627,7 +628,9 @@ describe('SignUpProtectCheck', () => {
 
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
-      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
+      await waitFor(() =>
+        expect(fixtures.router.navigate).toHaveBeenCalledWith('..', { searchParams: expect.any(URLSearchParams) }),
+      );
       expect(reloadMock).toHaveBeenCalledTimes(1);
       expect(mockExecute).not.toHaveBeenCalled();
     });
@@ -651,7 +654,9 @@ describe('SignUpProtectCheck', () => {
 
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
-      await waitFor(() => expect(fixtures.router.navigate).toHaveBeenCalledWith('..'));
+      await waitFor(() =>
+        expect(fixtures.router.navigate).toHaveBeenCalledWith('..', { searchParams: expect.any(URLSearchParams) }),
+      );
       expect(mockExecute).toHaveBeenCalledTimes(1);
       expect(reloadMock).not.toHaveBeenCalled();
     });
@@ -687,6 +692,103 @@ describe('SignUpProtectCheck', () => {
           await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
         },
       );
+
+      describe('with a ticket in the URL', () => {
+        const setupTicket = async (expiresAt = Date.now() - 60_000) => {
+          const { wrapper, fixtures, props } = await createFixtures(f => {
+            f.withEmailAddress();
+            f.withRestrictedMode();
+            f.startSignUpWithProtectCheck({ expiresAt });
+          });
+          (fixtures.signUp as any).reload = vi.fn().mockResolvedValue(fixtures.signUp);
+          fixtures.signUp.create.mockResolvedValueOnce(fixtures.signUp);
+          vi.mocked(fixtures.clerk.navigate).mockImplementation((to: string) => {
+            window.history.pushState({}, '', new URL(to, window.location.href).href);
+            return Promise.resolve();
+          });
+          return { wrapper, fixtures, props };
+        };
+
+        const renderPath = (wrapper: React.ComponentType<any>) =>
+          render(
+            <PathRouter
+              basePath='/sign-up'
+              preservedParams={PRESERVED_QUERYSTRING_PARAMS}
+            >
+              <SignUp />
+            </PathRouter>,
+            { wrapper },
+          );
+
+        const ticketCreate = expect.objectContaining({ strategy: 'ticket', ticket: 'tkt_abc' });
+
+        it.each(['__clerk_ticket', '__clerk_invitation_token'])(
+          'submits %s again after starting over with path routing',
+          async param => {
+            const { wrapper, fixtures, props } = await setupTicket();
+            props.setProps({ routing: 'path', path: '/sign-up' } as any);
+            fixtures.signUp.create.mockReturnValueOnce(new Promise(() => {}) as Promise<SignUpResource>);
+            window.history.replaceState({}, '', `/sign-up?${param}=tkt_abc`);
+
+            const { findByRole } = renderPath(wrapper);
+            fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+            await waitFor(() => expect(fixtures.signUp.create.mock.calls).toEqual([[ticketCreate], [ticketCreate]]));
+            expect(window.location.pathname).toBe('/sign-up');
+            expect(new URL(window.location.href).searchParams.get(param)).toBe('tkt_abc');
+          },
+        );
+
+        it('submits the ticket again after starting over from the continue step', async () => {
+          const { wrapper, fixtures, props } = await setupTicket();
+          props.setProps({ routing: 'path', path: '/sign-up' } as any);
+          fixtures.signUp.create.mockReset();
+          fixtures.signUp.create.mockReturnValue(new Promise(() => {}) as Promise<SignUpResource>);
+          window.history.replaceState({}, '', '/sign-up/continue/protect-check?__clerk_ticket=tkt_abc');
+
+          const { findByRole } = renderPath(wrapper);
+          fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+          await waitFor(() => expect(fixtures.signUp.create.mock.calls).toEqual([[ticketCreate]]));
+          expect(window.location.pathname).toBe('/sign-up');
+        });
+
+        it('submits the ticket again after starting over with hash routing', async () => {
+          const { wrapper, fixtures } = await setupTicket();
+          fixtures.signUp.create.mockReturnValueOnce(new Promise(() => {}) as Promise<SignUpResource>);
+          window.history.replaceState({}, '', '/?__clerk_ticket=tkt_abc');
+
+          const { findByRole } = render(
+            <HashRouter preservedParams={PRESERVED_QUERYSTRING_PARAMS}>
+              <SignUp />
+            </HashRouter>,
+            { wrapper },
+          );
+          fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+          await waitFor(() => expect(fixtures.signUp.create.mock.calls).toEqual([[ticketCreate], [ticketCreate]]));
+        });
+
+        it('retries an unexpired challenge in place without submitting the ticket again', async () => {
+          const { wrapper, fixtures, props } = await setupTicket(Date.now() + 60_000);
+          props.setProps({ routing: 'path', path: '/sign-up' } as any);
+          mockExecute
+            .mockRejectedValueOnce(
+              new ClerkRuntimeError('Protect check script failed to load', {
+                code: 'protect_check_script_load_failed',
+              }),
+            )
+            .mockReturnValue(new Promise(() => {}));
+          window.history.replaceState({}, '', '/sign-up?__clerk_ticket=tkt_abc');
+
+          const { findByRole } = renderPath(wrapper);
+          fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+          await waitFor(() => expect(mockExecute).toHaveBeenCalledTimes(2));
+          expect(window.location.pathname).toBe('/sign-up/protect-check');
+          expect(fixtures.signUp.create).toHaveBeenCalledTimes(1);
+        });
+      });
     });
 
     it('retries any other failure in place and shows its code', async () => {
@@ -707,7 +809,7 @@ describe('SignUpProtectCheck', () => {
       fireEvent.click(await findByRole('button', { name: /try again/i }));
 
       await waitFor(() => expect(mockExecute).toHaveBeenCalledTimes(2));
-      expect(fixtures.router.navigate).not.toHaveBeenCalledWith('..');
+      expect(fixtures.router.navigate).not.toHaveBeenCalled();
     });
   });
 });

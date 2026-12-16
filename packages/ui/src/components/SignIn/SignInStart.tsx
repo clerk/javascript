@@ -10,7 +10,11 @@ import {
   isPasswordConfirmationNotice,
   PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM,
 } from '@clerk/shared/internal/clerk-js/passwordConfirmation';
-import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import {
+  forwardClerkQueryParams,
+  getClerkQueryParam,
+  removeClerkQueryParam,
+} from '@clerk/shared/internal/clerk-js/queryParams';
 import { useClerk } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
@@ -117,7 +121,9 @@ function SignInStartInternal(): JSX.Element {
   const status = useLoadingStatus();
   const { userSettings, authConfig } = useEnvironment();
   const signIn = useCoreSignIn();
-  const { navigate } = useRouter();
+  const { navigate, queryParams } = useRouter();
+  const navigateWithTicket = (to: string) =>
+    queryParams.__clerk_ticket ? navigate(to, { searchParams: forwardClerkQueryParams() }) : navigate(to);
   const ctx = useSignInContext();
   const { afterSignInUrl, signUpUrl, waitlistUrl, isCombinedFlow, signUpIfMissingEnabled, navigateOnSetActive } = ctx;
   const supportEmail = useSupportEmail();
@@ -381,7 +387,10 @@ function SignInStartInternal(): JSX.Element {
       // Preparing the hand-off can itself raise a challenge. No redirect was issued and the sign-in
       // is sitting on the gate instead. Handled here because the callers' recovery path drops
       // errors that didn't come from the API.
-      if (isProtectCheckRequiredError(err) && navigateOnSignInProtectGate(signIn, navigate, 'protect-check')) {
+      if (
+        isProtectCheckRequiredError(err) &&
+        navigateOnSignInProtectGate(signIn, navigateWithTicket, 'protect-check')
+      ) {
         return;
       }
       throw err;
@@ -499,7 +508,7 @@ function SignInStartInternal(): JSX.Element {
         ticket: organizationTicket,
       })
       .then(res => {
-        if (navigateOnSignInProtectGate(res, navigate, 'protect-check')) {
+        if (navigateOnSignInProtectGate(res, navigateWithTicket, 'protect-check')) {
           return;
         }
         switch (res.status) {

@@ -1,3 +1,4 @@
+import { forwardClerkQueryParams } from '@clerk/shared/internal/clerk-js/queryParams';
 import { useClerk } from '@clerk/shared/react';
 import type { HandleOAuthCallbackParams, SignUpProps, SignUpResource } from '@clerk/shared/types';
 import { type ComponentType, useEffect, useRef, useState } from 'react';
@@ -70,7 +71,7 @@ function SignUpProtectCheckInternal({
     reload: () => signUp.reload(),
     submitProtectCheck: params => signUp.submitProtectCheck(params),
     // An expired challenge is replaced only by starting over, so retrying it returns to the start.
-    onRestart: () => navigate(startPath),
+    onRestart: () => navigate(startPath, { searchParams: forwardClerkQueryParams() }),
     // Routes on the resolved resource. `completeSignUpFlow` handles the `complete` case (via
     // `handleComplete`) as well as routing to the next missing-field / verification / chained-
     // challenge step, so both the normal success and the `protect_check_already_resolved` reload
