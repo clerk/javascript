@@ -12,6 +12,7 @@ import type {
 } from '../resources';
 import type { PaginatedResourceResponse } from '../resources/Deserializer';
 import type { OrganizationMembershipRole } from '../resources/Enums';
+import type { PaginationCursorJSON } from '../resources/JSON';
 import { AbstractAPI } from './AbstractApi';
 import type { WithSign } from './util-types';
 
@@ -36,6 +37,68 @@ export type GetOrganizationListParams = ClerkPaginationRequest<{
   /** Filters Organizations by ID. Accepts up to 100 Organization IDs. */
   organizationId?: string[];
 }>;
+
+/**
+ * A filter on Organization metadata. An Organization matches when the filter's `match` holds for the value at `key` in the metadata named by `scope`.
+ */
+export type OrganizationSearchMetadataFilter = {
+  /** The metadata to match against. */
+  scope: 'public' | 'private';
+  /** A case-sensitive, dot-separated path into the metadata, for example `billing.tier`. Escape a literal dot in a key as `\.` and a literal backslash as `\\`. */
+  key: string;
+  /** `exists` matches Organizations that hold the key, whether it holds a value or nested keys. `equals` matches a scalar value or an array element, case-sensitively; numeric and boolean strings such as `'250'` and `'true'` also match the JSON number and boolean. */
+  match: 'exists' | 'equals';
+  /** The value to compare against. Required for `equals` and not allowed for `exists`. */
+  value?: string;
+  /** If `true`, `exists` matches Organizations that do not hold the key, and `equals` matches Organizations that hold the key with a different value. */
+  negate?: boolean;
+};
+
+/** @generateWithEmptyComment */
+export type OrganizationSearchParams = Omit<GetOrganizationListParams, 'limit' | 'offset' | 'orderBy'> & {
+  /** Maximum number of Organizations returned per page. Must be an integer greater than zero and less than `501`. Defaults to `10`. */
+  limit?: number;
+  /** The `cursor.startingAfter` of the previous page. Omit it for the first page, and keep every other parameter the same across pages. */
+  startingAfter?: string;
+  /** Filters Organizations in a particular order. Cursor pagination requires ordering by `created_at`: `'created_at'`, `'+created_at'`, or `'-created_at'`. Defaults to `'-created_at'`. */
+  orderBy?: WithSign<'created_at'>;
+  /** Filters Organizations that include any of the specified user IDs as members. Prepend `+` or `-` to an ID to include or exclude it. */
+  userId?: string[];
+  /** Whether to include whether each Organization is missing a member with elevated permissions. */
+  includeMissingMemberWithElevatedPermissions?: boolean;
+  /** Filters Organizations by predefined criteria. */
+  filterBy?: Array<'missing_member_with_elevated_permissions' | 'without_sso_connections'>;
+  /** Filters Organizations created before the given date (with millisecond precision). */
+  createdAtBefore?: number;
+  /** Filters Organizations created after the given date (with millisecond precision). */
+  createdAtAfter?: number;
+  /** Filters Organizations with names that match the given query, via case-insensitive partial match. */
+  name?: string;
+  /** Filters Organizations with slugs that match the given query, via case-insensitive partial match. */
+  slug?: string;
+  /** Filters Organizations that match every one of the given metadata filters. Accepts up to 10 filters. */
+  metadata?: OrganizationSearchMetadataFilter[];
+};
+
+/**
+ * The position of a page of Organizations returned by `searchOrganizations()`.
+ */
+export type OrganizationSearchCursor = {
+  /** The value to pass as `startingAfter` to get the next page, or `null` if this is the last page. */
+  startingAfter: string | null;
+  /** Whether there are more Organizations after this page. */
+  hasNextPage: boolean;
+};
+
+/**
+ * The response of `searchOrganizations()`.
+ */
+export type OrganizationSearchResponse = {
+  /** The Organizations on this page. */
+  data: Organization[];
+  /** The cursor to the next page. */
+  cursor: OrganizationSearchCursor;
+};
 
 /** @generateWithEmptyComment */
 export type CreateParams = {
@@ -305,6 +368,36 @@ export class OrganizationAPI extends AbstractAPI {
       path: basePath,
       queryParams: params,
     });
+  }
+
+  /**
+   * Retrieves one page of the Organizations in your instance that match the given filters, or of all Organizations when none are given. By default, the page is returned in descending order by creation date (newest first).
+   *
+   * Pages are linked forward-only by the `cursor` in the response. Pass `cursor.startingAfter` as `startingAfter` to get the next page, until `cursor.hasNextPage` is `false`. Cursor pagination requires ordering by `created_at` (the default) and does not slow down on later pages.
+   * @returns A `data` property that contains an array of [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization) objects, and a `cursor` property with the position of the next page. There is no `totalCount`.
+   */
+  public async searchOrganizations(params: OrganizationSearchParams = {}): Promise<OrganizationSearchResponse> {
+    const { metadata, includeMembersCount, includeMissingMemberWithElevatedPermissions, ...queryParams } = params;
+    const { data, cursor } = await this.request<{ data: Organization[]; cursor: PaginationCursorJSON }>({
+      method: 'GET',
+      path: basePath,
+      queryParams: {
+        ...queryParams,
+        // The request drops falsy query params, so `false` is sent as a string.
+        includeMembersCount: includeMembersCount?.toString(),
+        includeMissingMemberWithElevatedPermissions: includeMissingMemberWithElevatedPermissions?.toString(),
+        metadata: metadata?.map(filter => JSON.stringify(filter)),
+        // GET /v1/organizations returns a cursor only in this mode.
+        pagination: 'cursor',
+      },
+    });
+    return {
+      data,
+      cursor: {
+        startingAfter: cursor.starting_after,
+        hasNextPage: cursor.has_next_page,
+      },
+    };
   }
 
   /** Creates an [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization). */
