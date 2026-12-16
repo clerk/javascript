@@ -86,3 +86,37 @@ describe.each(Object.entries(blocks))('%s actions', (_, block) => {
     expect(actionLabels(block, 'relaxed')).toEqual({ layout: 'column', labels: ['Continue', 'Back'] });
   });
 });
+
+describe('VerificationCode with an exit action', () => {
+  const block = (
+    <VerificationCode
+      messages={{ ...copy, secondaryActionLabel: 'Use another method' }}
+      value=''
+      onValueChange={noop}
+      onSubmit={noop}
+      onCancel={noop}
+      exit={{ label: 'Back', onClick: noop }}
+    />
+  );
+
+  it('puts the exit first in a row, before the secondary and the primary', () => {
+    expect(actionLabels(block, 'default').labels).toEqual(['Back', 'Use another method', 'Continue']);
+  });
+
+  it('puts the exit last when stacked, after the primary and the secondary', () => {
+    expect(actionLabels(block, 'relaxed').labels).toEqual(['Continue', 'Use another method', 'Back']);
+  });
+
+  it('keeps the exit when there is no secondary', () => {
+    const exitOnly = (
+      <VerificationCode
+        messages={copy}
+        value=''
+        onValueChange={noop}
+        onSubmit={noop}
+        exit={{ label: 'Leave', onClick: noop }}
+      />
+    );
+    expect(actionLabels(exitOnly, 'relaxed').labels).toEqual(['Continue', 'Leave']);
+  });
+});

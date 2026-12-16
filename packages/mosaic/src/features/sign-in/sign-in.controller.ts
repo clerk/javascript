@@ -9,7 +9,7 @@ import { useMachine } from '../../machine/use-machine';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
-import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignInArrival } from './sign-in.arrival';
@@ -22,24 +22,38 @@ import type {
   SignInFactorOneFlow,
   SignInFactorOneHelpViewProps,
   SignInFactorOneMethodsViewProps,
+  SignInFactorTwoFlow,
+  SignInFactorTwoMethod,
+  SignInFactorTwoMethodsViewProps,
   SignInMethod,
   SignInOverlay,
   SignInResult,
   SignInScreen,
   SignInScreenFlow,
 } from './sign-in.types';
-import { otherMethods, signInScreen } from './sign-in.utils';
+import { isCodeMethod, otherMethods, signInScreen } from './sign-in.utils';
 
-/** Factor-one's card method and the methods listed with it, the code it last sent, and the screens open over the card. */
-interface FactorOneState {
-  method: SignInMethod | null;
-  methods: readonly SignInMethod[];
+/** A factor's card method and the methods listed with it, the code it last sent, and the screens open over the card. */
+interface FactorState<Method> {
+  method: Method | null;
+  methods: readonly Method[];
   /** The method whose code the sign-in holds. Null while a send is out, since FAPI keeps only the last code sent. */
   preparedMethodId: string | null;
   /** The send that decides `preparedMethodId`. A send that finishes after a later one started, or after a new sign-in, is stale. */
   lastSendId: number | null;
   overlay: readonly SignInOverlay[];
 }
+
+type FactorOneState = FactorState<SignInMethod>;
+
+// This state and the `factorTwo` step serve `factor-two` and `client-trust` both, where `docs/features.md` gives each
+// screen its own part. A sign-in never waits on both, and the new-device check draws factor-two's code card.
+type FactorTwoState = FactorState<SignInFactorTwoMethod> & {
+  /** Kept from the sign-in the second factor started with. A complete sign-in no longer says the device is new. */
+  showsNewDeviceNotice: boolean;
+};
+
+type FactorStep = 'factorOne' | 'factorTwo';
 
 interface FlowContext {
   arrivalIntent: SignInArrival['intent'];
@@ -52,6 +66,8 @@ interface FlowContext {
   arrivalFactorOne: FactorOneState;
   /** Factor-one since the visitor first changed it or started a new sign-in. */
   factorOne: FactorOneState | null;
+  arrivalFactorTwo: FactorTwoState;
+  factorTwo: FactorTwoState | null;
   direction: FlowDirection;
 }
 
@@ -61,12 +77,18 @@ type FlowEvent =
   | Finish
   | { type: 'DISMISS' }
   | { type: 'START_FACTOR_ONE'; method: SignInMethod | null; methods: readonly SignInMethod[] }
-  | { type: 'SHOW_METHODS' }
-  | { type: 'SHOW_HELP' }
-  | { type: 'SELECT_METHOD'; id: string }
-  | { type: 'BACK' }
-  | { type: 'SENDING'; id: number }
-  | { type: 'PREPARED'; id: number; methodId: string };
+  | {
+      type: 'START_FACTOR_TWO';
+      method: SignInFactorTwoMethod | null;
+      methods: readonly SignInFactorTwoMethod[];
+      showsNewDeviceNotice: boolean;
+    }
+  | { type: 'SHOW_METHODS'; step: FactorStep }
+  | { type: 'SHOW_HELP'; step: FactorStep }
+  | { type: 'SELECT_METHOD'; step: FactorStep; id: string }
+  | { type: 'BACK'; step: FactorStep }
+  | { type: 'SENDING'; step: FactorStep; id: number }
+  | { type: 'PREPARED'; step: FactorStep; id: number; methodId: string };
 
 const flow = setup<FlowContext, FlowEvent>();
 
@@ -83,25 +105,38 @@ function currentFactorOne(context: FlowContext): FactorOneState {
   return context.factorOne ?? context.arrivalFactorOne;
 }
 
-function topOverlay(context: FlowContext): SignInOverlay | undefined {
-  return currentFactorOne(context).overlay.at(-1);
+function currentFactorTwo(context: FlowContext): FactorTwoState {
+  return context.factorTwo ?? context.arrivalFactorTwo;
 }
 
-function changeFactorOne(
+function currentFactor(context: FlowContext, step: FactorStep): FactorOneState | FactorTwoState {
+  return step === 'factorOne' ? currentFactorOne(context) : currentFactorTwo(context);
+}
+
+type FactorChange = <Method extends { id: string }>(factor: FactorState<Method>) => Partial<FactorState<Method>>;
+
+function changeFactor(
   context: FlowContext,
-  change: Partial<FactorOneState>,
+  step: FactorStep,
+  change: FactorChange,
   direction: FlowDirection = context.direction,
 ) {
-  return { factorOne: { ...currentFactorOne(context), ...change }, direction };
+  if (step === 'factorOne') {
+    const factorOne = currentFactorOne(context);
+    return { factorOne: { ...factorOne, ...change(factorOne) }, direction };
+  }
+  const factorTwo = currentFactorTwo(context);
+  return { factorTwo: { ...factorTwo, ...change(factorTwo) }, direction };
 }
 
 /**
- * Factor-one's events, taken in every state that shows its card. A new sign-in starts it over from the result, and
- * help opens over the card. The card's method and its list stay as the sign-in first listed them, as `ui`'s
- * `SignInFactorOne` keeps them, so a sign-in that completes and lists no methods keeps its card until the session is
+ * The factors' events, taken in every state that shows a factor's card. A new sign-in starts factor-one over from the
+ * result, and a first factor that leads to a second one starts factor-two. Help opens over the card of the step the
+ * event names. A card's method and its list stay as the sign-in first listed them, as `ui`'s `SignInFactorOne` and
+ * `SignInFactorTwo` keep them, so a sign-in that completes and lists no methods keeps its card until the session is
  * active.
  */
-const factorOneEvents = {
+const factorEvents = {
   START_FACTOR_ONE: {
     actions: flow.assign((_, event) => ({
       factorOne: {
@@ -114,26 +149,41 @@ const factorOneEvents = {
       direction: 1 as const,
     })),
   },
+  START_FACTOR_TWO: {
+    actions: flow.assign((_, event) => ({
+      factorTwo: {
+        method: event.method,
+        methods: event.methods,
+        preparedMethodId: null,
+        lastSendId: null,
+        overlay: [],
+        showsNewDeviceNotice: event.showsNewDeviceNotice,
+      },
+      direction: 1 as const,
+    })),
+  },
   SHOW_HELP: {
-    guard: context => topOverlay(context) !== 'help',
-    actions: flow.assign(context =>
-      changeFactorOne(context, { overlay: [...currentFactorOne(context).overlay, 'help'] }, 1),
+    guard: (context, event) => currentFactor(context, event.step).overlay.at(-1) !== 'help',
+    actions: flow.assign((context, event) =>
+      changeFactor(context, event.step, ({ overlay }) => ({ overlay: [...overlay, 'help'] }), 1),
     ),
   },
   BACK: {
-    guard: context => currentFactorOne(context).overlay.length > 0,
-    actions: flow.assign(context =>
-      changeFactorOne(context, { overlay: currentFactorOne(context).overlay.slice(0, -1) }, -1),
+    guard: (context, event) => currentFactor(context, event.step).overlay.length > 0,
+    actions: flow.assign((context, event) =>
+      changeFactor(context, event.step, ({ overlay }) => ({ overlay: overlay.slice(0, -1) }), -1),
     ),
   },
   SENDING: {
     actions: flow.assign((context, event) =>
-      changeFactorOne(context, { preparedMethodId: null, lastSendId: event.id }),
+      changeFactor(context, event.step, () => ({ preparedMethodId: null, lastSendId: event.id })),
     ),
   },
   PREPARED: {
-    guard: (context, event) => currentFactorOne(context).lastSendId === event.id,
-    actions: flow.assign((context, event) => changeFactorOne(context, { preparedMethodId: event.methodId })),
+    guard: (context, event) => currentFactor(context, event.step).lastSendId === event.id,
+    actions: flow.assign((context, event) =>
+      changeFactor(context, event.step, () => ({ preparedMethodId: event.methodId })),
+    ),
   },
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
@@ -144,19 +194,22 @@ const factorOneEvents = {
  */
 const methodEvents = {
   SHOW_METHODS: {
-    guard: context => {
-      const { overlay, methods, method } = currentFactorOne(context);
+    guard: (context, event) => {
+      const { overlay, methods, method } = currentFactor(context, event.step);
       return overlay.length === 0 && otherMethods(methods, method).length > 0;
     },
-    actions: flow.assign(context => changeFactorOne(context, { overlay: ['methods'] }, 1)),
+    actions: flow.assign((context, event) => changeFactor(context, event.step, () => ({ overlay: ['methods'] }), 1)),
   },
   SELECT_METHOD: {
-    guard: (context, event) =>
-      topOverlay(context) === 'methods' && currentFactorOne(context).methods.some(method => method.id === event.id),
+    guard: (context, event) => {
+      const { overlay, methods } = currentFactor(context, event.step);
+      return overlay.at(-1) === 'methods' && methods.some(method => method.id === event.id);
+    },
     actions: flow.assign((context, event) =>
-      changeFactorOne(
+      changeFactor(
         context,
-        { method: currentFactorOne(context).methods.find(method => method.id === event.id) ?? null, overlay: [] },
+        event.step,
+        ({ methods }) => ({ method: methods.find(method => method.id === event.id) ?? null, overlay: [] }),
         1,
       ),
     ),
@@ -175,13 +228,22 @@ const flowMachine = flow.createMachine({
     error: undefined,
     arrivalFactorOne: { method: null, methods: [], preparedMethodId: null, lastSendId: null, overlay: [] },
     factorOne: null,
+    arrivalFactorTwo: {
+      method: null,
+      methods: [],
+      preparedMethodId: null,
+      lastSendId: null,
+      overlay: [],
+      showsNewDeviceNotice: false,
+    },
+    factorTwo: null,
     direction: 1,
   },
   states: {
-    signingIn: { on: { ...startFinishing, ...factorOneEvents, ...methodEvents } },
+    signingIn: { on: { ...startFinishing, ...factorEvents, ...methodEvents } },
     leaving: { entry: context => context.leave() },
     finishing: {
-      on: { ...factorOneEvents, ...methodEvents },
+      on: { ...factorEvents, ...methodEvents },
       invoke: flow.fromPromise(context => context.finish(context.sessionId), {
         onDone: { target: 'signedIn' },
         onError: {
@@ -195,9 +257,9 @@ const flowMachine = flow.createMachine({
     },
     failed: {
       exit: flow.assign(() => ({ error: undefined })),
-      on: { ...startFinishing, ...factorOneEvents, DISMISS: 'signingIn' },
+      on: { ...startFinishing, ...factorEvents, DISMISS: 'signingIn' },
     },
-    signedIn: { on: { ...startFinishing, ...factorOneEvents, ...methodEvents } },
+    signedIn: { on: { ...startFinishing, ...factorEvents, ...methodEvents } },
   },
 });
 
@@ -210,6 +272,31 @@ const FINALIZE_STATUS: Record<FlowState, AuthFinalizeStatus> = {
   failed: 'failed',
   signedIn: 'succeeded',
 };
+
+type CodeSender = <Method extends { id: string }>(
+  step: FactorStep,
+  prepare: (method: Method) => Promise<void>,
+) => ((method: Method) => Promise<void>) | undefined;
+
+/**
+ * Sends the factors' codes one at a time, since FAPI keeps one code per sign-in, the last one prepared. A complete
+ * sign-in gets no sender, so its cards offer no Resend.
+ */
+function useCodeSends(send: (event: FlowEvent) => void, canSend: boolean): CodeSender {
+  const queue = useRef({ count: 0, settled: Promise.resolve() });
+  return (step, prepare) =>
+    canSend
+      ? async method => {
+          const sends = queue.current;
+          const id = ++sends.count;
+          send({ type: 'SENDING', step, id });
+          const sent = sends.settled.then(() => prepare(method));
+          sends.settled = sent.catch(() => undefined);
+          await sent;
+          send({ type: 'PREPARED', step, id, methodId: method.id });
+        }
+      : undefined;
+}
 
 type SignInController =
   | { status: 'hidden' }
@@ -225,6 +312,10 @@ type SignInController =
       methods: SignInFactorOneMethodsViewProps;
       help: SignInFactorOneHelpViewProps;
       noMethods: SignInFactorOneHelpViewProps;
+      factorTwo: SignInFactorTwoFlow;
+      factorTwoMethod: SignInFactorTwoMethod | null;
+      factorTwoMethods: SignInFactorTwoMethodsViewProps;
+      factorTwoHelp: SignInFactorOneHelpViewProps;
     };
 
 export function useSignInController(
@@ -233,7 +324,12 @@ export function useSignInController(
 ): SignInController {
   const errorText = useErrorText();
   const [arrival] = useState(() =>
-    signInArrival({ session: liveModel.session, isSingleSession: liveModel.isSingleSession }),
+    signInArrival({
+      session: liveModel.session,
+      isSingleSession: liveModel.isSingleSession,
+      route,
+      status: liveModel.result.status,
+    }),
   );
   const [arrivalFactorOne] = useState<FactorOneState>(() => ({
     method: liveModel.factorOne.startingMethod,
@@ -242,29 +338,41 @@ export function useSignInController(
     lastSendId: null,
     overlay: [],
   }));
+  const [arrivalFactorTwo] = useState<FactorTwoState>(() => ({
+    method: liveModel.factorTwo.startingMethod,
+    methods: liveModel.factorTwo.methods,
+    preparedMethodId: liveModel.factorTwo.initialPreparedMethodId,
+    lastSendId: null,
+    overlay: [],
+    showsNewDeviceNotice: liveModel.result.factorTwo.showsNewDeviceNotice,
+  }));
   const [snapshot, send, actor] = useMachine(flowMachine, {
     context: {
       arrivalIntent: arrival.intent,
       leave: liveModel.leave,
       finish: liveModel.finish,
       arrivalFactorOne,
+      arrivalFactorTwo,
     },
   });
-  const override = sessionOverride({
-    session: liveModel.session,
-    sessionOnArrival: arrival.sessionOnArrival,
-    arrivedForResult: false,
-    isShowingResult: false,
-    finalizeStatus: FINALIZE_STATUS[snapshot.value],
-    isSingleSession: liveModel.isSingleSession,
-    isTaskLoaded: true,
-    isSignedOutOnly: true,
-  });
+  const override: AuthSessionOverride<never> =
+    snapshot.value === 'leaving'
+      ? { type: 'leave' }
+      : sessionOverride({
+          session: liveModel.session,
+          sessionOnArrival: arrival.sessionOnArrival,
+          arrivedForResult: false,
+          isShowingResult: false,
+          finalizeStatus: FINALIZE_STATUS[snapshot.value],
+          isSingleSession: liveModel.isSingleSession,
+          isTaskLoaded: true,
+          isSignedOutOnly: true,
+        });
   const isHolding = override.type === 'hold';
   const model = isHolding ? (snapshot.context.frozenModel ?? liveModel) : liveModel;
   const shownRoute = correctRoute(route, override, model.result);
   const { moveTo, isMoving } = useRouteMove(route, go);
-  const codeSends = useRef({ count: 0, settled: Promise.resolve() });
+  const codeSender = useCodeSends(send, model.result.status !== 'complete');
 
   useRouteGuard({ route, go }, shownRoute);
 
@@ -276,7 +384,16 @@ export function useSignInController(
     const next = nextFor(result, shownRoute);
     switch (next.type) {
       case 'route':
-        send({ type: 'START_FACTOR_ONE', method: result.startingMethod, methods: result.methods });
+        send(
+          next.route === 'factorOne'
+            ? { type: 'START_FACTOR_ONE', method: result.startingMethod, methods: result.methods }
+            : {
+                type: 'START_FACTOR_TWO',
+                method: result.factorTwo.startingMethod,
+                methods: result.factorTwo.methods,
+                showsNewDeviceNotice: result.factorTwo.showsNewDeviceNotice,
+              },
+        );
         moveTo(next.route, undefined);
         return;
       case 'finish':
@@ -295,25 +412,23 @@ export function useSignInController(
   };
 
   const factorOne = currentFactorOne(snapshot.context);
-  const screen = signInScreen(shownRoute, factorOne.method, factorOne.overlay, model.factorOne.noMethods);
+  const factorTwo = currentFactorTwo(snapshot.context);
+  const screen = signInScreen(shownRoute, factorOne, factorTwo, model.factorOne.noMethods);
   const onEditIdentifier = () => {
     send({ type: 'DISMISS' });
     go('start');
   };
-  const onBack = () => send({ type: 'BACK' });
-  const onShowHelp = () => send({ type: 'SHOW_HELP' });
   const onEmailSupport = () => window.location.assign(`mailto:${model.factorOne.supportEmail}`);
-  const canShowMethods = actor.can({ type: 'SHOW_METHODS' });
-  // FAPI keeps one code per sign-in, the last one prepared, so each send waits for the one before it to settle.
-  const sendCode = async (method: SignInCodeMethod) => {
-    const sends = codeSends.current;
-    const id = ++sends.count;
-    send({ type: 'SENDING', id });
-    const sent = sends.settled.then(() => model.factorOne.send(method));
-    sends.settled = sent.catch(() => undefined);
-    await sent;
-    send({ type: 'PREPARED', id, methodId: method.id });
-  };
+  const actionsFor = (step: FactorStep) => ({
+    onUseAnotherMethod: actor.can({ type: 'SHOW_METHODS', step })
+      ? () => send({ type: 'SHOW_METHODS', step })
+      : undefined,
+    onShowHelp: () => send({ type: 'SHOW_HELP', step }),
+    onBack: () => send({ type: 'BACK', step }),
+    onSelectMethod: (id: string) => send({ type: 'SELECT_METHOD', step, id }),
+  });
+  const one = actionsFor('factorOne');
+  const two = actionsFor('factorTwo');
 
   return {
     status: 'ready',
@@ -324,19 +439,35 @@ export function useSignInController(
     factorOne: {
       ...screenFlow,
       onEditIdentifier,
-      onUseAnotherMethod: canShowMethods ? () => send({ type: 'SHOW_METHODS' }) : undefined,
-      onShowHelp: canShowMethods ? undefined : onShowHelp,
+      onUseAnotherMethod: one.onUseAnotherMethod,
+      onShowHelp: one.onUseAnotherMethod ? undefined : one.onShowHelp,
       preparedMethodId: factorOne.preparedMethodId,
-      sendCode: model.result.status === 'complete' ? undefined : sendCode,
+      sendCode: codeSender('factorOne', model.factorOne.send),
     },
-    codeMethod: factorOne.method && factorOne.method.strategy !== 'password' ? factorOne.method : null,
+    codeMethod: factorOne.method && isCodeMethod(factorOne.method) ? factorOne.method : null,
     methods: {
       methods: otherMethods(factorOne.methods, factorOne.method),
-      onSelectMethod: id => send({ type: 'SELECT_METHOD', id }),
-      onShowHelp,
-      onBack,
+      onSelectMethod: one.onSelectMethod,
+      onShowHelp: one.onShowHelp,
+      onBack: one.onBack,
     },
-    help: { onEmailSupport, onBack },
+    help: { onEmailSupport, onBack: one.onBack },
     noMethods: { onEmailSupport, onBack: onEditIdentifier },
+    factorTwo: {
+      ...screenFlow,
+      onUseAnotherMethod: two.onUseAnotherMethod,
+      onExit: onEditIdentifier,
+      preparedMethodId: factorTwo.preparedMethodId,
+      showsNewDeviceNotice: factorTwo.showsNewDeviceNotice,
+      sendCode: codeSender('factorTwo', model.factorTwo.send),
+    },
+    factorTwoMethod: factorTwo.method,
+    factorTwoMethods: {
+      methods: factorTwo.methods,
+      onSelectMethod: two.onSelectMethod,
+      onShowHelp: two.onShowHelp,
+      onBack: two.onBack,
+    },
+    factorTwoHelp: { onEmailSupport, onBack: two.onBack },
   };
 }

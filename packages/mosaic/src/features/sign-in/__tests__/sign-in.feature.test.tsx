@@ -139,9 +139,9 @@ describe('a sign-in that needs a step with no screen yet', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('leaves the password screen as it was, with no message, when the password needs a second factor', async () => {
+  it('leaves the password screen as it was, with no message, when the only second factor is a passkey', async () => {
     const { user, navigate, fapi } = await renderSignIn({
-      signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['totp'] } } },
+      signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['passkey'] } } },
     });
     await submitIdentifier(user);
     await passwordHeading();
@@ -155,11 +155,9 @@ describe('a sign-in that needs a step with no screen yet', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it.todo('opens the passkey card when the only second factor is a passkey');
+
   it.todo('opens the passkey screen when the sign-in lists a passkey');
-
-  it.todo('goes to the second factor when the password needs one');
-
-  it.todo('goes to the new-device check when the password needs one');
 });
 
 describe('signing in with an email code', () => {

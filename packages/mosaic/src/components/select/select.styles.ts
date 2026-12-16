@@ -1,6 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } from '../../tokens.stylex';
+import {
+  colorVars,
+  durationVars,
+  easingVars,
+  fontWeightVars,
+  radiusVars,
+  shadowVars,
+  space,
+} from '../../tokens.stylex';
 import { selectAllScope } from './select.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
@@ -17,6 +25,8 @@ const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
 
 export const trigger = stylex.create({
+  composed: { gap: space['2'] },
+  media: { '--_cl-icon-color': 'currentColor', alignSelf: 'center' },
   base: {
     '--_cl-icon-color': {
       default: colorVars['--cl-color-foreground-secondary'],
@@ -51,6 +61,7 @@ export const triggerVariant = stylex.create({
 export const value = stylex.create({
   base: {
     flexGrow: 1,
+    fontWeight: fontWeightVars['--cl-font-normal'],
     textAlign: 'start',
     minWidth: 0,
   },

@@ -1,12 +1,16 @@
 import { ApplicationLogo } from '../../blocks/application-logo';
+import { AuthLoading } from '../../blocks/auth';
 import { Card } from '../../components/card';
 import { Flow } from '../../components/flow';
+import { useMessages } from '../../localization';
 import type { SignInViewProps } from './sign-in.types';
 import { SignInFactorOneHelpView, SignInFactorOneNoMethodsView } from './sign-in-factor-one/sign-in-factor-one-help';
 import { SignInFactorOneMethodsView } from './sign-in-factor-one/sign-in-factor-one-methods';
+import { SignInFactorTwoMethodsView } from './sign-in-factor-two/sign-in-factor-two-methods';
 
 export function SignInView(props: SignInViewProps) {
   const { applicationLogo, renderBranding } = props;
+  const m = useMessages('signIn');
 
   return (
     <Card.Root
@@ -19,7 +23,18 @@ export function SignInView(props: SignInViewProps) {
         direction={props.direction}
         state={props}
       >
-        {({ start, password, code, methods, help, noMethods }) => (
+        {({
+          start,
+          password,
+          code,
+          methods,
+          help,
+          noMethods,
+          factorTwoCode,
+          factorTwoBackupCode,
+          factorTwoMethods,
+          factorTwoHelp,
+        }) => (
           <>
             <Flow.Step ids={['start']}>{start}</Flow.Step>
             <Flow.Step ids={['password']}>{password}</Flow.Step>
@@ -32,6 +47,17 @@ export function SignInView(props: SignInViewProps) {
             </Flow.Step>
             <Flow.Step ids={['noMethods']}>
               <SignInFactorOneNoMethodsView {...noMethods} />
+            </Flow.Step>
+            <Flow.Step ids={['factorTwoCode']}>{factorTwoCode}</Flow.Step>
+            <Flow.Step ids={['factorTwoBackupCode']}>{factorTwoBackupCode}</Flow.Step>
+            <Flow.Step ids={['factorTwoMethods']}>
+              <SignInFactorTwoMethodsView {...factorTwoMethods} />
+            </Flow.Step>
+            <Flow.Step ids={['factorTwoHelp']}>
+              <SignInFactorOneHelpView {...factorTwoHelp} />
+            </Flow.Step>
+            <Flow.Step ids={['loading']}>
+              <AuthLoading messages={{ loading: m.loading }} />
             </Flow.Step>
           </>
         )}

@@ -13,4 +13,5 @@ export type {
   SelectSeparatorProps,
   SelectTriggerProps,
   SelectTriggerVariant,
+  SelectValueProps,
 } from './select';
