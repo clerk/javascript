@@ -21,10 +21,6 @@ const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
 const browserTests = 'src/**/*.browser.test.tsx';
-const canvasTests = [
-  'src/primitives/image-cropper/__tests__/crop-image.browser.test.tsx',
-  'src/utils/__tests__/crop-avatar.browser.test.tsx',
-];
 const browserDependencies = [
   '@clerk/clerk-js',
   '@wallet-standard/core',
@@ -167,21 +163,13 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright(),
-            instances: [
-              { browser: 'chromium', exclude: canvasTests },
-              {
-                browser: 'chromium',
-                name: 'browser (chromium canvas)',
-                include: canvasTests,
-                // Chromium encodes PNG and JPEG from a canvas only during main thread idle time, and on a busy page it
-                // waits up to 5.7s before encoding anyway, past the 5s test timeout. Chromium turns this off for its
-                // own web tests the same way. See canvas_async_blob_creator.cc in Blink.
-                provider: playwright({
-                  launchOptions: { args: ['--enable-blink-features=NoIdleEncodingForWebTests'] },
-                }),
-              },
-            ],
+            // Chromium encodes PNG and JPEG from a canvas only during main thread idle time, and on a busy page it
+            // waits up to 5.7s before encoding anyway, past the 5s test timeout. Chromium turns this off for its own
+            // web tests the same way. See canvas_async_blob_creator.cc in Blink.
+            provider: playwright({
+              launchOptions: { args: ['--enable-blink-features=NoIdleEncodingForWebTests'] },
+            }),
+            instances: [{ browser: 'chromium' }],
           },
         },
       },
