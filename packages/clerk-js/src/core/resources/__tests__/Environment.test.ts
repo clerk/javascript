@@ -46,6 +46,7 @@ describe('Environment', () => {
         maxAllowedMemberships: 1,
       }),
       maintenanceMode: false,
+      webDeviceBinding: 'off',
     });
   });
 
@@ -621,6 +622,25 @@ describe('Environment', () => {
         max_allowed_memberships: 5,
       }),
       maintenance_mode: false,
+      web_device_binding: 'off',
     });
+  });
+
+  it('parses web_device_binding modes and persists them in __internal_toSnapshot()', () => {
+    const observeEnv = new Environment({ web_device_binding: 'observe' } as unknown as EnvironmentJSONSnapshot);
+    expect(observeEnv.webDeviceBinding).toBe('observe');
+    expect(observeEnv.__internal_toSnapshot().web_device_binding).toBe('observe');
+
+    const enforceEnv = new Environment({ web_device_binding: 'enforce' } as unknown as EnvironmentJSONSnapshot);
+    expect(enforceEnv.webDeviceBinding).toBe('enforce');
+    expect(enforceEnv.__internal_toSnapshot().web_device_binding).toBe('enforce');
+
+    const offEnv = new Environment({ web_device_binding: 'off' } as unknown as EnvironmentJSONSnapshot);
+    expect(offEnv.webDeviceBinding).toBe('off');
+    expect(offEnv.__internal_toSnapshot().web_device_binding).toBe('off');
+
+    const unknownEnv = new Environment({ web_device_binding: 'invalid' } as unknown as EnvironmentJSONSnapshot);
+    expect(unknownEnv.webDeviceBinding).toBe('off');
+    expect(unknownEnv.__internal_toSnapshot().web_device_binding).toBe('off');
   });
 });
