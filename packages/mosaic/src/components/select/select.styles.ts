@@ -1,6 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } from '../../tokens.stylex';
+import {
+  colorVars,
+  durationVars,
+  easingVars,
+  fontWeightVars,
+  radiusVars,
+  shadowVars,
+  space,
+} from '../../tokens.stylex';
 import { selectAllScope } from './select.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
@@ -51,6 +59,7 @@ export const triggerVariant = stylex.create({
 export const value = stylex.create({
   base: {
     flexGrow: 1,
+    fontWeight: fontWeightVars['--cl-font-normal'],
     textAlign: 'start',
     minWidth: 0,
   },
