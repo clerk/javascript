@@ -5,7 +5,7 @@ import { Dialog } from '@clerk/mosaic/components/dialog';
 import { Field } from '@clerk/mosaic/components/field';
 import { Flow } from '@clerk/mosaic/components/flow';
 import { Heading } from '@clerk/mosaic/components/heading';
-import { Input } from '@clerk/mosaic/components/input';
+import { Input, type InputProps } from '@clerk/mosaic/components/input';
 import { Text } from '@clerk/mosaic/components/text';
 import { UserProfileView } from '@clerk/mosaic/features/user-profile/user-profile.view';
 import type { RenderProps } from '@clerk/mosaic/primitives/utils';
@@ -545,6 +545,15 @@ export function CustomFocus() {
   );
 }
 
+function StepFocusInput(props: InputProps) {
+  return (
+    <Input
+      {...props}
+      ref={Flow.useFlowAutoFocus<HTMLInputElement>()}
+    />
+  );
+}
+
 export function FixedHeight() {
   const [step, setStep] = React.useState('domain');
   const [domain, setDomain] = React.useState('acme.com');
@@ -572,7 +581,7 @@ export function FixedHeight() {
                   <Card.Content>
                     <Field.Root>
                       <Field.Label>Email domain</Field.Label>
-                      <Input
+                      <StepFocusInput
                         value={domain}
                         onChange={event => setDomain(event.target.value)}
                         placeholder='acme.com'
@@ -603,7 +612,7 @@ export function FixedHeight() {
                     </Text>
                     <Field.Root>
                       <Field.Label>Assertion consumer service URL</Field.Label>
-                      <Input
+                      <StepFocusInput
                         readOnly
                         value='https://accounts.example.com/saml/acs'
                       />
