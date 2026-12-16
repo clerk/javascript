@@ -56,7 +56,7 @@ export const item = stylex.create({
       ':active:not(:disabled, [aria-disabled="true"], [data-disabled])': colorVars['--cl-color-neutral-alpha-200'],
       ':where([data-checked])': colorVars['--cl-color-neutral-alpha-100'],
       '@media (hover: hover)': {
-        ':hover:not(:disabled, [aria-disabled="true"], [data-disabled], [data-checked])':
+        ':hover:not(:disabled, [aria-disabled="true"], [data-disabled], [data-checked]):not(:active)':
           colorVars['--cl-color-neutral-alpha-100'],
       },
     },

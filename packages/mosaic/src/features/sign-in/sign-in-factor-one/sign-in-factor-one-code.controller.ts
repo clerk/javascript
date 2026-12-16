@@ -11,9 +11,13 @@ import type {
   SignInCodeMethod,
   SignInFactorOneCodeValues,
   SignInFactorOneCodeViewProps,
+  SignInFactorOneScreen,
   SignInResult,
 } from '../sign-in.types';
-import type { SignInFactorOneScreen } from './sign-in-factor-one';
+
+export interface SignInFactorOneCodeScreen extends SignInFactorOneScreen {
+  method: SignInCodeMethod;
+}
 
 interface CodeContext {
   needsCode: boolean;
@@ -61,16 +65,24 @@ const codeMachine = code.createMachine({
 export function useSignInFactorOneCodeController({
   factorOne,
   method,
+  preparedMethodId,
+  sendCode,
   applicationName,
   isPending,
   globalErrorMessage,
   onSubmit,
   onNext,
   onEditIdentifier,
-}: SignInFactorOneScreen & { method: SignInCodeMethod }): SignInFactorOneCodeViewProps {
+  onUseAnotherMethod,
+}: SignInFactorOneCodeScreen): SignInFactorOneCodeViewProps {
   const errorText = useErrorText();
   const [snapshot, send] = useMachine(codeMachine, {
-    context: { needsCode: factorOne.needsCode, send: () => factorOne.send(method) },
+    context: {
+      needsCode: factorOne.needsCode(method, preparedMethodId),
+      send: async () => {
+        await sendCode?.(method);
+      },
+    },
   });
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
   const form = useForm<SignInFactorOneCodeValues, SignInResult>({
@@ -95,8 +107,9 @@ export function useSignInFactorOneCodeController({
       form.reset();
       send({ type: 'RESEND' });
     },
-    canResend: snapshot.value === 'sent' && resendSeconds === 0 && !isBusy,
+    canResend: sendCode !== undefined && snapshot.value === 'sent' && resendSeconds === 0 && !isBusy,
     resendRemainingSeconds: resendSeconds || undefined,
     onEditIdentifier,
+    onUseAnotherMethod,
   };
 }

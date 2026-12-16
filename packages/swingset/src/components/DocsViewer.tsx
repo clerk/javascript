@@ -108,6 +108,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     pagination: dynamic(() => import('../stories/pagination.mdx')),
     'password-input': dynamic(() => import('../stories/password-input.mdx')),
     'phone-input': dynamic(() => import('../stories/phone-input.mdx')),
+    span: dynamic(() => import('../stories/span.mdx')),
     stepper: dynamic(() => import('../stories/stepper.mdx')),
     item: dynamic(() => import('../stories/item.mdx')),
     dialog: dynamic(() => import('../stories/dialog.component.mdx')),

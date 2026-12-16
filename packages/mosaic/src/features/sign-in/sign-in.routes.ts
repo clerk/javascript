@@ -27,15 +27,15 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
     return { type: 'finish', sessionId: result.sessionId };
   }
   const next = STATUS_NEXT[result.status];
-  return next === 'factorOne' && from !== 'factorOne' && result.startingMethod
+  return next === 'factorOne' && from !== 'factorOne' && (result.startingMethod || result.noMethods)
     ? { type: 'route', route: next }
     : { type: 'stay' };
 }
 
 /**
- * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws, and stays
- * for any later status so a submit it has no screen for leaves it as it was. A complete sign-in lists no factors, and
- * keeps factor-one while its session activates or after activating fails.
+ * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws or with no
+ * first factors at all, and stays for any later status so a submit it has no screen for leaves it as it was. A complete
+ * sign-in lists no factors, and keeps factor-one while its session activates or after activating fails.
  */
 export function correctRoute(
   route: SignInRoute,
@@ -48,5 +48,5 @@ export function correctRoute(
   if (result.status === 'complete') {
     return 'factorOne';
   }
-  return result.status !== 'identifier' && result.startingMethod ? 'factorOne' : 'start';
+  return result.status !== 'identifier' && (result.startingMethod || result.noMethods) ? 'factorOne' : 'start';
 }

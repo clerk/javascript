@@ -17,6 +17,7 @@ interface InternalCardContextValue {
   actionsLayout: CardActionsLayout;
   dialog: DialogContextValue | null;
   hasCloseButton: boolean;
+  fixedHeight: boolean;
 }
 
 export const InternalCardContext = React.createContext<InternalCardContextValue | null>(null);

@@ -105,7 +105,11 @@ import {
   meta as destructiveMeta,
   WithError as DestructiveWithError,
 } from '../stories/destructive.stories';
-import { Default as DialogDefault, meta as dialogComponentMeta } from '../stories/dialog.component.stories';
+import {
+  Default as DialogDefault,
+  FixedHeight as DialogFixedHeight,
+  meta as dialogComponentMeta,
+} from '../stories/dialog.component.stories';
 import { meta as dialogMeta } from '../stories/dialog.stories';
 import {
   Default as DrawerComponentDefault,
@@ -418,13 +422,17 @@ import {
 import {
   Default as SignInDefault,
   FactorOneActivationError as SignInFactorOneActivationError,
+  FactorOneAlternativeMethods as SignInFactorOneAlternativeMethods,
   FactorOneCodeError as SignInFactorOneCodeError,
   FactorOneCodeExpired as SignInFactorOneCodeExpired,
   FactorOneCodePending as SignInFactorOneCodePending,
   FactorOneCodeResend as SignInFactorOneCodeResend,
   FactorOneEmailCode as SignInFactorOneEmailCode,
+  FactorOneHelp as SignInFactorOneHelp,
+  FactorOneNoMethods as SignInFactorOneNoMethods,
   FactorOnePassword as SignInFactorOnePassword,
   FactorOnePasswordError as SignInFactorOnePasswordError,
+  FactorOnePasswordOnly as SignInFactorOnePasswordOnly,
   FactorOnePending as SignInFactorOnePending,
   FactorOnePhoneCode as SignInFactorOnePhoneCode,
   meta as signInMeta,
@@ -504,6 +512,12 @@ import {
   Shapes as SkeletonShapes,
   TextContent as SkeletonTextContent,
 } from '../stories/skeleton.stories';
+import {
+  Default as SpanDefault,
+  InheritedSizing as SpanInheritedSizing,
+  InlineEmphasis as SpanInlineEmphasis,
+  meta as spanMeta,
+} from '../stories/span.stories';
 import {
   Clickable as StepperClickable,
   meta as stepperMeta,
@@ -729,7 +743,11 @@ const sectionModule: StoryModule = {
   IconFrameMedia: SectionIconFrameMedia,
   Destructive: SectionDestructive,
 };
-const dialogComponentModule: StoryModule = { meta: dialogComponentMeta, Default: DialogDefault };
+const dialogComponentModule: StoryModule = {
+  meta: dialogComponentMeta,
+  Default: DialogDefault,
+  FixedHeight: DialogFixedHeight,
+};
 const drawerComponentModule: StoryModule = {
   meta: drawerComponentMeta,
   Default: DrawerComponentDefault,
@@ -895,6 +913,12 @@ const paginationModule: StoryModule = {
   Disabled: PaginationDisabled,
 };
 
+const spanModule: StoryModule = {
+  meta: spanMeta,
+  Default: SpanDefault,
+  InheritedSizing: SpanInheritedSizing,
+  InlineEmphasis: SpanInlineEmphasis,
+};
 const stepperModule: StoryModule = {
   meta: stepperMeta,
   Primary: StepperPrimary,
@@ -1501,6 +1525,7 @@ const signInModule: StoryModule = {
   StartError: SignInStartError,
   StartPending: SignInStartPending,
   FactorOnePassword: SignInFactorOnePassword,
+  FactorOnePasswordOnly: SignInFactorOnePasswordOnly,
   FactorOnePasswordError: SignInFactorOnePasswordError,
   FactorOneActivationError: SignInFactorOneActivationError,
   FactorOnePending: SignInFactorOnePending,
@@ -1510,6 +1535,9 @@ const signInModule: StoryModule = {
   FactorOneCodeError: SignInFactorOneCodeError,
   FactorOneCodeExpired: SignInFactorOneCodeExpired,
   FactorOneCodePending: SignInFactorOneCodePending,
+  FactorOneAlternativeMethods: SignInFactorOneAlternativeMethods,
+  FactorOneHelp: SignInFactorOneHelp,
+  FactorOneNoMethods: SignInFactorOneNoMethods,
 };
 const organizationProfileAccessPanelModule: StoryModule = {
   meta: organizationProfileAccessPanelMeta,
@@ -1653,6 +1681,7 @@ export const registry: StoryModule[] = [
   sectionModule,
   segmentedControlModule,
   separatorModule,
+  spanModule,
   stepperModule,
   selectComponentModule,
   switchModule,
