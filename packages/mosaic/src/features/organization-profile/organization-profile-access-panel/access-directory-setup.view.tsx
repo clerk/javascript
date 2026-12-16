@@ -131,7 +131,9 @@ function AccessDirectorySetupDialogContent({
                   />
                   {c.matchingSsoConnections.length === 0 ? (
                     <Banner.Root color='warning'>
-                      <Banner.Label>{m.missingSso}</Banner.Label>
+                      <Banner.Content>
+                        <Banner.Label>{m.missingSso}</Banner.Label>
+                      </Banner.Content>
                     </Banner.Root>
                   ) : null}
                 </div>

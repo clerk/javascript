@@ -60,13 +60,13 @@ export function AccessPoliciesListView({
     (draftPolicies.items.length > 0 || draftPolicies.totalCount > 0 || Boolean(draftPolicies.isError));
 
   return (
-    <div {...stylex.props(styles.stack)}>
+    <Section.Root>
       <PoliciesSection
         title={m.accessPolicies}
         description={m.description}
         action={
           canReadPolicies && onAddPolicy ? (
-            <Section.Actions xstyle={styles.headerActions}>
+            <Section.Actions>
               <Button onClick={onAddPolicy}>{m.addPolicy}</Button>
             </Section.Actions>
           ) : null
@@ -92,7 +92,7 @@ export function AccessPoliciesListView({
           registerTrigger={registerTrigger}
         />
       ) : null}
-    </div>
+    </Section.Root>
   );
 }
 
@@ -120,46 +120,40 @@ function PoliciesSection({
   const showPagination = canReadPolicies && !page.isError && Math.ceil(page.totalCount / page.pageSize) > 1;
 
   return (
-    <Section.Root>
-      <Section.Group>
-        <Section.Header>
-          {description ? (
-            <Section.Content>
-              <Section.Title xstyle={styles.compactTitle}>{title}</Section.Title>
-              <Section.Description xstyle={styles.compactDescription}>{description}</Section.Description>
-            </Section.Content>
-          ) : (
-            <Section.Title xstyle={styles.compactTitle}>{title}</Section.Title>
-          )}
-          {action}
-        </Section.Header>
-        <div {...stylex.props(styles.tableStack)}>
-          <AccessPoliciesTable
-            label={title}
-            page={page}
-            canReadPolicies={canReadPolicies}
-            connections={connections}
-            onManagePolicy={onManagePolicy}
-            registerTrigger={registerTrigger}
+    <Section.Group>
+      <Section.Header>
+        <Section.Content>
+          <Section.Title>{title}</Section.Title>
+          {description ? <Section.Description>{description}</Section.Description> : null}
+        </Section.Content>
+        {action}
+      </Section.Header>
+      <div {...stylex.props(styles.stepStack)}>
+        <AccessPoliciesTable
+          label={title}
+          page={page}
+          canReadPolicies={canReadPolicies}
+          connections={connections}
+          onManagePolicy={onManagePolicy}
+          registerTrigger={registerTrigger}
+        />
+        {showPagination ? (
+          <Pagination
+            page={page.page}
+            pageSize={page.pageSize}
+            totalItems={page.totalCount}
+            disabled={page.isFetching}
+            onChange={page.onPageChange}
+            label={paginationLabels.label}
+            rangeLabel={paginationLabels.range}
+            firstPageLabel={paginationLabels.firstPage}
+            previousPageLabel={paginationLabels.previousPage}
+            nextPageLabel={paginationLabels.nextPage}
+            lastPageLabel={paginationLabels.lastPage}
           />
-          {showPagination ? (
-            <Pagination
-              page={page.page}
-              pageSize={page.pageSize}
-              totalItems={page.totalCount}
-              disabled={page.isFetching}
-              onChange={page.onPageChange}
-              label={paginationLabels.label}
-              rangeLabel={paginationLabels.range}
-              firstPageLabel={paginationLabels.firstPage}
-              previousPageLabel={paginationLabels.previousPage}
-              nextPageLabel={paginationLabels.nextPage}
-              lastPageLabel={paginationLabels.lastPage}
-            />
-          ) : null}
-        </div>
-      </Section.Group>
-    </Section.Root>
+        ) : null}
+      </div>
+    </Section.Group>
   );
 }
 
@@ -246,7 +240,9 @@ function AccessPoliciesTable({
               ) : null}
             </EmptyState.Root>
           ) : canReadPolicies ? (
-            m.noPolicies
+            <EmptyState.Root role='status'>
+              <EmptyState.Label>{m.noPolicies}</EmptyState.Label>
+            </EmptyState.Root>
           ) : (
             <EmptyState.Root role='status'>
               <EmptyState.Icon glyph={Lock} />
@@ -290,18 +286,13 @@ function AccessPoliciesTable({
                     label={hasOtherPolicies ? m.everyoneElse : m.everyone}
                     description={m.everyoneDescription}
                   />
-                ) : (
-                  <>
+                ) : policy.status === 'draft' ? (
+                  <span {...stylex.props(styles.row)}>
                     {targetName}
-                    {policy.status === 'draft' ? (
-                      <Badge
-                        color='neutral'
-                        xstyle={styles.policyStatusBadge}
-                      >
-                        {m.draft}
-                      </Badge>
-                    ) : null}
-                  </>
+                    <Badge color='neutral'>{m.draft}</Badge>
+                  </span>
+                ) : (
+                  targetName
                 )}
               </Table.Cell>
               <Table.Cell>

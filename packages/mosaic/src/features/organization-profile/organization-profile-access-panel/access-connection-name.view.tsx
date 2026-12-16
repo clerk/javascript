@@ -2,8 +2,10 @@ import { iconImageUrl } from '@clerk/shared/constants';
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Icon } from '../../../components/icon';
 import { Key } from '../../../icons/glyphs/key';
+import { isMonochromeProvider } from '../../../utils/provider';
 import { styles } from './organization-profile-access-panel.styles';
 
 function resolveProviderIconId(provider: string): string | null {
@@ -36,10 +38,11 @@ export function AccessProviderIcon({ provider, logoPublicUrl }: { provider: stri
     return <Icon glyph={Key} />;
   }
   return (
-    <img
-      src={src}
-      alt=''
-      {...stylex.props(styles.providerIcon)}
+    <ProviderIcon
+      id={iconId ?? provider}
+      name={provider}
+      iconUrl={src}
+      monochromeIcon={Boolean(iconId && isMonochromeProvider(iconId))}
     />
   );
 }

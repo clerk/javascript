@@ -17,6 +17,7 @@ import { Plus } from '../../../icons/glyphs/plus';
 import { Users } from '../../../icons/glyphs/users';
 import { fill, useMessages } from '../../../localization';
 import { rtl } from '../../../styles/rtl.styles';
+import { colors } from '../../../styles/typography.styles';
 import { AccessConnectionName } from './access-connection-name.view';
 import { AccessConnectionsTableSkeleton } from './organization-profile-access-panel.skeleton';
 import { styles } from './organization-profile-access-panel.styles';
@@ -58,7 +59,7 @@ function AddConnectionMenu({ onAddSso, onAddDirectory }: { onAddSso?: () => void
   }
 
   return (
-    <Section.Actions xstyle={styles.headerActions}>
+    <Section.Actions>
       <Menu.Root>
         <Menu.Trigger
           render={
@@ -155,7 +156,9 @@ export function AccessConnectionsSectionView({
     <Section.Root>
       <Section.Group>
         <Section.Header>
-          <Section.Title xstyle={styles.compactTitle}>{m.connections}</Section.Title>
+          <Section.Content>
+            <Section.Title>{m.connections}</Section.Title>
+          </Section.Content>
           <AddConnectionMenu
             onAddSso={onAddSso}
             onAddDirectory={onAddDirectory}
@@ -208,7 +211,7 @@ export function AccessConnectionsSectionView({
                 return (
                   <Table.Row
                     key={item.id}
-                    xstyle={isDirectory ? styles.directoryRow : undefined}
+                    xstyle={isDirectory ? styles.subtleRow : undefined}
                   >
                     <Table.Cell>
                       <AccessConnectionName
@@ -217,7 +220,7 @@ export function AccessConnectionsSectionView({
                           isDirectory ? (
                             <Icon
                               glyph={ArrowReturnRight}
-                              xstyle={[styles.directoryRowIcon, rtl.mirror]}
+                              xstyle={[colors['foreground-secondary'], rtl.mirror]}
                             />
                           ) : undefined
                         }

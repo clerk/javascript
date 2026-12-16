@@ -7,10 +7,11 @@ import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { Section } from '../../../components/section';
 import { Select } from '../../../components/select';
-import { Text } from '../../../components/text';
 import { InformationCircle } from '../../../icons/glyphs/information-circle';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
+import { iconAlign } from '../../../styles/icon-align.styles';
+import { colors, sizes as typographySizes, styles as typographyStyles } from '../../../styles/typography.styles';
 import {
   AttributesTable,
   ConnectionTestPanel,
@@ -43,7 +44,9 @@ function SsoConfigureStep({ controller }: { controller: SsoSetupController }) {
       </Field.Root>
       {eligibleDomains.length === 0 ? (
         <Banner.Root color='warning'>
-          <Banner.Label>{m.ssoRequiresVerifiedDomain}</Banner.Label>
+          <Banner.Content>
+            <Banner.Label>{m.ssoRequiresVerifiedDomain}</Banner.Label>
+          </Banner.Content>
         </Banner.Root>
       ) : (
         <Field.Root disabled={pending || configured !== null}>
@@ -92,7 +95,15 @@ function SsoSamlAppStep({ controller }: { controller: SsoSetupController }) {
       {isOkta ? (
         <div {...stylex.props(styles.stepHeading)}>
           <Section.Title>{m.completeSamlIntegration}</Section.Title>
-          <ul {...stylex.props(styles.instructionsList, styles.instructionsBullets)}>
+          <ul
+            {...stylex.props(
+              typographyStyles.base,
+              typographySizes.sm,
+              colors['foreground-secondary'],
+              styles.instructionsList,
+              styles.instructionsBullets,
+            )}
+          >
             <li>{m.oktaCompleteStepOne}</li>
             <li>{m.oktaCompleteStepTwo}</li>
           </ul>
@@ -130,17 +141,22 @@ function SsoAssignmentStep({ controller }: { controller: SsoSetupController }) {
         title={m.assignTitle}
         description={isOkta ? m.oktaAssignDescription : m.assignDescription}
       />
-      <ol {...stylex.props(styles.instructionsList)}>
+      <ol
+        {...stylex.props(
+          typographyStyles.base,
+          typographySizes.sm,
+          colors['foreground-secondary'],
+          styles.instructionsList,
+        )}
+      >
         <li>{isOkta ? m.oktaAssignStepOne : m.assignStepOne}</li>
         <li>{isOkta ? m.oktaAssignStepTwo : m.assignStepTwo}</li>
       </ol>
       <div {...stylex.props(styles.tipRow)}>
-        <Text
-          render={<span />}
-          color='foreground-secondary'
-        >
-          <Icon glyph={InformationCircle} />
-        </Text>
+        <Icon
+          glyph={InformationCircle}
+          xstyle={[colors['foreground-secondary'], iconAlign.text]}
+        />
         <Section.Description>{m.assignTip}</Section.Description>
       </div>
     </div>
