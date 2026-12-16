@@ -499,6 +499,12 @@ import {
   TextContent as SkeletonTextContent,
 } from '../stories/skeleton.stories';
 import {
+  Default as SpanDefault,
+  InheritedSizing as SpanInheritedSizing,
+  InlineEmphasis as SpanInlineEmphasis,
+  meta as spanMeta,
+} from '../stories/span.stories';
+import {
   Clickable as StepperClickable,
   meta as stepperMeta,
   Primary as StepperPrimary,
@@ -893,6 +899,12 @@ const paginationModule: StoryModule = {
   Disabled: PaginationDisabled,
 };
 
+const spanModule: StoryModule = {
+  meta: spanMeta,
+  Default: SpanDefault,
+  InheritedSizing: SpanInheritedSizing,
+  InlineEmphasis: SpanInlineEmphasis,
+};
 const stepperModule: StoryModule = {
   meta: stepperMeta,
   Primary: StepperPrimary,
@@ -1639,6 +1651,7 @@ export const registry: StoryModule[] = [
   sectionModule,
   segmentedControlModule,
   separatorModule,
+  spanModule,
   stepperModule,
   selectComponentModule,
   switchModule,
