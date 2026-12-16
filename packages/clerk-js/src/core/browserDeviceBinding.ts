@@ -19,6 +19,7 @@ import {
   DEVICE_BINDING_STORE_NAME,
   failCannotProve,
   insertKeyRecordIfAbsent,
+  KEY_LIMIT_MS,
   loadOrCreateKey,
   readExistingKeyRecord,
   readKeyRecord,
@@ -48,7 +49,6 @@ export const DEVICE_BINDING_NONCE_STORAGE_PREFIX = '__clerk_device_binding_nonce
 export const DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX = '__clerk_device_binding_enrollment:';
 
 const STORE_LIMIT_MS = 1_000;
-const KEY_LIMIT_MS = 5_000;
 const NEEDS_STORED_KEY_RE =
   /^\/client\/(?:sign_(?:in|up)s|device_binding\/(?:discover|keys)|sessions\/[^/]+\/(tokens))\b/;
 const KEY_REPLACED = {
@@ -241,7 +241,7 @@ export class BrowserDeviceBindingSigner {
         KEY_LIMIT_MS,
       ).catch(unavailable);
     }
-    const promise = timeLimit(loadOrCreateKey(this.#frontendApi, this.now), KEY_LIMIT_MS)
+    const promise = loadOrCreateKey(this.#frontendApi, this.now)
       .catch(unavailable)
       .then(settled => {
         if (this.state === loading) {

@@ -221,12 +221,16 @@ class KeyStore {
   records = new Map<string, any>();
   state: 'ready' | 'blocked' | 'silent' = 'ready';
   reads = 0;
+  holdOpen?: (resume: () => void) => boolean;
+  closed = 0;
+  inserts = 0;
+  transactions = 0;
   get key(): string | undefined {
     return this.records.get(HOST)?.publicJwk.x;
   }
-  #request = (run: () => unknown, done?: () => void) => {
+  #request = (run: () => unknown, done?: () => void, hold?: KeyStore['holdOpen']) => {
     const request: Record<string, any> = {};
-    queueMicrotask(() => {
+    const settle = () => {
       const event = new Event('settled', { cancelable: true });
       try {
         request.result = run();
@@ -236,18 +240,23 @@ class KeyStore {
         request.onerror?.(event);
       }
       done?.();
-    });
+    };
+    if (!hold?.(settle)) {
+      queueMicrotask(settle);
+    }
     return request;
   };
   open = () => {
     this.reads++;
     const transaction = () => {
+      this.transactions++;
       const tx: Record<string, any> = {};
       const request = (run: () => unknown) => this.#request(run, () => tx.oncomplete?.(new Event('complete')));
       tx.objectStore = () => ({
         get: (id: string) => request(() => this.records.get(id)),
         add: (record: unknown, id: string) =>
           request(() => {
+            this.inserts++;
             if (this.records.has(id)) {
               throw new DOMException('Key already exists', 'ConstraintError');
             }
@@ -259,12 +268,16 @@ class KeyStore {
     if (this.state === 'silent') {
       return {};
     }
-    return this.#request(() => {
-      if (this.state === 'blocked') {
-        throw new DOMException('Blocked', 'UnknownError');
-      }
-      return { objectStoreNames: { contains: () => true }, close: () => {}, transaction };
-    });
+    return this.#request(
+      () => {
+        if (this.state === 'blocked') {
+          throw new DOMException('Blocked', 'UnknownError');
+        }
+        return { objectStoreNames: { contains: () => true }, close: () => this.closed++, transaction };
+      },
+      undefined,
+      this.holdOpen,
+    );
   };
 }
 
@@ -1060,6 +1073,65 @@ describe('recovery waits', () => {
 });
 
 describe('recovery works again without a reload', () => {
+  describe.each(['Web Locks', 'fallback'])('first-key storage recovery with %s', lock => {
+    it.each([
+      ['locked recheck', 2],
+      ['insertion', 3],
+    ] as const)('recovers in two tabs after a stalled open for %s', async (_stage, openNumber) => {
+      if (lock === 'fallback') {
+        delete (navigator as { locks?: unknown }).locks;
+      }
+      store.state = 'blocked';
+      const first = await openTab();
+      const second = await openTab();
+      store.state = 'ready';
+      const stalledOpen = store.reads + openNumber;
+      let hold!: (resume: () => void) => void;
+      const stalled = new Promise<() => void>(resolve => (hold = resolve));
+      store.holdOpen = resume => {
+        if (store.reads !== stalledOpen) {
+          return false;
+        }
+        hold(resume);
+        return true;
+      };
+      vi.useFakeTimers({ toFake: [...FAKE] });
+
+      const unsigned = first.client!.reload();
+      const resume = await stalled;
+      await elapseAndSettle(5_000);
+      await unsigned;
+      expect(server.calls.at(-1)).toMatchObject({ name: GET_CLIENT, key: undefined });
+      expect(store.key).toBeUndefined();
+
+      const next = lock === 'Web Locks' ? second : first;
+      const recovering = next.client!.reload();
+      await elapseAndSettle(250);
+      await recovering;
+      const winner = store.key;
+      expect(winner).toBeDefined();
+      expect(server.calls.at(-1)).toMatchObject({ name: GET_CLIENT, key: winner });
+
+      const closed = store.closed;
+      const reads = store.reads;
+      const transactions = store.transactions;
+      resume();
+      await settle();
+      expect(store.closed).toBe(closed + 1);
+      expect(store.reads).toBe(reads);
+      expect(store.transactions).toBe(transactions);
+      expect(store.inserts).toBe(1);
+      expect(store.key).toBe(winner);
+
+      await first.client!.reload();
+      expect(server.calls.at(-1)).toMatchObject({ name: GET_CLIENT, key: winner });
+      expect(await startSignIn(second)).not.toBeNull();
+      expect(server.calls.find(call => call.name === 'POST /client/sign_ins')?.key).toBe(winner);
+      expect(store.key).toBe(winner);
+      expect(server.count(RESET)).toBe(0);
+    });
+  });
+
   it('after the key store failed while the tab loaded', async () => {
     await signIn(await openTab());
     store.state = 'blocked';

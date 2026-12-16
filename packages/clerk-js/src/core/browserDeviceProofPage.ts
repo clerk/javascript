@@ -8,9 +8,12 @@ import {
   signBrowserDeviceProof,
 } from './browserDeviceKey';
 
+const PROOF_PAGE_TIMEOUT_MS = 2_000;
+
 export type ProofPageKeyOptions = {
   allowCreate?: boolean;
   now?: () => number;
+  timeoutMs?: number;
 };
 
 export type ProofPageRunOptions = {
@@ -37,7 +40,11 @@ export async function loadProofPageKey(
     return null;
   }
   if (options?.allowCreate) {
-    const settled = await loadOrCreateKey(frontendApi, options.now ?? Date.now);
+    const settled = await loadOrCreateKey(
+      frontendApi,
+      options.now ?? Date.now,
+      options.timeoutMs ?? PROOF_PAGE_TIMEOUT_MS,
+    );
     return settled.status === 'ready' ? settled.key : null;
   }
   return readExistingKeyRecord(frontendApi);
@@ -83,7 +90,8 @@ export async function runProofPage(options: ProofPageRunOptions): Promise<string
     return null;
   }
 
-  const timeoutMs = typeof options.timeoutMs === 'number' && options.timeoutMs > 0 ? options.timeoutMs : 2000;
+  const timeoutMs =
+    typeof options.timeoutMs === 'number' && options.timeoutMs > 0 ? options.timeoutMs : PROOF_PAGE_TIMEOUT_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let proof: string | null = null;
 
@@ -92,7 +100,7 @@ export async function runProofPage(options: ProofPageRunOptions): Promise<string
       if (!options.frontendApi || !Number.isFinite(options.serverTime)) {
         return null;
       }
-      const key = await loadProofPageKey(options.frontendApi, { allowCreate: Boolean(options.allowCreate) });
+      const key = await loadProofPageKey(options.frontendApi, { allowCreate: Boolean(options.allowCreate), timeoutMs });
       if (!key) {
         return null;
       }

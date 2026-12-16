@@ -9,7 +9,7 @@ import { loadProofPageKey, runProofPage, signProofPageGet } from '../browserDevi
 
 const FRONTEND_API = 'clerk.example.com';
 
-function createFakeIndexedDB(options?: { hangOpen?: boolean }) {
+function createFakeIndexedDB(options?: { hangOpen?: boolean; holdOpen?: (resume: () => void) => boolean }) {
   const databases = new Map<string, Map<string, Map<IDBValidKey, unknown>>>();
 
   const factory: IDBFactory = {
@@ -25,7 +25,7 @@ function createFakeIndexedDB(options?: { hangOpen?: boolean }) {
       if (options?.hangOpen) {
         return request as unknown as IDBOpenDBRequest;
       }
-      queueMicrotask(() => {
+      const open = () => {
         const isNew = !databases.has(name);
         if (isNew) {
           databases.set(name, new Map());
@@ -104,7 +104,10 @@ function createFakeIndexedDB(options?: { hangOpen?: boolean }) {
           request.onupgradeneeded(new Event('upgradeneeded'));
         }
         request.onsuccess?.(new Event('success'));
-      });
+      };
+      if (!options?.holdOpen?.(open)) {
+        queueMicrotask(open);
+      }
       return request as unknown as IDBOpenDBRequest;
     },
     deleteDatabase: vi.fn() as any,
@@ -167,6 +170,7 @@ describe('browserDeviceProofPage', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     if (originalIndexedDB) {
       Object.defineProperty(globalThis, 'indexedDB', originalIndexedDB);
@@ -278,6 +282,42 @@ describe('browserDeviceProofPage', () => {
       expect(await runProofPage({ ...options, url: base + marker + '#frag' })).toBeNull();
     }
     expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases first-key setup at the proof page timeout and signs on a later visit', async () => {
+    let opens = 0;
+    let hold!: (resume: () => void) => void;
+    const stalled = new Promise<() => void>(resolve => (hold = resolve));
+    fakeIdb = createFakeIndexedDB({
+      holdOpen: resume => {
+        if (++opens !== 2) {
+          return false;
+        }
+        hold(resume);
+        return true;
+      },
+    });
+    Object.defineProperty(globalThis, 'indexedDB', { value: fakeIdb.factory });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    const generate = vi.spyOn(globalThis.crypto.subtle, 'generateKey');
+    const url = 'https://clerk.example.com/v1/oauth_callback?keep=1';
+    const options = { frontendApi: FRONTEND_API, serverTime: 1_797_292_800, allowCreate: true, url };
+    const replace = vi.fn();
+    const pending = runProofPage({ ...options, timeoutMs: 25, replace });
+    const resume = await stalled;
+    await vi.advanceTimersByTimeAsync(25);
+    expect(await pending).toBe(url + '&__clerk_dpop_none=1');
+    expect(fakeIdb.getRecord(FRONTEND_API)).toBeUndefined();
+
+    const next = await runProofPage({ ...options, replace: vi.fn() });
+    const proof = new URL(next!).searchParams.get('__clerk_dpop');
+    const { header } = await verifyGetProof(proof!, 'https://clerk.example.com/v1/oauth_callback', 1_797_292_800);
+    resume();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(fakeIdb.getRecord(FRONTEND_API)).toMatchObject({ publicJwk: header.jwk });
   });
 
   it('executes the self-contained proof-page IIFE artifact without Clerk initialization or external runtime dependencies', async () => {

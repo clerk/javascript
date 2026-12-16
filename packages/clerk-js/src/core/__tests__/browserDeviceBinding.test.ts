@@ -30,11 +30,13 @@ type FakeIdbBehavior = {
   failRead?: Error;
   failWrite?: Error;
   openDelayMs?: number;
+  deferTransaction?: (stage: 'read' | 'commit', resume: () => void) => boolean;
 };
 
 function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
   const databases = new Map<string, Map<string, Map<IDBValidKey, unknown>>>();
   const openCalls: Array<{ name: string; version?: number }> = [];
+  const abortTransaction = vi.fn();
 
   const schedule = (fn: () => void) => {
     if (behavior.openDelayMs) {
@@ -89,11 +91,16 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
           onversionchange: null,
           transaction: (storeName: string) => {
             const storeMap = stores.get(storeName);
+            let aborted = false;
             const tx: Record<string, any> = {
               error: null,
               oncomplete: null,
               onerror: null,
               onabort: null,
+              abort: () => {
+                aborted = true;
+                abortTransaction();
+              },
               objectStore: () => ({
                 get: (key: IDBValidKey) => {
                   const getReq: Record<string, any> = {
@@ -102,7 +109,10 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
                     onsuccess: null,
                     onerror: null,
                   };
-                  queueMicrotask(() => {
+                  const read = () => {
+                    if (aborted) {
+                      return;
+                    }
                     if (behavior.failRead) {
                       getReq.error = behavior.failRead;
                       getReq.onerror?.(new Event('error'));
@@ -111,7 +121,10 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
                     getReq.result = storeMap?.get(key);
                     getReq.onsuccess?.(new Event('success'));
                     tx.oncomplete?.(new Event('complete'));
-                  });
+                  };
+                  if (!behavior.deferTransaction?.('read', read)) {
+                    queueMicrotask(read);
+                  }
                   return getReq;
                 },
                 put: (value: unknown, key: IDBValidKey) => {
@@ -171,10 +184,17 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
                       }
                       return;
                     }
-                    storeMap?.set(key, value);
                     addReq.result = key;
                     addReq.onsuccess?.(new Event('success'));
-                    tx.oncomplete?.(new Event('complete'));
+                    const commit = () => {
+                      if (!aborted) {
+                        storeMap?.set(key, value);
+                        tx.oncomplete?.(new Event('complete'));
+                      }
+                    };
+                    if (!behavior.deferTransaction?.('commit', commit)) {
+                      commit();
+                    }
                   });
                   return addReq;
                 },
@@ -201,6 +221,7 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
   return {
     factory,
     openCalls,
+    abortTransaction,
     getRecord(dbName: string, storeName: string, key: IDBValidKey) {
       return databases.get(dbName)?.get(storeName)?.get(key);
     },
@@ -394,6 +415,80 @@ describe('browserDeviceBinding', () => {
   });
 
   describe('key generation, IndexedDB storage, and cross-tab locking', () => {
+    describe.each(['Web Locks', 'fallback'])('first-key deadline with %s', lock => {
+      beforeEach(() => {
+        if (lock === 'fallback') {
+          Object.defineProperty(globalThis.navigator, 'locks', { value: undefined });
+        }
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      });
+
+      it.each(['read', 'commit'] as const)('aborts a stalled %s transaction before releasing the lock', async stage => {
+        let hold!: (resume: () => void) => void;
+        const stalled = new Promise<() => void>(resolve => (hold = resolve));
+        let reads = 0;
+        let holding = true;
+        installFakeIdb({
+          deferTransaction: (step, resume) => {
+            if (holding && step === stage && (step === 'commit' || ++reads === 2)) {
+              holding = false;
+              hold(resume);
+              return true;
+            }
+            return false;
+          },
+        });
+        const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1 });
+        const pending = signer.ensureKey();
+        const resume = await stalled;
+        await vi.advanceTimersByTimeAsync(5_000);
+
+        expect(await pending).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+        expect(fakeIdb.abortTransaction).toHaveBeenCalledTimes(1);
+        resume();
+        const stored = () => fakeIdb.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API);
+        expect(stored()).toBeUndefined();
+
+        const second = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 2 });
+        const winner = await second.ensureKey();
+        expect(winner).toMatchObject({ status: 'ready', key: { createdAt: 2 } });
+        expect(await signer.ensureKey()).toEqual(winner);
+        expect(stored()).toMatchObject({ createdAt: 2 });
+      });
+
+      it('discards key generation that completes after the next signer wins', async () => {
+        const subtle = globalThis.crypto.subtle;
+        const lateKey = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign', 'verify']);
+        let finish!: () => void;
+        let markStarted!: () => void;
+        const started = new Promise<void>(resolve => (markStarted = resolve));
+        vi.spyOn(subtle, 'generateKey').mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              finish = () => resolve(lateKey);
+              markStarted();
+            }),
+        );
+        const exportKey = vi.spyOn(subtle, 'exportKey');
+        const first = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1 });
+        const pending = first.ensureKey();
+        await started;
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(await pending).toMatchObject({ status: 'cannot_prove' });
+
+        const second = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 2 });
+        const winner = await second.ensureKey();
+        expect(winner).toMatchObject({ status: 'ready', key: { createdAt: 2 } });
+        finish();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(exportKey).toHaveBeenCalledTimes(1);
+        expect(await first.ensureKey()).toEqual(winner);
+        expect(fakeIdb.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API)).toMatchObject({
+          createdAt: 2,
+        });
+      });
+    });
+
     it.each([false, true])(
       'ignores a timed-out read that returns after a newer key (existing only: %s)',
       async existingOnly => {

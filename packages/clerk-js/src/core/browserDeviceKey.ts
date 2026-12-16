@@ -4,6 +4,7 @@ export const DEVICE_BINDING_NONE_VALUE = '1';
 export const DEVICE_BINDING_DB_NAME = '__clerk_device_binding';
 export const DEVICE_BINDING_STORE_NAME = 'keys';
 export const DEVICE_BINDING_LOCK_PREFIX = '__clerk_device_binding:';
+export const KEY_LIMIT_MS = 5_000;
 
 const DEVICE_BINDING_DB_VERSION = 1;
 const ECDSA_KEY_GEN_PARAMS: EcKeyGenParams = { name: 'ECDSA', namedCurve: 'P-384' };
@@ -104,35 +105,64 @@ function toKeyRecord(v: unknown): BrowserDeviceKeyRecord | null {
 async function withKeyStore<T>(
   idb: IDBFactory,
   mode: IDBTransactionMode,
+  signal: AbortSignal | undefined,
   fn: (store: IDBObjectStore, tx: IDBTransaction, resolve: (v: T) => void, reject: (e?: unknown) => void) => void,
 ): Promise<T> {
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const req = idb.open(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_DB_VERSION);
-    req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(DEVICE_BINDING_STORE_NAME)) {
-        req.result.createObjectStore(DEVICE_BINDING_STORE_NAME);
-      }
-    };
-    req.onsuccess = () => {
-      const openDb = req.result;
-      openDb.onversionchange = () => openDb.close();
-      resolve(openDb);
-    };
-    req.onerror = () => reject(req.error ?? new Error());
-    req.onblocked = () => reject(new Error());
-  });
+  if (signal?.aborted) {
+    throw new Error();
+  }
+  let db: IDBDatabase | undefined;
+  let cancel: (() => void) | undefined;
+  let finished = false;
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(DEVICE_BINDING_STORE_NAME, mode);
-      fn(tx.objectStore(DEVICE_BINDING_STORE_NAME), tx, resolve, reject);
+      const req = idb.open(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_DB_VERSION);
+      let tx: IDBTransaction | undefined;
+      cancel = () => {
+        tryGlobal(() => (tx ?? req.transaction)?.abort());
+        reject(new Error());
+      };
+      signal?.addEventListener('abort', cancel);
+      req.onupgradeneeded = () => {
+        if (finished) {
+          req.transaction?.abort();
+        } else if (!req.result.objectStoreNames.contains(DEVICE_BINDING_STORE_NAME)) {
+          req.result.createObjectStore(DEVICE_BINDING_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => {
+        const openDb = req.result;
+        if (finished) {
+          openDb.close();
+          return;
+        }
+        db = openDb;
+        openDb.onversionchange = () => openDb.close();
+        try {
+          tx = openDb.transaction(DEVICE_BINDING_STORE_NAME, mode);
+          fn(tx.objectStore(DEVICE_BINDING_STORE_NAME), tx, resolve, reject);
+        } catch {
+          reject(new Error());
+        }
+      };
+      req.onerror = () => reject(req.error ?? new Error());
+      req.onblocked = () => reject(new Error());
     });
   } finally {
-    db.close();
+    finished = true;
+    if (cancel) {
+      signal?.removeEventListener('abort', cancel);
+    }
+    db?.close();
   }
 }
 
-export function readKeyRecord(idb: IDBFactory, frontendApi: string): Promise<BrowserDeviceKeyRecord | null> {
-  return withKeyStore(idb, 'readonly', (store, tx, resolve, reject) => {
+export function readKeyRecord(
+  idb: IDBFactory,
+  frontendApi: string,
+  signal?: AbortSignal,
+): Promise<BrowserDeviceKeyRecord | null> {
+  return withKeyStore(idb, 'readonly', signal, (store, tx, resolve, reject) => {
     const req = store.get(frontendApi);
     req.onsuccess = () => resolve(toKeyRecord(req.result));
     req.onerror = () => reject(req.error);
@@ -144,8 +174,9 @@ export function insertKeyRecordIfAbsent(
   idb: IDBFactory,
   frontendApi: string,
   record: BrowserDeviceKeyRecord,
+  signal?: AbortSignal,
 ): Promise<boolean> {
-  return withKeyStore(idb, 'readwrite', (store, tx, resolve, reject) => {
+  return withKeyStore(idb, 'readwrite', signal, (store, tx, resolve, reject) => {
     const req = store.add(record, frontendApi);
     const onErr = (err: DOMException | Error | null, ev?: Event) => {
       if (err?.name === 'ConstraintError') {
@@ -212,6 +243,7 @@ export function readExistingKeyRecord(frontendApi: string): Promise<BrowserDevic
 export async function loadOrCreateKey(
   frontendApi: string,
   now: () => number,
+  timeoutMs = KEY_LIMIT_MS,
 ): Promise<BrowserDeviceSignerSettledState> {
   const subtle = tryGlobal(() => globalThis.crypto?.subtle);
   if (!subtle?.generateKey || !subtle.sign) {
@@ -222,46 +254,67 @@ export async function loadOrCreateKey(
     return failCannotProve('storage_unavailable');
   }
 
+  const controller = new AbortController();
+  const { signal } = controller;
+  const unavailable = failCannotProve('storage_unavailable');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<BrowserDeviceSignerSettledState>(resolve => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(unavailable);
+    }, timeoutMs);
+  });
   const tryRead = async (): Promise<BrowserDeviceSignerSettledState | null> => {
     try {
-      const existing = await readKeyRecord(idb, frontendApi);
+      const existing = await readKeyRecord(idb, frontendApi, signal);
       return existing ? { status: 'ready', key: existing } : null;
     } catch {
-      return failCannotProve('storage_unavailable');
+      return unavailable;
     }
   };
 
-  return (
-    (await tryRead()) ??
-    withNamedLock<BrowserDeviceSignerSettledState>(`${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`, async () => {
-      const inside = await tryRead();
-      if (inside) {
-        return inside;
-      }
+  const create = async (): Promise<BrowserDeviceSignerSettledState> => {
+    const inside = await tryRead();
+    if (inside) {
+      return inside;
+    }
 
-      let record: BrowserDeviceKeyRecord;
-      try {
-        const keyPair = await subtle.generateKey(ECDSA_KEY_GEN_PARAMS, false, ['sign', 'verify']);
-        const publicJwk = toPublicJwk(await subtle.exportKey('jwk', keyPair.publicKey));
-        if (!publicJwk || !keyPair.privateKey) {
-          return failCannotProve('key_generation_failed');
-        }
-        record = { privateKey: keyPair.privateKey, publicJwk, createdAt: now() };
-      } catch {
+    let record: BrowserDeviceKeyRecord;
+    try {
+      const keyPair = await subtle.generateKey(ECDSA_KEY_GEN_PARAMS, false, ['sign', 'verify']);
+      if (signal.aborted) {
+        return unavailable;
+      }
+      const publicJwk = toPublicJwk(await subtle.exportKey('jwk', keyPair.publicKey));
+      if (!publicJwk || !keyPair.privateKey) {
         return failCannotProve('key_generation_failed');
       }
+      record = { privateKey: keyPair.privateKey, publicJwk, createdAt: now() };
+    } catch {
+      return failCannotProve('key_generation_failed');
+    }
 
-      try {
-        if (await insertKeyRecordIfAbsent(idb, frontendApi, record)) {
-          return { status: 'ready', key: record };
-        }
-      } catch {
-        return failCannotProve('key_storage_failed');
+    try {
+      if (await insertKeyRecordIfAbsent(idb, frontendApi, record, signal)) {
+        return { status: 'ready', key: record };
       }
+    } catch {
+      return failCannotProve('key_storage_failed');
+    }
 
-      return (await tryRead()) ?? failCannotProve('key_storage_failed');
-    })
-  );
+    return (await tryRead()) ?? failCannotProve('key_storage_failed');
+  };
+
+  try {
+    const work = tryRead().then(
+      existing =>
+        existing ??
+        withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`, () => Promise.race([create(), timedOut])),
+    );
+    return await Promise.race([work, timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function redactDeviceBindingSecrets(value: string, proofs?: ReadonlySet<string>): string {
