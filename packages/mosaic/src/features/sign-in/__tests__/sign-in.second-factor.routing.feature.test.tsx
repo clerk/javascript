@@ -81,6 +81,28 @@ describe('the second factor in path routing', () => {
     expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
   });
 
+  it('sends the first email address a new code after a reload on the second, since FAPI names only the strategy', async () => {
+    const workEmail = 'ada.work@example.com';
+    const { user, fapi, unmount } = await passwordFor({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
+    await emailCodeHeading();
+    await codeSent();
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await user.click(await screen.findByRole('button', { name: `Email code to ${workEmail}` }));
+    await waitFor(() => expect(fapi.signIn.secondFactorPreparations).toHaveLength(2));
+
+    await reload(unmount);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fapi.signIn.secondFactorPreparations.map(({ identificationId }) => identificationId)).toEqual([
+        'idn_sign_in_email',
+        'idn_sign_in_email_2',
+        'idn_sign_in_email',
+      ]),
+    );
+  });
+
   it('returns to the starting method after a reload on a method the user switched to', async () => {
     const { user, unmount } = await passwordFor({ secondFactors: ['totp', 'backup_code'] });
     await totpHeading();
