@@ -25,7 +25,7 @@ import {
   readKeyRecord,
   signBrowserDeviceProof,
   tryGlobal,
-  withNamedLock,
+  withDeviceKeyLock,
 } from './browserDeviceKey';
 import { type FapiClient, type FapiFetchAttempt, type FapiRequestInit, registerFetchRecovery } from './fapiClient';
 
@@ -255,23 +255,13 @@ export class BrowserDeviceBindingSigner {
   }
 
   async storedKey(held: BrowserDeviceKeyRecord, lock?: AbortController): Promise<BrowserDeviceKeyRecord | null> {
-    const controller = lock ?? new AbortController();
-    const { signal } = controller;
-    const read = () => readKeyRecord(indexedDB, this.#frontendApi, signal);
-    const restore = async () =>
-      (await insertKeyRecordIfAbsent(indexedDB, this.#frontendApi, held, signal)) ? held : await read();
+    const read = (signal: AbortSignal) => readKeyRecord(indexedDB, this.#frontendApi, signal);
+    const restore = async ({ signal }: AbortController) =>
+      (await insertKeyRecordIfAbsent(indexedDB, this.#frontendApi, held, signal)) ? held : await read(signal);
     try {
-      const key = await timeLimit(read(), STORE_LIMIT_MS, controller);
-      if (key) {
-        return key;
-      }
-      return lock
-        ? await restore()
-        : await timeLimit(
-            withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${this.#frontendApi}`, restore),
-            KEY_LIMIT_MS,
-            controller,
-          );
+      const controller = lock ?? new AbortController();
+      const key = await timeLimit(read(controller.signal), STORE_LIMIT_MS, controller);
+      return key ?? (lock ? await restore(lock) : await withDeviceKeyLock(this.#frontendApi, restore));
     } catch {
       return null;
     }

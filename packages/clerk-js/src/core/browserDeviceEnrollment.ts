@@ -10,7 +10,7 @@ import type {
   BrowserDeviceRecoveryOutcome,
 } from './browserDeviceBinding';
 import { callbackName, TICKET_PARAM } from './browserDeviceCallback';
-import { type BrowserDeviceKeyRecord, DEVICE_BINDING_LOCK_PREFIX, withNamedLock } from './browserDeviceKey';
+import { type BrowserDeviceKeyRecord, KEY_LIMIT_MS, withDeviceKeyLock } from './browserDeviceKey';
 import type { FapiClient, FapiFetchAttempt, FapiRequestInit, FapiSendGuard } from './fapiClient';
 
 const DEVICE_BINDING_PATH_BASE = '/client/device_binding/';
@@ -37,7 +37,6 @@ const PROOF_MAX_AHEAD_SEC = 30;
 const ENROLLMENT_STATE_TTL_MS = 120_000;
 const MAX_RETURN_PATH_BYTES = 2048;
 const REQUEST_LIMIT_MS = 10_000;
-const LOCK_LIMIT_MS = 5_000;
 const HOLD_OFF_MS = 5_000;
 const HOLD_OFF_MAX_MS = 300_000;
 const IDLE_GAP_MS = 15_000;
@@ -709,22 +708,6 @@ export function createBrowserDeviceEnrollmentController(
     return jkt === expectedJkt ? jkt : null;
   };
 
-  const withKeyLock = <T>(run: (limit: AbortController) => Promise<T>): Promise<T | null> =>
-    new Promise(resolve => {
-      const limit = new AbortController();
-      const expire = () => {
-        limit.abort();
-        resolve(null);
-      };
-      const waiting = setTimeout(expire, LOCK_LIMIT_MS);
-      void withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`, async () => {
-        clearTimeout(waiting);
-        if (!limit.signal.aborted) {
-          await timeLimit(run(limit), LOCK_LIMIT_MS, limit).then(resolve, expire);
-        }
-      });
-    });
-
   const evidenceFor = (key: BrowserDeviceKeyRecord): string => {
     const client = getCurrentClient();
     const uat = tryOr(() => document.cookie.split(/; */).filter(c => c.startsWith('__client_uat')), []);
@@ -1167,23 +1150,27 @@ export function createBrowserDeviceEnrollmentController(
 
   async function reset(dispatch: BrowserDeviceDispatch, evidence: string, isClientGet: boolean): Promise<ClientWork> {
     const sendGuard = () => isCurrent(dispatch);
-    const work = await withKeyLock<ClientWork>(async limit => {
-      const { signal } = limit;
-      const replaced = await signer.isReplaced(dispatch.key, limit);
-      if (replaced === null || signal.aborted) {
-        return 'stopped';
-      }
-      if (replaced || evidenceFor(dispatch.key) !== evidence) {
-        return 'replaced';
-      }
-      const res = await postDeviceBinding(fapiClient, DEVICE_BINDING_RESET_PATH, undefined, sendGuard, signal);
-      const data = res.ok && res.status === 200 ? unwrapFapiObject(res.payload) : null;
-      if (data?.object !== 'device_binding_reset' || data.reset !== true) {
-        return 'stopped';
-      }
-      signer.generation++;
-      return 'reset';
-    });
+    const work = await withDeviceKeyLock<ClientWork>(
+      frontendApi,
+      async limit => {
+        const { signal } = limit;
+        const replaced = await signer.isReplaced(dispatch.key, limit);
+        if (replaced === null || signal.aborted) {
+          return 'stopped';
+        }
+        if (replaced || evidenceFor(dispatch.key) !== evidence) {
+          return 'replaced';
+        }
+        const res = await postDeviceBinding(fapiClient, DEVICE_BINDING_RESET_PATH, undefined, sendGuard, signal);
+        const data = res.ok && res.status === 200 ? unwrapFapiObject(res.payload) : null;
+        if (signal.aborted || data?.object !== 'device_binding_reset' || data.reset !== true) {
+          return 'stopped';
+        }
+        signer.generation++;
+        return 'reset';
+      },
+      { workTimeoutMs: KEY_LIMIT_MS },
+    ).catch(() => null);
     if (work !== 'reset' || !sendGuard()) {
       return work === 'replaced' ? work : 'stopped';
     }

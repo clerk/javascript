@@ -193,7 +193,7 @@ export function insertKeyRecordIfAbsent(
   });
 }
 
-export async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): Promise<T> {
+async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): Promise<T> {
   const locks = tryGlobal(() => globalThis.navigator?.locks);
   if (typeof locks?.request === 'function') {
     let acquired = false;
@@ -228,6 +228,44 @@ export async function withNamedLock<T>(lockName: string, fn: () => Promise<T>): 
   }
 }
 
+export async function withDeviceKeyLock<T>(
+  frontendApi: string,
+  run: (controller: AbortController) => Promise<T>,
+  options?: {
+    timeoutMs?: number;
+    workTimeoutMs?: number;
+    beforeLock?: (signal: AbortSignal) => Promise<T | null>;
+  },
+): Promise<T | null> {
+  const controller = new AbortController();
+  let expire!: () => void;
+  const timedOut = new Promise<null>(resolve => {
+    expire = () => {
+      controller.abort();
+      resolve(null);
+    };
+  });
+  let timer = setTimeout(expire, options?.timeoutMs ?? KEY_LIMIT_MS);
+  const locked = () =>
+    withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`, () => {
+      if (controller.signal.aborted) {
+        return Promise.resolve(null);
+      }
+      if (options?.workTimeoutMs !== undefined) {
+        clearTimeout(timer);
+        timer = setTimeout(expire, options.workTimeoutMs);
+      }
+      return Promise.race([run(controller), timedOut]);
+    });
+  try {
+    const beforeLock = options?.beforeLock;
+    const work = beforeLock ? (async () => (await beforeLock(controller.signal)) ?? (await locked()))() : locked();
+    return await Promise.race([work, timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const failCannotProve = (reason: CannotProveReason): BrowserDeviceSignerSettledState => ({
   status: 'cannot_prove',
   reason,
@@ -254,17 +292,8 @@ export async function loadOrCreateKey(
     return failCannotProve('storage_unavailable');
   }
 
-  const controller = new AbortController();
-  const { signal } = controller;
   const unavailable = failCannotProve('storage_unavailable');
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<BrowserDeviceSignerSettledState>(resolve => {
-    timer = setTimeout(() => {
-      controller.abort();
-      resolve(unavailable);
-    }, timeoutMs);
-  });
-  const tryRead = async (): Promise<BrowserDeviceSignerSettledState | null> => {
+  const tryRead = async (signal: AbortSignal): Promise<BrowserDeviceSignerSettledState | null> => {
     try {
       const existing = await readKeyRecord(idb, frontendApi, signal);
       return existing ? { status: 'ready', key: existing } : null;
@@ -273,8 +302,8 @@ export async function loadOrCreateKey(
     }
   };
 
-  const create = async (): Promise<BrowserDeviceSignerSettledState> => {
-    const inside = await tryRead();
+  const create = async ({ signal }: AbortController): Promise<BrowserDeviceSignerSettledState> => {
+    const inside = await tryRead(signal);
     if (inside) {
       return inside;
     }
@@ -302,19 +331,10 @@ export async function loadOrCreateKey(
       return failCannotProve('key_storage_failed');
     }
 
-    return (await tryRead()) ?? failCannotProve('key_storage_failed');
+    return (await tryRead(signal)) ?? failCannotProve('key_storage_failed');
   };
 
-  try {
-    const work = tryRead().then(
-      existing =>
-        existing ??
-        withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${frontendApi}`, () => Promise.race([create(), timedOut])),
-    );
-    return await Promise.race([work, timedOut]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return (await withDeviceKeyLock(frontendApi, create, { timeoutMs, beforeLock: tryRead })) ?? unavailable;
 }
 
 export function redactDeviceBindingSecrets(value: string, proofs?: ReadonlySet<string>): string {
