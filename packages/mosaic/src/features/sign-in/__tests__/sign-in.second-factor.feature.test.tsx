@@ -361,6 +361,10 @@ describe('choosing another second factor', () => {
     expect(await totpHeading()).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
   });
+
+  it.todo('lists a passkey and an email link among the other second factors, as legacy does');
+
+  it.todo('opens the email link card when an email link is the only second factor');
 });
 
 describe('signing in from a new device', () => {
@@ -510,4 +514,6 @@ describe('signing in from a new device', () => {
     expect(await startHeading()).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveValue('');
   });
+
+  it.todo('offers an email link and a passkey on the new-device check, as legacy does');
 });
