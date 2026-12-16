@@ -24,6 +24,7 @@ import {
   passwordHeading,
   phoneCodeHeading,
   renderSignIn,
+  screenOf,
   SECOND_FACTOR_ATTEMPT,
   SECOND_FACTOR_SEND,
   startHeading,
@@ -393,10 +394,10 @@ describe('signing in from a new device', () => {
       newDevice: 'needs_client_trust',
     });
 
-    expect(await emailCodeHeading()).toBeInTheDocument();
+    const codeCard = screenOf(await emailCodeHeading());
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     expect(screen.getByText('to continue to Acme')).toBeInTheDocument();
-    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    expect(codeCard.getByText(EMAIL)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit email address' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
@@ -486,8 +487,7 @@ describe('signing in from a new device', () => {
       emails: [EMAIL, 'ada.work@example.com'],
     });
 
-    expect(await emailCodeHeading()).toBeInTheDocument();
-    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    expect(screenOf(await emailCodeHeading()).getByText(EMAIL)).toBeInTheDocument();
     await codeSent();
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
     expect(fapi.signIn.secondFactorPreparations.map(({ identificationId }) => identificationId)).toEqual([EMAIL_ID]);
