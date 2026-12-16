@@ -54,23 +54,23 @@ function keyProblem(key: string, queryParam: string): string | undefined {
 }
 
 export function resolveSlot({ routing, path, routingKey, modal = false, name }: SlotOptions, queryParam: string): Slot {
-  const label = name ?? 'A component';
+  const component = name ?? 'A component';
   if (routing === 'path') {
     if (routingKey !== undefined) {
       logger.warnOnce(
-        `[Clerk] ${label} has routingKey "${routingKey}" in path routing, where it does nothing: the pathname under "path" is its own.`,
+        `[Clerk] ${component} has routingKey "${routingKey}" in path routing, where it does nothing: the pathname under "path" is its own.`,
       );
     }
     return { mode: routing, base: normalizeBase(path ?? '/'), key: undefined, modal, name };
   }
   if (path !== undefined && !modal) {
     logger.warnOnce(
-      `[Clerk] ${label} has path "${path}" in ${routing} routing, where it does nothing. Give it a routingKey to keep it apart from another routed component on the page.`,
+      `[Clerk] ${component} has path "${path}" in ${routing} routing, where it does nothing. Give it a routingKey to keep it apart from another routed component on the page.`,
     );
   }
   const problem = routingKey === undefined ? undefined : keyProblem(routingKey, queryParam);
   if (problem !== undefined) {
-    logger.warnOnce(`[Clerk] ${label} ignores routingKey "${routingKey}": ${problem}.`);
+    logger.warnOnce(`[Clerk] ${component} ignores routingKey "${routingKey}": ${problem}.`);
   }
   return { mode: routing, base: '', key: problem === undefined ? routingKey : undefined, modal, name };
 }
