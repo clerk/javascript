@@ -44,6 +44,63 @@ describe('Mosaic Select', () => {
     expect(screen.getByRole('combobox').querySelector('.cl-select-value')).toHaveTextContent('Choose a role');
   });
 
+  it('keeps focus when switching between default and composed trigger content', () => {
+    const select = (children?: React.ReactNode) => (
+      <Select.Root
+        items={roles}
+        defaultValue='all'
+      >
+        <Select.Trigger>{children}</Select.Trigger>
+        <Select.Popup />
+      </Select.Root>
+    );
+    const { rerender } = render(select());
+    const trigger = screen.getByRole('combobox');
+    trigger.focus();
+
+    rerender(select(<Select.Value />));
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAccessibleName('All roles');
+
+    rerender(select());
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAccessibleName('All roles');
+  });
+
+  it('keeps trigger media separate from the selected label and accessible name', async () => {
+    const user = userEvent.setup();
+    render(
+      <Select.Root items={roles}>
+        <Select.Trigger placeholder='Choose a role'>
+          <Select.Media>AB</Select.Media>
+          <Select.Value />
+        </Select.Trigger>
+        <Select.Popup />
+      </Select.Root>,
+    );
+    const trigger = screen.getByRole('combobox', { name: 'Choose a role' });
+    expect(trigger).toHaveTextContent('AB');
+    await user.click(trigger);
+    await user.click(screen.getByRole('option', { name: 'Admin' }));
+    expect(trigger).toHaveAccessibleName('Admin');
+    expect(trigger).toHaveTextContent('AB');
+  });
+
+  it('names the trigger using the rendered value element id', () => {
+    render(
+      <Select.Root
+        items={roles}
+        defaultValue='all'
+      >
+        <Select.Trigger>
+          <Select.Value render={<span id='role-value' />} />
+        </Select.Trigger>
+      </Select.Root>,
+    );
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-labelledby', 'role-value');
+    expect(screen.getByRole('combobox')).toHaveAccessibleName(roles[0].label);
+  });
+
   it('renders the ghost variant without a border', () => {
     render(
       <Select.Root
@@ -717,5 +774,6 @@ describe('Mosaic Select', () => {
     const trigger = screen.getByRole('combobox');
     expect(trigger).toHaveAttribute('aria-labelledby', trigger.id);
     expect(trigger).toHaveAccessibleName('Filter by role');
+    expect(screen.getByText('Custom')).toHaveClass('cl-button-label');
   });
 });
