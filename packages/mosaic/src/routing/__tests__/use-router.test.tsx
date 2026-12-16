@@ -197,7 +197,7 @@ describe('useRouterScope', () => {
 
     expect(result.current.segment).toEqual([]);
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('Two routed components keep their route in routingKey "user"'),
+      expect.stringMatching(/share the route under routingKey "user".*Give one of them a different routingKey\./),
     );
     warn.mockRestore();
   });
@@ -212,12 +212,31 @@ describe('useRouterScope', () => {
       { wrapper: wrapperWith() },
     );
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining(
-        "Two routed components keep their route in the page's default URL slot, UserProfile and OrganizationProfile",
-      ),
+      expect.stringContaining('UserProfile and OrganizationProfile on this page share one route'),
     );
     warn.mockRestore();
   });
+
+  it.each([
+    { routing: 'virtual', explains: true },
+    { routing: 'query', explains: false },
+  ] as const)(
+    'suggests a key for one of two $routing owners, and explains why virtual routing needs it only there',
+    ({ routing, explains }) => {
+      const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+      renderHook(
+        () => ({
+          user: useRouterScope(routes, { routing, root: 'account', name: 'UserProfile' }),
+          org: useRouterScope(routes, { routing, root: 'account', name: 'OrganizationProfile' }),
+        }),
+        { wrapper: wrapperWith() },
+      );
+      const message = warn.mock.calls.map(([text]) => text).find(text => text.includes('share one route'));
+      expect(message).toContain("as in <OrganizationProfile routingKey='organization-profile' />");
+      expect(message?.includes('This is needed in virtual routing too')).toBe(explains);
+      warn.mockRestore();
+    },
+  );
 
   it('does not warn about two path-mode owners under different paths, which links tell apart', () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
@@ -228,7 +247,7 @@ describe('useRouterScope', () => {
       }),
       { wrapper: wrapperWith() },
     );
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Two routed components'));
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('share one route'));
     warn.mockRestore();
   });
 
@@ -242,7 +261,7 @@ describe('useRouterScope', () => {
       { wrapper: wrapperWith() },
     );
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("Two routed components keep their route in the page's default URL slot"),
+      expect.stringMatching(/share one route.*Mount them at paths that are not inside one another\./),
     );
     warn.mockRestore();
   });

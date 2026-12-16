@@ -180,6 +180,21 @@ function describe(owner: Owner): string {
   return owner.name ?? (owner.modal ? 'a modal' : 'a routed component');
 }
 
+function fixFor(clash: readonly [Owner, Owner], slot: string): string {
+  if (clash.some(owner => owner.modal)) {
+    return "Give the modal its own key through the provider's routing.modalKeys, or the component its own routingKey.";
+  }
+  if (clash.every(owner => owner.mode === 'path')) {
+    return 'Mount them at paths that are not inside one another.';
+  }
+  if (slot !== DEFAULT_SLOT) {
+    return 'Give one of them a different routingKey.';
+  }
+  const name = [...clash].reverse().find(owner => owner.mode !== 'path')?.name;
+  const key = name?.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase();
+  return `Give one of them its own routingKey${name === undefined ? '' : `, as in <${name} routingKey='${key}' />`}.`;
+}
+
 function warnOnSharedSlots(owners: Owners): void {
   const holders = new Map<string, Owner[]>();
   for (const owner of owners) {
@@ -195,12 +210,12 @@ function warnOnSharedSlots(owners: Owners): void {
     if (clash === undefined) {
       continue;
     }
-    const where = slot === DEFAULT_SLOT ? "the page's default URL slot" : `routingKey "${slot}"`;
-    const fix = clash.some(owner => owner.modal)
-      ? "Give the modal its own key through the provider's routing.modalKeys, or the component its own routingKey."
-      : "Give one of them its own routingKey, as in <OrganizationProfile routingKey='organization' />.";
+    const shared = slot === DEFAULT_SLOT ? 'one route' : `the route under routingKey "${slot}"`;
+    const virtual = clash.some(owner => owner.mode === 'virtual')
+      ? " This is needed in virtual routing too: the URL doesn't change as people navigate, but a link, or a return from OAuth or an email, uses the key to open the right component."
+      : '';
     logger.warnOnce(
-      `[Clerk] Two routed components keep their route in ${where}, ${describe(clash[0])} and ${describe(clash[1])}, so they would move each other. A routed component needs the URL to find its way back after a redirect, such as OAuth or an email link. ${fix}`,
+      `[Clerk] ${describe(clash[0])} and ${describe(clash[1])} on this page share ${shared}, so navigating in one can move the other. ${fixFor(clash, slot)}${virtual}`,
     );
   }
 }

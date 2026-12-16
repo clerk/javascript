@@ -585,7 +585,7 @@ describe.each(modes)('$name location', mode => {
 
       click('Go to security /user');
       expect(entry()).toEqual(rootEntry);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Two routed components keep their route'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('on this page share'));
       warn.mockRestore();
     });
 
