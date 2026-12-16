@@ -1,5 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
 import type { FakeSignInOAuthAccount, FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
@@ -14,6 +14,7 @@ import {
   loadingCard,
   methodsHeading,
   newPasswordHeading,
+  openAfterGoogle,
   openForgotPassword,
   PASSWORD,
   passwordHeading,
@@ -117,6 +118,22 @@ describe('the social buttons on start', () => {
     expect(continueButton()).not.toBeDisabled();
   });
 
+  it("shows the provider's failure in place of the identifier's earlier one", async () => {
+    const { user } = await renderSignIn({ environment: socialEnvironment() });
+    const identifier = holdRequests('post', SIGN_INS);
+    await submitIdentifier(user);
+    await waitFor(() => expect(identifier.requests).toHaveLength(1));
+    identifier.fail('internal_clerk_error', 'The identifier could not be checked.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The identifier could not be checked.');
+    const creation = holdRequests('post', SIGN_INS);
+
+    await user.click(await googleButton());
+    await waitFor(() => expect(creation.requests).toHaveLength(1));
+    creation.fail('oauth_provider_unavailable', 'Google is not available right now.');
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Google is not available right now.'));
+  });
+
   it('activates the last active session when Clerk says a session already exists', async () => {
     const { user, navigate, fapi } = await renderSignIn(
       { environment: socialEnvironment(), client: fapiClient([sessionOf('sess_existing', 'grace@example.com')]) },
@@ -151,6 +168,20 @@ describe('the social buttons on the method list', () => {
     await methodsHeading();
     return { ...rendered, leave };
   }
+
+  it('opens on the providers from a password card with no other method', async () => {
+    const { user } = await renderSignIn({
+      environment: socialEnvironment(),
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password'] } } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+
+    expect(await methodsHeading()).toBeInTheDocument();
+    expect(await googleButton()).toBeInTheDocument();
+  });
 
   it('lists the providers above the first-party methods', async () => {
     await openMethods();
@@ -387,6 +418,17 @@ describe('a return the provider or Clerk refused', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This account has been banned.'));
   });
 
+  it('shows a refusal an earlier return left when start opens without the return, and starts the sign-in over', async () => {
+    const started = await startWithGoogle(
+      returning({ error: { code: 'user_banned', message: 'This account has been banned.' } }),
+    );
+
+    const { fapi } = await openAfterGoogle(started, '/');
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This account has been banned.'));
+    expect(startsOver(fapi.signIn.creations[1])).toBe(true);
+  });
+
   it('clears the error when the user starts again', async () => {
     const { user } = await signInWithGoogle(
       returning({ error: { code: 'user_banned', message: 'This account has been banned.' } }),
@@ -437,6 +479,21 @@ describe('a return with an account Clerk does not have', () => {
     expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
   });
 
+  it('keeps the loading card until the browser has left for the sign-up URL', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const { navigate } = await signInWithGoogle(
+      returning({ newUser: { emailAddress: 'new@example.com', missingFields: ['username'] } }),
+      { signUpUrl: '/register' },
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    expect(await loadingCard()).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
+  });
+
   it('returns to start with why and transfers nothing when the sign-in is not transferable', async () => {
     const { navigate, fapi } = await signInWithGoogle(returning(NEW_USER), { transferable: false });
 
@@ -448,6 +505,17 @@ describe('a return with an account Clerk does not have', () => {
     );
     expect(fapi.signIn.transfers).toHaveLength(0);
     expect(startsOver(fapi.signIn.creations[1])).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('transfers nothing when start opens without the return, and lets the user sign in', async () => {
+    const started = await startWithGoogle(returning(NEW_USER));
+
+    const { fapi, navigate, user } = await openAfterGoogle(started, '/');
+    await submitIdentifier(user);
+
+    expect(await passwordHeading()).toBeInTheDocument();
+    expect(fapi.signIn.transfers).toHaveLength(0);
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -474,6 +542,22 @@ describe('a return when sign-in mounts after Clerk has loaded', () => {
 
     expect(await totpHeading()).toBeInTheDocument();
     expect(view.fapi.signIn.creations).toHaveLength(1);
+  });
+
+  it.each([
+    ['its session activates', returning({ identifier: EMAIL }), ACTIVATION],
+    ['an account Clerk does not have transfers', returning({ newUser: { emailAddress: 'new@example.com' } }), SIGN_UPS],
+  ])('shows only the loading card while %s', async (_name, seed, request) => {
+    const started = await startWithGoogle(seed);
+    const view = await returnFromGoogle(started, {}, undefined, <div />);
+    const held = holdRequests('post', request);
+
+    view.rerender(<SignIn />);
+
+    await waitFor(() => expect(held.requests).toHaveLength(1));
+    expect(await loadingCard()).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
+    held.release();
   });
 
   it('transfers an account Clerk does not have, as a return that mounts with Clerk does', async () => {
