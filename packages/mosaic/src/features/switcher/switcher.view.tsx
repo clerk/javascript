@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import React from 'react';
 
+import { Badge } from '../../components/badge';
 import { SubmitButton } from '../../components/button';
 import { Icon } from '../../components/icon';
 import { Menu } from '../../components/menu';
@@ -40,8 +41,8 @@ import { Button as HeadlessButton } from '../../primitives/button';
 import type { PopoverProps } from '../../primitives/popover';
 import { rtl } from '../../styles/rtl.styles';
 import { applyOrder } from '../../utils/apply-order';
-import type { SwitcherLayout } from './switcher.layout';
-import { resolveSwitcherLayout } from './switcher.layout';
+import type { LeadSelection, SwitcherLayout } from './switcher.layout';
+import { leadBadge, leadOrganization, leadSelection, leadUser, resolveSwitcherLayout } from './switcher.layout';
 import { styles } from './switcher.styles';
 import type {
   SwitcherBrandingProps,
@@ -70,7 +71,12 @@ type SwitcherContextValue = SwitcherData &
   SwitcherCallbacks &
   SwitcherBusyState &
   SwitcherBrandingProps &
-  SwitcherMenuProps & { layout: SwitcherLayout };
+  SwitcherMenuProps & { layout: SwitcherLayout; plan?: SwitcherPlan };
+
+interface SwitcherPlan {
+  label: string;
+  id?: string;
+}
 
 // ─── Context ────────────────────────────────────────────────────────────────
 
@@ -97,62 +103,7 @@ function useBusy(key?: string): { busy: boolean; disabled: boolean } {
   return { busy: pendingKey === key, disabled: pendingKey !== key };
 }
 
-type LeadSelection =
-  | {
-      kind: 'organization';
-      name: string;
-      imageUrl?: string;
-      shape: 'square';
-      organization: SwitcherMembership;
-      user?: SwitcherSession;
-    }
-  | { kind: 'user'; name: string; imageUrl?: string; shape: 'circle'; badge?: SwitcherMembership }
-  | { kind: 'none'; name: string; imageUrl?: string; shape: 'square' };
-
-/**
- * What the surface leads with: named in the trigger and headed in the popup, so the two always
- * agree. An organization-led surface with no org and no personal account is no selection.
- */
 type Messages = SwitcherMessages;
-
-function leadSelection(
-  { layout, activeOrganization, activeSession }: SwitcherContextValue,
-  m: Messages,
-): LeadSelection {
-  if (layout.lead === 'organization' && activeOrganization) {
-    return {
-      kind: 'organization',
-      name: activeOrganization.name,
-      imageUrl: activeOrganization.imageUrl,
-      shape: 'square',
-      organization: activeOrganization,
-      user: layout.userBadge ? activeSession : undefined,
-    };
-  }
-  if (layout.lead === 'none') {
-    return { kind: 'none', name: m.organizations.notSelected, shape: 'square' };
-  }
-  return {
-    kind: 'user',
-    name: activeSession.name,
-    imageUrl: activeSession.imageUrl,
-    shape: 'circle',
-    badge: layout.lead === 'member' && activeOrganization ? activeOrganization : undefined,
-  };
-}
-
-/** The organization a lead shows. */
-function leadOrganization(lead: LeadSelection): SwitcherMembership | undefined {
-  return lead.kind === 'organization' ? lead.organization : leadBadge(lead);
-}
-
-function leadBadge(lead: LeadSelection): SwitcherMembership | undefined {
-  return lead.kind === 'user' ? lead.badge : undefined;
-}
-
-function leadUser(lead: LeadSelection): SwitcherSession | undefined {
-  return lead.kind === 'organization' ? lead.user : undefined;
-}
 
 function joinDetails(...parts: Array<string | undefined>): string {
   return parts.filter(Boolean).join(' · ');
@@ -235,6 +186,7 @@ interface SwitcherRowProps {
   shape: 'circle' | 'square';
   /** Names the title element, for a control in the row that has to point at the organization it acts on. */
   labelId?: string;
+  badge?: SwitcherPlan;
   active?: boolean;
   onSelect?: () => void;
   trailing?: ReactNode;
@@ -249,6 +201,7 @@ function SwitcherRow({
   imageUrl,
   shape,
   labelId,
+  badge,
   active,
   onSelect,
   trailing,
@@ -279,8 +232,22 @@ function SwitcherRow({
           xstyle={styles.rowAvatar}
         />
       </SwitcherItemMedia>
-      <SwitcherItemContent>
-        <SwitcherItemLabel id={labelId}>{name}</SwitcherItemLabel>
+      <SwitcherItemContent xstyle={badge ? styles.rowLabel : undefined}>
+        <SwitcherItemLabel
+          id={labelId}
+          xstyle={badge ? styles.rowLabelText : undefined}
+        >
+          {name}
+        </SwitcherItemLabel>
+        {badge ? (
+          <Badge
+            color='neutral'
+            data-badge-id={badge.id}
+            xstyle={styles.rowBadge}
+          >
+            {badge.label}
+          </Badge>
+        ) : null}
       </SwitcherItemContent>
       {busy ? (
         <SwitcherItemTrailing>
@@ -381,11 +348,12 @@ function Header() {
 interface MembershipRowProps {
   membership: SwitcherMembership;
   active: boolean;
+  badge?: SwitcherPlan;
   onSelect?: () => void;
 }
 
 // Hooks cannot run inside a `.map`, so each row is its own component to read its own busy state.
-function MembershipRow({ membership, active, onSelect }: MembershipRowProps) {
+function MembershipRow({ membership, active, badge, onSelect }: MembershipRowProps) {
   const { busy, disabled } = useBusy(switcherBusyKeys.selectOrganization(membership.organizationId));
 
   return (
@@ -393,6 +361,7 @@ function MembershipRow({ membership, active, onSelect }: MembershipRowProps) {
       shape='square'
       name={membership.name}
       imageUrl={membership.imageUrl}
+      badge={badge}
       onSelect={onSelect}
       active={active}
       busy={busy}
@@ -424,6 +393,7 @@ function PersonalRow() {
       name={m.organizations.personal}
       imageUrl={data.activeSession.imageUrl}
       shape='circle'
+      badge={data.activeOrganization ? undefined : data.plan}
       active={!data.activeOrganization}
       onSelect={selectOrganization ? () => selectOrganization(null) : undefined}
       busy={busy}
@@ -446,6 +416,7 @@ function MembershipRows() {
           membership={m}
           onSelect={selectOrganization ? () => selectOrganization(m.organizationId) : undefined}
           active={m.organizationId === activeId}
+          badge={m.organizationId === activeId ? data.plan : undefined}
         />
       ))}
     </>
@@ -959,6 +930,7 @@ export interface SwitcherRootProps
   mode?: SwitcherMode;
   modePriority?: SwitcherModePriority;
   surface?: SwitcherSurface;
+  triggerBadge?: SwitcherTriggerOptions['triggerBadge'];
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -977,6 +949,7 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
     mode = 'combined',
     modePriority = 'organization',
     surface,
+    triggerBadge = true,
     open,
     defaultOpen,
     onOpenChange,
@@ -1010,7 +983,7 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
   } = props;
   // Resolved here so the sections below never read `mode` again: which affordance lands in which
   // slot is settled once, in one table, rather than re-derived by each part that renders one.
-  const contextValue = React.useMemo(() => {
+  const resolved = React.useMemo(() => {
     const data = {
       activeSession,
       activeOrganization,
@@ -1068,6 +1041,21 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
     customMenuItems,
     menuItemOrder,
   ]);
+  const { lead } = resolved.layout;
+  const organization = lead === 'organization' || lead === 'member' ? activeOrganization : undefined;
+  const { badge } = useSwitcherTriggerController({
+    kind: organization ? 'organization' : lead === 'none' ? 'none' : 'user',
+    id: organization ? organization.organizationId : activeSession.userId,
+    sessionId: activeSession.sessionId,
+    triggerBadge,
+  });
+  const planLabel =
+    typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? organization?.planLabel : undefined;
+  const planId = badge?.id;
+  const contextValue = React.useMemo(
+    () => ({ ...resolved, plan: typeof planLabel === 'string' ? { label: planLabel, id: planId } : undefined }),
+    [resolved, planLabel, planId],
+  );
 
   return (
     <Switcher.Root
@@ -1087,24 +1075,13 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
 /** The trigger: the lead's avatar, and what it is called. */
 export function SwitcherTrigger({
   showTriggerLabel = true,
-  triggerBadge = true,
   triggerVariant = 'condensed',
-}: SwitcherTriggerOptions & { triggerVariant?: SwitcherTriggerVariant } = {}): ReactElement {
+}: Pick<SwitcherTriggerOptions, 'showTriggerLabel'> & { triggerVariant?: SwitcherTriggerVariant } = {}): ReactElement {
   const m = useSwitcherMessages();
   const data = useSwitcherContext();
   const lead = leadSelection(data, m);
   const { name, shape } = lead;
-  const organization = leadOrganization(lead);
-  const { badge } = useSwitcherTriggerController({
-    kind: organization ? 'organization' : lead.kind,
-    id: organization ? organization.organizationId : data.activeSession.userId,
-    sessionId: data.activeSession.sessionId,
-    triggerBadge,
-    showTriggerLabel,
-  });
-  const planLabel =
-    typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? organization?.planLabel : undefined;
-  const plan = typeof planLabel === 'string' ? planLabel : undefined;
+  const plan = data.plan?.label;
   const user = leadUser(lead);
   const organizationBadge = leadBadge(lead);
   const isFull = triggerVariant === 'full';
@@ -1123,7 +1100,7 @@ export function SwitcherTrigger({
         showTriggerLabel && isFull ? joinDetails(organizationBadge?.name ?? user?.name, plan) || undefined : undefined
       }
       badge={isFull ? undefined : plan}
-      badgeId={isFull ? undefined : badge?.id}
+      badgeId={isFull ? undefined : data.plan?.id}
       shape={shape}
       variant={triggerVariant}
     />
@@ -1194,10 +1171,12 @@ export function SwitcherView({
   ...root
 }: SwitcherViewProps): ReactElement {
   return (
-    <SwitcherRoot {...root}>
+    <SwitcherRoot
+      {...root}
+      triggerBadge={triggerBadge}
+    >
       <SwitcherTrigger
         showTriggerLabel={showTriggerLabel}
-        triggerBadge={triggerBadge}
         triggerVariant={triggerVariant}
       />
       <SwitcherPopup />

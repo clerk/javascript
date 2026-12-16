@@ -1811,13 +1811,51 @@ describe('Switcher custom trigger badges', () => {
     expect(within(trigger()).getByText('Other')).toBeInTheDocument();
   });
 
-  it('does not request a badge when the trigger label is hidden', async () => {
+  it.each([
+    { props: {}, seed: signedIn(), name: 'Acme', plan: 'organization:org_1' },
+    { props: { modePriority: 'user' }, seed: signedIn(), name: 'Acme', plan: 'organization:org_1' },
+    {
+      props: {},
+      seed: signedIn({ client: fapiClient([personalSession]) }),
+      name: 'Personal account',
+      plan: 'user:user_1',
+    },
+  ] as const)('badges the active row, $name, with its plan in the popup', async ({ props, seed, name, plan }) => {
+    await renderSwitcher(
+      { ...props, triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
+      seed,
+    );
+    await open();
+
+    const row = () => requiredPopup().querySelector('[aria-current="true"]');
+    await waitFor(() => expect(row()?.querySelector('.cl-badge')).toHaveTextContent(plan));
+    expect(row()?.querySelector('.cl-badge')).toHaveAttribute('data-badge-id', 'pro');
+    expect(row()?.querySelector('[class*="-item-label"]')).toHaveTextContent(new RegExp(`^${name}$`));
+    expect(requiredPopup().querySelectorAll('.cl-badge')).toHaveLength(1);
+  });
+
+  it('badges no row while the plan is pending or for null', async () => {
+    const badge = deferred<{ id: string; label: string } | null>();
+    await renderSwitcher({ triggerBadge: () => badge.promise });
+    await open();
+
+    expect(requiredPopup().querySelector('.cl-badge')).toBeNull();
+    await act(() => badge.resolve(null));
+    expect(requiredPopup().querySelector('.cl-badge')).toBeNull();
+  });
+
+  it('keeps the plan on the active row when the trigger label is hidden', async () => {
     const triggerBadge = vi.fn(() => Promise.resolve({ id: 'pro', label: 'Pro plan' }));
     await renderSwitcher({ showTriggerLabel: false, triggerBadge });
 
     expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
+    await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' }));
     expect(trigger()).not.toHaveTextContent('Acme');
     expect(trigger()).not.toHaveTextContent('Pro plan');
-    expect(triggerBadge).not.toHaveBeenCalled();
+
+    await open();
+    await waitFor(() =>
+      expect(requiredPopup().querySelector('[aria-current="true"] .cl-badge')).toHaveTextContent('Pro plan'),
+    );
   });
 });

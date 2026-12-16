@@ -1,4 +1,10 @@
-import type { SwitcherData, SwitcherMode, SwitcherModePriority } from './switcher.types';
+import type {
+  SwitcherData,
+  SwitcherMembership,
+  SwitcherMode,
+  SwitcherModePriority,
+  SwitcherSession,
+} from './switcher.types';
 
 /*
  * Which mode puts what where. Under the header the surface is three slots deep, in this order, and
@@ -149,4 +155,63 @@ export function resolveSwitcherLayout(
       footer: [...(hasOtherSessions ? declared.footer.multiSession : declared.footer.singleSession)],
     },
   };
+}
+
+export type LeadSelection =
+  | {
+      kind: 'organization';
+      name: string;
+      imageUrl?: string;
+      shape: 'square';
+      organization: SwitcherMembership;
+      user?: SwitcherSession;
+    }
+  | { kind: 'user'; name: string; imageUrl?: string; shape: 'circle'; badge?: SwitcherMembership }
+  | { kind: 'none'; name: string; imageUrl?: string; shape: 'square' };
+
+/**
+ * What the surface leads with: named in the trigger and headed in the popup, so the two always
+ * agree. An organization-led surface with no org and no personal account is no selection.
+ */
+export function leadSelection(
+  {
+    layout,
+    activeOrganization,
+    activeSession,
+  }: Pick<SwitcherData, 'activeOrganization' | 'activeSession'> & { layout: SwitcherLayout },
+  m: { organizations: { notSelected: string } },
+): LeadSelection {
+  if (layout.lead === 'organization' && activeOrganization) {
+    return {
+      kind: 'organization',
+      name: activeOrganization.name,
+      imageUrl: activeOrganization.imageUrl,
+      shape: 'square',
+      organization: activeOrganization,
+      user: layout.userBadge ? activeSession : undefined,
+    };
+  }
+  if (layout.lead === 'none') {
+    return { kind: 'none', name: m.organizations.notSelected, shape: 'square' };
+  }
+  return {
+    kind: 'user',
+    name: activeSession.name,
+    imageUrl: activeSession.imageUrl,
+    shape: 'circle',
+    badge: layout.lead === 'member' && activeOrganization ? activeOrganization : undefined,
+  };
+}
+
+/** The organization a lead shows. */
+export function leadOrganization(lead: LeadSelection): SwitcherMembership | undefined {
+  return lead.kind === 'organization' ? lead.organization : leadBadge(lead);
+}
+
+export function leadBadge(lead: LeadSelection): SwitcherMembership | undefined {
+  return lead.kind === 'user' ? lead.badge : undefined;
+}
+
+export function leadUser(lead: LeadSelection): SwitcherSession | undefined {
+  return lead.kind === 'organization' ? lead.user : undefined;
 }

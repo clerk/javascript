@@ -146,13 +146,15 @@ export interface SwitcherTriggerOptions {
   showTriggerLabel?: boolean;
   /**
    * The active Organization's Plan, shown with the button's name: as a badge beside it on a condensed
-   * button, and as text beneath it on a full one. When set to `true`, shows the Plan once Clerk provides
+   * button, and as text beneath it on a full one. The menu shows it too, as a badge beside the active
+   * Organization's name in the list. When set to `true`, shows the Plan once Clerk provides
    * one. Pass a function to supply your own: it receives `{ kind, id }` for the Organization the button
    * shows, including behind the account when `modePriority` is `'user'`, or for the user when it shows
    * none. It resolves to `{ id, label }`, where `label` is the text shown and `id` lands on the badge as
-   * `data-badge-id`, or to `null` for none. Shows only when `showTriggerLabel` is `true`. While the
-   * function runs, the button keeps the last result for the same user or Organization, and shows
-   * nothing if there's none yet or the function fails. Set to `false` to turn it off.
+   * `data-badge-id`, or to `null` for none. The button shows it only when `showTriggerLabel` is `true`;
+   * the menu shows it either way. While the function runs, the last result for the same user or
+   * Organization stays, and nothing shows if there's none yet or the function fails. Set to `false` to
+   * turn it off in both places.
    *
    * @default true
    */

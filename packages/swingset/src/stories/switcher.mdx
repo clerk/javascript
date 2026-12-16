@@ -97,7 +97,7 @@ the trigger fully to match it; see [UserButton](/misc/user-button).
   storyModule={SwitcherStories}
 />
 
-`triggerBadge={false}` keeps the name and drops the plan. The plan is part of the label, so it needs both.
+`triggerBadge={false}` keeps the name and drops the plan, from the trigger and from the popup.
 
 <Story
   name='WithoutTriggerBadge'
@@ -161,6 +161,7 @@ What a mode leads with is named in the trigger and heads the popup — the two a
 ### Combined
 
 The active org heads it, with the account's avatar beside its name. The organizations sit under it,
+the active one badged with its plan,
 with **Add organization** at their foot, then **Settings** and **Invite members**. **Switch account** opens the signed-in
 accounts, with **Add account** and **Sign out of all accounts**, and **Sign out** at the foot signs
 out of the active account.

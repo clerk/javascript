@@ -8,13 +8,11 @@ export function useSwitcherTriggerController({
   id,
   sessionId,
   triggerBadge,
-  showTriggerLabel,
 }: {
   kind: 'user' | 'organization' | 'none';
   id: string | undefined;
   sessionId: string;
   triggerBadge: SwitcherTriggerBadge;
-  showTriggerLabel: boolean;
 }) {
   const scope = useMemo(
     () => (kind !== 'none' && id ? { options: { kind, id }, sessionId } : undefined),
@@ -28,7 +26,7 @@ export function useSwitcherTriggerController({
   const result = useDebouncedAsync(
     request,
     async value => (value ? { scope: value.scope, badge: await value.triggerBadge(value.scope.options) } : undefined),
-    { delayMs: 0, enabled: showTriggerLabel && request !== undefined },
+    { delayMs: 0, enabled: request !== undefined },
   );
 
   return { badge: result.data?.scope === scope ? result.data?.badge : undefined };
