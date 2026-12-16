@@ -23,6 +23,21 @@ describe('fake FAPI request coverage', () => {
     expect(takeUnhandledRequests()).toEqual([`POST ${url}`]);
   });
 
+  it('reports thrown handler errors even when MSW turns them into API responses', async () => {
+    serveFapi();
+    const url = fapiUrl('/v1/unsupported-scenario');
+    worker.use(
+      http.post(url, () => {
+        throw new Error('Unsupported fixture scenario');
+      }),
+    );
+
+    const response = await fetch(url, { method: 'POST' });
+
+    expect(response.status).toBe(500);
+    expect(takeUnhandledRequests()).toEqual([`POST ${url}: Unsupported fixture scenario`]);
+  });
+
   it('lets a released hold reach the endpoint without reporting it as missing', async () => {
     serveFapi();
     const held = holdRequests('get', '/v1/client');
