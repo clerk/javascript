@@ -66,7 +66,7 @@ export function useSignInFactorOneCodeController({
   factorOne,
   method,
   preparedMethodId,
-  onPrepared,
+  sendCode,
   applicationName,
   isPending,
   globalErrorMessage,
@@ -80,8 +80,7 @@ export function useSignInFactorOneCodeController({
     context: {
       needsCode: factorOne.needsCode(method, preparedMethodId),
       send: async () => {
-        await factorOne.send(method);
-        onPrepared(method.id);
+        await sendCode?.(method);
       },
     },
   });
@@ -108,7 +107,7 @@ export function useSignInFactorOneCodeController({
       form.reset();
       send({ type: 'RESEND' });
     },
-    canResend: snapshot.value === 'sent' && resendSeconds === 0 && !isBusy,
+    canResend: sendCode !== undefined && snapshot.value === 'sent' && resendSeconds === 0 && !isBusy,
     resendRemainingSeconds: resendSeconds || undefined,
     onEditIdentifier,
     onUseAnotherMethod,

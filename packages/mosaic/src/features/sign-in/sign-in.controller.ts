@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { FlowDirection } from '../../components/flow';
 import type { ErrorDescription } from '../../localization';
@@ -34,7 +34,10 @@ import { otherMethods, signInScreen } from './sign-in.utils';
 interface FactorOneState {
   method: SignInMethod | null;
   methods: readonly SignInMethod[];
+  /** The method whose code the sign-in holds. Null while a send is out, since FAPI keeps only the last code sent. */
   preparedMethodId: string | null;
+  /** The send that decides `preparedMethodId`. A send that finishes after a later one started, or after a new sign-in, is stale. */
+  lastSendId: number | null;
   overlay: readonly SignInOverlay[];
 }
 
@@ -62,7 +65,8 @@ type FlowEvent =
   | { type: 'SHOW_HELP' }
   | { type: 'SELECT_METHOD'; id: string }
   | { type: 'BACK' }
-  | { type: 'PREPARED'; methodId: string };
+  | { type: 'SENDING'; id: number }
+  | { type: 'PREPARED'; id: number; methodId: string };
 
 const flow = setup<FlowContext, FlowEvent>();
 
@@ -92,30 +96,59 @@ function changeFactorOne(
 }
 
 /**
- * Factor-one's events, taken in every state that shows its card. A new sign-in starts it over from the result, and the
- * methods list and help open over the card. The card's method and its list stay as the sign-in first listed them, as
- * `ui`'s `SignInFactorOne` keeps them, so a sign-in that completes and lists no methods keeps its card until the
- * session is active.
+ * Factor-one's events, taken in every state that shows its card. A new sign-in starts it over from the result, and
+ * help opens over the card. The card's method and its list stay as the sign-in first listed them, as `ui`'s
+ * `SignInFactorOne` keeps them, so a sign-in that completes and lists no methods keeps its card until the session is
+ * active.
  */
 const factorOneEvents = {
   START_FACTOR_ONE: {
     actions: flow.assign((_, event) => ({
-      factorOne: { method: event.method, methods: event.methods, preparedMethodId: null, overlay: [] },
+      factorOne: {
+        method: event.method,
+        methods: event.methods,
+        preparedMethodId: null,
+        lastSendId: null,
+        overlay: [],
+      },
       direction: 1 as const,
     })),
-  },
-  SHOW_METHODS: {
-    guard: context => {
-      const { overlay, methods, method } = currentFactorOne(context);
-      return overlay.length === 0 && otherMethods(methods, method).length > 0;
-    },
-    actions: flow.assign(context => changeFactorOne(context, { overlay: ['methods'] }, 1)),
   },
   SHOW_HELP: {
     guard: context => topOverlay(context) !== 'help',
     actions: flow.assign(context =>
       changeFactorOne(context, { overlay: [...currentFactorOne(context).overlay, 'help'] }, 1),
     ),
+  },
+  BACK: {
+    guard: context => currentFactorOne(context).overlay.length > 0,
+    actions: flow.assign(context =>
+      changeFactorOne(context, { overlay: currentFactorOne(context).overlay.slice(0, -1) }, -1),
+    ),
+  },
+  SENDING: {
+    actions: flow.assign((context, event) =>
+      changeFactorOne(context, { preparedMethodId: null, lastSendId: event.id }),
+    ),
+  },
+  PREPARED: {
+    guard: (context, event) => currentFactorOne(context).lastSendId === event.id,
+    actions: flow.assign((context, event) => changeFactorOne(context, { preparedMethodId: event.methodId })),
+  },
+} satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
+
+/**
+ * Opening the methods list and picking a method. `failed` takes neither: its sign-in is complete, so a picked code
+ * method would prepare on an empty sign-in, and the card only retries the session. `finishing` keeps them so the card's
+ * link stays in place, disabled, while the session activates.
+ */
+const methodEvents = {
+  SHOW_METHODS: {
+    guard: context => {
+      const { overlay, methods, method } = currentFactorOne(context);
+      return overlay.length === 0 && otherMethods(methods, method).length > 0;
+    },
+    actions: flow.assign(context => changeFactorOne(context, { overlay: ['methods'] }, 1)),
   },
   SELECT_METHOD: {
     guard: (context, event) =>
@@ -127,16 +160,6 @@ const factorOneEvents = {
         1,
       ),
     ),
-  },
-  BACK: {
-    guard: context => currentFactorOne(context).overlay.length > 0,
-    actions: flow.assign(context =>
-      changeFactorOne(context, { overlay: currentFactorOne(context).overlay.slice(0, -1) }, -1),
-    ),
-  },
-  PREPARED: {
-    guard: (context, event) => currentFactorOne(context).method?.id === event.methodId,
-    actions: flow.assign((context, event) => changeFactorOne(context, { preparedMethodId: event.methodId })),
   },
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
@@ -150,15 +173,15 @@ const flowMachine = flow.createMachine({
     sessionId: '',
     frozenModel: null,
     error: undefined,
-    arrivalFactorOne: { method: null, methods: [], preparedMethodId: null, overlay: [] },
+    arrivalFactorOne: { method: null, methods: [], preparedMethodId: null, lastSendId: null, overlay: [] },
     factorOne: null,
     direction: 1,
   },
   states: {
-    signingIn: { on: { ...startFinishing, ...factorOneEvents } },
+    signingIn: { on: { ...startFinishing, ...factorOneEvents, ...methodEvents } },
     leaving: { entry: context => context.leave() },
     finishing: {
-      on: factorOneEvents,
+      on: { ...factorOneEvents, ...methodEvents },
       invoke: flow.fromPromise(context => context.finish(context.sessionId), {
         onDone: { target: 'signedIn' },
         onError: {
@@ -174,7 +197,7 @@ const flowMachine = flow.createMachine({
       exit: flow.assign(() => ({ error: undefined })),
       on: { ...startFinishing, ...factorOneEvents, DISMISS: 'signingIn' },
     },
-    signedIn: { on: { ...startFinishing, ...factorOneEvents } },
+    signedIn: { on: { ...startFinishing, ...factorOneEvents, ...methodEvents } },
   },
 });
 
@@ -216,6 +239,7 @@ export function useSignInController(
     method: liveModel.factorOne.startingMethod,
     methods: liveModel.factorOne.methods,
     preparedMethodId: liveModel.factorOne.initialPreparedMethodId,
+    lastSendId: null,
     overlay: [],
   }));
   const [snapshot, send, actor] = useMachine(flowMachine, {
@@ -240,6 +264,7 @@ export function useSignInController(
   const model = isHolding ? (snapshot.context.frozenModel ?? liveModel) : liveModel;
   const shownRoute = correctRoute(route, override, model.result);
   const { moveTo, isMoving } = useRouteMove(route, go);
+  const codeSends = useRef({ count: 0, settled: Promise.resolve() });
 
   useRouteGuard({ route, go }, shownRoute);
 
@@ -279,6 +304,16 @@ export function useSignInController(
   const onShowHelp = () => send({ type: 'SHOW_HELP' });
   const onEmailSupport = () => window.location.assign(`mailto:${model.factorOne.supportEmail}`);
   const canShowMethods = actor.can({ type: 'SHOW_METHODS' });
+  // FAPI keeps one code per sign-in, the last one prepared, so each send waits for the one before it to settle.
+  const sendCode = async (method: SignInCodeMethod) => {
+    const sends = codeSends.current;
+    const id = ++sends.count;
+    send({ type: 'SENDING', id });
+    const sent = sends.settled.then(() => model.factorOne.send(method));
+    sends.settled = sent.catch(() => undefined);
+    await sent;
+    send({ type: 'PREPARED', id, methodId: method.id });
+  };
 
   return {
     status: 'ready',
@@ -292,7 +327,7 @@ export function useSignInController(
       onUseAnotherMethod: canShowMethods ? () => send({ type: 'SHOW_METHODS' }) : undefined,
       onShowHelp: canShowMethods ? undefined : onShowHelp,
       preparedMethodId: factorOne.preparedMethodId,
-      onPrepared: methodId => send({ type: 'PREPARED', methodId }),
+      sendCode: model.result.status === 'complete' ? undefined : sendCode,
     },
     codeMethod: factorOne.method && factorOne.method.strategy !== 'password' ? factorOne.method : null,
     methods: {

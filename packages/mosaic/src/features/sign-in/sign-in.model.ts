@@ -47,9 +47,9 @@ export interface SignInFactorOneModel {
   methods: readonly SignInMethod[];
   /** True when the sign-in needs a first factor and FAPI listed none. */
   noMethods: boolean;
-  /** The starting method's id when a code is already out on arrival, as `ui`'s `lastPreparedFactorKeyRef` initializes. */
+  /** The starting method's id when its code is already out on arrival and no other method could hold it. */
   initialPreparedMethodId: string | null;
-  /** Whether opening `method` needs a code sent, given the method id this mount last prepared. */
+  /** Whether opening `method` needs a code sent, given the method whose code the sign-in holds. */
   needsCode: (method: SignInCodeMethod, preparedMethodId: string | null) => boolean;
   /** Sends a code for the method from the sign-in the identifier started. */
   send: (method: SignInCodeMethod) => Promise<void>;

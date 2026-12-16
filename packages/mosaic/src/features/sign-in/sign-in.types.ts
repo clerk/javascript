@@ -49,9 +49,10 @@ export interface SignInFactorOneFlow extends SignInScreenFlow {
   onEditIdentifier: () => void;
   onUseAnotherMethod?: () => void;
   onShowHelp?: () => void;
-  /** The code method this sign-in last sent a code for. */
+  /** The code method whose code the sign-in holds, or null while a send is out. */
   preparedMethodId: string | null;
-  onPrepared: (methodId: string) => void;
+  /** Sends a code for the method once any earlier send settles. Absent once the sign-in is complete. */
+  sendCode?: (method: SignInCodeMethod) => Promise<void>;
 }
 
 /** Everything a factor-one card takes: the flow's callbacks and factor-one's part of the model. */

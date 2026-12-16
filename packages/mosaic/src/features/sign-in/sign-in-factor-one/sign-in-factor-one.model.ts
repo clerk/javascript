@@ -30,7 +30,7 @@ export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
     startingMethod: result.startingMethod,
     methods: result.methods,
     noMethods: result.noMethods,
-    initialPreparedMethodId: initialPreparedMethodId(result.startingMethod, verification),
+    initialPreparedMethodId: initialPreparedMethodId(result.startingMethod, result.methods, verification),
     needsCode: (method, preparedMethodId) => needsFirstFactorCode(method, verification, preparedMethodId),
     send: async method => {
       await clerk.client.signIn.prepareFirstFactor(

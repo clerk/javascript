@@ -10,16 +10,22 @@ export type FirstFactorVerificationState = Pick<VerificationResource, 'status' |
 
 /**
  * The starting method's id when a code is already out on arrival, matching `ui`'s `lastPreparedFactorKeyRef`
- * initialization so a reload on a code card does not send a second code.
+ * initialization so a reload on a code card does not send a second code. FAPI's verification names a strategy but not
+ * the address, so when another method shares the starting method's strategy the code may have gone there, and the card
+ * sends a new one.
  */
 export function initialPreparedMethodId(
   startingMethod: SignInMethod | null,
+  methods: readonly SignInMethod[],
   verification: FirstFactorVerificationState,
 ): string | null {
   if (!startingMethod || startingMethod.strategy === 'password') {
     return null;
   }
-  return verification.status === 'unverified' && verification.strategy === startingMethod.strategy
+  const sharesStrategy = methods.some(
+    method => method.id !== startingMethod.id && method.strategy === startingMethod.strategy,
+  );
+  return !sharesStrategy && verification.status === 'unverified' && verification.strategy === startingMethod.strategy
     ? startingMethod.id
     : null;
 }

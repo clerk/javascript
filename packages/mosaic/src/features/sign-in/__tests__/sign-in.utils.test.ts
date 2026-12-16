@@ -32,6 +32,12 @@ const PHONE: SignInCodeMethod = {
 };
 
 describe('initialPreparedMethodId', () => {
+  it('returns null when a second email address could hold the code', () => {
+    expect(
+      initialPreparedMethodId(EMAIL_A, [EMAIL_A, EMAIL_B], { status: 'unverified', strategy: 'email_code' }),
+    ).toBeNull();
+  });
+
   it.each<[string, SignInMethod | null, FirstFactorVerificationState, string | null]>([
     [
       'returns the starting code id when an unverified code is already out',
@@ -55,7 +61,7 @@ describe('initialPreparedMethodId', () => {
     ['returns null when there is no starting method', null, { status: 'unverified', strategy: 'email_code' }, null],
     ['returns null when the previous code expired', EMAIL_A, { status: 'expired', strategy: 'email_code' }, null],
   ])('%s', (_name, startingMethod, verification, expected) => {
-    expect(initialPreparedMethodId(startingMethod, verification)).toBe(expected);
+    expect(initialPreparedMethodId(startingMethod, [EMAIL_A, PHONE, PASSWORD], verification)).toBe(expected);
   });
 });
 
