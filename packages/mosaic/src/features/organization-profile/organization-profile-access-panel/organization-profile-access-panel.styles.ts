@@ -259,13 +259,6 @@ export const styles = stylex.create({
   domainNoticeIcon: {
     flexShrink: 0,
   },
-  radioCardBody: {
-    gap: space['4'],
-    paddingBlock: space['4'],
-    paddingInline: space['4'],
-    display: 'flex',
-    flexDirection: 'column',
-  },
   radioNested: {
     gap: space['2.5'],
     display: 'flex',

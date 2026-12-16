@@ -427,7 +427,7 @@ function AccessPolicyAuthSection({
     <div {...stylex.props(styles.policySection)}>
       <Section.Title>{m.authenticationHeading}</Section.Title>
       <Section.Body>
-        <div {...stylex.props(styles.radioCardBody)}>
+        <Section.Row>
           <Radio.Group<AccessPolicyAuthKind>
             aria-label={m.authenticationHeading}
             value={form.values.authKind}
@@ -466,7 +466,7 @@ function AccessPolicyAuthSection({
               </div>
             ) : null}
           </Radio.Group>
-        </div>
+        </Section.Row>
       </Section.Body>
     </div>
   );
@@ -623,7 +623,7 @@ function AccessPolicyEnrollmentSection({
     <div {...stylex.props(styles.policySection)}>
       <Section.Title>{m.enrollmentHeading}</Section.Title>
       <Section.Body>
-        <div {...stylex.props(styles.radioCardBody)}>
+        <Section.Row>
           {isSso ? (
             <Radio.Group<'jit' | 'directory'>
               aria-label={m.enrollmentHeading}
@@ -725,7 +725,7 @@ function AccessPolicyEnrollmentSection({
               ) : null}
             </Radio.Group>
           )}
-        </div>
+        </Section.Row>
       </Section.Body>
     </div>
   );
