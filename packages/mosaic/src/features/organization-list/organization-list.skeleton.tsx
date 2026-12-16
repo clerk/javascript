@@ -51,7 +51,6 @@ function SkeletonRow({ name, shape }: { name: string; shape: 'circle' | 'square'
           <RowAvatar
             name={name}
             shape={shape}
-            size='fit'
           />
         </Item.Media>
       </Skeleton>

@@ -111,10 +111,7 @@ export function Media() {
               label={organization.label}
             >
               <Select.Media>
-                <Avatar.Root
-                  shape='square'
-                  size='fit'
-                >
+                <Avatar.Root shape='square'>
                   <Avatar.Fallback>{organization.initials}</Avatar.Fallback>
                 </Avatar.Root>
               </Select.Media>

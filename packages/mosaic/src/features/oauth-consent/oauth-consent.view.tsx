@@ -542,7 +542,6 @@ function OrganizationPopup({
               name={organization.label}
               imageUrl={organization.imageUrl}
               shape='square'
-              size='fit'
             />
           </Select.Media>
           <Select.Content>

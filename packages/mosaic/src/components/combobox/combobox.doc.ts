@@ -151,7 +151,8 @@ export default {
       },
     },
     'Combobox.Media': {
-      description: 'A square leading column for an icon, flag or avatar, as a `span`.',
+      description:
+        'A square leading column for an icon, flag or avatar, as a `span`. `Avatar.Root` fills the box by default.',
       slot: 'cl-combobox-item-media',
     },
     'Combobox.Label': {

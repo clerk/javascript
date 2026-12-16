@@ -142,7 +142,7 @@ export default {
       slot: 'cl-select-separator',
     },
     'Select.Media': {
-      description: 'A square leading column for an icon, image or avatar.',
+      description: 'A square leading column for an icon, image or avatar. `Avatar.Root` fills the box by default.',
       slot: 'cl-select-item-media',
     },
     'Select.Content': {

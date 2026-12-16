@@ -23,6 +23,7 @@ import { focusOutline } from '../../styles/focus-outline.styles';
 import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { Button } from '../button';
 import { mergeIds, useOptionalFieldControlProps, useRegisterFieldPartId } from '../field/field.context';
 import { Icon } from '../icon';
@@ -385,12 +386,14 @@ export const SelectMedia = React.forwardRef<HTMLSpanElement, SelectMediaProps>(f
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'span',
     render,
     ref,
     props: mergeStyleProps(themeProps('select-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 export type SelectContentProps = MosaicComponentProps<'span'>;

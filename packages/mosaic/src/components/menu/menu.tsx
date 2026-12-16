@@ -26,6 +26,7 @@ import { focusOutline } from '../../styles/focus-outline.styles';
 import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { Button } from '../button';
 import { CheckboxContext } from '../checkbox/checkbox.context';
 import { Icon } from '../icon';
@@ -129,7 +130,7 @@ export const MenuMedia = React.forwardRef<HTMLSpanElement, MenuMediaProps>(funct
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'span',
     render,
     ref,
@@ -137,6 +138,8 @@ export const MenuMedia = React.forwardRef<HTMLSpanElement, MenuMediaProps>(funct
       ...mergeStyleProps(themeProps('menu-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
     },
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 /** `span`, not `div`: the item this sits in is a button, so its children are phrasing content. */
