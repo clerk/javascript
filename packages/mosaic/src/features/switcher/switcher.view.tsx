@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Keep the switcher parts together; explicit provider memo inputs preserve stable context values. */
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
