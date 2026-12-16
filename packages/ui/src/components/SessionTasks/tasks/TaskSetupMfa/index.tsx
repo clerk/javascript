@@ -65,7 +65,7 @@ const TaskSetupMFAInternal = () => {
   };
 
   // For this task we should not redirect to the redirectUrlComplete even if the session is active.
-  // This needed because we want the user to explicitly click the to go the the next page because they
+  // This needed because we want the user to explicitly click to go to the next page because they
   // need to see the backups codes.
   useEffect(() => {
     if (redirectOnActiveSessionRef) {

@@ -43,7 +43,7 @@ const parseElementsContext = (ctx: ElementsContextValue | null, useCase: string)
 interface ElementsProps {
   /**
    * A [Stripe object](https://stripe.com/docs/js/initializing) or a `Promise` resolving to a `Stripe` object.
-   * The easiest way to initialize a `Stripe` object is with the the [Stripe.js wrapper module](https://github.com/stripe/stripe-js/blob/master/README.md#readme).
+   * The easiest way to initialize a `Stripe` object is with the [Stripe.js wrapper module](https://github.com/stripe/stripe-js/blob/master/README.md#readme).
    * Once this prop has been set, it can not be changed.
    *
    * You can also pass in `null` or a `Promise` resolving to `null` if you are performing an initial server-side render or when generating a static site.
