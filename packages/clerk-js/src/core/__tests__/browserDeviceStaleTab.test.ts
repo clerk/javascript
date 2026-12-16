@@ -28,6 +28,10 @@ const elapse = async (ms: number) => {
     await turn(3);
   }
 };
+const elapseAndSettle = async (ms: number) => {
+  await elapse(ms);
+  await settle();
+};
 const nowSec = () => Math.floor(Date.now() / 1000);
 
 function reply(body: unknown, status = 200) {
@@ -48,9 +52,11 @@ class Origin {
   jar: { client?: string; expiresAt: number } = { expiresAt: 0 };
   clients = new Map<string, ServerClient>();
   calls: Call[] = [];
+  #added = 0;
   changes: Array<{ name: string; client: string }> = [];
   discovery?: () => Response | undefined | Promise<Response | undefined>;
-  intercept?: (name: string) => Response | undefined;
+  intercept?: (name: string) => Response | undefined | Promise<Response | undefined>;
+  pause?: (call: Call, when: 'before' | 'after') => Promise<void> | undefined;
 
   names = (from = 0) => this.calls.slice(from).map(call => call.name);
   count = (name: string) => this.calls.filter(call => call.name === name).length;
@@ -58,7 +64,7 @@ class Origin {
     this.jar.expiresAt = nowSec() + 300 - seconds;
   };
   add(key?: string, sessionCount = 1): ServerClient {
-    const id = `client_${this.clients.size + 1}`;
+    const id = `client_${++this.#added}`;
     const sessions = Array.from({ length: sessionCount }, (_, i) => `${id.replace('client', 'sess')}_${i + 1}`);
     const client = { id, key, sessions, lastActive: sessions[0] ?? null };
     this.clients.set(id, client);
@@ -110,10 +116,25 @@ class Origin {
       status: 0,
     };
     this.calls.push(call);
-    await Promise.resolve();
-    const response = this.intercept?.(call.name) ?? (await this.route(call));
-    call.status = response.status;
-    return response;
+    const aborted = new Promise<never>((_, reject) => {
+      const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+      init.signal?.addEventListener('abort', abort);
+      if (init.signal?.aborted) {
+        abort();
+      }
+    });
+    const answer = async () => {
+      await this.pause?.(call, 'before');
+      if (init.signal?.aborted) {
+        return aborted;
+      }
+      const response = (await this.intercept?.(call.name)) ?? (await this.route(call));
+      document.cookie = `__client_uat=${this.jar.client?.replace('client_', '') ?? 0}; path=/`;
+      call.status = response.status;
+      await this.pause?.(call, 'after');
+      return response;
+    };
+    return Promise.race([answer(), aborted]);
   };
 
   async route({ name, key }: Call): Promise<Response> {
@@ -199,6 +220,7 @@ const environment = () => ({
 class KeyStore {
   records = new Map<string, any>();
   state: 'ready' | 'blocked' | 'silent' = 'ready';
+  reads = 0;
   get key(): string | undefined {
     return this.records.get(HOST)?.publicJwk.x;
   }
@@ -218,6 +240,7 @@ class KeyStore {
     return request;
   };
   open = () => {
+    this.reads++;
     const transaction = () => {
       const tx: Record<string, any> = {};
       const request = (run: () => unknown) => this.#request(run, () => tx.oncomplete?.(new Event('complete')));
@@ -279,7 +302,7 @@ let store: KeyStore;
 let messages: unknown[];
 let cleanups: Array<() => void>;
 
-async function openTab({ poll = false } = {}) {
+async function openTab({ poll = false, turns = 40 } = {}) {
   vi.resetModules();
   const [{ Clerk }, { SessionCookiePoller }] = await Promise.all([
     import('../clerk'),
@@ -294,15 +317,15 @@ async function openTab({ poll = false } = {}) {
   }
   const clerk = new Clerk(PUBLISHABLE_KEY);
   await clerk.load();
-  await settle();
+  await turn(turns);
   return clerk;
 }
 type Tab = Awaited<ReturnType<typeof openTab>>;
 
-async function signIn(tab: Tab) {
+async function signIn(tab: Tab, turns = 40) {
   const { createdSessionId } = await tab.client!.signIn.create({ identifier: 'user@example.com' });
   await tab.setActive({ session: createdSessionId });
-  await settle();
+  await turn(turns);
 }
 
 function clearSiteData() {
@@ -322,9 +345,15 @@ async function openStaleTab() {
   return { stale, healthy };
 }
 
+async function openTabWithNewKey() {
+  const tab = await openTab();
+  await tab.client!.reload();
+  return tab;
+}
+
 const renewToken = (tab: Tab) => tab.session?.getToken({ skipCache: true }).catch(() => null);
 
-beforeEach(() => {
+function openBrowser() {
   server = new Origin();
   store = new KeyStore();
   messages = [];
@@ -361,9 +390,9 @@ beforeEach(() => {
     const add = vi.spyOn(target, 'addEventListener');
     cleanups.push(() => add.mock.calls.forEach(([type, listener]) => target.removeEventListener(type, listener)));
   }
-});
+}
 
-afterEach(() => {
+function closeBrowser() {
   cleanups.forEach(cleanup => cleanup());
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -374,7 +403,36 @@ afterEach(() => {
   for (const cookie of document.cookie.split('; ')) {
     document.cookie = `${cookie.split('=')[0]}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
   }
-});
+}
+
+beforeEach(openBrowser);
+afterEach(closeBrowser);
+
+const startSignIn = (tab: Tab) => tab.client!.signIn.create({ identifier: 'user@example.com' }).catch(() => null);
+const codeOf = (error: any): string => error?.errors?.[0]?.code ?? error?.code ?? String(error);
+const outcomeOf = (work: Promise<unknown> | undefined) => {
+  const result = { value: 'pending' };
+  void work?.then(
+    () => (result.value = 'ok'),
+    error => (result.value = codeOf(error)),
+  );
+  return result;
+};
+
+async function openTabWithLostKey() {
+  const tab = await openTab();
+  await signIn(tab);
+  server.clients.get(server.jar.client!)!.key = 'lost';
+  server.age(301);
+  return tab;
+}
+
+function holdKeyLock() {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => (release = resolve));
+  void navigator.locks.request(`__clerk_device_binding:${HOST}`, () => held);
+  return release;
+}
 
 describe('a tab that missed a new sign-in', () => {
   const actions = {
@@ -384,7 +442,7 @@ describe('a tab that missed a new sign-in', () => {
       await settle();
     },
     'loads the client': async (tab: Tab) => expect((await tab.client!.reload()).id).toBe('client_2'),
-    'starts a sign-in': (tab: Tab) => tab.client!.signIn.create({ identifier: 'user@example.com' }).catch(() => null),
+    'starts a sign-in': startSignIn,
   };
 
   it.each([
@@ -446,14 +504,6 @@ describe('a tab that missed a new sign-in', () => {
 });
 
 describe('a tab whose key the server no longer knows', () => {
-  async function openTabWithLostKey() {
-    const tab = await openTab();
-    await signIn(tab);
-    server.clients.get('client_1')!.key = 'lost';
-    server.age(301);
-    return tab;
-  }
-
   it.each(['blocked', 'silent'] as const)('does not reset while the key store is %s', async state => {
     const tab = await openTabWithLostKey();
     store.state = state;
@@ -680,4 +730,497 @@ describe('recovery that cannot succeed', () => {
     await ask();
     expect(server.count(DISCOVER)).toBe(2);
   });
+});
+
+describe('a key that is no longer stored', () => {
+  async function expectSecondTabToWork(tab: Tab, clientId: string) {
+    const second = await openTab();
+    expect(second.client?.id).toBe(clientId);
+    for (const age of [245, 301]) {
+      server.age(age);
+      expect(await renewToken(second)).toBeTruthy();
+      server.age(age);
+      expect(await renewToken(tab)).toBeTruthy();
+    }
+    expect(new Set(server.calls.slice(-4).map(call => call.key))).toEqual(new Set([store.key]));
+    expect(server.count(RESET)).toBe(0);
+    expect(server.jar.client).toBe(clientId);
+  }
+
+  it('is stored again when the user signs in after clearing site data', async () => {
+    const tab = await openTab();
+    await signIn(tab);
+    const key = store.key;
+    clearSiteData();
+    await renewToken(tab);
+    await settle();
+    expect(tab.session).toBeFalsy();
+
+    await signIn(tab);
+
+    expect(store.key).toBe(key);
+    await expectSecondTabToWork(tab, 'client_2');
+  });
+
+  it('is stored again by the next token request when only the key store was emptied', async () => {
+    const tab = await openTab();
+    await signIn(tab);
+    const key = store.key;
+    store.records.clear();
+
+    expect(await renewToken(tab)).toBeTruthy();
+
+    expect(store.key).toBe(key);
+    await expectSecondTabToWork(tab, 'client_1');
+  });
+
+  it('gives way to the key of another tab when the user signs in again', async () => {
+    const tab = await openTab();
+    await signIn(tab);
+    const oldKey = store.key;
+    clearSiteData();
+    const second = await openTabWithNewKey();
+    const key = store.key;
+    expect(key).not.toBe(oldKey);
+    await renewToken(tab);
+    await settle();
+
+    await signIn(tab);
+
+    expect(server.clients.get('client_2')?.key).toBe(key);
+    expect(store.key).toBe(key);
+    await second.client!.reload();
+    await expectSecondTabToWork(tab, 'client_2');
+  });
+
+  it('does not bind a new client while the tab still shows the old session', async () => {
+    const tab = await openTab();
+    await signIn(tab);
+    clearSiteData();
+    await openTabWithNewKey();
+    const before = server.changes.length;
+
+    const first = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await settle();
+
+    expect(first.value).toBe('device_binding_key_mismatch');
+    expect(server.changes.slice(before)).toEqual([]);
+    expect(tab.session).toBeFalsy();
+
+    await signIn(tab);
+    expect(server.clients.get('client_2')?.key).toBe(store.key);
+    await expectSecondTabToWork(tab, 'client_2');
+  });
+
+  it.each(['blocked', 'silent'] as const)('is stored at the next request after the store was %s', async state => {
+    const tab = await openTab();
+    await signIn(tab);
+    const key = store.key;
+    store.records.clear();
+    store.state = state;
+    vi.useFakeTimers({ toFake: [...FAKE] });
+
+    const first = outcomeOf(renewToken(tab));
+    await elapse(1_500);
+    expect(first.value).toBe('ok');
+    expect(server.calls.at(-1)?.key).toBe(key);
+
+    store.state = 'ready';
+    const second = outcomeOf(renewToken(tab));
+    await elapseAndSettle(500);
+    expect(second.value).toBe('ok');
+    expect(store.key).toBe(key);
+  });
+
+  it('is not added while another tab resets', async () => {
+    const resetting = await openTabWithLostKey();
+    server.age(0);
+    const tab = await openTab();
+    server.age(301);
+    let answer!: () => void;
+    const answered = new Promise<void>(resolve => (answer = resolve));
+    server.pause = (call, when) => (call.name === RESET && when === 'before' ? answered : undefined);
+    const reset = outcomeOf(renewToken(resetting));
+    await settle();
+    expect(server.count(RESET)).toBe(1);
+    clearSiteData();
+    const created = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await settle();
+    expect(server.jar.client).toBeUndefined();
+
+    answer();
+    await settle();
+
+    expect(reset.value).toBe('ok');
+    expect(created.value).toBe('ok');
+    expect(server.jar.client).toBe('client_2');
+    expect(server.clients.get('client_2')?.key).toBe(store.key);
+  });
+});
+
+describe('a reset that origin did not confirm', () => {
+  const failures: Record<string, () => Response | Promise<Response>> = {
+    'a network error': () => Promise.reject(new TypeError('Failed to fetch')),
+    'a 503': () => refuse('service_unavailable', 503),
+    'a 403': () => refuse('device_binding_enrollment_invalid', 403),
+    'a malformed 200': () => reply({}),
+    'no answer': () => new Promise(() => {}),
+  };
+
+  it.each(Object.keys(failures))('is tried again at the next sign-in after %s', async failure => {
+    const tab = await openTabWithLostKey();
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    server.intercept = name => (name === RESET ? failures[failure]() : undefined);
+    const renewal = outcomeOf(renewToken(tab));
+    await elapse(6_000);
+    expect(renewal.value).not.toBe('pending');
+    expect(server.count(RESET)).toBe(1);
+    expect(tab.session?.id).toBe('sess_1_1');
+
+    void renewToken(tab);
+    await elapseAndSettle(1_000);
+    expect(server.count(RESET)).toBe(1);
+
+    server.intercept = undefined;
+    const click = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await elapseAndSettle(500);
+    expect(click.value).toBe('device_binding_credential_invalid');
+    expect(server.count(RESET)).toBe(2);
+    expect(tab.session).toBeNull();
+
+    const again = signIn(tab);
+    await elapseAndSettle(500);
+    await again;
+    expect(tab.client?.id).toBe('client_2');
+    server.age(301);
+    const renewed = outcomeOf(renewToken(tab));
+    await elapseAndSettle(500);
+    expect(renewed.value).toBe('ok');
+    expect(server.count(RESET)).toBe(2);
+  });
+
+  it('is repeated by the poller only as often as the backoff allows', async () => {
+    const opened = await openTab();
+    await signIn(opened);
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    const loading = openTab({ poll: true });
+    await elapse(1_000);
+    const tab = await loading;
+    server.clients.get('client_1')!.key = 'lost';
+    let failing = true;
+    server.intercept = name => (failing && name === RESET ? refuse('service_unavailable', 503) : undefined);
+    vi.setSystemTime(Date.now() + 600_000);
+
+    await elapse(60_000);
+    expect(server.count(RESET)).toBe(3);
+    expect(tab.session?.id).toBe('sess_1_1');
+
+    failing = false;
+    await elapse(100_000);
+    expect(server.count(RESET)).toBe(4);
+    expect(tab.session).toBeNull();
+  }, 20_000);
+});
+
+describe('recovery waits', () => {
+  it('never for itself when the client request it sends is refused once more', async () => {
+    const tab = await openTab();
+    await signIn(tab);
+    server.jar = { expiresAt: 0 };
+    await signIn(await openTab());
+    server.age(301);
+    let refusals = 1;
+    server.intercept = name => {
+      if (name === GET_CLIENT && refusals-- > 0) {
+        server.age(301);
+      }
+      return undefined;
+    };
+
+    const first = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await settle();
+    expect(first.value).toBe('device_binding_credential_invalid');
+
+    server.age(301);
+    const second = outcomeOf(tab.client!.reload());
+    await settle();
+    expect(second.value).toBe('ok');
+    expect(tab.client?.id).toBe('client_2');
+    expect(server.count(RESET)).toBe(0);
+  });
+
+  it.each([
+    ['the renewal', tokensOf('sess_1_1'), 12_000],
+    ['discovery', DISCOVER, 12_000],
+    ['the reset', RESET, 7_000],
+    ['the client request after a reset', GET_CLIENT, 12_000],
+  ])('at most a fixed time for %s', async (_name, silent, limit) => {
+    const tab = await openTabWithLostKey();
+    const key = store.key;
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    server.intercept = name => (name === silent ? new Promise(() => {}) : undefined);
+    const loads = server.count(GET_CLIENT);
+
+    const change = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await elapse(limit);
+    expect(change.value).toBe('device_binding_credential_invalid');
+    expect(server.count(GET_CLIENT) - loads).toBe(silent === GET_CLIENT ? 1 : 0);
+
+    server.intercept = undefined;
+    server.clients.forEach(client => (client.key = key));
+    const next = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await elapseAndSettle(500);
+    expect(next.value).toBe('ok');
+  });
+
+  it('at most five seconds for the key lock, and does not reset when it gets the lock later', async () => {
+    const tab = await openTabWithLostKey();
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    const release = holdKeyLock();
+
+    const renewal = outcomeOf(renewToken(tab));
+    const click = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await elapse(4_000);
+    expect([renewal.value, click.value]).toEqual(['pending', 'pending']);
+    await elapse(2_000);
+    expect(renewal.value).not.toBe('pending');
+    expect(click.value).toBe('device_binding_credential_invalid');
+
+    release();
+    await elapseAndSettle(1_000);
+    expect(server.count(RESET)).toBe(0);
+    expect(tab.session?.id).toBe('sess_1_1');
+
+    void startSignIn(tab);
+    await elapseAndSettle(1_000);
+    expect(server.count(RESET)).toBe(1);
+  });
+
+  it('not for the key lock in a healthy new tab or in a tab with an old key', async () => {
+    const { stale } = await openStaleTab();
+    server.age(301);
+    holdKeyLock();
+
+    const fresh = await Promise.race([openTab(), turn(400)]);
+
+    expect(fresh?.status).toBe('ready');
+    expect(fresh?.session?.id).toBe('sess_2_1');
+
+    server.age(301);
+    await Promise.race([renewToken(stale), turn(200)]);
+    await settle();
+    expect(stale.client?.id).toBe('client_2');
+    expect(server.count(RESET)).toBe(0);
+  });
+
+  it('at most five seconds for another tab whose reset gets no answer', async () => {
+    const blocked = await openTabWithLostKey();
+    server.age(0);
+    const tab = await openTab();
+    server.age(301);
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    let silent = true;
+    server.intercept = name => {
+      if (name !== RESET || !silent) {
+        return undefined;
+      }
+      silent = false;
+      return new Promise(() => {});
+    };
+    const first = outcomeOf(renewToken(blocked));
+    await elapse(1_000);
+    const second = outcomeOf(renewToken(tab));
+
+    await elapse(6_000);
+
+    expect([first.value, second.value]).not.toContain('pending');
+    expect(server.count(RESET)).toBe(2);
+    expect(server.jar.client).toBeUndefined();
+    expect(tab.session).toBeNull();
+  });
+
+  it('at most five seconds for the first key', async () => {
+    const tab = await openTab();
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    const release = holdKeyLock();
+    const click = outcomeOf(tab.client!.signIn.create({ identifier: 'user@example.com' }));
+    await elapseAndSettle(6_000);
+    expect(click.value).toBe('ok');
+    expect(server.calls.at(-1)?.key).toBeUndefined();
+
+    release();
+    await settle();
+    server.jar = { expiresAt: 0 };
+    const signedIn = signIn(tab);
+    await elapseAndSettle(500);
+    await signedIn;
+    expect(store.key).toBeTruthy();
+    expect(server.clients.get('client_2')?.key).toBe(store.key);
+  });
+});
+
+describe('recovery works again without a reload', () => {
+  it('after the key store failed while the tab loaded', async () => {
+    await signIn(await openTab());
+    store.state = 'blocked';
+    const tab = await openTab();
+    expect(server.calls.at(-1)?.key).toBeUndefined();
+    store.state = 'ready';
+    server.age(301);
+
+    expect(await renewToken(tab)).toBeTruthy();
+    expect(server.calls.at(-1)?.key).toBe(store.key);
+  });
+
+  it('after the recovery code failed to load once', async () => {
+    const tab = await openTab();
+    await signIn(tab);
+    server.age(301);
+    let failing = true;
+    vi.doMock('../browserDeviceEnrollment', importOriginal => {
+      if (failing) {
+        throw new Error('Loading chunk failed');
+      }
+      return importOriginal();
+    });
+
+    expect(await startSignIn(tab)).toBeNull();
+    failing = false;
+    vi.doUnmock('../browserDeviceEnrollment');
+
+    expect(await startSignIn(tab)).not.toBeNull();
+    expect(server.count(RESET)).toBe(0);
+  });
+});
+
+describe('a change of the client cookie after discovery was asked', () => {
+  it('keeps a client that another tab signed in with the same key', async () => {
+    const tab = await openTabWithLostKey();
+    server.age(0);
+    const other = await openTab();
+    server.age(301);
+    let late!: () => void;
+    const answered = new Promise<void>(resolve => (late = resolve));
+    let first = true;
+    server.pause = (call, when) => {
+      if (call.name !== DISCOVER || when !== 'after' || !first) {
+        return undefined;
+      }
+      first = false;
+      return answered;
+    };
+    const renewal = outcomeOf(renewToken(tab));
+    await settle();
+    await startSignIn(other);
+    await settle();
+    expect(server.count(RESET)).toBe(1);
+    await signIn(other);
+    expect(server.jar.client).toBe('client_2');
+
+    late();
+    await settle();
+
+    expect(renewal.value).not.toBe('pending');
+    expect(server.count(RESET)).toBe(1);
+    expect(server.jar.client).toBe('client_2');
+  });
+
+  it('costs one more discovery request and does not stop the reset', async () => {
+    const tab = await openTabWithLostKey();
+    server.discovery = () => {
+      server.discovery = undefined;
+      document.cookie = '__client_uat_abc=1; path=/';
+      return undefined;
+    };
+
+    await renewToken(tab);
+    await settle();
+
+    expect([server.count(DISCOVER), server.count(RESET)]).toEqual([2, 1]);
+    expect(tab.session).toBeNull();
+  });
+});
+
+describe('another tab signs in while recovery runs', () => {
+  const actions = {
+    'a token request': renewToken,
+    'a sign-in': startSignIn,
+    'a client request': (tab: Tab) => tab.client!.reload().catch(() => null),
+  };
+  const worlds = {
+    'signs out and keeps the key': () => (server.jar = { expiresAt: 0 }),
+    'clears the site data': clearSiteData,
+    'clears the site data of a lost key': clearSiteData,
+    'resets a lost key itself': () => {},
+  };
+  type Action = keyof typeof actions;
+  type World = keyof typeof worlds;
+
+  async function signInElsewhere() {
+    const tab = await openTab({ turns: 5 });
+    for (let clicks = 0; clicks < 3 && !tab.session; clicks++) {
+      await signIn(tab, 5).catch(() => null);
+    }
+    return tab;
+  }
+
+  async function race(action: Action, world: World, step: number, when: 'before' | 'after') {
+    const tab = await openTab({ turns: 5 });
+    await signIn(tab, 5);
+    if (world.includes('lost key')) {
+      server.clients.get('client_1')!.key = 'lost';
+    }
+    server.age(301);
+    let seen = 0;
+    let paused: string | undefined;
+    let other: Promise<Tab> | undefined;
+    server.pause = (call, at) => {
+      if (other || at !== when || seen++ !== step) {
+        return undefined;
+      }
+      paused = call.name;
+      worlds[world]();
+      other = signInElsewhere().then(opened => {
+        server.age(301);
+        return opened;
+      });
+      return Promise.race([other.then(() => {}), turn(60)]);
+    };
+    const work = outcomeOf(actions[action](tab));
+    for (let i = 0; i < 100 && work.value === 'pending'; i++) {
+      await turn(2);
+    }
+    if (!other) {
+      return undefined;
+    }
+    const healthy = await other;
+    await turn(20);
+    const kept = server.jar.client === healthy.client?.id && Boolean(await renewToken(healthy));
+    return { step: `${when} ${paused}`, work: work.value === 'pending' ? 'pending' : 'ended', kept };
+  }
+
+  it.each(
+    (Object.keys(actions) as Action[]).flatMap(action =>
+      (Object.keys(worlds) as World[]).map(world => [action, world] as const),
+    ),
+  )(
+    'keeps that client during %s when the other tab %s',
+    async (action, world) => {
+      const results = [];
+      for (let step = 0, last = false; !last; step++) {
+        for (const when of ['before', 'after'] as const) {
+          closeBrowser();
+          openBrowser();
+          const result = await race(action, world, step, when);
+          last = !result;
+          if (result) {
+            results.push(result);
+          }
+        }
+      }
+      expect(results.length).toBeGreaterThan(1);
+      expect(results.filter(result => !result.kept || result.work === 'pending')).toEqual([]);
+    },
+    30_000,
+  );
 });

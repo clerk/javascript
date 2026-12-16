@@ -164,15 +164,13 @@ const DEVICE_BINDING_SECRET_BODY_FIELDS = new Set([
 
 type SentAttempt = { fetchAttempt: FapiFetchAttempt; response: Response };
 
-type InternalFetchHooks = { sign?: FapiFetchCallback; recover?: FapiRecoveryCallback };
+type FapiSignCallback = (attempt: FapiFetchAttempt, request: FapiRequestInit) => Promise<Response | undefined>;
+
+type InternalFetchHooks = { sign?: FapiSignCallback; recover?: FapiRecoveryCallback };
 
 const internalFetchHooks = new WeakMap<FapiClient, InternalFetchHooks>();
 
-export function registerFetchRecovery(
-  client: FapiClient,
-  sign: FapiFetchCallback,
-  recover: FapiRecoveryCallback,
-): void {
+export function registerFetchRecovery(client: FapiClient, sign: FapiSignCallback, recover: FapiRecoveryCallback): void {
   Object.assign(internalFetchHooks.get(client) ?? {}, { sign, recover });
 }
 
@@ -226,7 +224,7 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     for (const callback of onBeforeFetchCallbacks) {
       await callback(fetchAttempt, requestInit);
     }
-    await internalHooks.sign?.(fetchAttempt, requestInit);
+    const refusal = await internalHooks.sign?.(fetchAttempt, requestInit);
     const proof = fetchAttempt.url.searchParams.get(DEVICE_BINDING_PROOF_PARAM);
     if (proof) {
       attemptProofs.add(proof);
@@ -234,7 +232,7 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     if (sendGuard?.() === false) {
       return null;
     }
-    const response = await fetch(fetchAttempt.url, { ...fetchOpts, headers });
+    const response = refusal ?? (await fetch(fetchAttempt.url, { ...fetchOpts, headers }));
     return { fetchAttempt, response };
   }
 

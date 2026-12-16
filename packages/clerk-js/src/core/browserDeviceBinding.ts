@@ -1,5 +1,6 @@
 import { isUnauthenticatedError } from '@clerk/shared/error';
 import type { ClientJSON, ClientResource } from '@clerk/shared/types';
+import { noop, timeLimit } from '@clerk/shared/utils';
 
 import { callbackName, TICKET_PARAM } from './browserDeviceCallback';
 import type { BrowserDeviceEnrollmentController } from './browserDeviceEnrollment';
@@ -17,10 +18,13 @@ import {
   DEVICE_BINDING_QUERY_PARAM,
   DEVICE_BINDING_STORE_NAME,
   failCannotProve,
+  insertKeyRecordIfAbsent,
   loadOrCreateKey,
   readExistingKeyRecord,
+  readKeyRecord,
   signBrowserDeviceProof,
   tryGlobal,
+  withNamedLock,
 } from './browserDeviceKey';
 import { type FapiClient, type FapiFetchAttempt, type FapiRequestInit, registerFetchRecovery } from './fapiClient';
 
@@ -42,6 +46,25 @@ export {
 
 export const DEVICE_BINDING_NONCE_STORAGE_PREFIX = '__clerk_device_binding_nonce:';
 export const DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX = '__clerk_device_binding_enrollment:';
+
+const STORE_LIMIT_MS = 1_000;
+const KEY_LIMIT_MS = 5_000;
+const NEEDS_STORED_KEY_RE =
+  /^\/client\/(?:sign_(?:in|up)s|device_binding\/(?:discover|keys)|sessions\/[^/]+\/(tokens))\b/;
+const KEY_REPLACED = {
+  code: 'device_binding_key_mismatch',
+  message: 'Device key mismatch',
+  long_message: 'Your sign-in changed in another tab. Try again.',
+};
+
+const refuseReplacedKey = () =>
+  ({
+    ok: false,
+    status: 401,
+    statusText: '',
+    headers: new Headers(),
+    json: () => Promise.resolve({ errors: [KEY_REPLACED] }),
+  }) as unknown as Response;
 
 export type BrowserDeviceProofAttachment =
   | { readonly kind: 'proof'; readonly proof: string }
@@ -195,16 +218,50 @@ export class BrowserDeviceBindingSigner {
 
   ensureKey(): Promise<BrowserDeviceSignerSettledState> {
     const s = this.state;
-    if (s.status !== 'uninitialized') {
-      return s.status === 'loading' ? s.promise : Promise.resolve(s);
+    if (s.status === 'loading') {
+      return s.promise;
+    }
+    if (s.status === 'ready' || (s.status === 'cannot_prove' && s.reason === 'crypto_unavailable')) {
+      return Promise.resolve(s);
     }
     const load = () => loadOrCreateKey(this.#frontendApi, this.now);
+    const unavailable = () => failCannotProve('storage_unavailable');
     const pending = this.#existingKeyPromise;
-    const promise = (pending ? pending.then(key => (key ? ({ status: 'ready', key } as const) : load())) : load())
-      .catch(() => failCannotProve('storage_unavailable'))
+    const settling = (pending ? pending.then(key => (key ? ({ status: 'ready', key } as const) : load())) : load())
+      .catch(unavailable)
       .then(settled => (this.state = settled));
+    const promise = timeLimit(settling, KEY_LIMIT_MS).catch(unavailable);
     this.state = { status: 'loading', promise };
     return promise;
+  }
+
+  async storedKey(held: BrowserDeviceKeyRecord, holdsLock?: boolean): Promise<BrowserDeviceKeyRecord | null> {
+    const read = () => readKeyRecord(indexedDB, this.#frontendApi);
+    const insert = async () =>
+      (await insertKeyRecordIfAbsent(indexedDB, this.#frontendApi, held)) ? held : await read();
+    try {
+      return (
+        (await timeLimit(read(), STORE_LIMIT_MS)) ??
+        (await timeLimit(
+          holdsLock ? insert() : withNamedLock(`${DEVICE_BINDING_LOCK_PREFIX}${this.#frontendApi}`, insert),
+          KEY_LIMIT_MS,
+        ))
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  async isReplaced(held: BrowserDeviceKeyRecord, holdsLock?: boolean): Promise<boolean | null> {
+    const key = await this.storedKey(held, holdsLock);
+    if (!key) {
+      return null;
+    }
+    if (key.publicJwk.x === held.publicJwk.x) {
+      return false;
+    }
+    this.state = { status: 'ready', key };
+    return true;
   }
 }
 
@@ -248,16 +305,21 @@ export function attachBrowserDeviceBinding(
   };
 
   const runController = <T>(fn: (controller: BrowserDeviceEnrollmentController) => T | Promise<T>, fallback: T) =>
-    (controllerPromise ??= import('./browserDeviceEnrollment').then(m =>
-      m.createBrowserDeviceEnrollmentController(fapiClient, signer, {
-        ...options,
-        getClient,
-        setNonce: raw => setNonce(nonceKey, raw),
-        isCurrent,
-        isCallback: Boolean(callbackHref || cleanupFailed),
-        takeCodeCallback: () => (pendingCb && !ticketKeyCheck ? ((pendingCb = false), callbackHref) : null),
-      }),
-    ))
+    (controllerPromise ??= import('./browserDeviceEnrollment')
+      .then(m =>
+        m.createBrowserDeviceEnrollmentController(fapiClient, signer, {
+          ...options,
+          getClient,
+          setNonce: raw => setNonce(nonceKey, raw),
+          isCurrent,
+          isCallback: Boolean(callbackHref || cleanupFailed),
+          takeCodeCallback: () => (pendingCb && !ticketKeyCheck ? ((pendingCb = false), callbackHref) : null),
+        }),
+      )
+      .catch(err => {
+        controllerPromise = null;
+        throw err;
+      }))
       .then(c => (isActive() ? fn(c) : fallback))
       .catch(() => fallback);
 
@@ -268,7 +330,21 @@ export function attachBrowserDeviceBinding(
         signer.nativeObserved = true;
       } else if (isEnabled()) {
         browserRequests.add(request);
-        const settled = await signer.ensureKey();
+        let settled = await signer.ensureKey();
+        const needsStored = attempt.method === 'POST' && request.path?.match(NEEDS_STORED_KEY_RE);
+        if (needsStored && settled.status === 'ready') {
+          const { key } = settled;
+          if (needsStored[1]) {
+            await signer.storedKey(key);
+          } else if (await signer.isReplaced(key)) {
+            const client = getClient();
+            if (client?.deviceBinding && client.signedInSessions.length) {
+              dispatches.set(attempt, captureDispatch(key, 0));
+              return refuseReplacedKey();
+            }
+            settled = await signer.ensureKey();
+          }
+        }
         const timeMs = signer.now() + signer.clockOffsetMs;
         let proof: string | undefined;
         if (settled.status === 'ready') {
@@ -298,6 +374,7 @@ export function attachBrowserDeviceBinding(
           dispatches.set(attempt, captureDispatch(settled.key, Math.floor(timeMs / 1000)));
         }
       }
+      return undefined;
     },
     async (attempt, response, request, canRetry) => {
       if (response.status !== 401 || !isActive() || !browserRequests.has(request)) {
@@ -376,7 +453,7 @@ export function attachBrowserDeviceBinding(
     ) {
       const pending = runController(c => c.onClientUpdate(client), undefined);
       if (binding.key === 'none') {
-        signer.pending = pending;
+        signer.pending = timeLimit(pending, KEY_LIMIT_MS).catch(noop);
       }
     }
   };
