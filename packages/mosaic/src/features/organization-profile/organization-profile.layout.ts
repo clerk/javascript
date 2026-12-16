@@ -1,4 +1,5 @@
 import type { IconComponent } from '../../icons/glyph';
+import { Bolt } from '../../icons/glyphs/bolt';
 import { Building } from '../../icons/glyphs/building';
 import { CreditCard } from '../../icons/glyphs/credit-card';
 import { Key } from '../../icons/glyphs/key';
@@ -16,6 +17,7 @@ import type {
 export const ORGANIZATION_PROFILE_PAGE_IDS: readonly OrganizationProfilePageId[] = [
   'general',
   'members',
+  'agents',
   'security',
   'billing',
   'apiKeys',
@@ -24,6 +26,7 @@ export const ORGANIZATION_PROFILE_PAGE_IDS: readonly OrganizationProfilePageId[]
 export const ORGANIZATION_PROFILE_PAGE_ICONS: Record<OrganizationProfilePageId, IconComponent> = {
   general: Building,
   members: Users,
+  agents: Bolt,
   security: SecurityLockSquare,
   billing: CreditCard,
   apiKeys: Key,

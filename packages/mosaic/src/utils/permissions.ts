@@ -7,4 +7,6 @@ export const ORGANIZATION_PERMISSIONS = {
   profileDelete: 'org:sys_profile:delete',
   enterpriseConnectionsManage: 'org:sys_entconns:manage',
   ssoBypassManage: 'org:sys_entconns_sso_bypass:manage',
+  agentsCreate: 'org:sys_agents:create',
+  agentsConnect: 'org:sys_agents:connect',
 } as const;

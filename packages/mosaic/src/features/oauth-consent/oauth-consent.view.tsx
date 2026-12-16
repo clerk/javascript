@@ -30,6 +30,8 @@ import { initials } from '../../utils/initials';
 import { knownOAuthClientLogo } from './known-clients';
 import { styles } from './oauth-consent.styles';
 import type {
+  OAuthConsentAgent,
+  OAuthConsentAgentSelection,
   OAuthConsentClientIdentity,
   OAuthConsentOrganization,
   OAuthConsentOrganizationAccess,
@@ -106,11 +108,19 @@ export function ConsentLogos(props: ConsentLogosProps) {
 export function OAuthConsentView(props: OAuthConsentViewProps) {
   const { messages: m, oauthApplicationName } = props;
   const scopeListTitleId = useId();
+  const agents = props.agents ?? [];
+  const selectedAgent =
+    props.agentSelection?.agentId != null
+      ? (agents.find(agent => agent.value === props.agentSelection?.agentId) ?? null)
+      : null;
   const postedOrganizationIds =
-    props.organizations.length === 0 ? [] : organizationIdsToPost(props.organizations, props.organizationSelection);
+    selectedAgent !== null || props.organizations.length === 0
+      ? []
+      : organizationIdsToPost(props.organizations, props.organizationSelection);
   const organizationLimit = props.organizationSelection.multiple ? props.organizationSelection.limit : undefined;
   const exceedsOrganizationLimit = organizationLimit !== undefined && postedOrganizationIds.length > organizationLimit;
   const missingOrganization =
+    selectedAgent === null &&
     props.organizationSelection.multiple === true &&
     props.organizations.length > 0 &&
     postedOrganizationIds.length === 0;
@@ -152,7 +162,17 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
             name={oauthApplicationName || props.applicationName}
           />
         ) : null}
-        {props.organizations.length > 0 ? (
+        {agents.length > 0 && props.agentSelection ? (
+          <AgentField
+            messages={m}
+            identifier={props.identifier}
+            agents={agents}
+            selection={props.agentSelection}
+            selectedAgent={selectedAgent}
+            disabled={props.pendingAction !== undefined}
+          />
+        ) : null}
+        {selectedAgent === null && props.organizations.length > 0 ? (
           <OrganizationField
             messages={m}
             organizations={props.organizations}
@@ -207,6 +227,13 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
             type='hidden'
             name='organization_id'
             value={postedOrganizationIds.join(' ')}
+          />
+        ) : null}
+        {selectedAgent ? (
+          <input
+            type='hidden'
+            name='agent_id'
+            value={selectedAgent.value}
           />
         ) : null}
       </Card.Content>
@@ -307,6 +334,52 @@ function organizationIdsToPost(
     return organizations.map(organization => organization.value);
   }
   return selection.organizationIds;
+}
+
+interface AgentFieldProps {
+  messages: OAuthConsentViewProps['messages'];
+  identifier: string;
+  agents: OAuthConsentAgent[];
+  selection: OAuthConsentAgentSelection;
+  selectedAgent: OAuthConsentAgent | null;
+  disabled: boolean;
+}
+
+function AgentField({ messages: m, identifier, agents, selection, selectedAgent, disabled }: AgentFieldProps) {
+  const items = [
+    {
+      value: '',
+      label: fill(m.agentSelf, { identifier }),
+    },
+    ...agents.map(agent => ({
+      value: agent.value,
+      label: fill(m.agentOption, { agentName: agent.label, organizationName: agent.organizationName }),
+    })),
+  ];
+
+  return (
+    <Field.Root disabled={disabled}>
+      <Field.Label>{m.agentLabel}</Field.Label>
+      <Select.Root
+        items={items}
+        value={selection.agentId ?? ''}
+        onValueChange={value => selection.onAgentIdChange(value ? value : null)}
+      >
+        <Select.Trigger />
+        <Select.Popup />
+      </Select.Root>
+      {selectedAgent ? (
+        <Banner.Root color='neutral'>
+          <Banner.Label>
+            {fill(m.agentNotice, {
+              agentName: selectedAgent.label,
+              organizationName: selectedAgent.organizationName,
+            })}
+          </Banner.Label>
+        </Banner.Root>
+      ) : null}
+    </Field.Root>
+  );
 }
 
 interface OrganizationFieldProps {

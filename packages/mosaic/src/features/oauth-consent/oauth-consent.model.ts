@@ -1,14 +1,23 @@
 import { getRedirectDisplay } from '@clerk/shared/internal/clerk-js/oauthConsent';
-import { useClerk, useOAuthConsent, useSession } from '@clerk/shared/react';
+import {
+  __internal_createCacheKeys,
+  __internal_useClerkQuery,
+  useClerk,
+  useOAuthConsent,
+  useSession,
+} from '@clerk/shared/react';
 import type { OAuthClientRegistration } from '@clerk/shared/types';
+import { useMemo } from 'react';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { toLocalizableError } from '../../utils/errors';
+import { ORGANIZATION_PERMISSIONS } from '../../utils/permissions';
 import { getKnownOAuthClient } from './known-clients';
-import type { OAuthConsentClientIdentity, OAuthConsentModel } from './oauth-consent.types';
+import type { OAuthConsentAgent, OAuthConsentClientIdentity, OAuthConsentModel } from './oauth-consent.types';
 import { OFFLINE_ACCESS_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
 
-const POSTED_BY_FORM = ['scope', 'organization_id', 'consented'];
+const POSTED_BY_FORM = ['scope', 'organization_id', 'agent_id', 'consented'];
+const OAUTH_CONSENT_AGENTS_KEY = 'mosaic-oauth-consent-agents';
 
 export interface OAuthConsentModelOptions {
   /**
@@ -46,6 +55,52 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
     redirectUri: redirectUrl || undefined,
     enabled: redirectUrl !== '',
     keepPreviousData: false,
+  });
+
+  const connectableMemberships = useMemo(
+    () =>
+      environment?.organizationSettings.enabled && session
+        ? session.user.organizationMemberships.filter(membership =>
+            membership.permissions.includes(ORGANIZATION_PERMISSIONS.agentsConnect),
+          )
+        : [],
+    [environment?.organizationSettings.enabled, session],
+  );
+
+  const connectableOrgIds = useMemo(
+    () => connectableMemberships.map(membership => membership.organization.id),
+    [connectableMemberships],
+  );
+
+  const { queryKey: agentsQueryKey } = useMemo(
+    () =>
+      __internal_createCacheKeys({
+        stablePrefix: OAUTH_CONSENT_AGENTS_KEY,
+        authenticated: true,
+        tracked: { userId: session?.user.id, orgIds: connectableOrgIds.join(',') },
+        untracked: { args: {} },
+      }),
+    [session?.user.id, connectableOrgIds],
+  );
+
+  const agentsQuery = __internal_useClerkQuery({
+    queryKey: agentsQueryKey,
+    queryFn: async (): Promise<OAuthConsentAgent[]> => {
+      const results = await Promise.all(
+        connectableMemberships.map(async membership => {
+          const response = await membership.organization.getAgents({ pageSize: 50 });
+          return response.data.map(agent => ({
+            value: agent.id,
+            label: agent.name,
+            organizationId: membership.organization.id,
+            organizationName: membership.organization.name,
+          }));
+        }),
+      );
+      return results.flat();
+    },
+    retry: false,
+    enabled: Boolean(session) && connectableMemberships.length > 0,
   });
 
   if (!isLoaded || !environment) {
@@ -101,6 +156,7 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
       (organizations.find(organization => organization.value === session.lastActiveOrganizationId) ?? organizations[0])
         ?.value ?? null,
     maxOrganizations: toOrganizationLimit(data.maxOrganizations),
+    agents: agentsQuery.data ?? [],
   };
 }
 

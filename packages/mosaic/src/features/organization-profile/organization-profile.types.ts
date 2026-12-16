@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
-export type OrganizationProfilePageId = 'general' | 'members' | 'security' | 'billing' | 'apiKeys';
+export type OrganizationProfilePageId = 'general' | 'members' | 'agents' | 'security' | 'billing' | 'apiKeys';
 
 export interface OrganizationProfilePages {
   general: ReactNode;
   members?: ReactNode;
+  agents?: ReactNode;
   security?: ReactNode;
   billing?: ReactNode;
   apiKeys?: ReactNode;
