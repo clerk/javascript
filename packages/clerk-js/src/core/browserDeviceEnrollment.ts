@@ -43,7 +43,7 @@ const HOLD_OFF_MAX_MS = 300_000;
 const IDLE_GAP_MS = 15_000;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const IPV4_RE = /^\d+(?:\.\d+){3}$/;
-const INVALID_PATH_RE = /\/\/|%(?:2f|5c)|%(?![\da-f]{2})/i;
+const APPROVE_URL_RE = /^https:\/\/[^\s/?#@\\]+(\/[^\s?#\\]+)$/i;
 const PHASES = /^(?:awaiting_(?:sponsor|approval)|redeeming|completed|failed)$/;
 const TOKENS_PATH_RE = /^\/client\/sessions\/[^/]+\/tokens\/?$/;
 const SIGN_IN_PATH_RE = /^\/client\/sign_(?:ins|ups)\/?$/;
@@ -52,7 +52,7 @@ const INTERNAL_RECOVERY = Symbol();
 
 export type BrowserDeviceDiscoveryResult =
   | { readonly action: 'resume'; readonly sessionId: string }
-  | { readonly action: 'approve' }
+  | { readonly action: 'approve'; readonly approveUrl: URL }
   | { readonly action: 'sponsor'; readonly sponsorOrigin: string; readonly ticket?: string }
   | { readonly action: 'return'; readonly redirectUrl: string }
   | { readonly action: 'reset' }
@@ -256,6 +256,8 @@ async function parseFapiError(response: Response): Promise<ParsedFapiError | nul
   }
 }
 
+const getPageSite = () => getCookieDomain(undefined, undefined, { sameSite: 'Lax', secure: true });
+
 export function clearKeyRelinkCookies(cookieSuffix?: string): void {
   const raw = tryOr(() => document.cookie, '');
   if (!raw) {
@@ -272,7 +274,7 @@ export function clearKeyRelinkCookies(cookieSuffix?: string): void {
   if (!matching.length) {
     return;
   }
-  const domain = tryOr(() => getCookieDomain(undefined, undefined, { sameSite: 'Lax', secure: true }), '');
+  const domain = tryOr(getPageSite, '');
   for (const name of matching) {
     const handler = createCookieHandler(name);
     tryOr(() => handler.remove({ path: '/' }), undefined);
@@ -300,17 +302,45 @@ export async function computeBrowserDeviceKeyJkt(jwk: BrowserDevicePublicJwk): P
   );
 }
 
+const parseApproveUrl = (raw: string): URL | null =>
+  tryOr(() => {
+    const path = APPROVE_URL_RE.exec(raw)?.[1];
+    if (!path?.endsWith(`/v1${DEVICE_BINDING_APPROVE_PATH}`)) {
+      return null;
+    }
+    const url = new URL(raw);
+    const { hostname, protocol } = window.location;
+    if (
+      url.pathname !== path ||
+      protocol !== 'https:' ||
+      !hostname.includes('.') ||
+      hostname.endsWith('.') ||
+      IPV4_RE.test(hostname)
+    ) {
+      return null;
+    }
+    const tldts = window.tldts;
+    if (typeof tldts?.getDomain === 'function') {
+      const options = { allowPrivateDomains: true };
+      const site = tldts.getDomain(hostname, options);
+      return site && site === tldts.getDomain(url.hostname, options) ? url : null;
+    }
+    const site = getPageSite();
+    return site && `.${hostname}`.endsWith(`.${site}`) && `.${url.hostname}`.endsWith(`.${site}`) ? url : null;
+  }, null);
+
 function parseDiscoveryResult(payload: unknown, expectTicket: boolean): BrowserDeviceDiscoveryResult {
   const d = unwrapFapiObject(payload);
   if (d?.object !== 'device_binding_discovery') {
     return UNAVAILABLE;
   }
-  const { action, session_id: sid, sponsor_origin: so, ticket: tk, redirect_url: ru } = d;
+  const { action, session_id: sid, sponsor_origin: so, ticket: tk, redirect_url: ru, approve_url: au } = d;
   if (action === 'resume' && isStr(sid) && !(so || tk || ru)) {
     return { action, sessionId: sid };
   }
-  if (action === 'approve' && !(sid || so || tk || ru)) {
-    return { action };
+  if (action === 'approve' && isStr(au) && Object.keys(d).length === 3) {
+    const approveUrl = parseApproveUrl(au);
+    return approveUrl ? { action, approveUrl } : UNAVAILABLE;
   }
   if (action === 'reset' && Object.keys(d).length === 2) {
     return { action };
@@ -1016,7 +1046,6 @@ export function createBrowserDeviceEnrollmentController(
       const extractedReturn = extractDeviceBindingCallback(liveUrl.href);
       const returnUrl = extractedReturn ? extractedReturn[1] : liveUrl.href;
       const ts = now();
-      const isApprove = actionResult.action === 'approve';
       if (
         actionResult.action === 'sponsor' &&
         !validateSponsorOrigin(actionResult.sponsorOrigin, fapiUrl, frontendApi, liveUrl)
@@ -1031,18 +1060,16 @@ export function createBrowserDeviceEnrollmentController(
         ...(startClientId ? { clientId: startClientId } : {}),
         hasHistoryState: true,
         ...(liveHistory !== undefined ? { historyState: liveHistory } : {}),
-        phase: isApprove ? 'awaiting_approval' : 'awaiting_sponsor',
+        phase: actionResult.action === 'approve' ? 'awaiting_approval' : 'awaiting_sponsor',
         createdAt: ts,
         expiresAt: ts + ENROLLMENT_STATE_TTL_MS,
       };
       if (!writeState(tabState)) {
         return;
       }
-      if (isApprove) {
-        const approveUrl = getFapiUrl(DEVICE_BINDING_APPROVE_PATH);
-        signer.handoffNavigating = true;
+      if (actionResult.action === 'approve') {
+        const { approveUrl } = actionResult;
         if (
-          !approveUrl ||
           !tryOr(() => {
             approveUrl.searchParams.set('jkt', jkt);
             approveUrl.searchParams.set('redirect_url', `${liveUrl.origin}${liveUrl.pathname}`);

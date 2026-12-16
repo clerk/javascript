@@ -28,8 +28,14 @@ import { createFapiClient } from '../fapiClient';
 import { Client } from '../resources/Client';
 import { Environment } from '../resources/Environment';
 
+declare const jsdom: { reconfigure: (options: { url: string }) => void };
+
 const FRONTEND_API = 'clerk.example.com';
 const PUBLISHABLE_KEY = 'pk_live_Y2xlcmsuZXhhbXBsZS5jb20k';
+const APPROVE = {
+  action: 'approve',
+  approve_url: `https://${FRONTEND_API}/v1/client/device_binding/approve`,
+};
 const NONCE_SECRET = 'test-edge-device-binding-nonce-secret-32-bytes-minimum';
 const NONCE_SECRET_PREV = 'prev-edge-device-binding-nonce-secret-32-bytes-minimum';
 
@@ -398,6 +404,7 @@ function makeClientPayload(options: {
 
 function setWindowUrl(href: string, initialState: unknown = { page: 'app' }) {
   const parsed = new URL(href);
+  jsdom.reconfigure({ url: parsed.origin });
   let state = initialState;
   const locationObj = {
     href: parsed.href,
@@ -1814,7 +1821,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
         return makeErrorResponse('device_binding_key_mismatch', 401);
       }
       if (url.pathname === `/v1${DEVICE_BINDING_DISCOVER_PATH}`) {
-        return makeJsonResponse({ object: 'device_binding_discovery', action: 'approve' });
+        return makeJsonResponse({ object: 'device_binding_discovery', ...APPROVE });
       }
       if (url.pathname === `/v1${DEVICE_BINDING_RESET_PATH}`) {
         resetCalls += 1;
@@ -2180,7 +2187,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
         'a reset body with status 202',
         () => makeJsonResponse({ object: 'device_binding_discovery', action: 'reset' }, 202),
       ],
-      ['approve without an unproven return', discovery({ action: 'approve' })],
+      ['approve without an unproven return', discovery(APPROVE)],
       [
         'a network failure',
         () => {
@@ -2276,7 +2283,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
       tab.client = boundClient(currentId);
       const calls = serve({
         [PASSKEYS]: keyMismatch,
-        [DISCOVER]: discovery({ action: 'approve' }),
+        [DISCOVER]: discovery(APPROVE),
         [RESET]: () => makeJsonResponse({ object: 'device_binding_reset', reset: true }),
         'GET /client': () => makeJsonResponse({ response: makeClientPayload({ id: 'fresh', sessionIds: [] }) }),
       });
