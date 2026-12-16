@@ -155,6 +155,8 @@ describe('a sign-in that needs a step with no screen yet', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it.todo('opens the passkey card when the only second factor is a passkey');
+
   it.todo('opens the passkey screen when the sign-in lists a passkey');
 });
 
