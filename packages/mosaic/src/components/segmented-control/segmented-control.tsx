@@ -12,6 +12,7 @@ import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
+import { withTruncatableLabel } from '../../utils/truncatable-label';
 import { segmentedControlScope } from './segmented-control.markers.stylex';
 import { styles } from './segmented-control.styles';
 
@@ -65,7 +66,7 @@ const Item = React.forwardRef<HTMLButtonElement, SegmentedControlItemProps>(func
           stylex.props(reset.base, styles.fallbackIndicator),
         )}
       />
-      {children}
+      {withTruncatableLabel(children)}
     </Primitive.Item>
   );
 });

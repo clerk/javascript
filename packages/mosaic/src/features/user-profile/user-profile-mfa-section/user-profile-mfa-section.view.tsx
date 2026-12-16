@@ -91,6 +91,7 @@ export function UserProfileMfaSectionView({
           title={method => (method.type === 'sms' ? m.removeDialog.smsTitle : m.removeDialog.authenticatorTitle)}
           description={method => describeMethodRemoval(method, m)}
           actionLabel={m.removeDialog.confirm}
+          cancelLabel={m.removeDialog.cancel}
           finalFocus={controller.finalRemovalFocus}
         />
       ) : null}

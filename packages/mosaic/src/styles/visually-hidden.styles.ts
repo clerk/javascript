@@ -5,6 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 // assistive-tech/browser combination honours.
 export const visuallyHidden = stylex.create({
   base: {
+    // eslint-disable-next-line mosaic/use-style-tokens -- The accessibility clipping recipe needs a fixed negative pixel margin, independent of density.
     margin: -1,
     padding: 0,
     borderStyle: 'none',

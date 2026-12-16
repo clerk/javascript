@@ -408,9 +408,15 @@ import {
 import {
   Default as SignInDefault,
   FactorOneActivationError as SignInFactorOneActivationError,
+  FactorOneCodeError as SignInFactorOneCodeError,
+  FactorOneCodeExpired as SignInFactorOneCodeExpired,
+  FactorOneCodePending as SignInFactorOneCodePending,
+  FactorOneCodeResend as SignInFactorOneCodeResend,
+  FactorOneEmailCode as SignInFactorOneEmailCode,
   FactorOnePassword as SignInFactorOnePassword,
   FactorOnePasswordError as SignInFactorOnePasswordError,
   FactorOnePending as SignInFactorOnePending,
+  FactorOnePhoneCode as SignInFactorOnePhoneCode,
   meta as signInMeta,
   StartEmail as SignInStartEmail,
   StartEmailOrUsername as SignInStartEmailOrUsername,
@@ -552,6 +558,7 @@ import {
   meta as textMeta,
   Sizes as TextSizes,
 } from '../stories/text.stories';
+import { Certificate, Default as TextareaDefault, meta as textareaMeta } from '../stories/textarea.stories';
 import { meta as toastPrimitiveMeta } from '../stories/toast.primitive.stories';
 import { Anchored as ToastAnchored, Default as ToastDefault, meta as toastMeta } from '../stories/toast.stories';
 import {
@@ -1092,6 +1099,7 @@ const tagInputComponentModule: StoryModule = {
 };
 
 const textModule: StoryModule = { meta: textMeta, Default: TextDefault, Sizes: TextSizes, Colors: TextColors };
+const textareaModule: StoryModule = { meta: textareaMeta, Default: TextareaDefault, Certificate };
 
 const tooltipComponentModule: StoryModule = {
   meta: tooltipComponentMeta,
@@ -1486,6 +1494,12 @@ const signInModule: StoryModule = {
   FactorOnePasswordError: SignInFactorOnePasswordError,
   FactorOneActivationError: SignInFactorOneActivationError,
   FactorOnePending: SignInFactorOnePending,
+  FactorOneEmailCode: SignInFactorOneEmailCode,
+  FactorOnePhoneCode: SignInFactorOnePhoneCode,
+  FactorOneCodeResend: SignInFactorOneCodeResend,
+  FactorOneCodeError: SignInFactorOneCodeError,
+  FactorOneCodeExpired: SignInFactorOneCodeExpired,
+  FactorOneCodePending: SignInFactorOneCodePending,
 };
 const organizationProfileApiKeysPanelModule: StoryModule = {
   meta: organizationProfileApiKeysPanelMeta,
@@ -1624,6 +1638,7 @@ export const registry: StoryModule[] = [
   tabsComponentModule,
   tagInputComponentModule,
   textModule,
+  textareaModule,
   toastModule,
   tooltipComponentModule,
   fieldModule,

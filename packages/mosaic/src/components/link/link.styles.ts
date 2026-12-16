@@ -5,6 +5,7 @@ import { colorVars, durationVars, fontFamilyVars, fontWeightVars, typeScaleVars 
 export const styles = stylex.create({
   base: {
     '--_cl-icon-color': 'currentColor',
+    // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the inline link focus radius; the smallest nonzero radius token is larger.
     borderRadius: '2px',
     cursor: 'pointer',
     display: 'inline',

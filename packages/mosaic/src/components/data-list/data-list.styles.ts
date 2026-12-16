@@ -37,10 +37,13 @@ export const item = stylex.create({
 export const label = stylex.create({
   base: {
     color: colorVars['--cl-color-foreground'],
-    flexShrink: 0,
+    flexShrink: 1,
     fontSize: typeScaleVars['--cl-text-sm-size'],
     fontWeight: fontWeightVars['--cl-font-medium'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
+    overflowWrap: 'anywhere',
+    maxWidth: '50%',
+    minWidth: 0,
   },
 });
 

@@ -206,7 +206,7 @@ describe('Mosaic InputGroup', () => {
     expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-variant', 'default');
   });
 
-  it('reads its size from InputContext, with its own size winning', () => {
+  it('resets outer InputContext size, with its own size winning', () => {
     render(
       <InputContext.Provider value={{ size: 'lg' }}>
         <InputGroup.Root data-testid='from-context'>
@@ -221,10 +221,28 @@ describe('Mosaic InputGroup', () => {
       </InputContext.Provider>,
     );
 
-    expect(screen.getByTestId('from-context')).toHaveAttribute('data-size', 'lg');
-    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByTestId('from-context')).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', 'md');
     expect(screen.getByTestId('own')).toHaveAttribute('data-size', 'sm');
     expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('resets nested groups while keeping explicit child sizes', () => {
+    render(
+      <InputGroup.Root size='lg'>
+        <InputGroup.Input aria-label='Outer' />
+        <InputGroup.Root>
+          <InputGroup.Input aria-label='Nested' />
+          <InputGroup.Input
+            aria-label='Explicit'
+            size='sm'
+          />
+        </InputGroup.Root>
+      </InputGroup.Root>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Outer' })).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('textbox', { name: 'Nested' })).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('textbox', { name: 'Explicit' })).toHaveAttribute('data-size', 'sm');
   });
 
   it('gives its inputs its own size over an outer InputContext', () => {

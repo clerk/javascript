@@ -8,6 +8,8 @@ A stacked bar chart over a category or time axis, with values above and below ze
 cursor and tooltip from the chart object the hook returns. D3 computes the stacks and scales,
 Canvas paints the bars, SVG draws the grid, axes and marks, and the primitive handles pointer and
 keyboard selection.
+`Chart.useLineChart` draws lines through the same parts: see the styled [line chart](/components/chart#line-chart).
+
 It ships **no styles**. Every part, including the Canvas bars, takes its appearance from your CSS.
 
 ## Example
@@ -200,7 +202,7 @@ items. `Chart.YTick` and `Chart.XTick` take `tick`.
 | <code>sideOffset</code>        | <code>number</code>                               | <code>4</code>       | Gap in px between the selected bar and the tooltip       |
 | <code>collisionPadding</code>  | <code>number</code>                               | <code>8</code>       | Space in px kept from the boundary edges                 |
 | <code>collisionBoundary</code> | <code>RefObject&lt;HTMLElement \| null&gt;</code> | the chart            | Element the tooltip stays inside                         |
-| <code>pinned</code>            | <code>boolean \| 'auto'</code>                    | <code>'auto'</code>  | Pins to the top left of the boundary; `auto` below 416px |
+| <code>pinned</code>            | <code>boolean</code>                              | <code>false</code>   | Pins to the top left of the boundary, over the selection |
 
 Return null from `children` to leave a period without a tooltip. Name the active type the hook
 selects: `<Chart.Tooltip<ActiveBar<Row>>>`.
@@ -220,13 +222,13 @@ Its `max-width` caps the bar width, `row-gap` sets the gap between segments, its
 rounds a stack's outer end and its bottom corner radius rounds every other corner. Without
 `Chart.Bar`, nothing is painted.
 
-| Attribute                     | Applies To | Description                                                    |
-| ----------------------------- | ---------- | -------------------------------------------------------------- |
-| `data-chart-interaction-mode` | Root       | `pending`, `interactive` or `visual-only`                      |
-| `data-active`                 | XTick      | Present while the tick's period is selected                    |
-| `data-active-section`         | Selection  | `positive` or `negative` on the interaction surface            |
-| `data-side`                   | Tooltip    | `left` or `right` of the period, or `bottom` when pinned       |
-| `data-open` / `data-closed`   | Tooltip    | Open state, with `data-starting-style` and `data-ending-style` |
+| Attribute                     | Applies To | Description                                                                                  |
+| ----------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `data-chart-interaction-mode` | Root       | `pending`, `interactive` or `visual-only`                                                    |
+| `data-active`                 | XTick      | Present while the tick's period is selected                                                  |
+| `data-active-section`         | Selection  | `positive` or `negative` on the interaction surface                                          |
+| `data-side`                   | Tooltip    | `left` or `right` of the period, or `top` or `bottom` of the plot when neither side has room |
+| `data-open` / `data-closed`   | Tooltip    | Open state, with `data-starting-style` and `data-ending-style`                               |
 
 ```css
 .bar[data-series='signups'] {

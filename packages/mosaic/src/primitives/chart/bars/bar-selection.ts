@@ -56,7 +56,7 @@ export function barSelectionModel<TDatum>({
       }
       const { positive, negative } = category.sections;
       if (!positive && !negative) {
-        return null;
+        return { category: category.key, selection: null };
       }
       const section: BarSection = !negative
         ? 'positive'
@@ -67,7 +67,7 @@ export function barSelectionModel<TDatum>({
             : y < layout.zeroY
               ? 'positive'
               : 'negative';
-      return { category: category.key, section };
+      return { category: category.key, selection: { category: category.key, section } };
     },
     land: (category, move, current) => {
       const wanted = move === 'up' ? 'positive' : move === 'down' ? 'negative' : current?.section;

@@ -66,7 +66,7 @@ export default defineConfig({
         test: {
           name: 'lint-rules',
           environment: 'node',
-          include: ['lint/**/*.test.ts'],
+          include: ['lint/**/*.test.ts', '../../scripts/mosaic-default-contexts.test.mts'],
           setupFiles: ['./lint/vitest.setup.ts'],
         },
       },

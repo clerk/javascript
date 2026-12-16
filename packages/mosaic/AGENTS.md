@@ -124,7 +124,6 @@ Stop and check the list above if you are writing any of these in a feature:
 - `error.message` rendered to the user, or a hard-coded error string
 - a ref map of buttons to restore focus after a removal
 - `setTimeout` to debounce or to delay a spinner
-- `stylex.create` inside a `.tsx` file
 - a conditional or early return that swaps one screen for another on the same card or dialog
 - `Card.Root` in a screen or a `*Steps` component
 - a value check, `preventDefault` or `useId` for a form in a view

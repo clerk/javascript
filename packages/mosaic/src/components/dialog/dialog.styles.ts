@@ -10,6 +10,7 @@ const STACK_VEIL_OPACITY = 0.4;
 // The scrim over the bare page. A black wash over `transparent` rather than a percentage of a
 // neutral token: it composites over whatever the host app renders, so the same value reads
 // consistently on any page.
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the fixed scrim contrast over arbitrary host content; neutral tokens invert with the theme.
 const BASE_SCRIM = 'color-mix(in oklab, oklch(0 0 0) 40%, transparent)';
 
 // Safari 26 samples the bar color once, at mount, and skips layers under ~0.15 opacity.
@@ -55,6 +56,7 @@ export const styles = stylex.create({
     inset: 0,
     backgroundColor: {
       default: BASE_SCRIM,
+      // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the fixed scrim contrast over arbitrary host content; neutral tokens invert with the theme.
       ':where([data-nested])': 'color-mix(in oklab, oklch(0 0 0) 46.67%, transparent)',
     },
     position: 'fixed',

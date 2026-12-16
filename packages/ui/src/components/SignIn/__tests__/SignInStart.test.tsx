@@ -933,6 +933,7 @@ describe('SignInStart', () => {
 
       const passwordField = container.querySelector('#password-field') as HTMLElement;
       expect(passwordField).not.toBeNull();
+      expect(passwordField).toHaveAttribute('autocomplete', 'current-password');
 
       const row = passwordField.closest('[class*="formFieldRow"]') as HTMLElement;
       expect(row).toHaveAttribute('aria-hidden', 'true');

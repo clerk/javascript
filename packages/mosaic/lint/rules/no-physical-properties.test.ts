@@ -1,0 +1,182 @@
+import { RuleTester } from 'oxlint/plugins-dev';
+
+import plugin from '../plugin.ts';
+
+const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } });
+const sheet = (declarations: string) =>
+  `import * as sx from '@stylexjs/stylex'; sx.create({ indicator: { ${declarations} } });`;
+const error = (code: string, messageId = 'direction') => ({ code, errors: [{ messageId }], output: null });
+const fix = (before: string, after: string, messageId = 'direction') => ({
+  code: sheet(before),
+  output: sheet(after),
+  errors: [{ messageId }],
+});
+const centered = (transform: string) => sheet(`insetInlineStart: '50%', transform: ${transform}`);
+const pair = (ltr: string, rtl: string) => `{ default: '${ltr}', ':dir(rtl)': '${rtl}' }`;
+
+tester.run('no-physical-properties', plugin.rules['no-physical-properties'], {
+  valid: [
+    "import { type create } from '@stylexjs/stylex'; create({ box: { left: 0 } });",
+    "import type sx from '@stylexjs/stylex'; sx.create({ box: { left: 0 } });",
+    sheet('insetInlineStart: thumbInset, transform: movement'),
+    sheet("margin: 'auto', insetBlock: 0, insetInline: 0"),
+    ...[
+      'none',
+      'translateY(-50%)',
+      'translateZ(3px)',
+      'translateY(calc(-50% - 1px))',
+      'translateX(0)',
+      'translate(0px, -50%)',
+      'translate3d(0%, 2px, 3px)',
+      'rotate(25deg)',
+      'translateY(4px) rotate(25deg)',
+      'scaleY(2) translateY(4px)',
+      'translateX(-0.000rem)',
+    ].map(transform => centered(JSON.stringify(transform))),
+    centered('null'),
+    centered(pair('translateX(-50%)', 'translateX(50%)')),
+    centered(pair('translate(-50%, -50%)', 'translate(50%, -50%)')),
+    centered(pair('translate3d(-12px, 5px, 0)', 'translate3d(12px, 5px, 0)')),
+    centered(pair('translateY(calc(-50% - 1px)) translateX(-3rem)', 'translateY(calc(-50% - 1px)) translateX(3rem)')),
+    centered(pair('translateX(-3em) rotate(25deg)', 'translateX(3em) rotate(25deg)')),
+    centered(pair('scaleY(2) translateX(-3px)', 'scaleY(2) translateX(3px)')),
+    centered(pair('translateX(-.5vw)', 'translateX(+0.5VW)')),
+    centered(pair('translateX(-1.5%) translateX(0px)', 'translateX(1.5%) translateX(0px)')),
+    ...[':dir( rtl )'].map(selector =>
+      centered(`{ default: 'translateX(-25%)', ${JSON.stringify(selector)}: 'translateX(25%)' }`),
+    ),
+    centered(
+      "{ default: null, '@media (width > 30rem)': { default: 'translate(-50%, 0)', ':dir(rtl)': 'translate(50%, 0)' } }",
+    ),
+    centered("{ default: 'none', ':hover': { default: 'translateX(-6px)', ':dir(rtl)': 'translateX(6px)' } }"),
+    sheet("insetInlineEnd: '-50%', transform: { default: 'translateX(50%)', ':dir(rtl)': 'translateX(-50%)' }"),
+    sheet("textAlign: { default: 'start', ':hover': 'end' }, float: 'inline-start', clear: 'both'"),
+    sheet("borderStartEndRadius: '2px', borderEndStartRadius: '2px'"),
+    "import * as sx from '@stylexjs/stylex'; sx.create({ left: { color: 'red' } }); const bounds = { left: 10 };",
+    "import * as sx from '@stylexjs/stylex'; function f(sx) { sx.create({ a: { left: 0 } }); }",
+    "import { create as css } from '@stylexjs/stylex'; function f(css) { css({ a: { right: 0 } }); }",
+    "import sx from './geometry'; sx.create({ bounds: { left: 0 } });",
+    sheet('[unknown]: 0, textAlign: alignment'),
+  ],
+  invalid: [
+    ...['translate', 'rotate', 'scale'].map(property => error(sheet(`left: '50%', ${property}: movement`), 'anchor')),
+    ...['translate', 'rotate', 'scale'].map(property =>
+      error(sheet(`insetInlineStart: '50%', ${property}: movement`), 'unverified'),
+    ),
+    ...[':not(:dir(rtl))', ':dir(rtl):hover', ':is([dir="rtl"] *)', '[dir="rtl"]'].map(selector =>
+      error(centered(`{ default: 'translateX(-50%)', ${JSON.stringify(selector)}: 'translateX(50%)' }`), 'centering'),
+    ),
+    ...[
+      ['left', 'insetInlineStart'],
+      ['right', 'insetInlineEnd'],
+      ['marginLeft', 'marginInlineStart'],
+      ['marginRight', 'marginInlineEnd'],
+      ['paddingLeft', 'paddingInlineStart'],
+      ['paddingRight', 'paddingInlineEnd'],
+      ['borderLeft', 'borderInlineStart'],
+      ['borderRight', 'borderInlineEnd'],
+      ['borderLeftWidth', 'borderInlineStartWidth'],
+      ['borderRightWidth', 'borderInlineEndWidth'],
+      ['borderLeftStyle', 'borderInlineStartStyle'],
+      ['borderRightStyle', 'borderInlineEndStyle'],
+      ['borderLeftColor', 'borderInlineStartColor'],
+      ['borderRightColor', 'borderInlineEndColor'],
+      ['borderTopLeftRadius', 'borderStartStartRadius'],
+      ['borderTopRightRadius', 'borderStartEndRadius'],
+      ['borderBottomLeftRadius', 'borderEndStartRadius'],
+      ['borderBottomRightRadius', 'borderEndEndRadius'],
+    ].map(([physical, logical]) => fix(`${physical}: 0`, `${logical}: 0`)),
+    fix("'::before': { left: 0 }", "'::before': { insetInlineStart: 0 }"),
+    fix('...{ paddingLeft: 3 }', '...{ paddingInlineStart: 3 }'),
+    error(sheet('paddingLeft: 3, ...{ paddingInlineStart: 4 }'), 'conflict'),
+    error(sheet("left: '50%', ...{ transform: 'translateX(-50%)' }"), 'anchor'),
+    error(sheet("'::after': { insetInlineStart: '50%', transform: 'translateX(-50%)' }"), 'centering'),
+    fix("['marginLeft']: 0", '["marginInlineStart"]: 0'),
+    fix("'marginRight': 0", '"marginInlineEnd": 0'),
+    fix('paddingLeft', 'paddingInlineStart: paddingLeft'),
+    fix("left: '50%', transform: 'translateY(-50%)'", "insetInlineStart: '50%', transform: 'translateY(-50%)'"),
+    fix("right: 0, transform: 'translateX(0px)'", "insetInlineEnd: 0, transform: 'translateX(0px)'"),
+    error(sheet("right: '50%', transform: unknown"), 'anchor'),
+    error(sheet("left: '50%', transform: 'translateX(-50%)'"), 'anchor'),
+    error(sheet('left: position, transform: `translateX(${offset}px)`'), 'anchor'),
+    error(sheet("left: 0, transform: 'translateX(5px)'"), 'anchor'),
+    error(
+      sheet("right: { default: 0, ':hover': '50%' }, transform: { default: 'none', ':hover': 'translateX(-50%)' }"),
+      'anchor',
+    ),
+    error(sheet('paddingLeft: 4, paddingInlineStart: 8'), 'conflict'),
+    error(sheet('marginRight: 4, ["marginInlineEnd"]: 8'), 'conflict'),
+    error(sheet('left: 0, ...overrides')),
+    error(sheet('marginLeft: 0, [key]: 4')),
+    ...[
+      [
+        "import { default as sx } from '@stylexjs/stylex'; sx.create({ box: { left: 0 } });",
+        "import { default as sx } from '@stylexjs/stylex'; sx.create({ box: { insetInlineStart: 0 } });",
+      ],
+      [
+        "import sx from '@stylexjs/stylex'; sx['create']({ a: { right: 0 } });",
+        "import sx from '@stylexjs/stylex'; sx['create']({ a: { insetInlineEnd: 0 } });",
+      ],
+      [
+        "import { create as css } from '@stylexjs/stylex'; css({ a: { marginLeft: 0 } });",
+        "import { create as css } from '@stylexjs/stylex'; css({ a: { marginInlineStart: 0 } });",
+      ],
+      [
+        "import { keyframes } from '@stylexjs/stylex'; keyframes({ from: { left: 0 } });",
+        "import { keyframes } from '@stylexjs/stylex'; keyframes({ from: { insetInlineStart: 0 } });",
+      ],
+      [
+        "import * as sx from '@stylexjs/stylex'; sx.create({ dynamic: (n) => ({ paddingRight: n }) });",
+        "import * as sx from '@stylexjs/stylex'; sx.create({ dynamic: (n) => ({ paddingInlineEnd: n }) });",
+      ],
+      [
+        "import * as sx from '@stylexjs/stylex'; sx.create({ dynamic: (n) => { return { paddingRight: n }; } });",
+        "import * as sx from '@stylexjs/stylex'; sx.create({ dynamic: (n) => { return { paddingInlineEnd: n }; } });",
+      ],
+    ].map(([code, output]) => ({ code, output, errors: [{ messageId: 'direction' }] })),
+    fix(
+      "textAlign: { default: 'start', ':hover': { '@media (width > 20rem)': 'left' } }",
+      "textAlign: { default: 'start', ':hover': { '@media (width > 20rem)': \"start\" } }",
+      'value',
+    ),
+    fix("float: 'right'", 'float: "inline-end"', 'value'),
+    fix('clear: `left`', 'clear: "inline-start"', 'value'),
+    fix("textAlign: 'right' as const", 'textAlign: "end" as const', 'value'),
+    ...[
+      'translateX(-50%)',
+      'translate(-50%, -50%)',
+      'translate3d(5px, 0, 0)',
+      'translateY(-50%) translateX(-5rem)',
+      'translateX(-50%) rotate(20deg)',
+    ].map(transform => error(centered(JSON.stringify(transform)), 'centering')),
+    ...[
+      pair('translateX(-50%)', 'translateX(50px)'),
+      pair('translateX(-50%)', 'translateX(-50%)'),
+      pair('translateX(-50%)', 'translateX(25%)'),
+      pair('translateX(-50%)', 'none'),
+      "{ default: 'translateX(-50%)', ':dir(rtl)': 'translateX(50%)', ':hover': 'translateX(-10px)' }",
+      "{ default: 'translateX(-50%)', '@media (width > 30rem)': { ':dir(rtl)': 'translateX(50%)' } }",
+      "{ default: 'none', '@media (width > 30rem)': 'translateX(-50%)' }",
+      "{ default: 'translateX(-50%)', ':dir(rtl)': 'translateX(50%)', '[dir=\"rtl\"]': 'translateX(40%)' }",
+    ].map(transform => error(centered(transform), 'centering')),
+    error(sheet("insetInlineStart: { default: 0, ':hover': '50%' }, transform: 'translateX(-50%)'"), 'centering'),
+    ...[
+      'movement',
+      '`translateX(${offset}px)`',
+      "'matrix(1, 0, 0, 1, 5, 0)'",
+      "'translateX(calc(-50% - 2px))'",
+      "'translateX(-10px) translateX(-2px)'",
+      "'rotate(20deg) translateX(-5px)'",
+      "'rotate(20deg) translateY(-5px)'",
+      "'scaleX(2) translateX(-5px)'",
+      "'scale(2)'",
+      "'translateX(-5px'",
+      "'translateX(-5px))'",
+      "'var(--motion)'",
+      "'unknown(4)'",
+      "{ default: 'translateX(-50%)', ...conditions }",
+      "{ default: 'translateX(-50%)', ':dir(rtl)': unknown }",
+      "{ [condition]: 'translateX(-50%)', ':dir(rtl)': 'translateX(50%)' }",
+    ].map(transform => error(centered(transform), 'unverified')),
+  ],
+});
