@@ -133,11 +133,11 @@ export function signInHandlers(
       return envelope(signIn, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_first_factor'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const signIn = current(params.id);
       if (!signIn) {
         return isSeeded() ? missing() : undefined;
       }
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
       const target = CODE_TARGETS[strategy];
       const user = state.signIn.users[signIn.identifier];

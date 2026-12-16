@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { tick } from '../../../__tests__/async';
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
@@ -641,7 +642,7 @@ describe('SignUp', () => {
       const { clerk, fapi } = await renderSignUp(
         {
           environment: byLink(),
-          client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+          client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
           signUp: {
             enterpriseDomains: ['example.com'],
             oauth: { enterprise_sso: { emailAddress: EMAIL } },
@@ -651,7 +652,7 @@ describe('SignUp', () => {
       );
       const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
       await waitFor(() => expect(window.location.pathname).toBe('/sign-up/enterprise-connections'));
-      await settle();
+      await act(tick);
 
       expect(screen.getByRole('heading', { name: 'This verification link has expired' })).toBeInTheDocument();
       expect([...fapi.signUp.creations, ...fapi.signUp.updates]).toHaveLength(0);

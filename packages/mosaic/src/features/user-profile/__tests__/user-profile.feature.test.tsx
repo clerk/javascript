@@ -66,10 +66,12 @@ describe('UserProfile', () => {
 
   it('localizes navigation and headings through the connected profile', async () => {
     serve();
-    await renderWithClerk(<UserProfile />, undefined, {
-      overrides: {
-        'userProfile.pages.account': 'Compte',
-        'userProfile.pages.security': 'Sécurité',
+    await renderWithClerk(<UserProfile />, {
+      localization: {
+        overrides: {
+          'userProfile.pages.account': 'Compte',
+          'userProfile.pages.security': 'Sécurité',
+        },
       },
     });
     expect(screen.getByRole('tab', { name: 'Compte' })).toHaveAttribute('aria-selected', 'true');

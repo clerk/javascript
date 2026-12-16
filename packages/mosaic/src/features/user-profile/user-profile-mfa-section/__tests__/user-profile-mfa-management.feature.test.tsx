@@ -294,8 +294,10 @@ describe('User profile MFA management', () => {
         }),
       ]),
     });
-    await renderWithClerk(<UserProfileMfaSection />, undefined, {
-      overrides: { 'userProfile.mfa.removeDialog.cancel': 'Annuler' },
+    await renderWithClerk(<UserProfileMfaSection />, {
+      localization: {
+        overrides: { 'userProfile.mfa.removeDialog.cancel': 'Annuler' },
+      },
     });
     const user = userEvent.setup();
     const action = screen.getByRole('button', { name: 'Manage SMS verification +1 (555) 555-0101' });

@@ -206,7 +206,11 @@ describe('signing in with an email code', () => {
 
     await enterCode(user);
     await waitFor(() => expect(attempt.requests).toHaveLength(1));
-    attempt.fail('verification_expired', 'This verification has expired. You must create a new one.');
+    attempt.fail({
+      status: 400,
+      code: 'verification_expired',
+      message: 'This verification has expired. You must create a new one.',
+    });
 
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('This verification has expired. You must create a new one.'),
@@ -222,7 +226,7 @@ describe('signing in with an email code', () => {
 
     await enterCode(user);
     await waitFor(() => expect(attempt.requests).toHaveLength(1));
-    attempt.fail('user_locked', 'Your account is locked.');
+    attempt.fail({ status: 400, code: 'user_locked', message: 'Your account is locked.' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your account is locked.'));
     expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();

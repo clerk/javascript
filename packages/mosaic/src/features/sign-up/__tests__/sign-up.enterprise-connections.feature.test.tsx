@@ -428,7 +428,7 @@ describe("the browser's Back on a sign-up that needs enterprise SSO", () => {
     window.history.pushState(null, '', '/sign-up/sso-callback');
     serveFapi({
       environment: environment(),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       signUp: severalConnections,
     });
     await renderWithClerk(<SignUp {...PATH_ROUTING} />);
