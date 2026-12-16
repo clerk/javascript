@@ -2,9 +2,10 @@
 
 import type { SignUpProps as MosaicSignUpProps } from '@clerk/mosaic/ui';
 import { SignUp as BaseSignUp } from '@clerk/mosaic/ui';
+import { useRoutingProps } from '@clerk/react/internal';
 import React from 'react';
 
-import { useEnforceCorrectRoutingProps } from './hooks/useEnforceRoutingProps';
+import { useEnforceCatchAllRoute } from './hooks/useEnforceCatchAllRoute';
 
 /**
  * Everything `<SignUp />` takes: where its screens live, what the form starts with, what the new user carries, and
@@ -20,11 +21,10 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
    */
   routing?: 'path';
   /**
-   * The route the sign-up's screens are nested under, such as `/sign-up` for `/sign-up/verify-email-address`.
-   *
-   * @default the route `<SignUp />` renders on
+   * The route the sign-up's screens are nested under, such as `/sign-up` for `/sign-up/verify-email-address`. It is
+   * required with path routing, and it must be the route `<SignUp />` renders on.
    */
-  path?: string;
+  path: string;
 }
 
 /**
@@ -32,8 +32,7 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
  * each verification the sign-up needs, and the session tasks after it. It renders `fallback` until Clerk answers. An
  * invitation or ticket in the URL's `__clerk_ticket` or `__clerk_invitation_token` param starts the sign-up from it.
  *
- * By default each screen goes in the URL under the route `<SignUp />` renders on, so mount it on a catch-all route,
- * inside `<UIProvider>`.
+ * Each screen goes in the URL under `path`, so mount it on a catch-all route at that path, inside `<UIProvider>`.
  *
  * The preview has no `SignIn` yet, so keep `<SignIn />` from `@clerk/nextjs`. When a new user picks a social provider
  * on `<SignIn />` or Google One Tap and the instance still needs something from them, such as legal consent or a
@@ -50,7 +49,7 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
  * export default function Page() {
  *   return (
  *     <UIProvider>
- *       <SignUp />
+ *       <SignUp path='/sign-up' />
  *     </UIProvider>
  *   );
  * }
@@ -63,6 +62,7 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
  *
  * ```tsx
  * <SignUp
+ *   path='/sign-up'
  *   forceRedirectUrl='/onboarding'
  *   signInFallbackRedirectUrl='/dashboard'
  *   signInUrl='/login'
@@ -74,6 +74,7 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
  *
  * ```tsx
  * <SignUp
+ *   path='/sign-up'
  *   initialValues={{ emailAddress: 'jane@example.com' }}
  *   unsafeMetadata={{ referrer: 'newsletter' }}
  *   showOptionalFields
@@ -81,5 +82,7 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
  * ```
  */
 export const SignUp = (props: SignUpProps) => {
-  return <BaseSignUp {...useEnforceCorrectRoutingProps('SignUp', props, false)} />;
+  const routingProps = useRoutingProps('SignUp', props);
+  useEnforceCatchAllRoute('SignUp', routingProps.path, routingProps.routing, false);
+  return <BaseSignUp {...routingProps} />;
 };
