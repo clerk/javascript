@@ -17,6 +17,16 @@ function createStylexPlugin({ runtimeInjection = false } = {}) {
     lightningcssOptions: { targets: mosaicLightningCssTargets },
   });
 }
+
+/**
+ * Chromium encodes PNG and JPEG from a canvas only during main thread idle time, and on a busy page it waits up to 5.7s
+ * before encoding anyway, past the 5s test timeout. Chromium turns this off for its own web tests the same way. See
+ * canvas_async_blob_creator.cc in Blink.
+ */
+function chromiumWithoutIdleEncoding() {
+  return playwright({ launchOptions: { args: ['--enable-blink-features=NoIdleEncodingForWebTests'] } });
+}
+
 const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
@@ -99,7 +109,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright(),
+            provider: chromiumWithoutIdleEncoding(),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -163,12 +173,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            // Chromium encodes PNG and JPEG from a canvas only during main thread idle time, and on a busy page it
-            // waits up to 5.7s before encoding anyway, past the 5s test timeout. Chromium turns this off for its own
-            // web tests the same way. See canvas_async_blob_creator.cc in Blink.
-            provider: playwright({
-              launchOptions: { args: ['--enable-blink-features=NoIdleEncodingForWebTests'] },
-            }),
+            provider: chromiumWithoutIdleEncoding(),
             instances: [{ browser: 'chromium' }],
           },
         },
