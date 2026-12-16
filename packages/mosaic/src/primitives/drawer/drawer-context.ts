@@ -37,7 +37,7 @@ export interface NestedDrawerCallbacks {
 // from. Inheriting them would oblige every drawer root to publish two values no drawer part uses.
 export interface DrawerContextValue extends Omit<
   DialogContextValue,
-  'isStacked' | 'stackedChildCount' | 'store' | 'role'
+  'isStacked' | 'stackedChildCount' | 'store' | 'role' | 'closedBy'
 > {
   getReferenceProps: UseInteractionsReturn['getReferenceProps'];
   backdropRef: React.RefObject<HTMLDivElement | null>;

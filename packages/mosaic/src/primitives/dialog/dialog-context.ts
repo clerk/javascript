@@ -5,7 +5,7 @@ import { createContext } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 import type { DialogHandle } from './dialog-handle';
-import type { DialogRole } from './dialog-root';
+import type { DialogClosedBy, DialogRole } from './dialog-root';
 
 export interface DialogContextValue {
   open: boolean;
@@ -24,6 +24,7 @@ export interface DialogContextValue {
    */
   store: DialogHandle;
   modal: boolean;
+  closedBy: DialogClosedBy;
   /** The popup's ARIA role, as the root was told. Lets a styled layer branch on alert-dialog behaviour. */
   role: DialogRole;
   /**

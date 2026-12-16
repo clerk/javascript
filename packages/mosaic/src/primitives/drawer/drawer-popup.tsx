@@ -89,7 +89,6 @@ export const DrawerPopup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(fu
     tabIndex: -1,
     'aria-labelledby': labelId,
     'aria-describedby': descriptionId,
-    style: { touchAction: 'none' as const },
     // Always attached; `handleOnly` is enforced inside the engine's pointer-down gate.
     onPointerDown: drag.onPointerDown,
     onPointerMove: drag.onPointerMove,
