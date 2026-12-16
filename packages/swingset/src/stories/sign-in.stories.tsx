@@ -244,6 +244,7 @@ function FactorTwoCode({
           applicationName={APPLICATION_NAME}
           form={withFieldError(form, 'code', error)}
           isPending={false}
+          canExit
           showsNewDeviceNotice={false}
           onResend={noop}
           canResend={false}

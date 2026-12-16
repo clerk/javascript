@@ -49,7 +49,7 @@ function codeCard(
 }
 
 export function SignInFactorTwoCodeView(props: SignInFactorTwoCodeViewProps) {
-  const { form, isPending, showsNewDeviceNotice, globalErrorMessage, onUseAnotherMethod, onExit } = props;
+  const { form, isPending, canExit, showsNewDeviceNotice, globalErrorMessage, onUseAnotherMethod, onExit } = props;
   const m = useMessages('signIn');
   const { title, description, fieldLabel, identifier, editLabel, resend } = codeCard(props, m);
   const code = form.registerValue('code');
@@ -81,7 +81,7 @@ export function SignInFactorTwoCodeView(props: SignInFactorTwoCodeViewProps) {
       onSubmit={form.submit}
       onComplete={form.submit}
       onCancel={onUseAnotherMethod}
-      exit={{ label: m.back, onClick: onExit }}
+      exit={{ label: m.back, onClick: onExit, disabled: !canExit }}
     />
   );
 }

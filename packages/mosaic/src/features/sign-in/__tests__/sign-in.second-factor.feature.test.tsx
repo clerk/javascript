@@ -217,6 +217,25 @@ describe('signing in with a password and an SMS code', () => {
     );
     expect(screen.getByRole('heading', { name: 'Check your phone' })).toBeInTheDocument();
   });
+
+  it('keeps Back locked and the code field open while the code is being sent', async () => {
+    const { user } = await renderSignIn({
+      signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['phone_code'] } } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+    const send = holdRequests('post', SECOND_FACTOR_SEND, {}, { once: true });
+    await submitPassword(user);
+    await phoneCodeHeading();
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+    expect(codeField()).toBeEnabled();
+
+    send.release();
+    await codeSent();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
+  });
 });
 
 describe('choosing another second factor', () => {
