@@ -30,11 +30,13 @@ const slackText = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').
 
 const mostCommon = counts => [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
 
+const flakeKey = flake => `${flake.file}\n${flake.title}`;
+
 function flakyPayload(records, heading = ['*:warning: Expo E2E flaky tests*', '*Pull request:* Version packages']) {
   const tests = new Map();
   for (const record of records) {
     for (const flake of record.flakes) {
-      const key = `${flake.file}\n${flake.title}`;
+      const key = flakeKey(flake);
       const test = tests.get(key) ?? { file: flake.file, title: flake.title, platforms: new Set(), errors: new Map() };
       const error = normalizeError(flake.error);
       test.platforms.add(flake.platform);
@@ -125,7 +127,7 @@ function main(argv, env, log = console.log) {
   return 2;
 }
 
-export { flakesFromReport, flakyPayload, main, normalizeError };
+export { flakeKey, flakesFromReport, flakyPayload, main, normalizeError };
 
 if (process.argv[1] !== undefined && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exit(main(process.argv.slice(2), process.env));
