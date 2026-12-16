@@ -305,7 +305,7 @@ function ConnectionSlotRow({
       {selectedId && onManageSso ? (
         <Button
           type='button'
-          size='sm'
+          size='md'
           variant='outline'
           color='neutral'
           shape='square'
@@ -319,7 +319,7 @@ function ConnectionSlotRow({
       {canRemove ? (
         <Button
           type='button'
-          size='sm'
+          size='md'
           variant='outline'
           color='neutral'
           shape='square'
@@ -564,7 +564,7 @@ function DirectoryEnrollmentControls({
         {selectedDirectory && onManageDirectory ? (
           <Button
             type='button'
-            size='sm'
+            size='md'
             variant='outline'
             color='neutral'
             shape='square'
