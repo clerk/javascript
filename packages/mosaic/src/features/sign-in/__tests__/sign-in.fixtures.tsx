@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { onTestFinished } from 'vitest';
 
@@ -68,6 +68,14 @@ export const totpHeading = () => screen.findByRole('heading', { name: 'Two-step 
 export const phoneCodeHeading = () => screen.findByRole('heading', { name: 'Check your phone' });
 export const backupCodeHeading = () => screen.findByRole('heading', { name: 'Enter a backup code' });
 export const emailCodeHeading = () => screen.findByRole('heading', { name: 'Check your email' });
+/** The screen a heading is on. The screen it replaced can show the same text while it slides out. */
+export function screenOf(heading: HTMLElement) {
+  const step = heading.closest<HTMLElement>('[data-step]');
+  if (!step) {
+    throw new Error('The heading is not on a flow screen.');
+  }
+  return within(step);
+}
 export const methodsHeading = () => screen.findByRole('heading', { name: 'Use another method' });
 export const helpHeading = () => screen.findByRole('heading', { name: 'Get help' });
 export const codeField = () => screen.getByRole('textbox', { name: 'Verification code' });
