@@ -46,7 +46,9 @@ const CopyButtonTrigger = React.forwardRef<HTMLButtonElement, Omit<CopyButtonPro
   function CopyButtonTrigger(
     {
       value,
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
       label = 'Copy',
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
       copiedLabel = 'Copied',
       side = 'top',
       onCopy,

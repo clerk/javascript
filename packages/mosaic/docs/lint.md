@@ -28,6 +28,14 @@ Automatic property renames stop at unknown spreads, computed keys, conflicting l
 
 `mosaic/no-classname-clobber` checks directly visible class sources in JSX. It does not trace saved prop bags, local aliases, copies, destructuring, conditional spreads or arbitrary helpers, and does not inspect object construction. Passing this check does not prove every caller class survives. It also leaves `style` overwrites and `xstyle` ordering unchecked. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
 
+### Localization
+
+`mosaic/no-unlocalized-jsx` checks JSX text, standard text attributes and names ending in `Label`, `Text`, `Title`, `Placeholder`, `Description`, `Message`, `Hint`, `Tooltip` or `Summary`. The same naming convention covers local bindings, object fields (including action labels) and destructured defaults in production TypeScript. Inline copy callbacks are checked through direct returns, `if` and `switch` branches. Tests, stories, message catalogs, docs and style files are excluded.
+
+Whitespace, punctuation, numeric content, technical props and script/style bodies are allowed. Skeleton data bindings and object fields are exempt because their text sizes hidden bones; JSX and accessible status copy in skeletons are still checked. Shared components and primitives keep their overridable standalone English fallbacks with narrow suppressions. Features own catalogs and pass resolved copy through props; adding component catalog roots to silence this rule is not a fix. Fixed product names and developer diagnostics also need a narrow suppression explaining why translation does not apply.
+
+Names are a heuristic, not data-flow analysis. Arbitrarily named variables, imports, calls, spreads, assignments after declaration and other callback control flow are not followed. Consumer-provided text and resolved messages pass through. Review these paths and use the localization helpers described in [Views](views.md#where-the-strings-live); lint cannot prove that a value was localized or that interpolation preserves a translator's word order.
+
 ## When `sonarjs/cognitive-complexity` fires
 
 The limit (15) flags code worth a second look. It is not a score to game.

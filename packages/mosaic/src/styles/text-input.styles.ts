@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, fontFamilyVars, fontWeightVars, radiusVars, space, typeScaleVars } from '../../tokens.stylex';
+import { colorVars, fontFamilyVars, fontWeightVars, radiusVars, space, typeScaleVars } from '../tokens.stylex';
 
 export const styles = stylex.create({
   base: {
@@ -9,6 +9,11 @@ export const styles = stylex.create({
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
     minWidth: 0,
     width: '100%',
+    '::placeholder': {
+      color: colorVars['--cl-color-input-placeholder'],
+    },
+  },
+  singleLine: {
     '::-webkit-search-cancel-button': {
       appearance: 'none',
       display: 'none',
@@ -23,9 +28,6 @@ export const styles = stylex.create({
       fontWeight: fontWeightVars['--cl-font-medium'],
       lineHeight: typeScaleVars['--cl-text-sm-leading'],
       height: space['6'],
-    },
-    '::placeholder': {
-      color: colorVars['--cl-color-input-placeholder'],
     },
   },
   ghost: {

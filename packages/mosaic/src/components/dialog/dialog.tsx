@@ -26,7 +26,7 @@ import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { CardContext } from '../card/card.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
-import { InputGroupContext } from '../input-group/input-group.context';
+import { InputGroupContext, InternalInputGroupContext } from '../input-group/input-group.context';
 import { TextContext } from '../text/text';
 import { ToastProvider } from '../toast/toast';
 import {
@@ -258,6 +258,7 @@ function useCloseButtonWarning(isAlert: boolean) {
  * choice away from the consumer.
  */
 const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function DialogCloseButton(
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
   { 'aria-label': ariaLabel = 'Close', xstyle, ...rest },
   ref,
 ) {
@@ -430,6 +431,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   useAccessibleNameWarning(node, {
     part: 'Dialog.Popup',
     roles: ['dialog', 'alertdialog'],
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- These component names are developer diagnostics, not interface copy.
     title: holdsProfile(variant) ? 'Profile.Title' : 'Card.Title',
   });
   // A name alone is enough for an ordinary dialog; an alert is announced as an interruption and
@@ -497,6 +499,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
       <Provider
         values={[
           [InputContext, null],
+          [InternalInputGroupContext, null],
           [InputGroupContext, null],
           [ButtonContext, null],
           [CardContext, null],
