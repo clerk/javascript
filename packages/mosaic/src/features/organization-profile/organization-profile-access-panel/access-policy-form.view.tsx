@@ -245,13 +245,17 @@ function ConnectionSlotRow({
   const { pending } = controller;
   const options = controller.getConnectionsForSlot(index);
   const selected = options.find(item => item.id === selectedId);
+  const selectItems = options.map(item => ({
+    value: item.id,
+    label: item.active ? item.name : `${item.name} (${access.inactive})`,
+  }));
 
   return (
     <div {...stylex.props(styles.connectionSlotRow)}>
       <div {...stylex.props(styles.connectionSlotSelect)}>
         <Select.Root
           value={selectedId || null}
-          items={options.map(item => ({ value: item.id, label: item.name }))}
+          items={selectItems}
           onValueChange={next => {
             if (next) {
               controller.setConnectionSlot(index, next);
@@ -264,15 +268,19 @@ function ConnectionSlotRow({
             disabled={pending}
             xstyle={styles.fullWidth}
           >
-            {selected ? (
-              <Select.Media>
-                <AccessProviderIcon
-                  provider={selected.provider}
-                  logoPublicUrl={selected.logoPublicUrl}
-                />
-              </Select.Media>
-            ) : null}
-            <Select.Value />
+            {selected
+              ? () => (
+                  <span {...stylex.props(styles.connectionName)}>
+                    <Select.Media>
+                      <AccessProviderIcon
+                        provider={selected.provider}
+                        logoPublicUrl={selected.logoPublicUrl}
+                      />
+                    </Select.Media>
+                    <span {...stylex.props(truncationStyles.singleLine)}>{selected.name}</span>
+                  </span>
+                )
+              : undefined}
           </Select.Trigger>
           <Select.Popup>
             {options.map(item => (
@@ -525,12 +533,16 @@ function DirectoryEnrollmentControls({
               disabled={pending}
               xstyle={styles.fullWidth}
             >
-              {selectedDirectory ? (
-                <Select.Media>
-                  <AccessProviderIcon provider={selectedDirectory.provider} />
-                </Select.Media>
-              ) : null}
-              <Select.Value />
+              {selectedDirectory
+                ? () => (
+                    <span {...stylex.props(styles.connectionName)}>
+                      <Select.Media>
+                        <AccessProviderIcon provider={selectedDirectory.provider} />
+                      </Select.Media>
+                      <span {...stylex.props(truncationStyles.singleLine)}>{selectedDirectory.name}</span>
+                    </span>
+                  )
+                : undefined}
             </Select.Trigger>
             <Select.Popup>
               {availableDirectories.map(dir => (
