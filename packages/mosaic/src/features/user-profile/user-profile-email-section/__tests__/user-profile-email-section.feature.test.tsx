@@ -219,7 +219,10 @@ describe('the user profile email section', () => {
     const pending = fapiEmailAddress({ id: 'idn_pending', email_address: 'pending@example.com' });
     serveFapi(signedInWithEmails([PRIMARY, pending], verifiesByLink));
     await renderWithClerk(
-      <InRoutingScope path='/modal/user'>
+      <InRoutingScope
+        routingKey='modal.user-profile'
+        modal
+      >
         <UserProfileEmailSection />
       </InRoutingScope>,
     );
@@ -233,7 +236,7 @@ describe('the user profile email section', () => {
     expect(body.get('strategy')).toBe('email_link');
     const returned = new URL(body.get('redirect_url') || '');
     expect(returned.origin + returned.pathname).toBe(window.location.origin + window.location.pathname);
-    expect(returned.searchParams.get('l.modal.user')).toBe('');
+    expect(hashSlot(returned.href, 'modal.user-profile')).toBe('/');
     expect(returned.searchParams.get('__clerk_mosaic_user_profile')).toBe('verify');
 
     prepare.release();
