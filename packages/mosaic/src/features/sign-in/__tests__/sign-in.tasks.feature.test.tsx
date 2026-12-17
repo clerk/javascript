@@ -1,0 +1,183 @@
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
+import type { SignInProps } from '../sign-in';
+import {
+  EMAIL,
+  PASSWORD,
+  passwordHeading,
+  renderSignIn,
+  RESET_BY_EMAIL,
+  RESET_SUCCESS,
+  resetToNewPassword,
+  returnFromGoogle,
+  startHeading,
+  startWithGoogle,
+  submitIdentifier,
+  submitNewPassword,
+  submitPassword,
+  visit,
+  waitOutResetSuccess,
+} from './sign-in.fixtures';
+
+const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
+const TASK_PATH = '/sign-in/tasks/choose-organization';
+const chooseOrganization = [{ key: 'choose-organization' as const }];
+
+const withTasks = (sessionTasks: Array<{ key: 'choose-organization' | 'setup-mfa' }>) => ({
+  signIn: { users: { [EMAIL]: { password: PASSWORD } }, oauth: { oauth_google: { identifier: EMAIL } }, sessionTasks },
+});
+
+const taskHeading = () => screen.findByRole('heading', { name: 'Create organization' });
+
+async function createOrganization(user: Awaited<ReturnType<typeof renderSignIn>>['user']) {
+  await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
+  await user.click(screen.getByRole('button', { name: 'Create organization' }));
+}
+
+async function signInWithPassword(page: string, props: SignInProps = {}, options?: Parameters<typeof renderSignIn>[2]) {
+  visit(page);
+  const rendered = await renderSignIn(withTasks(chooseOrganization), { ...PATH_ROUTING, ...props }, options);
+  await submitIdentifier(rendered.user);
+  await passwordHeading();
+  await submitPassword(rendered.user);
+  return rendered;
+}
+
+const pendingSession = fapiSession({
+  id: 'sess_pending',
+  user: fapiUser({ id: 'user_pending' }),
+  status: 'pending',
+  tasks: chooseOrganization,
+});
+
+describe('finishing a sign-in whose session has the organization task', () => {
+  it('shows the task in the card at /sign-in/tasks/choose-organization and navigates nowhere', async () => {
+    const { navigate } = await signInWithPassword('/sign-in');
+
+    expect(await taskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('lands on the after-sign-in URL once an organization is created', async () => {
+    const { user, navigate, container } = await signInWithPassword('/sign-in', { fallbackRedirectUrl: '/welcome' });
+
+    await taskHeading();
+    await createOrganization(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it('lands on redirect_url once an organization is created', async () => {
+    const { user, navigate } = await signInWithPassword('/sign-in?redirect_url=%2Fdashboard', {
+      fallbackRedirectUrl: '/welcome',
+    });
+
+    await taskHeading();
+    await createOrganization(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('shows the task in the card after a provider returns', async () => {
+    visit('/sign-in');
+    const started = await startWithGoogle(withTasks(chooseOrganization), PATH_ROUTING);
+
+    const { navigate } = await returnFromGoogle(started, PATH_ROUTING);
+
+    expect(await taskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows the task after the reset success message', async () => {
+    visit('/sign-in');
+    const { user, navigate } = await renderSignIn(
+      {
+        signIn: {
+          users: { [EMAIL]: { password: PASSWORD, firstFactors: RESET_BY_EMAIL } },
+          sessionTasks: chooseOrganization,
+        },
+      },
+      PATH_ROUTING,
+    );
+    await submitIdentifier(user);
+    await passwordHeading();
+    await resetToNewPassword(user);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    await submitNewPassword(user);
+    expect(await screen.findByText(RESET_SUCCESS)).toBeInTheDocument();
+    await waitOutResetSuccess();
+
+    expect(await taskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
+    expect(screen.queryByText(RESET_SUCCESS)).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes to the task URL the application set, without showing the task', async () => {
+    const { navigate } = await signInWithPassword(
+      '/sign-in',
+      {},
+      { taskUrls: { 'choose-organization': '/onboarding/organization' } },
+    );
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/onboarding/organization'));
+    expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
+  });
+
+  it('hands a setup-mfa task to its route, as before', async () => {
+    visit('/sign-in');
+    const { user, navigate } = await renderSignIn(withTasks([{ key: 'setup-mfa' }]), PATH_ROUTING);
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/sign-in#/tasks/setup-mfa'));
+    expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
+  });
+});
+
+describe('arriving with the organization task pending', () => {
+  it.each([
+    { mode: 'multi-session', singleSession: false, page: '/sign-in' },
+    { mode: 'single-session', singleSession: true, page: '/sign-in' },
+    { mode: 'multi-session', singleSession: false, page: '/sign-in/factor-one' },
+    { mode: 'multi-session', singleSession: false, page: '/sign-in/tasks/setup-mfa' },
+  ])('shows the task from $page in $mode mode and replaces the route', async ({ singleSession, page }) => {
+    visit(page);
+    const entries = window.history.length;
+    const { navigate } = await renderSignIn(
+      {
+        environment: fapiEnvironment({ auth_config: { single_session_mode: singleSession } }),
+        client: fapiClient([pendingSession]),
+      },
+      PATH_ROUTING,
+    );
+
+    expect(await taskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
+    expect(window.history.length).toBe(entries);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('opening the task route signed out', () => {
+  it('shows start and replaces the route', async () => {
+    visit(TASK_PATH);
+    const entries = window.history.length;
+    await renderSignIn({}, PATH_ROUTING);
+
+    expect(await startHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+    expect(window.history.length).toBe(entries);
+  });
+});

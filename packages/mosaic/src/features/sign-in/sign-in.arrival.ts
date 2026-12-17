@@ -1,10 +1,10 @@
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
-import type { SignInRoute } from './sign-in.routes';
+import type { SignInRoute, SignInTaskKey } from './sign-in.routes';
 import type { SignInStatus } from './sign-in.types';
 
 export interface SignInArrivalFacts {
-  session: AuthSessionPhase<never>;
+  session: AuthSessionPhase<SignInTaskKey>;
   isSingleSession: boolean;
   route: SignInRoute;
   status: SignInStatus;

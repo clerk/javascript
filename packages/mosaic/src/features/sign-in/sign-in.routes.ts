@@ -1,3 +1,5 @@
+import type { SessionTask } from '@clerk/shared/types';
+
 import type { RouteName } from '../../routing/routes';
 import type { AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import type { SignInNext, SignInResult, SignInStatus } from './sign-in.types';
@@ -9,9 +11,23 @@ export const signInRoutes = {
   clientTrust: 'client-trust',
   resetPassword: 'reset-password',
   ssoCallback: 'sso-callback',
+  taskChooseOrganization: 'tasks/choose-organization',
 } as const;
 
 export type SignInRoute = RouteName<typeof signInRoutes>;
+
+// Sign-up names its one task in a type. Sign-in keys a table, so hosting another task is one row here.
+// TODO: Host setup-mfa and reset-password once their features have a flow to embed.
+const TASK_ROUTES = {
+  'choose-organization': 'taskChooseOrganization',
+} as const satisfies Partial<Record<SessionTask['key'], SignInRoute>>;
+
+/** The session tasks the card shows on its own route. Any other task leaves for its URL. */
+export type SignInTaskKey = keyof typeof TASK_ROUTES;
+
+export function isSignInTaskKey(key: string): key is SignInTaskKey {
+  return Object.hasOwn(TASK_ROUTES, key);
+}
 
 const STATUS_NEXT = {
   complete: 'finish',
@@ -36,6 +52,7 @@ function hasScreen(route: SignInRoute, result: SignInResult): boolean {
     case 'clientTrust':
       return Boolean(result.factorTwo.startingMethod);
     case 'ssoCallback':
+    case 'taskChooseOrganization':
       return false;
   }
 }
@@ -45,7 +62,7 @@ function screenRouteFor(result: SignInResult): SignInRoute {
   return next !== 'finish' && next !== 'stay' && hasScreen(next, result) ? next : 'start';
 }
 
-const NO_OVERRIDE: AuthSessionOverride<never> = { type: 'none' };
+const NO_OVERRIDE: AuthSessionOverride<SignInTaskKey> = { type: 'none' };
 
 /**
  * What the flow does with a result a screen on `from` returned. A status with no screen yet stays. A move replaces
@@ -66,20 +83,24 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
 }
 
 /**
- * The route the flow shows. Factor-one needs a sign-in past its identifier with a method the screen draws or with no
- * first factors at all, and stays for any later status, as `ui`'s does, except a new password, whose verified code
- * FAPI will not take again. Factor-two, the new-device check and the new
- * password form each need the sign-in to be waiting on them, and a sign-in waiting on another of them moves there. The
- * new password form also stays for a second factor while a reset code's reset is under way, so the reset's own move is
- * the only one and browser Back from factor-two shows the form again. A complete sign-in lists no factors, and keeps
- * its route while its session activates or after activating fails. A provider's return is held while it is settled,
- * then moves to the route for the sign-in's status, or to start when the status has no screen.
+ * The route the flow shows. A pending task the card hosts shows on its route, whatever was opened. Factor-one needs a
+ * sign-in past its identifier with a method the screen draws or with no first factors at all, and stays for any later
+ * status, as `ui`'s does, except a new password, whose verified code FAPI will not take again. Factor-two, the
+ * new-device check and the new password form each need the sign-in to be waiting on them, and a sign-in waiting on
+ * another of them moves there. The new password form also stays for a second factor while a reset code's reset is
+ * under way, so the reset's own move is the only one and browser Back from factor-two shows the form again. A complete
+ * sign-in lists no factors, and keeps its route while its session activates or after activating fails. A provider's
+ * return is held while it is settled, then moves to the route for the sign-in's status, or to start when the status
+ * has no screen.
  */
 export function correctRoute(
   route: SignInRoute,
-  override: AuthSessionOverride<never>,
+  override: AuthSessionOverride<SignInTaskKey>,
   result: SignInResult,
 ): SignInRoute {
+  if (override.type === 'task') {
+    return TASK_ROUTES[override.key];
+  }
   if (override.type !== 'none' || route === 'start') {
     return route;
   }

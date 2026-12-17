@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AuthSessionOverride } from '../../auth-flow/auth-flow.types';
-import type { SignInRoute } from '../sign-in.routes';
+import type { SignInRoute, SignInTaskKey } from '../sign-in.routes';
 import { correctRoute, nextFor } from '../sign-in.routes';
 import type { SignInFactorTwoMethod, SignInResult } from '../sign-in.types';
 
@@ -16,6 +16,11 @@ const TOTP = { id: 'totp', strategy: 'totp' } as const;
 const STAY = { type: 'stay' } as const;
 const FINISH = { type: 'finish', sessionId: 'sess_1', afterReset: false } as const;
 const FINISH_AFTER_RESET = { ...FINISH, afterReset: true } as const;
+
+type Override = AuthSessionOverride<SignInTaskKey>;
+
+const overrideOf = (type: Override['type']): Override =>
+  type === 'task' ? { type, key: 'choose-organization' } : { type };
 
 const resultOf = (
   status: SignInResult['status'],
@@ -145,7 +150,7 @@ describe('nextFor', () => {
 });
 
 describe('correctRoute', () => {
-  it.each<[string, SignInRoute, AuthSessionOverride<never>['type'], SignInResult, SignInRoute]>([
+  it.each<[string, SignInRoute, Override['type'], SignInResult, SignInRoute]>([
     ['always shows start', 'start', 'none', resultOf('first_factor', PASSWORD), 'start'],
     [
       'sends factor-one with no sign-in to start',
@@ -353,7 +358,29 @@ describe('correctRoute', () => {
     ['keeps the route while finishing holds it', 'factorOne', 'hold', resultOf('identifier', null), 'factorOne'],
     ['keeps the route while leaving', 'factorOne', 'leave', resultOf('identifier', null), 'factorOne'],
     ['keeps the route once done', 'factorOne', 'done', resultOf('identifier', null), 'factorOne'],
+    ['moves start to a pending task', 'start', 'task', resultOf('identifier', null), 'taskChooseOrganization'],
+    [
+      'moves a sign-in route to a pending task',
+      'factorTwo',
+      'task',
+      resultOf('second_factor', PASSWORD, { secondFactor: TOTP }),
+      'taskChooseOrganization',
+    ],
+    [
+      'keeps the task route while the flow holds',
+      'taskChooseOrganization',
+      'hold',
+      resultOf('complete', null),
+      'taskChooseOrganization',
+    ],
+    [
+      'moves the task route to start once signed out',
+      'taskChooseOrganization',
+      'none',
+      resultOf('identifier', null),
+      'start',
+    ],
   ])('%s', (_name, route, override, result, shown) => {
-    expect(correctRoute(route, { type: override } as AuthSessionOverride<never>, result)).toBe(shown);
+    expect(correctRoute(route, overrideOf(override), result)).toBe(shown);
   });
 });

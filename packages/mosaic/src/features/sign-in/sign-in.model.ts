@@ -12,10 +12,12 @@ import { isDevelopmentFromPublishableKey } from '@clerk/shared/keys';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type {
   EmailCodeFactor,
+  LoadedClerk,
   OAuthStrategy,
   PhoneCodeFactor,
   PreferredSignInStrategy,
   ResetPasswordCodeFactor,
+  SessionTask,
   SignedInSessionResource,
   SignInFactor,
   SignInFutureResource,
@@ -38,7 +40,7 @@ import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRedirects } from './sign-in.redirects';
-import type { signInRoutes } from './sign-in.routes';
+import { isSignInTaskKey, type signInRoutes, type SignInTaskKey } from './sign-in.routes';
 import type { SignInModelScope, SignInProviderProps } from './sign-in.scope.model';
 import type {
   SignInCodeMethod,
@@ -159,7 +161,9 @@ export interface SignInSsoCallbackModel {
 export interface SignInReadyModel {
   status: 'ready';
   result: SignInResult;
-  session: AuthSessionPhase<never>;
+  session: AuthSessionPhase<SignInTaskKey>;
+  /** Where a finished sign-in lands, and where a task the card shows lands once it is done. */
+  afterSignInUrl: string;
   /** True while `setActive` runs. It starts before `session` says the session is activating. */
   isSetActiveRunning: boolean;
   isSingleSession: boolean;
@@ -171,7 +175,7 @@ export interface SignInReadyModel {
   ssoCallback: SignInSsoCallbackModel;
   /** Activates the session and lands on the URL `landing` names, or on the URL of the session's task. */
   finish: (sessionId: string, landing: SignInLanding) => Promise<void>;
-  /** Sends a visitor who arrived signed in to the session's task, or to the after-sign-in URL. */
+  /** Sends a visitor who arrived signed in to the URL of a task the card does not show, or to the after-sign-in URL. */
   leave: () => void;
 }
 
@@ -284,11 +288,24 @@ function toResult(
     : { status: 'unknown', ...factors };
 }
 
-function toSessionPhase(session: SignedInSessionResource | null | undefined): AuthSessionPhase<never> {
+function taskInFlow(clerk: LoadedClerk, task: SessionTask | undefined): SignInTaskKey | undefined {
+  return task && isSignInTaskKey(task.key) && !clerk.__internal_getOption('taskUrls')?.[task.key]
+    ? task.key
+    : undefined;
+}
+
+function toSessionPhase(
+  clerk: LoadedClerk,
+  session: SignedInSessionResource | null | undefined,
+): AuthSessionPhase<SignInTaskKey> {
   if (session === null) {
     return { type: 'none' };
   }
-  return session === undefined ? { type: 'activating' } : { type: 'active' };
+  if (session === undefined) {
+    return { type: 'activating' };
+  }
+  const task = taskInFlow(clerk, session.currentTask);
+  return task ? { type: 'task', key: task } : { type: 'active' };
 }
 
 export function useSignInModel({ redirects, routing, provider }: SignInModelOptions): SignInModel {
@@ -356,7 +373,8 @@ export function useSignInModel({ redirects, routing, provider }: SignInModelOpti
   return {
     status: 'ready',
     result: scope.result,
-    session: toSessionPhase(session),
+    session: toSessionPhase(clerk, session),
+    afterSignInUrl: urls.afterSignIn,
     isSetActiveRunning: clerk.__internal_setActiveInProgress,
     isSingleSession: environment.authConfig.singleSessionMode,
     app: {
@@ -374,7 +392,7 @@ export function useSignInModel({ redirects, routing, provider }: SignInModelOpti
         session: sessionId,
         navigate: navigateAfter(router, urls[landing], {
           taskUrl: task => taskUrlFor(clerk, task, urls.signIn),
-          keepsTask: () => false,
+          keepsTask: task => Boolean(taskInFlow(clerk, task)),
         }),
       }),
     leave: () => {
