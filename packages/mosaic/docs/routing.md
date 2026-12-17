@@ -1,6 +1,19 @@
 # Routing
 
+Read this when you build a component with pages or steps of its own, one that reads a param from the URL, or a modal, or change where any of them keeps its place.
+
+Worked examples: `src/features/sign-up/sign-up.tsx` (routes), `src/features/waitlist/waitlist.tsx` (reads the URL, no routes), `src/features/user-profile/user-profile.modal.ts` with its `user-profile.modal-content.tsx` (a modal).
+
 How a Mosaic component keeps its place in the page's location, and how a host or a modal puts it there. The reasoning is in the [decision records](edrs/README.md); this guide is about using what they decided.
+
+## Rules
+
+- Derive the page or step from `route`, and change it with `go`. Never copy it into state.
+- Render the component's `fallback` while `route` is undefined, or while `useUrlReady()` is false.
+- Never read `window.location` in a feature. Read params with `useSearchParams()`, after the wait.
+- Give `useRouterScope` the component's public `name`, which its warnings use, and pass on `routing`, `path` and `routingKey`.
+- Say on every modal whether it `canBeInUrl`, and start its key with `modal.`.
+- Build the URL a redirect comes back to with `useReturnUrl()`.
 
 ## The model
 
@@ -19,7 +32,7 @@ The same component code runs in every mode. The host, not the component, decides
 
 A page has one default slot, and the routed component without a `routingKey` uses it: the pathname under `path`, `#/security`, `?route=/security`, or in virtual mode nothing, with returns from a redirect coming back through `#/security`. A page with one routed component needs nothing more, and its URLs look as they did with the legacy components.
 
-Every other routed component on the page takes a `routingKey` and keeps its segment under it, `#billing=/plans` or `?billing=/plans`. In virtual mode a key names its segment in memory and its returns, `#billing=/plans`. Two components in the default slot, or two with one key, keep correcting each other, and Mosaic warns with both their names. That holds in virtual mode too: nothing shows in the URL, but the two would share one segment, and a link or a return from a redirect uses the key to open the right one. A key starts with a letter or digit and holds only letters, digits, `.`, `-` and `_`; it cannot be a param Clerk's own URLs carry, such as `redirect_url`, the initial values or anything starting with `__clerk_`, or the provider's `queryParam`. Path mode takes no key: the pathname under `path` is the component's own.
+Every other routed component on the page takes a `routingKey` and keeps its segment under it, `#billing=/plans` or `?billing=/plans`. In virtual mode a key names its segment in memory and its returns, `#billing=/plans`. Two components in the default slot, or two with one key, share one route, so navigating in one can move the other, and Mosaic warns with both their names. That holds in virtual mode too: nothing shows in the URL, but the two would share one segment, and a link or a return from a redirect uses the key to open the right one. A key starts with a letter or digit and holds only letters, digits, `.`, `-` and `_`; it cannot be a param Clerk's own URLs carry, such as `redirect_url`, the initial values or anything starting with `__clerk_`, or the provider's `queryParam`. Path mode takes no key: the pathname under `path` is the component's own.
 
 ## URL modes
 
@@ -64,17 +77,29 @@ const routes = {
   statement: 'billing/statement/:statementId',
 } as const;
 
-const { route, params, go, scope } = useRouterScope(routes, { routing, path, routingKey, root: 'account' });
+const { route, params, go, scope } = useRouterScope(routes, {
+  routing,
+  path: mountPath(routing, path, '/account', 'Account'),
+  routingKey,
+  name: 'Account',
+  root: 'account',
+});
+
+if (route === undefined) {
+  return fallback;
+}
 ```
+
+`routing` is fixed for as long as a component is mounted, so a public component renders this one with `key={routing}`. `mountPath` warns when `path` is missing in path mode and uses its third argument.
 
 - `root` is the route that lives at the root of the slot. `go(root)` writes the segment with no parts, and parts nothing matches show the root and are corrected to it.
 - `notFound(parts)` may name the route unknown parts go to instead of the root, as the combined profile does for an unknown organization page.
 - `route` is a name from the table, or `undefined` while the component has to wait: render its `fallback` then. It waits for the URL on its own ([Wait for the URL](#wait-for-the-url)). If the table depends on data that has not arrived, pass `ready: false` until it has; nothing is written meanwhile, so parts the table cannot match yet are kept.
-- `go('statement', { statementId })` writes the parts for a name. Param types come from the pattern. There is no way to navigate to a URL from here; anything outside the segment is an exit through `clerk-js`.
+- `go('statement', { statementId })` writes the parts for a name. Param types come from the pattern. A third argument, `{ replace: true }`, leaves no history entry, for a move the user did not make. There is no way to navigate to a URL from here; anything outside the segment is an exit through `clerk-js`.
 - A pattern literal is written decoded, `api keys` not `api%20keys`; `:name` captures a part, `:name?` may be absent. The pattern `''` is the root itself. A part may contain any character except a slash.
 - Render `<MosaicRoutingScope scope={scope}>` around children that route inside the segment. They call `useRouter()` and get the owner's `route`, `params` and `go`, never redirecting on their own. `useRouter<typeof routes>()` types the names; an owner module can export that as a hook beside its table.
 
-One owner per slot on a page. Two owners of one slot keep correcting each other, and Mosaic warns; give one of them a `routingKey`.
+A route the component's state does not allow, such as a code step with nothing to verify, is corrected with `useRouteGuard` (`src/routing/use-route-guard.ts`).
 
 ## Wait for the URL
 
@@ -82,7 +107,7 @@ A link from outside carries its route and Clerk's params in the hash, and Mosaic
 
 - A component with routes gets this from `useRouterScope`: `route` is `undefined` until then.
 - A component without routes that reads the URL, such as `Waitlist`, calls `useUrlReady()`. It takes no slot and no `routingKey`.
-- Read params with `useSearchParams()`, in a component that renders only after the wait. It returns the page's query string and follows it, in any framework.
+- Read params with `useSearchParams()`, in a component that renders only after the wait. It returns the page's query string and follows it, in any framework. Call it from the model of the inner component; `Waitlist` reads it there, shortened here.
 
 ```tsx
 export function Waitlist(props: WaitlistProps) {
@@ -95,6 +120,8 @@ function WaitlistContent(props: WaitlistProps) {
   // …
 }
 ```
+
+Outside production `useSearchParams()` throws until something on the page has finished waiting, so a test that renders a model on its own has to render it under a component that waits.
 
 With nothing in the hash for it, a component is ready before the browser paints. When the host's router never applies a change, it stops waiting after a second.
 
@@ -127,6 +154,17 @@ export const userProfileModal = defineModalSurface<UserProfileModalOptions>({
 });
 ```
 
+The content is the default export of the file `load` imports. It gets `ModalContentProps`: the `options`, `close`, and the `routing` and `routingKey` of the modal. Content with routes passes both on, since without the key it would take the page's default slot; content without routes leaves them.
+
+```tsx
+export default function UserProfileModalContent({ options, close, routing, routingKey }: ModalContentProps<Options>) {
+  const { route } = useRouterScope(routes, { routing, routingKey, name: 'UserProfile', root: 'account' });
+  // …
+}
+```
+
+Mount the surface once, above everything that opens it. Mosaic's own go in `modalSurfaces` in `src/mosaic-provider.tsx`, which renders them for the whole app; any other is mounted with `<myModal.Host>` around the tree.
+
 `useModal(userProfileModal).open({ page: 'security' })` opens a profile on a page. A segment written from outside, by a route in the hash or a URL, opens the modal too, and its content loads whenever it is open. The handle has `open`, `close` and `preload` and nothing that reads: a modal's reads and its dialog render beside the app in a `Suspense` boundary of their own, so a modal never holds up the page. Content that suspends needs a boundary of its own inside the modal.
 
 Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on the provider puts the ones that can be in the URL in the query string, `'hash'` in the hash. Those are the profiles, under `modal.profile`, `modal.user-profile` and `modal.organization-profile`. An app that wants to link to a modal picks one of these modes; a virtual modal has no address an app can rely on. In the URL modes opening pushes a history entry and closing replaces it, so Back closes the modal and a URL with its entry opens it. Modals never use the pathname. In every mode a modal closes when the host moves to another pathname, even when the navigation carries its entry along; a change of the query string or the hash alone leaves it open. A URL in hash or query mode can carry segments for more than one modal, so two can be open at once; the host keeps them in opening order and an outside press or Escape closes the one on top only.
@@ -152,13 +190,13 @@ const returnUrl = useReturnUrl();
 await user.createExternalAccount({ strategy, redirectUrl: returnUrl() });
 ```
 
-`returnUrl()` returns the page's absolute URL as it is when called, with the owner's current page and its params written in its own place: the pathname, its query param or its hash slot, and for a component in virtual mode the hash slot a hash-mode component with its key would use. A return to a page owner's root writes nothing, since the component starts there. A component that renders on several pages comes back to the one it was used on. `returnUrl(name, params)` names another page of the owner's instead, typed like `go` through `useReturnUrl<typeof routes>()`. It never navigates. Outside a scope it returns the page's URL unchanged. Call it from a handler: it throws where there is no `window`. A host that cannot redirect the page, a desktop app, returns through `__internal_oauthTransport` instead, as the connected accounts section does.
+`returnUrl()` returns the page's absolute URL as it is when called, with the owner's current page and its params written in its own place: the pathname, its query param or its hash slot, and for a component in virtual mode the hash slot a hash-mode component with its key would use. A return to a page owner's root writes nothing, since the component starts there. A component that renders on several pages comes back to the one it was used on. `returnUrl(name, params)` names another page of the owner's instead, typed like `go` through `useReturnUrl<typeof routes>()`, and a third argument, `{ query }`, brings params back with it. It never navigates. Outside a scope it returns the page's URL unchanged. Call it from a handler: it throws where there is no `window`. A host that cannot redirect the page, a desktop app, returns through `__internal_oauthTransport` instead, as the connected accounts section does.
 
 What comes back is the route and nothing else. A modal reopened from the hash gets the provider's `profile` options, a flow's machine starts in its first state, and a section reads its resources again, which is what shows the result of the redirect. The profile sections that redirect return to the page of the profile they left, modal or inline.
 
 ## Seeing it run
 
-The swingset has a Routing section at `/routing`, `packages/swingset/src/app/(explorer)/routing`, that shows every mode on components with nothing in them but routing: a page with host links into its steps, two components side by side, a modal and a modal on a modal, tabs in the pathname, multiple tabs on one page, and a page with modals opened from inside it. None of it needs a session. The live user profile and switcher pages keep a mode switch for the real components.
+The swingset has a Routing section at `/routing`, `packages/swingset/src/app/(explorer)/routing`, that shows every mode on components with nothing in them but routing. None of it needs a session. The live user profile and switcher pages keep a mode switch for the real components.
 
 ## Tests
 

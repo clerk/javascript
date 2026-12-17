@@ -17,8 +17,12 @@ There is no step machine and no local copy of the step. What the step can't say 
 The route and the step can disagree: the user went back, opened an old link, or the sign-in reset. A route the step allows stays. Any other route is replaced with the step's route, so the screen and the route never drift. `unknown` shows "Start over" on whatever route it's on.
 
 ```tsx
+// In the wrapper, above the model
+const router = useRouterScope(signInRoutes, { routing, path, routingKey, name: 'SignIn', root: 'start' });
+
+// In the controller, which gets the router once the model is ready
 const { step } = model;
-const { route } = useRouterScope(signInRoutes, { routing, path, root: 'start' });
+const { route } = router;
 const shown = step.type === 'unknown' ? undefined : allowedRoute(route, step) ? route : routeFor(step);
 ```
 
@@ -27,7 +31,7 @@ The flow's `*.routes.ts` exports this rule as one function, so the controller an
 - `routeFor(step)` returns the step's route, from the lists below. Sign-up's also takes the current route, so a verify step reached from `continue` stays under it.
 - `allowedRoute(route, step)` is `true` for `start`, for the wallet chooser (`wallets`), for the step's own route, and for `continue` while sign-up verifies, so the user can edit a field. That also keeps a sign-up opened on `/sign-up/continue` on `continue` when it still needs fields and an email code, where `ui` lands. Sign-up's `correctRoute` also keeps the email route while the sign-up has an email link to wait on, so the link screen's wait moves the tab and the step does not ([Mount the screen](#mount-the-screen)). Sign-up's `correctRoute` treats `wallets` as `start` when there is no Solana wallet to choose, on an instance without Solana or during an invitation's sign-up, so the route never shows an empty card. `complete` and `transfer` have no route, so they allow any route: the current screen stays up while `next` runs, and shows the error if it fails.
 - The component that owns the route table computes the screen during render, and passes the route shown to `useRouteGuard`, which replaces a route the step does not allow so the stored route never keeps it. It is a guard, not a route table that changes with the step: the route exists, the flow is just not ready for it.
-- This runs once the model is `ready`, and after Clerk loads there is always a step. Until then the scope gets `ready: false`, so a starting route like `factor-one` isn't reset to `start`.
+- This runs once the model is `ready`, and after Clerk loads there is always a step. Until then the wrapper renders `fallback` inside the scope, so no guard runs. A starting route like `factor-one` is in the table, so the scope keeps it.
 
 ## Mount the screen
 

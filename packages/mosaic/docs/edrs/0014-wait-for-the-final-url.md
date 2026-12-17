@@ -4,7 +4,7 @@ title: 'Render nothing but the fallback until the URL is final'
 summary: 'A component that uses the URL renders only its fallback until what the hash holds has moved and the host has rendered it. useRouterScope reports no route before then; a component without routes asks useUrlReady, then reads useSearchParams.'
 status: accepted
 implementation: shipped
-implementation_note: 'src/routing/use-url.ts and src/routing/use-router.ts wait; LinkConsumer in src/routing/link-consumer.tsx hands over. SignIn, SignUp, the profiles and Waitlist use it. Models that read the query through useMosaicRouter().getSearchParams() have not moved to useSearchParams.'
+implementation_note: 'src/routing/use-url.ts and src/routing/use-router.ts wait; LinkConsumer in src/routing/link-consumer.tsx hands over. SignIn, SignUp, the profiles and Waitlist use it. Models that read the query through useMosaicRouter().getSearchParams() have not moved to useSearchParams, and the email link status in user-profile-email-section.model.ts reads the window because it runs above the wait.'
 date: 2026-12-16
 authors:
   - 'Fredrik Höglund <fredrik@clerk.dev>'

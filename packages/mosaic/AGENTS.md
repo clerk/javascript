@@ -63,7 +63,7 @@ Before you change a file that matches a pattern below, read its guide, even for 
 - `src/**/*.view.tsx` → [Views](docs/views.md)
 - `src/**/*.doc.ts`, `src/docs-schema.ts` → [Agent docs](docs/agent-docs.md)
 - `src/**/__tests__/**`, `src/**/*.test.ts(x)`, `src/**/*.test-d.ts` → [Testing](docs/testing.md)
-- `src/routing/**`, `src/modals/modal-host.tsx` → [Routing decisions](docs/edrs/README.md)
+- `src/routing/**`, `src/modals/**` → [Routing decisions](docs/edrs/README.md)
 
 ## Layers in one paragraph
 

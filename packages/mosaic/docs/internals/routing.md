@@ -136,7 +136,7 @@ The URL is attacker-controlled input: anyone can send a user a link. That covers
 
 ### Boundaries
 
-- The location is the encoding boundary. It splits on the encoded form, decodes once per part, and encodes once per part on write. A malformed escape reads as no parts. Nothing else in Mosaic calls `decodeURIComponent` or `encodeURIComponent` on anything that came from a URL
+- The location is the encoding boundary, and decodes once. The pathname and the hash's default path are split, then decoded part by part; a malformed escape there reads as no parts. Query and keyed hash values are decoded by `URLSearchParams`, then split; a malformed escape there becomes a literal character. Parts are encoded once each on write. Nothing else in Mosaic calls `decodeURIComponent` or `encodeURIComponent` on anything that came from a URL
 - The codec is representation-free. It matches decoded literals against decoded parts and captures params verbatim. It never sees a URL string, so it cannot take part in a double decode, and it never throws on input, only on a bad pattern, which is ours
 - The router takes names, never URLs. `go(name, params)` can only produce parts inside the component's own route table, so a step cannot leave the segment, carry an unchecked string, or skip the codec
 - Exits are clerk-js's. Anything that navigates outside the segment is a full URL handed to clerk-js, which rewrites disallowed protocols, applies the cross-origin rules and decorates the URL. Mosaic never reimplements those checks
@@ -144,10 +144,10 @@ The URL is attacker-controlled input: anyone can send a user a link. That covers
 
 ### Guarantees
 
-- Encoding cannot change which route matches. A part cannot hold a slash: query and hash values are decoded once, through `URLSearchParams`, before they are split, and a framework adapter may only offer a decoded path. The router refuses to write a param with a slash, and every codec refuses a part with one
+- Mosaic never writes a part that holds a slash: the router refuses a param with one, and every codec refuses to write one. A param read from the pathname or from `#/…` can still hold one, if the URL had `%2F`, so nothing may assume that a param has no slash
 - A param is either fully decoded, exactly once, or absent. There is no state in which a value is half decoded or still encoded
 - Build and parse round-trip for any string without a slash, including percent signs, plus signs and non-ASCII. Each location carries that test
-- Input never throws. Malformed escapes give no parts and unknown segments give no route; both render the component's fallback page
+- Input never throws. Whatever a malformed escape reads as, a segment that matches no route renders the component's fallback page
 - Pattern literals are written decoded. `compilePattern` throws on a percent-encoded literal, so a pattern cannot be written in a way that matches differently from how it reads
 
 ### Rules for code outside the routing layer

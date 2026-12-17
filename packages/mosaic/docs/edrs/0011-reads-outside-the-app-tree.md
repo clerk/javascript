@@ -40,7 +40,7 @@ Rejected:
 
 A read that serves Mosaic itself sits in a boundary of its own beside the app; a read that serves a component is that component's, in its own render.
 
-- `ModalSurfaceHost` wraps the app. It provides the handle, `open`, `close` and `preload`, and holds the last `open()` request, `{ options, container }` or none. `open()` stores a new request object and writes the segment, `close()` clears both. It renders `{children}` and then `ModalSurfaceRoute` in a `null` boundary.
+- `ModalSurfaceHost` wraps the app. It provides the handle, `open`, `close` and `preload`, and holds the last `open()` request, `{ options, portal }` or none. `open()` stores a new request object and writes the segment, `close()` clears both. It renders `{children}` and then `ModalSurfaceRoute` in a `null` boundary.
 - `ModalSurfaceRoute` reads the segment and the host pathname, tells the opening and closing edges apart, closes the modal through the handle's `close()` when the pathname changes, and renders the dialog. It remembers the request it took; a request it has not taken gives the content its options, any other opening starts with none. What the content shows is its own state, so it survives the exit transition.
 - The outer boundary is for the open and closed read only. A suspension inside a modal's content needs a boundary of its own, which may become public API.
 - The `LinkConsumer` of [MEDR-0013](./0013-routes-in-the-hash.md) is a component for the same reason, rendered once per provider. It reads the hash and the pathname.
