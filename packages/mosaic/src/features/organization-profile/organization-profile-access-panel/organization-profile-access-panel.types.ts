@@ -35,6 +35,7 @@ export interface AccessPolicyListPage {
   page: number;
   pageSize: number;
   totalCount: number;
+  isLoading?: boolean;
   isFetching?: boolean;
   isError?: boolean;
   onPageChange?: (page: number) => void;

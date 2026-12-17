@@ -76,6 +76,7 @@ function toPolicyPage(
     page: query.page,
     pageSize: DEFAULT_ACCESS_PAGE_SIZE,
     totalCount: query.count,
+    isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
     onPageChange: query.fetchPage,
@@ -336,7 +337,7 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
     enabled: canAccess && canConfigureDirectorySync && canManageRoles,
   });
 
-  if (!isLoaded || (canAccess && canReadPolicies && activePolicies.isLoading)) {
+  if (!isLoaded) {
     return { status: 'loading' };
   }
 

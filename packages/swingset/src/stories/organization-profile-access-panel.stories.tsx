@@ -1,5 +1,5 @@
+import { Button } from '@clerk/mosaic/components/button';
 import { AccessPanelContent } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel';
-import { AccessPanelSkeleton } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.skeleton';
 import type {
   AccessConnection,
   AccessDirectoryConnection,
@@ -17,9 +17,19 @@ import type {
   SsoManageModel,
   SsoSetupModel,
 } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.types';
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { space } from '@clerk/mosaic/tokens.stylex';
+import * as stylex from '@stylexjs/stylex';
+import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
+
+const styles = stylex.create({
+  loadingStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: space['4'],
+  },
+});
 
 export { default as __source } from './organization-profile-access-panel.stories?raw';
 
@@ -963,7 +973,52 @@ export function Empty() {
 }
 
 export function Loading() {
-  return <AccessPanelSkeleton />;
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!loading) {
+      return;
+    }
+    const timer = setTimeout(() => setLoading(false), 2000);
+    return () => clearTimeout(timer);
+  }, [loading]);
+
+  return (
+    <div {...stylex.props(styles.loadingStack)}>
+      <div>
+        <Button
+          color='neutral'
+          size='sm'
+          variant='outline'
+          disabled={loading}
+          onClick={() => setLoading(true)}
+        >
+          Reload
+        </Button>
+      </div>
+      <AccessPanelContent
+        data={{
+          ...baseData,
+          activePolicies: {
+            ...baseData.activePolicies,
+            isLoading: loading,
+          },
+          draftPolicies: {
+            ...baseData.draftPolicies,
+            isLoading: loading,
+          },
+          ssoConnections: {
+            ...baseData.ssoConnections,
+            isLoading: loading,
+          },
+          directories: {
+            ...baseData.directories,
+            isLoading: loading,
+          },
+        }}
+      />
+    </div>
+  );
 }
 
 export function Errors() {

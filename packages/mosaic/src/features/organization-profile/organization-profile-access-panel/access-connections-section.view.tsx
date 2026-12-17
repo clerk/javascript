@@ -123,7 +123,7 @@ function ConnectionsTableSection<T extends AccessConnection>({
 }) {
   const m = useMessages('organizationProfile').access;
   const { items, isLoading, isFetching, isError, onRetry } = page;
-  const showPagination = !isError && Math.ceil(page.totalCount / page.pageSize) > 1;
+  const showPagination = !isLoading && !isError && Math.ceil(page.totalCount / page.pageSize) > 1;
 
   return (
     <Section.Group>
@@ -138,6 +138,7 @@ function ConnectionsTableSection<T extends AccessConnection>({
               variant='outline'
               color='neutral'
               aria-label={addLabel}
+              disabled={isLoading}
               onClick={onAdd}
             >
               <Icon glyph={Plus} />
@@ -147,7 +148,7 @@ function ConnectionsTableSection<T extends AccessConnection>({
         ) : null}
       </Section.Header>
       <div {...stylex.props(styles.stepStack)}>
-        {isLoading && items.length === 0 ? (
+        {isLoading ? (
           <AccessConnectionsTableSkeleton
             label={title}
             loadingMessage={loadingMessage}

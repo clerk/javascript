@@ -389,7 +389,9 @@ describe('OrganizationProfileAccessPanel', () => {
     await renderWithClerk(<OrganizationProfileAccessPanel />);
 
     await user.click(await screen.findByRole('tab', { name: 'Connections' }));
-    await user.click(screen.getByRole('button', { name: 'Add SSO connection' }));
+    const addSsoButton = await screen.findByRole('button', { name: 'Add SSO connection' });
+    await waitFor(() => expect(addSsoButton).toBeEnabled());
+    await user.click(addSsoButton);
 
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
@@ -468,7 +470,9 @@ describe('OrganizationProfileAccessPanel', () => {
     await renderWithClerk(<OrganizationProfileAccessPanel />);
 
     await user.click(await screen.findByRole('tab', { name: 'Connections' }));
-    await user.click(screen.getByRole('button', { name: 'Add Directory Sync' }));
+    const addDirectoryButton = await screen.findByRole('button', { name: 'Add Directory Sync' });
+    await waitFor(() => expect(addDirectoryButton).toBeEnabled());
+    await user.click(addDirectoryButton);
 
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
@@ -555,7 +559,7 @@ describe('OrganizationProfileAccessPanel', () => {
 
     await user.click(await screen.findByRole('tab', { name: 'Connections' }));
     await user.click(await screen.findByRole('button', { name: 'Manage Okta Workforce' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
 
     expect(await screen.findByRole('heading', { name: 'Manage SSO connection' })).toBeInTheDocument();
     const nameInput = screen.getByLabelText('Name');
@@ -568,7 +572,7 @@ describe('OrganizationProfileAccessPanel', () => {
     expect(await screen.findByText('Okta Updated')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Manage Okta Updated' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
     await user.click(await screen.findByRole('button', { name: 'Delete connection' }));
     const confirmDialog = screen.getByRole('alertdialog');
     await user.click(within(confirmDialog).getByRole('button', { name: 'Delete connection' }));
@@ -635,8 +639,9 @@ describe('OrganizationProfileAccessPanel', () => {
     await renderWithClerk(<OrganizationProfileAccessPanel />);
 
     await user.click(await screen.findByRole('tab', { name: 'Connections' }));
+    await screen.findByText('Okta Workforce');
     await user.click(await screen.findByRole('button', { name: 'Manage Engineering directory' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
 
     expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/dir_scim_1')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Generate new token' }));
@@ -653,7 +658,9 @@ describe('OrganizationProfileAccessPanel', () => {
     const user = userEvent.setup();
     await renderWithClerk(<OrganizationProfileAccessPanel />);
 
-    await user.click(await screen.findByRole('button', { name: 'Add policy' }));
+    const addPolicyButton = await screen.findByRole('button', { name: 'Add policy' });
+    await waitFor(() => expect(addPolicyButton).toBeEnabled());
+    await user.click(addPolicyButton);
     expect(await screen.findByRole('heading', { name: 'Add policy' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add' }));
@@ -709,7 +716,9 @@ describe('OrganizationProfileAccessPanel', () => {
     const user = userEvent.setup();
     await renderWithClerk(<OrganizationProfileAccessPanel />);
 
-    await user.click(await screen.findByRole('button', { name: 'Add policy' }));
+    const addPolicyButton = await screen.findByRole('button', { name: 'Add policy' });
+    await waitFor(() => expect(addPolicyButton).toBeEnabled());
+    await user.click(addPolicyButton);
     await user.click(screen.getByRole('button', { name: 'Add' }));
     const addDialog = await screen.findByRole('dialog');
     await user.type(within(addDialog).getByLabelText('Domain'), 'sso-domain.com');

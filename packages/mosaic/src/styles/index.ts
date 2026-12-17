@@ -301,4 +301,3 @@ export { MembersTableTabView } from '../features/organization-profile/organizati
 export { InvitationsTableTabView } from '../features/organization-profile/organization-profile-members-panel/invitations-table-tab.view';
 export { RequestsTableTabView } from '../features/organization-profile/organization-profile-members-panel/requests-table-tab.view';
 export { OrganizationProfileAccessPanelView } from '../features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.view';
-export { AccessPanelSkeleton } from '../features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.skeleton';

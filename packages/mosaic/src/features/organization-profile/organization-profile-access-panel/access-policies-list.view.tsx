@@ -16,6 +16,7 @@ import { InformationCircle } from '../../../icons/glyphs/information-circle';
 import { Lock } from '../../../icons/glyphs/lock';
 import { fill, useMessages } from '../../../localization';
 import { AccessConnectionName } from './access-connection-name.view';
+import { AccessPoliciesTableSkeleton } from './organization-profile-access-panel.skeleton';
 import { styles } from './organization-profile-access-panel.styles';
 import type {
   AccessConnection,
@@ -57,6 +58,8 @@ export function AccessPoliciesListView({
   const m = useMessages('organizationProfile').access;
   const showDraftSection =
     canReadPolicies &&
+    !activePolicies.isLoading &&
+    !draftPolicies.isLoading &&
     (draftPolicies.items.length > 0 || draftPolicies.totalCount > 0 || Boolean(draftPolicies.isError));
 
   return (
@@ -67,7 +70,12 @@ export function AccessPoliciesListView({
         action={
           canReadPolicies && onAddPolicy ? (
             <Section.Actions>
-              <Button onClick={onAddPolicy}>{m.addPolicy}</Button>
+              <Button
+                disabled={activePolicies.isLoading}
+                onClick={onAddPolicy}
+              >
+                {m.addPolicy}
+              </Button>
             </Section.Actions>
           ) : null
         }
@@ -75,7 +83,7 @@ export function AccessPoliciesListView({
         page={
           canReadPolicies
             ? activePolicies
-            : { ...activePolicies, items: [], totalCount: 0, isFetching: false, isError: false }
+            : { ...activePolicies, items: [], totalCount: 0, isLoading: false, isFetching: false, isError: false }
         }
         paginationLabels={m.activePoliciesPagination}
         connections={connections}
@@ -117,7 +125,9 @@ function PoliciesSection({
   onManagePolicy?: (policy: AccessPolicy) => void;
   registerTrigger?: (policyId: string) => Ref<HTMLButtonElement>;
 }) {
-  const showPagination = canReadPolicies && !page.isError && Math.ceil(page.totalCount / page.pageSize) > 1;
+  const m = useMessages('organizationProfile').access;
+  const showPagination =
+    canReadPolicies && !page.isLoading && !page.isError && Math.ceil(page.totalCount / page.pageSize) > 1;
 
   return (
     <Section.Group>
@@ -129,14 +139,21 @@ function PoliciesSection({
         {action}
       </Section.Header>
       <div {...stylex.props(styles.stepStack)}>
-        <AccessPoliciesTable
-          label={title}
-          page={page}
-          canReadPolicies={canReadPolicies}
-          connections={connections}
-          onManagePolicy={onManagePolicy}
-          registerTrigger={registerTrigger}
-        />
+        {canReadPolicies && page.isLoading ? (
+          <AccessPoliciesTableSkeleton
+            label={title}
+            loadingMessage={m.loadingPolicies}
+          />
+        ) : (
+          <AccessPoliciesTable
+            label={title}
+            page={page}
+            canReadPolicies={canReadPolicies}
+            connections={connections}
+            onManagePolicy={onManagePolicy}
+            registerTrigger={registerTrigger}
+          />
+        )}
         {showPagination ? (
           <Pagination
             page={page.page}

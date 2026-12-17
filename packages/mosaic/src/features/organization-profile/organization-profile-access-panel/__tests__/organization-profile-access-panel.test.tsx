@@ -230,6 +230,36 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(onDirectoryRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps tabs interactive while tables are loading and renders skeletons inside each tab', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          data={{
+            activePolicies: { items: [], page: 1, pageSize: 10, totalCount: 0, isLoading: true },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0, isLoading: true },
+            ssoConnections: ssoPage([], { isLoading: true }),
+            directories: directoryPage([], { isLoading: true }),
+            onAddPolicy: vi.fn(),
+            onAddSsoConnection: vi.fn(),
+            onAddDirectoryConnection: vi.fn(),
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    expect(screen.getByRole('table', { name: 'Access policies' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Add policy' })).toBeDisabled();
+
+    await user.click(screen.getByRole('tab', { name: 'Connections' }));
+
+    expect(screen.getByRole('table', { name: 'SSO' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('table', { name: 'Directory Sync' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Add SSO connection' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add Directory Sync' })).toBeDisabled();
+  });
+
   it('renders empty states and hides Add controls when callbacks are omitted', async () => {
     const user = userEvent.setup();
     render(

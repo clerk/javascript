@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { useDirectorySetupModel, useSsoSetupModel } from './access-connection-setup.model';
 import { useDirectorySetupController } from './access-directory-setup.controller';
 import { AccessDirectorySetupView } from './access-directory-setup.view';
@@ -17,7 +19,6 @@ import { AccessSsoSetupView } from './access-sso-setup.view';
 import type { ActiveSetupModal } from './organization-profile-access-panel.controller';
 import { useAccessPanelController } from './organization-profile-access-panel.controller';
 import { useOrganizationProfileAccessPanelModel } from './organization-profile-access-panel.model';
-import { AccessPanelSkeleton } from './organization-profile-access-panel.skeleton';
 import type {
   AccessConnection,
   AccessDirectoryConnection,
@@ -584,14 +585,18 @@ function ConnectedAccessPanel({
   );
 }
 
-export function OrganizationProfileAccessPanel() {
+export interface OrganizationProfileAccessPanelProps {
+  fallback?: ReactNode;
+}
+
+export function OrganizationProfileAccessPanel({ fallback }: OrganizationProfileAccessPanelProps = {}) {
   const model = useOrganizationProfileAccessPanelModel();
 
   switch (model.status) {
     case 'hidden':
       return null;
     case 'loading':
-      return <AccessPanelSkeleton />;
+      return fallback ?? null;
     case 'ready':
       return (
         <ConnectedAccessPanel
