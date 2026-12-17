@@ -2,4 +2,4 @@
 '@clerk/react': patch
 ---
 
-Stop React Native apps from bundling `react-dom` and `react-dom/client` through `@clerk/react`. The package now resolves to a native entry under the `react-native` export condition, so `@clerk/expo` apps no longer evaluate the shared-module registration that only the web UI needs. Web entries are unchanged and still register the host React for `@clerk/ui`.
+Stop bundling `react-dom` in React Native apps that use `@clerk/expo`. This makes the native bundle smaller, and iOS and Android builds no longer fail when `react-dom` isn't installed. Web builds are unchanged.
