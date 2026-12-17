@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import type {} from '@vitest/browser-playwright';
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 
 import { Item } from '../../components/item';
 import { SwitcherItem } from '../../components/switcher/switcher-item';
@@ -12,6 +13,7 @@ describe('Interactive row pressed fills', () => {
     ['Item', Item.Root],
     ['SwitcherItem', SwitcherItem],
   ])('keeps the %s pressed fill while hovered', async (name, Row) => {
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
     render(<Row render={<button type='button' />}>{name}</Row>);
     const row = screen.getByRole('button', { name });
     row.style.setProperty('--cl-color-neutral-alpha-100', 'rgb(220, 220, 220)');
