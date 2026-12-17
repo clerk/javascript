@@ -12,15 +12,6 @@ export function createVirtualLocation(slot: Slot, actions: OwnerRegistryActions)
     write: parts => actions.write(id, parts),
     clear: () => actions.write(id, undefined),
     hasRendered: () => true,
-    own: hasRoute =>
-      actions.own({
-        slot: slotId(slot),
-        mode: 'virtual',
-        base: '',
-        modal: slot.modal,
-        scope: true,
-        name: slot.name,
-        hasRoute,
-      }),
+    own: hasRoute => actions.own({ ...slot, scope: true, hasRoute }),
   };
 }

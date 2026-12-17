@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { LinkConsumer } from './link-consumer';
 import type { HasRoute, SegmentParts } from './location';
-import type { RoutingMode } from './slot';
+import type { Slot } from './slot';
 import { virtualIdsOf } from './slot';
 
 /*
@@ -43,20 +43,15 @@ export type VirtualEntries = ReadonlyMap<string, SegmentParts>;
 
 export type VirtualWrite = (slot: string, parts: SegmentParts | undefined) => void;
 
-export interface Owner {
-  slot: string;
-  mode: RoutingMode;
-  base: string;
-  modal: boolean;
+export interface Owner extends Slot {
   scope: boolean;
-  name: string | undefined;
   hasRoute?: HasRoute;
 }
 
 export type Owners = ReadonlyArray<Owner>;
 
 export interface UrlUser {
-  settled: boolean;
+  knowsRoutes: boolean;
   onHandedOver: () => void;
 }
 
@@ -99,6 +94,8 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
         return next;
       });
     };
+    // Each list is kept twice. The state re-renders the provider, which runs the link consumer again.
+    // The variable is what the consumer reads, since it runs before React has rendered the new state.
     let current: Owners = [];
     let users: UrlUsers = [];
     let ready = false;
@@ -213,7 +210,7 @@ function describe(owner: Owner): string {
 function warnOnSharedSlots(owners: Owners): void {
   const holders = owners.filter(owner => !(owner.modal && owner.scope));
   for (const [index, first] of holders.entries()) {
-    const second = holders.slice(index + 1).find(owner => owner.slot === first.slot && !onDifferentPaths(first, owner));
+    const second = holders.slice(index + 1).find(owner => owner.key === first.key && !onDifferentPaths(first, owner));
     if (second !== undefined) {
       logger.warnOnce(
         `[Clerk] ${describe(first)} and ${describe(second)} on this page share a route, so one can open a page meant for the other. Give one of them its own routingKey, or its own path in path routing. This matters in virtual routing too: links, and returns from OAuth or an email, use the key to find the right component.`,

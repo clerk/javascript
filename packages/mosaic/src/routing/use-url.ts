@@ -16,14 +16,14 @@ const never = () => false;
 export interface UrlWaitOptions {
   holdsRoute?: (hash: string) => boolean;
   hasRendered?: () => boolean;
-  settled?: boolean;
+  knowsRoutes?: boolean;
   table?: RouteTable;
 }
 
 export function useUrlWait({
   holdsRoute = never,
   hasRendered = always,
-  settled = true,
+  knowsRoutes = true,
   table,
 }: UrlWaitOptions = {}): boolean {
   const { addUrlUser, markReady } = useOwnerRegistry();
@@ -35,6 +35,9 @@ export function useUrlWait({
     setReady(true);
   }, [markReady]);
 
+  // A layout effect, because Next changes the URL only after rendering the page, and reading it while
+  // rendering would miss the link. Without a link for this component it is ready before the browser
+  // paints. With one, it is ready once the link is handed over and the host has rendered the new URL.
   useSafeLayoutEffect(() => {
     const hash = currentUrl(readUrl)?.hash ?? '';
     if (handedOver ? hasRendered() : !holdsParams(hash) && !holdsRoute(hash)) {
@@ -42,14 +45,16 @@ export function useUrlWait({
     }
   }, [handedOver, hasRendered, holdsRoute, readUrl, finish]);
 
+  // `table` is a dependency so that a component whose routes change joins again, and is asked again
+  // about a route that is still waiting in the hash.
   useEffect(() => {
-    const leave = addUrlUser({ settled, onHandedOver: () => setHandedOver(true) });
-    const giveUp = settled ? setTimeout(finish, GIVE_UP_AFTER_MS) : undefined;
+    const leave = addUrlUser({ knowsRoutes, onHandedOver: () => setHandedOver(true) });
+    const giveUp = knowsRoutes ? setTimeout(finish, GIVE_UP_AFTER_MS) : undefined;
     return () => {
       clearTimeout(giveUp);
       leave();
     };
-  }, [addUrlUser, settled, table, finish]);
+  }, [addUrlUser, knowsRoutes, table, finish]);
 
   return ready;
 }
@@ -61,7 +66,7 @@ export function useUrlReady(): boolean {
 export function useSearchParams(): URLSearchParams {
   const { reads, readUrl } = useRoutingConfig();
   const { isReady } = useOwnerRegistry();
-  const fromWindow = useWindowUrl(true);
+  const fromWindow = useWindowUrl();
   const fromAdapter = useAdapterRead(reads.useSearchParams, '?');
   const url = readUrl === undefined ? fromWindow : currentUrl(readUrl);
   const search = url?.search ?? fromAdapter ?? '';

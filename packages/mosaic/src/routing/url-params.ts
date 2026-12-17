@@ -3,6 +3,18 @@ import { SIGN_IN_INITIAL_VALUE_KEYS, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/s
 import type { HasRoute, SegmentParts } from './location';
 import type { Slot } from './slot';
 
+// How a route is spelled in a URL, and the functions that read and write it while leaving everything
+// else in the query string and the hash as the host wrote it.
+//
+//   parts      ['billing', 'st 1']                  decoded, what the rest of the routing works with
+//   pathname   /user/billing/st%201                 path routing: each part encoded, under the base
+//   query      ?route=/billing/st%201               query routing, or ?user=/billing/st%201 with a key
+//   hash       #/billing/st%201?user=/security      a path for the default slot, then keyed pairs
+//              #user=/security                      or only keyed pairs
+//              #top                                 anything else is the host's
+//
+// A value in a pair starts with a slash, which is what marks it as a route.
+
 // Parts as text: encoded one by one and joined with `/`, each part decoded exactly once. A part holds
 // no slash. The URL is anyone's to write, so a malformed escape reads as no parts rather than
 // throwing.
@@ -154,6 +166,10 @@ export function splitHashPairs(pairs: string): { flow: string; kept: string } {
   return { flow: flow.join('&'), kept: kept.join('&') };
 }
 
+// Whether a component should wait for the link consumer before it renders. These are asked before the
+// component has registered, so when unsure they say yes: a wrong yes costs a moment of the fallback, a
+// wrong no shows the first page before the right one. The consumer decides who gets the link in
+// `defaultOwner`, so the two have to agree.
 export function holdsParams(hash: string): boolean {
   const slots = readHash(hash);
   return slots?.path !== undefined && splitHashPairs(slots.pairs).flow !== '';

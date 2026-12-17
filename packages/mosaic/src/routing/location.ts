@@ -21,6 +21,6 @@ export interface MosaicLocation {
   useSegmentParts: () => SegmentParts | undefined;
   write: (parts: SegmentParts, options?: WriteOptions) => void;
   clear: () => void;
-  hasRendered: () => boolean;
+  hasRendered: (parts: SegmentParts | undefined) => boolean;
   own: (hasRoute?: HasRoute) => () => void;
 }

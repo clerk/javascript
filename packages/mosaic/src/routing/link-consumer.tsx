@@ -62,9 +62,17 @@ export function LinkConsumer(props: LinkConsumerProps) {
   );
 }
 
+// A change the host router has been asked for and may not have applied yet. Until it does, the link
+// is still in the address bar, and every run of the effect below sees it again.
 interface PendingMove {
+  // The pathname and hash of every URL this move started from or asked for. While the address bar is
+  // at one of them, the hash is still this link. Anywhere else it is a new one. The query is left out,
+  // since the host may change it in the meantime.
   places: Set<string>;
+  // The URL last asked for. It is asked for once, and waiting components are told when its hash is in.
   to: HostUrl;
+  // The virtual owners that already have their route from this link. They don't get it again, so a
+  // navigation the user has made since then stands.
   taken: Set<string>;
 }
 
@@ -74,12 +82,14 @@ function placeOf({ pathname, hash }: HostUrl): string {
 
 function ConsumeLinks({ owners, urlUsers, actions }: LinkConsumerProps) {
   const { reads, replace, readUrl, queryParam } = useRoutingConfig();
-  const fromWindow = useWindowUrl(true);
+  const fromWindow = useWindowUrl();
   const hashFromAdapter = useAdapterRead(reads.useHash, '#');
   const hash = fromWindow === undefined ? undefined : (hashFromAdapter ?? fromWindow.hash);
   const pathname = useHostPathname('virtual');
   const pending = useRef<PendingMove | undefined>(undefined);
 
+  // `owners` and `urlUsers` are dependencies only to run this again when they change. The lists are
+  // read from `actions`, since this render's may be out of date by the time the URL is written.
   useEffect(() => {
     let live = true;
     // Wait until every effect of this commit has run. Owners mounted in it count themselves in from
@@ -121,7 +131,7 @@ function ConsumeLinks({ owners, urlUsers, actions }: LinkConsumerProps) {
         }
         pending.current = undefined;
         for (const user of actions.urlUsers()) {
-          if (user.settled) {
+          if (user.knowsRoutes) {
             user.onHandedOver();
           }
         }
@@ -141,7 +151,7 @@ function pathOwner(owners: Owners, pathname: string, queryParam: string): Owner 
     if (owner.mode !== 'path' || owner.modal) {
       continue;
     }
-    const routesHere = createSegmentCodec({ ...owner, mode: 'path', key: undefined }, queryParam).read(pathname);
+    const routesHere = createSegmentCodec({ ...owner, mode: 'path' }, queryParam).read(pathname);
     if (routesHere !== undefined && (found === undefined || owner.base.length > found.base.length)) {
       found = owner;
     }
@@ -149,8 +159,11 @@ function pathOwner(owners: Owners, pathname: string, queryParam: string): Owner 
   return found;
 }
 
+// Who a link without a key is for: a path-mode component mounted at this pathname, then a hash-mode
+// one, which take any route, since that part of the URL is theirs. Then the first virtual or
+// query-mode one that has the route, since otherwise the hash may be the host's own.
 function defaultOwner(owners: Owners, pathname: string, parts: SegmentParts, queryParam: string): Owner | undefined {
-  const candidates = owners.filter(owner => owner.slot === DEFAULT_SLOT && !owner.modal);
+  const candidates = owners.filter(owner => owner.key === undefined && !owner.modal);
   const inUrl = pathOwner(candidates, pathname, queryParam) ?? candidates.find(owner => owner.mode === 'hash');
   if (inUrl !== undefined || parts.length === 0) {
     return inUrl;
@@ -166,17 +179,17 @@ function moveDefaultRoute(url: HostUrl, owner: Owner, parts: SegmentParts, write
   if (owner.mode === 'hash') {
     return { url, moved: false };
   }
-  const written = withParts(createSegmentCodec({ ...owner, mode: owner.mode, key: undefined }, queryParam), url, parts);
+  const written = withParts(createSegmentCodec({ ...owner, mode: owner.mode }, queryParam), url, parts);
   return written === undefined ? { url, moved: false } : { url: written, moved: true };
 }
 
 function takeVirtualRoutes(pairs: string, owners: Owners, write: VirtualWrite): string {
   let left = pairs;
-  for (const { mode, slot } of owners) {
-    const value = mode === 'virtual' && slot !== DEFAULT_SLOT ? readRoute(left, slot) : undefined;
-    if (value !== undefined) {
-      write(slot, decodeValue(value));
-      left = writePair(left, slot, undefined);
+  for (const { mode, key } of owners) {
+    const value = mode === 'virtual' && key !== undefined ? readRoute(left, key) : undefined;
+    if (key !== undefined && value !== undefined) {
+      write(key, decodeValue(value));
+      left = writePair(left, key, undefined);
     }
   }
   return left;

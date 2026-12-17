@@ -142,7 +142,7 @@ function urlMode(
     routing,
     Provider: UrlModeProvider,
     useEntry: base => {
-      const url = useWindowUrl(true);
+      const url = useWindowUrl();
       return url === undefined ? null : entryOf(url, base);
     },
     useOutsideWrite: () => (base, parts) => navigate(urlWith(currentUrl(), base, parts)),

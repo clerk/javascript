@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react';
 
 import type { RouteWrite } from './router';
 import type { RouteTable } from './routes';
-import type { MosaicLocationOptions } from './use-mosaic-location';
+import type { Slot } from './slot';
 
 const scopeBrand: unique symbol = Symbol('MosaicRoutingScope');
 const routesBrand: unique symbol = Symbol('MosaicRoutingScopeRoutes');
@@ -17,7 +17,8 @@ export interface ScopeRouter {
   table: RouteTable;
 }
 
-export interface ScopeState extends MosaicLocationOptions {
+export interface ScopeState {
+  slot: Slot;
   router: ScopeRouter;
 }
 

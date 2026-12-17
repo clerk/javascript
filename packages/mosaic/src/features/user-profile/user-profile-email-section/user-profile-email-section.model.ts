@@ -30,7 +30,7 @@ const LINK_STATUSES = new Map<string, UserProfileEmailLinkStatus>([
 ]);
 
 export function useUserProfileEmailLinkReturn(): UserProfileEmailLinkReturn {
-  const search = useWindowUrl(true)?.search;
+  const search = useWindowUrl()?.search;
   const removeQueryParams = useRemoveQueryParams();
   const forget = useCallback(() => removeQueryParams([LINK_RETURN_PARAM, LINK_STATUS_PARAM]), [removeQueryParams]);
   return {

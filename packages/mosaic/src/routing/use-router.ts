@@ -6,13 +6,13 @@ import type { Route, RouteArgs, Router } from './router';
 import { createRouter } from './router';
 import { useRoutingConfig } from './router-adapter';
 import type { RouteName, RouteTable } from './routes';
-import { isRouteName, routeParts } from './routes';
+import { compileRoutes, isRouteName, matchRoute, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
+import type { RoutingMode } from './slot';
 import { createSegmentCodec, urlOf, withParts } from './url-location';
 import { holdsRouteFor, withReturnParams, writePair } from './url-params';
-import type { MosaicLocationOptions } from './use-mosaic-location';
-import { navigateTo, useFixedRoutingMode, useMosaicLocation, useSlot } from './use-mosaic-location';
+import { navigateTo, useMosaicLocation, useSlot } from './use-mosaic-location';
 import { useUrlWait } from './use-url';
 import { readWindowUrl } from './window-location';
 
@@ -37,20 +37,15 @@ function useStableTable<Routes extends RouteTable>(routes: Routes): Routes {
   return useStableByKey(routes, Object.entries(routes).flat().join(KEY_SEPARATOR));
 }
 
-// The scope owns its base while its effects are live, and returns the segment it should render
-// from. When the last owner leaves, the location drops the segment, so the next mount starts fresh the way
-// a URL would after the host navigated away. Effects also stop when React parks the component
-// without unmounting it (Activity), and then the component's state survives. In virtual mode the
-// cleanup therefore parks the segment in state, the scope keeps rendering from the parked segment while
-// it is hidden, so the page's subtree keeps its state, and the effects that run on resume write it
-// back, unless something else wrote the base in between. In virtual mode the ownership effect's
-// dependencies never change on a navigation, so its cleanup only runs on hide, unmount or a change
-// of location; it reads the segment to park from a ref that is written in an effect and read nowhere
-// else. A park
-// is tied to the location it was taken from, so a scope that moves to another base does not carry
-// its page along. The parked value is consumed during render as soon as a segment is present again,
-// so a mounted scope never falls back to it, and a segment cleared from outside shows the root. A
-// URL mode reads its segment from the URL and parks nothing.
+// Owns the slot while the component's effects are live, and returns the segment to render from.
+//
+// Effects also stop when React hides a component without unmounting it (Activity). The registry then
+// sees the owner leave and drops a virtual segment, as it should for an unmount. So that a hidden
+// component comes back where it was, the cleanup keeps the segment in state (parks it), the component
+// renders from that while hidden, and the effect that runs on resume writes it back, unless something
+// else has written the slot since. A parked segment belongs to the location it came from, and is
+// dropped as soon as the location has a segment again. Only virtual routing parks: in the other modes
+// the segment is in the URL.
 interface ParkedSegment {
   location: MosaicLocation;
   parts: SegmentParts;
@@ -93,29 +88,8 @@ function missingScope(): never {
   throw new Error('[Clerk] useRouter needs a <MosaicRoutingScope> above it; the segment owner calls useRouterScope.');
 }
 
-interface Routing<Routes extends RouteTable> {
-  location: MosaicLocation;
-  table: Routes;
-  router: Router<Routes>;
-  segment: SegmentParts | undefined;
-}
-
-function useRouting<Routes extends RouteTable>(routes: Routes, options: MosaicLocationOptions): Routing<Routes> {
-  const location = useMosaicLocation(options);
-  const table = useStableTable(routes);
-  const router = useMemo(() => createRouter(table, location), [table, location]);
-  const segment = location.useSegmentParts();
-  return { location, table, router, segment };
-}
-
-function useMatch<Routes extends RouteTable>(router: Router<Routes>, segment: SegmentParts | undefined) {
-  const parts = segment ?? EMPTY_PARTS;
-  const matched = useMemo(() => router.parse(parts), [router, parts]);
-  return { parts, matched };
-}
-
 export interface RouterScopeOptions<Routes extends RouteTable> {
-  routing: MosaicLocationOptions['routing'];
+  routing: RoutingMode;
   path?: string;
   routingKey?: string;
   modal?: boolean;
@@ -151,41 +125,37 @@ export type PendingRouterScope<Routes extends RouteTable> = RouterScope<Routes> 
 // and it is the only router that redirects.
 export function useRouterScope<const Routes extends RouteTable>(
   routes: Routes,
-  {
-    routing: requested,
-    path,
-    routingKey,
-    modal,
-    name,
-    root,
-    ready: settled = true,
-    notFound,
-  }: RouterScopeOptions<Routes>,
+  { routing, path, routingKey, modal, name, root, ready: knowsRoutes = true, notFound }: RouterScopeOptions<Routes>,
 ): PendingRouterScope<Routes> {
-  const routing = useFixedRoutingMode(requested);
   const slot = useSlot({ routing, path, routingKey, modal, name });
-  const rooted: Routes = { ...routes, [root]: '' };
-  const { location, table, router, segment } = useRouting(rooted, { routing, path, routingKey, modal, name });
+  const location = useMosaicLocation(slot);
+  const table = useStableTable<Routes>({ ...routes, [root]: '' });
+  const router = useMemo(() => createRouter(table, location), [table, location]);
+  const segment = location.useSegmentParts();
   const answer = (parts: SegmentParts) => {
-    if (!settled) {
+    if (!knowsRoutes) {
       return undefined;
     }
-    if (createRouter(routes, location).parse(parts) !== undefined) {
+    if (matchRoute(compileRoutes(routes), parts) !== undefined) {
       return true;
     }
     const other = notFound?.(parts);
     return other !== undefined && isRouteName(table, other);
   };
+  // `hasRoute` stays the same function and answers from the latest render, since a new one every
+  // render would make the component leave and join the registry each time. It matches the routes as
+  // given, so a link to the first page by its own name counts too.
   const latestAnswer = useRef<HasRoute>(answer);
   useEffect(() => {
     latestAnswer.current = answer;
   });
   const hasRoute = useCallback<HasRoute>(parts => latestAnswer.current(parts), []);
   const holdsRoute = useCallback((hash: string) => holdsRouteFor(hash, slot, hasRoute), [slot, hasRoute]);
-  const isUrlReady = useUrlWait({ holdsRoute, hasRendered: location.hasRendered, settled, table });
-  const ready = settled && isUrlReady;
-  const held = useOwnedSegment(location, segment, routing === 'virtual', hasRoute);
-  const { parts, matched } = useMatch(router, held);
+  const hasRendered = useCallback(() => location.hasRendered(segment), [location, segment]);
+  const isUrlReady = useUrlWait({ holdsRoute, hasRendered, knowsRoutes, table });
+  const ready = knowsRoutes && isUrlReady;
+  const parts = useOwnedSegment(location, segment, slot.mode === 'virtual', hasRoute) ?? EMPTY_PARTS;
+  const matched = useMemo(() => router.parse(parts), [router, parts]);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
     if (!ready || matched !== undefined) {
       return undefined;
@@ -210,14 +180,10 @@ export function useRouterScope<const Routes extends RouteTable>(
   const scope = useMemo(
     () =>
       createRoutingScope<Routes>({
-        routing,
-        path,
-        routingKey,
-        modal,
-        name,
+        slot,
         router: { route: current?.name, params: current?.params ?? EMPTY_PARAMS, go: router.write, table },
       }),
-    [routing, path, routingKey, modal, name, current, router, table],
+    [slot, current, router, table],
   );
 
   useEffect(() => {
@@ -291,20 +257,17 @@ export interface ReturnUrl<Routes extends RouteTable> {
   <Name extends RouteName<Routes>>(name: Name, ...args: RouteArgs<Routes[Name], ReturnUrlOptions>): string;
 }
 
-const NO_SCOPE: MosaicLocationOptions = { routing: 'virtual' };
-
 export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUrl<Routes> {
   const scope = useInheritedScope();
   const { queryParam } = useRoutingConfig();
-  const slot = useSlot(scope ?? NO_SCOPE);
-  const routing = scope?.routing;
+  const slot = scope?.slot;
   const router = scope?.router;
   const codec = useMemo(
     () =>
-      routing === undefined
+      slot === undefined
         ? undefined
         : createSegmentCodec({ ...slot, mode: slot.mode === 'virtual' ? 'hash' : slot.mode }, queryParam),
-    [routing, slot, queryParam],
+    [slot, queryParam],
   );
 
   return useMemo<ReturnUrl<Routes>>(
@@ -325,9 +288,9 @@ export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUr
         if (query === undefined) {
           return `${window.location.origin}${urlOf(url)}`;
         }
-        const search = routing === 'path' ? query.toString() : withReturnParams(url.search, query);
+        const search = slot?.mode === 'path' ? query.toString() : withReturnParams(url.search, query);
         return `${window.location.origin}${urlOf({ ...url, search })}`;
       },
-    [codec, router, routing],
+    [codec, router, slot],
   );
 }

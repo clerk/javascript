@@ -2,17 +2,18 @@ import { logger } from '@clerk/shared/logger';
 import { useContext, useMemo, useState } from 'react';
 
 import type { MosaicLocation } from './location';
+import type { OwnerRegistryActions } from './owner-registry';
 import { useOwnerRegistry } from './owner-registry';
-import type { AdapterRead, AdapterReads, RouterAdapter } from './router-adapter';
+import type { AdapterRead, AdapterReads, RouterAdapter, RoutingConfig } from './router-adapter';
 import { useRoutingConfig } from './router-adapter';
 import type { RoutingMode, Slot, SlotOptions } from './slot';
-import { ModalSlotContext, resolveSlot, slotId } from './slot';
+import { ModalSlotContext, resolveSlot } from './slot';
 import type { UrlRoutingMode } from './url-location';
 import { createSegmentCodec, urlWith, urlWithout } from './url-location';
 import { encodeParts } from './url-params';
 import { createVirtualLocation } from './virtual-location';
 import type { HostUrl } from './window-location';
-import { isSameOrigin, notifyWindowUrl, readWindowUrl, useWindowUrl, writeWindowUrl } from './window-location';
+import { notifyWindowUrl, readWindowUrl, refusesOtherOrigin, useWindowUrl, writeWindowUrl } from './window-location';
 
 export type { RoutingMode };
 
@@ -79,29 +80,19 @@ export function navigateTo(
   }
   const from = currentUrl(readUrl);
   const url = from === undefined ? undefined : build(from);
-  if (url === undefined) {
-    return;
-  }
-  if (!isSameOrigin(url)) {
-    logger.warnOnce(
-      `[Clerk] "${url}" was not navigated to: it resolves to another origin, as a pathname that starts with "//" does. Serve the page at a pathname with a single leading slash.`,
-    );
+  if (url === undefined || refusesOtherOrigin(url)) {
     return;
   }
   via(url);
   notifyWindowUrl();
 }
 
-function useVirtualModeLocation(slot: Slot): MosaicLocation {
-  const actions = useOwnerRegistry();
-  return useMemo(() => createVirtualLocation(slot, actions), [slot, actions]);
-}
-
 export function useSlot(options: SlotOptions): Slot {
+  const routing = useFixedRoutingMode(options.routing);
   const { queryParam } = useRoutingConfig();
   const modalSlot = useContext(ModalSlotContext);
   const inModal = options.modal ?? (modalSlot !== undefined && modalSlot === options.routingKey);
-  const resolved = resolveSlot({ ...options, modal: inModal }, queryParam);
+  const resolved = resolveSlot({ ...options, routing, modal: inModal }, queryParam);
   const { mode, base, key, modal, name } = resolved;
   return useMemo(() => ({ mode, base, key, modal, name }), [mode, base, key, modal, name]);
 }
@@ -116,80 +107,47 @@ export function useSlot(options: SlotOptions): Slot {
  */
 export function useHostPathname(routing: RoutingMode): string | undefined {
   const { reads, has } = useRoutingConfig();
-  const fromWindow = useWindowUrl(true);
+  const fromWindow = useWindowUrl();
   const fromAdapter = useAdapterRead(reads.usePathname, '');
   const segmentFromAdapter = routing === 'virtual' || has[MODE_READS[routing]];
   return segmentFromAdapter ? (fromAdapter ?? fromWindow?.pathname) : fromWindow?.pathname;
 }
 
-export type MosaicLocationWriter = Pick<MosaicLocation, 'write' | 'clear'>;
-
-function useUrlModeWriter(mode: UrlRoutingMode, slot: Slot) {
-  const { push, replace, readUrl, queryParam } = useRoutingConfig();
-  const codec = useMemo(() => createSegmentCodec({ ...slot, mode }, queryParam), [mode, slot, queryParam]);
-  return useMemo(
-    () => ({
-      codec,
-      write: ((next, { replace: shouldReplace = false } = {}) => {
-        navigateTo(from => urlWith(codec, from, next), shouldReplace, shouldReplace ? replace : push, readUrl);
-      }) satisfies MosaicLocation['write'],
-      clear: () => {
-        navigateTo(from => urlWithout(codec, from), true, replace, readUrl);
-      },
-    }),
-    [codec, push, replace, readUrl],
-  );
-}
-
-// Each mode renders from the one field of the URL it owns, read through the adapter when it has
-// that hook so the route agrees with what the host has rendered, and from `window` otherwise. The
-// other fields matter only to a write, which preserves them from the address bar, or from the
-// adapter's `readUrl` when it has one.
-function useUrlModeLocation(mode: UrlRoutingMode, slot: Slot): MosaicLocation {
-  const { reads, readUrl } = useRoutingConfig();
-  const { own } = useOwnerRegistry();
-  const fromWindow = useWindowUrl(true);
-  const { codec, write, clear } = useUrlModeWriter(mode, slot);
-  // We already lock this in RoutingConfigProvider to avoid conditional hooks, so this could
-  // technically be removed, but keeping it to be very explicit about preventing conditional hooks
-  const [useAdapterField] = useState(() => {
-    const useRead = reads[ADAPTER_READS[codec.field]];
-    return () => useAdapterRead(useRead, LEADING[codec.field]);
-  });
-  const fromAdapter = useAdapterField();
-  const value =
-    codec.field === 'hash' && fromWindow === undefined ? undefined : (fromAdapter ?? fromWindow?.[codec.field]);
-  const raw = value === undefined ? undefined : codec.read(value);
-  const parts = useMemo(() => (raw === undefined ? undefined : codec.decode(raw)), [codec, raw]);
-
-  // A segment kept in the page's URL. The location holds nothing of its own: it hands out the parts
-  // decoded from the host's URL for this render, and a write goes straight to the host as a full URL
-  // built from the address bar, or from the adapter's `readUrl`. Owning counts the slot in with the
-  // registry and nothing more, since the URL outlives a component by itself, and clearing
-  // replaces, so closing a modal leaves no segment to go back to.
-  return useMemo<MosaicLocation>(
-    () => ({
-      useSegmentParts: () => parts,
-      hasRendered: () => {
-        const url = currentUrl(readUrl);
-        const landed = url === undefined ? undefined : codec.read(url[codec.field]);
-        return landed === undefined || encodeParts(codec.decode(landed)) === encodeParts(parts ?? []);
-      },
-      write,
-      clear,
-      own: hasRoute =>
-        own({
-          slot: slotId(slot),
-          mode,
-          base: slot.base,
-          modal: slot.modal,
-          scope: true,
-          name: slot.name,
-          hasRoute,
-        }),
-    }),
-    [parts, codec, readUrl, write, clear, own, mode, slot],
-  );
+// A segment kept in the page's URL. The location holds nothing of its own. A render reads the one
+// field of the URL its mode owns, through the adapter when it has that hook so the route agrees with
+// what the host has rendered, and from `window` otherwise. A write goes straight to the host as a
+// full URL, with the other fields kept from the address bar, or from the adapter's `readUrl`. Owning
+// only counts the slot in with the registry, since the URL outlives a component by itself, and
+// clearing replaces, so closing a modal leaves no segment to go back to.
+function createUrlLocation(
+  slot: Slot,
+  mode: UrlRoutingMode,
+  { reads, push, replace, readUrl, queryParam }: RoutingConfig,
+  { own }: OwnerRegistryActions,
+): MosaicLocation {
+  const codec = createSegmentCodec({ ...slot, mode }, queryParam);
+  const { field } = codec;
+  return {
+    useSegmentParts: () => {
+      const fromWindow = useWindowUrl();
+      const fromAdapter = useAdapterRead(reads[ADAPTER_READS[field]], LEADING[field]);
+      const value = field === 'hash' && fromWindow === undefined ? undefined : (fromAdapter ?? fromWindow?.[field]);
+      const raw = value === undefined ? undefined : codec.read(value);
+      return useMemo(() => (raw === undefined ? undefined : codec.decode(raw)), [raw]);
+    },
+    hasRendered: parts => {
+      const url = currentUrl(readUrl);
+      const landed = url === undefined ? undefined : codec.read(url[field]);
+      return landed === undefined || encodeParts(codec.decode(landed)) === encodeParts(parts ?? []);
+    },
+    write: (next, { replace: shouldReplace = false } = {}) => {
+      navigateTo(from => urlWith(codec, from, next), shouldReplace, shouldReplace ? replace : push, readUrl);
+    },
+    clear: () => {
+      navigateTo(from => urlWithout(codec, from), true, replace, readUrl);
+    },
+    own: hasRoute => own({ ...slot, scope: true, hasRoute }),
+  };
 }
 
 // The mode is fixed on the first render: each mode calls its own hooks, so a component changes mode
@@ -207,23 +165,18 @@ export function useFixedRoutingMode<Mode extends RoutingMode>(
   return mode;
 }
 
-// In a URL mode this reads the URL through the adapter as it renders, which may suspend, such as
-// Next's `useSearchParams` on a static page, so it may need a Suspense boundary above it.
-export function useMosaicLocation(options: MosaicLocationOptions): MosaicLocation {
-  const mode = useFixedRoutingMode(options.routing);
-  const slot = useSlot({ ...options, routing: mode });
-  const [useLocation] = useState(() =>
-    mode === 'virtual' ? useVirtualModeLocation : (slot: Slot) => useUrlModeLocation(mode, slot),
+// The location reads nothing until `useSegmentParts` is called. In a URL mode that call reads the
+// URL through the adapter, which may suspend, such as Next's `useSearchParams` on a static page, so
+// the component that calls it may need a Suspense boundary above it. A caller that only writes
+// never calls it.
+export function useMosaicLocation(slot: Slot): MosaicLocation {
+  const config = useRoutingConfig();
+  const actions = useOwnerRegistry();
+  return useMemo(
+    () =>
+      slot.mode === 'virtual'
+        ? createVirtualLocation(slot, actions)
+        : createUrlLocation(slot, slot.mode, config, actions),
+    [slot, config, actions],
   );
-  return useLocation(slot);
-}
-
-// Reads nothing, so it never suspends and needs no Suspense boundary.
-export function useMosaicLocationWriter(options: MosaicLocationOptions): MosaicLocationWriter {
-  const mode = useFixedRoutingMode(options.routing);
-  const slot = useSlot({ ...options, routing: mode });
-  const [useWriter] = useState(() =>
-    mode === 'virtual' ? useVirtualModeLocation : (slot: Slot) => useUrlModeWriter(mode, slot),
-  );
-  return useWriter(slot);
 }

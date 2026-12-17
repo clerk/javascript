@@ -10,7 +10,7 @@ import { OwnerRegistryProvider } from '../owner-registry';
 import type { RouterAdapter, RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
 import type { MosaicLocationOptions } from '../use-mosaic-location';
-import { useMosaicLocation } from '../use-mosaic-location';
+import { useMosaicLocation, useSlot } from '../use-mosaic-location';
 import { markSettled } from '../window-location';
 
 beforeEach(() => {
@@ -30,7 +30,7 @@ function wrapperWith(routing: RoutingOptions = {}) {
 }
 
 function useLocationAt(options: MosaicLocationOptions) {
-  const location = useMosaicLocation(options);
+  const location = useMosaicLocation(useSlot(options));
   return { location, parts: location.useSegmentParts() };
 }
 
@@ -209,7 +209,7 @@ describe.each(codecs)(
     it('renders no entry on the server without an adapter', () => {
       at(seeded);
       function Probe() {
-        const location = useMosaicLocation(options);
+        const location = useMosaicLocation(useSlot(options));
         return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
       }
       expect(renderToString(wrapperWith()({ children: <Probe /> }))).toContain('<output>null</output>');
@@ -525,7 +525,7 @@ describe('with an adapter', () => {
   it("ignores the adapter's hash on the server, which has none, so a hash-mode page hydrates from its root", () => {
     const adapter: RouterAdapter = { usePathname: () => '/page', useHash: () => 'user=/security' };
     function Probe() {
-      const location = useMosaicLocation({ routing: 'hash', routingKey: 'user' });
+      const location = useMosaicLocation(useSlot({ routing: 'hash', routingKey: 'user' }));
       return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
     }
     expect(renderToString(wrapperWith({ adapter })({ children: <Probe /> }))).toContain('<output>null</output>');
@@ -632,7 +632,7 @@ describe('with an adapter', () => {
   it('starts a write from the address bar when the host has moved it but not rendered it yet', () => {
     const push = vi.fn<(next: string) => void>();
     function Probe({ go }: { go: boolean }) {
-      const location = useMosaicLocation({ routing: 'query', routingKey: 'user' });
+      const location = useMosaicLocation(useSlot({ routing: 'query', routingKey: 'user' }));
       useLayoutEffect(() => {
         if (go) {
           location.write(['security']);
@@ -684,7 +684,7 @@ describe('with an adapter', () => {
     const warn = warnings();
     at('/user/security');
     function Probe() {
-      const location = useMosaicLocation({ routing: 'path', path: '/user' });
+      const location = useMosaicLocation(useSlot({ routing: 'path', path: '/user' }));
       return <output>{JSON.stringify(location.useSegmentParts())}</output>;
     }
     const tree = (adapter: RouterAdapter) => (

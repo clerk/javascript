@@ -8,15 +8,11 @@ import { useMessages } from '../localization';
 import { useActor } from '../machine/use-machine';
 import { PortalProvider } from '../primitives/portal';
 import type { PortalContextValue } from '../primitives/portal/portal';
+import type { MosaicLocation } from '../routing/location';
 import { useOwnerRegistry } from '../routing/owner-registry';
 import { useRoutingConfig } from '../routing/router-adapter';
 import { ModalSlotContext } from '../routing/slot';
-import {
-  useFixedRoutingMode,
-  useHostPathname,
-  useMosaicLocation,
-  useMosaicLocationWriter,
-} from '../routing/use-mosaic-location';
+import { useFixedRoutingMode, useHostPathname, useMosaicLocation, useSlot } from '../routing/use-mosaic-location';
 import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
 import { ModalCloseGuardContext } from './use-modal-close-guard';
 
@@ -72,14 +68,10 @@ export function ModalSurfaceHost<Options>({
     name: '"routing.modals"',
     remount: 'Remount the provider to change it.',
   });
-  const routingKey = surface.key;
-  const name = `the ${surface.id} modal`;
-  const writer = useMosaicLocationWriter({ routing, routingKey, modal: true, name });
+  const slot = useSlot({ routing, routingKey: surface.key, modal: true, name: `the ${surface.id} modal` });
+  const location = useMosaicLocation(slot);
   const { own } = useOwnerRegistry();
-  React.useEffect(
-    () => own({ slot: routingKey, mode: routing, base: '', modal: true, scope: false, name }),
-    [own, routingKey, routing, name],
-  );
+  React.useEffect(() => own({ ...slot, scope: false }), [own, slot]);
   const [request, setRequest] = React.useState<ModalRequest<Options> | undefined>(undefined);
 
   const modal = React.useMemo<ModalHandle<Options>>(() => {
@@ -88,15 +80,15 @@ export function ModalSurfaceHost<Options>({
       open: (options, portal) => {
         preload();
         setRequest({ options, portal });
-        writer.write(surface.initialParts?.(options) ?? []);
+        location.write(surface.initialParts?.(options) ?? []);
       },
       close: () => {
-        writer.clear();
+        location.clear();
         setRequest(undefined);
       },
       preload,
     };
-  }, [surface, writer]);
+  }, [surface, location]);
 
   return (
     <surface.context.Provider value={modal}>
@@ -105,8 +97,7 @@ export function ModalSurfaceHost<Options>({
         <ModalSurfaceRoute
           surface={surface}
           routing={routing}
-          routingKey={routingKey}
-          name={name}
+          location={location}
           request={request}
           close={modal.close}
         />
@@ -121,15 +112,13 @@ export function ModalSurfaceHost<Options>({
 function ModalSurfaceRoute<Options>({
   surface,
   routing,
-  routingKey,
-  name,
+  location,
   request,
   close,
 }: {
   surface: ModalSurface<Options>;
   routing: ModalRoutingMode;
-  routingKey: string;
-  name: string;
+  location: MosaicLocation;
   request: ModalRequest<Options> | undefined;
   close: () => void;
 }) {
@@ -144,7 +133,6 @@ function ModalSurfaceRoute<Options>({
   // opening/closing is just writing to the appropriate routing state. This means that in a mode
   // that writes to the url, the modal opens automatically on page load if the url says so,
   // the Back button just works etc. The public modal open/close are just routing writes.
-  const location = useMosaicLocation({ routing, routingKey, modal: true, name });
   const isOpen = location.useSegmentParts() !== undefined;
   const page = useHostPathname(routing);
   const pending = request !== undefined && request !== state.taken ? request : undefined;
@@ -197,7 +185,7 @@ function ModalSurfaceRoute<Options>({
       surface={surface}
       content={state.content}
       open={shown}
-      routingKey={routingKey}
+      routingKey={surface.key}
       routing={routing}
       close={close}
       dismissible={isTop}
