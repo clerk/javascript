@@ -1657,4 +1657,144 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(within(dialog).queryByText('Passed')).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
   });
+
+  it('hides the default policy, sign-in defaults and enrollment choices in connections mode and saves an SSO policy', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn((): Promise<AccessPolicy> => Promise.resolve({ ...defaultPolicy, id: 'policy_new' }));
+    const connections: AccessConnection[] = [
+      {
+        kind: 'sso',
+        id: 'ent_okta_1',
+        name: 'Okta Workforce',
+        provider: 'saml_okta',
+        active: true,
+        logoPublicUrl: null,
+      },
+      {
+        kind: 'directory',
+        id: 'dir_scim_1',
+        enterpriseConnectionId: 'ent_okta_1',
+        name: 'Engineering directory',
+        provider: 'okta',
+        enabled: true,
+        paused: false,
+      },
+    ];
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          mode='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: connections },
+            policyManage: {
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: ['acme.com'],
+              onCreate,
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    expect(screen.queryByText('Everyone')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    expect(await screen.findByText('Authentication')).toBeInTheDocument();
+    expect(screen.queryByText('Enrollment')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Domain' }), 'acme.com');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await user.click(await screen.findByRole('combobox', { name: /Connections/ }));
+    await user.click(await screen.findByRole('option', { name: /Okta Workforce/ }));
+    await user.click(await screen.findByRole('combobox', { name: /Directory/ }));
+    await user.click(await screen.findByRole('option', { name: /Engineering directory/ }));
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Activate policy' }));
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          authKind: 'sso',
+          connectionIds: ['ent_okta_1'],
+          ssoProvisioning: 'directory',
+          directoryId: 'dir_scim_1',
+          fallback: 'blocked',
+        }),
+        'active',
+      ),
+    );
+  });
+
+  it('saves a policy with Directory Sync and no SSO connection in connections mode', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn((): Promise<AccessPolicy> => Promise.resolve({ ...defaultPolicy, id: 'policy_new' }));
+    const directory: AccessConnection = {
+      kind: 'directory',
+      id: 'dir_standalone',
+      enterpriseConnectionId: 'dir_standalone',
+      name: 'Engineering directory',
+      provider: 'okta',
+      enabled: true,
+      paused: false,
+    };
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          mode='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: [directory] },
+            policyManage: {
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: ['acme.com'],
+              onCreate,
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    expect(screen.getByRole('columnheader', { name: 'Directory Sync' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    expect(await screen.findByRole('heading', { name: 'Directory Sync' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Domain' }), 'acme.com');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Activate policy' })).toBeDisabled();
+
+    await user.click(await screen.findByRole('combobox', { name: /Directory/ }));
+    await user.click(await screen.findByRole('option', { name: /Engineering directory/ }));
+    await user.click(screen.getByRole('button', { name: 'Activate policy' }));
+
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ connectionIds: [], ssoProvisioning: 'directory', directoryId: 'dir_standalone' }),
+        'active',
+      ),
+    );
+  });
 });

@@ -436,44 +436,54 @@ function AccessPolicyAuthSection({
       </Section.Header>
       <Section.Body>
         <Section.Row>
-          <Radio.Group<AccessPolicyAuthKind>
-            aria-label={m.authenticationHeading}
-            value={form.values.authKind}
-            disabled={pending}
-            onValueChange={next => {
-              if (next) {
-                controller.setAuthKind(next);
-              }
-            }}
-          >
-            {controller.canSelectDefault ? (
-              <Field.Root orientation='horizontal'>
-                <Radio.Item value='default' />
-                <Field.Content>
-                  <Field.Label>{m.defaultAuthLabel}</Field.Label>
-                  <Field.Description>{m.defaultAuthDescription}</Field.Description>
-                </Field.Content>
-              </Field.Root>
-            ) : null}
-            {controller.canSelectSso ? (
-              <Field.Root orientation='horizontal'>
-                <Radio.Item value='sso' />
-                <Field.Content>
-                  <Field.Label>{m.ssoAuthLabel}</Field.Label>
-                  <Field.Description>{m.ssoAuthDescription}</Field.Description>
-                  {hasSsoDetails ? (
-                    <Field.Details>
-                      <SsoConnectionsControls
-                        controller={controller}
-                        onAddSso={onAddSso}
-                        onManageSso={onManageSso}
-                      />
-                    </Field.Details>
-                  ) : null}
-                </Field.Content>
-              </Field.Root>
-            ) : null}
-          </Radio.Group>
+          {controller.connectionsOnly ? (
+            <div {...stylex.props(styles.stepStack)}>
+              <SsoConnectionsControls
+                controller={controller}
+                onAddSso={onAddSso}
+                onManageSso={onManageSso}
+              />
+            </div>
+          ) : (
+            <Radio.Group<AccessPolicyAuthKind>
+              aria-label={m.authenticationHeading}
+              value={form.values.authKind}
+              disabled={pending}
+              onValueChange={next => {
+                if (next) {
+                  controller.setAuthKind(next);
+                }
+              }}
+            >
+              {controller.canSelectDefault ? (
+                <Field.Root orientation='horizontal'>
+                  <Radio.Item value='default' />
+                  <Field.Content>
+                    <Field.Label>{m.defaultAuthLabel}</Field.Label>
+                    <Field.Description>{m.defaultAuthDescription}</Field.Description>
+                  </Field.Content>
+                </Field.Root>
+              ) : null}
+              {controller.canSelectSso ? (
+                <Field.Root orientation='horizontal'>
+                  <Radio.Item value='sso' />
+                  <Field.Content>
+                    <Field.Label>{m.ssoAuthLabel}</Field.Label>
+                    <Field.Description>{m.ssoAuthDescription}</Field.Description>
+                    {hasSsoDetails ? (
+                      <Field.Details>
+                        <SsoConnectionsControls
+                          controller={controller}
+                          onAddSso={onAddSso}
+                          onManageSso={onManageSso}
+                        />
+                      </Field.Details>
+                    ) : null}
+                  </Field.Content>
+                </Field.Root>
+              ) : null}
+            </Radio.Group>
+          )}
         </Section.Row>
       </Section.Body>
     </Section.Group>
@@ -486,32 +496,33 @@ function DirectoryEnrollmentControls({
   onManageDirectory,
 }: {
   controller: AccessPolicyFormController;
-  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
+  onAddDirectory?: (
+    onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void,
+    connectionIds: string[],
+  ) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending, availableDirectories } = controller;
   const selectedDirectory = availableDirectories.find(dir => dir.id === form.values.directoryId);
+  const addButton = onAddDirectory ? (
+    <div {...stylex.props(styles.row)}>
+      <Button
+        type='button'
+        size='sm'
+        variant='outline'
+        color='neutral'
+        disabled={pending}
+        onClick={() => onAddDirectory(controller.selectCreatedDirectory, form.values.connectionIds.filter(Boolean))}
+      >
+        <Icon glyph={Plus} />
+        {m.addDirectory}
+      </Button>
+    </div>
+  ) : null;
 
   if (availableDirectories.length === 0) {
-    if (!onAddDirectory) {
-      return null;
-    }
-    return (
-      <div {...stylex.props(styles.row)}>
-        <Button
-          type='button'
-          size='sm'
-          variant='outline'
-          color='neutral'
-          disabled={pending}
-          onClick={() => onAddDirectory(controller.selectCreatedDirectory)}
-        >
-          <Icon glyph={Plus} />
-          {m.addDirectory}
-        </Button>
-      </div>
-    );
+    return addButton;
   }
 
   return (
@@ -575,32 +586,159 @@ function DirectoryEnrollmentControls({
           ) : null}
         </div>
       </Field.Root>
-      <Text
-        size='sm'
-        xstyle={styles.nestedFieldLabel}
-      >
-        {m.fallbackLabel}
-      </Text>
-      <Radio.Group<'blocked' | 'request_access'>
-        aria-label={m.fallbackLabel}
-        value={form.values.fallback}
-        disabled={pending}
-        onValueChange={next => {
-          if (next === 'blocked' || next === 'request_access') {
-            form.setValue('fallback', next);
-          }
-        }}
-      >
+      {controller.connectionsOnly ? (
+        selectedDirectory ? null : (
+          addButton
+        )
+      ) : (
+        <>
+          <Text
+            size='sm'
+            xstyle={styles.nestedFieldLabel}
+          >
+            {m.fallbackLabel}
+          </Text>
+          <Radio.Group<'blocked' | 'request_access'>
+            aria-label={m.fallbackLabel}
+            value={form.values.fallback}
+            disabled={pending}
+            onValueChange={next => {
+              if (next === 'blocked' || next === 'request_access') {
+                form.setValue('fallback', next);
+              }
+            }}
+          >
+            <Field.Root orientation='horizontal'>
+              <Radio.Item value='blocked' />
+              <Field.Label>{m.fallbackBlocked}</Field.Label>
+            </Field.Root>
+            <Field.Root orientation='horizontal'>
+              <Radio.Item value='request_access' />
+              <Field.Label>{m.fallbackRequestAccess}</Field.Label>
+            </Field.Root>
+          </Radio.Group>
+        </>
+      )}
+    </>
+  );
+}
+
+function EnrollmentOptions({
+  controller,
+  onAddDirectory,
+  onManageDirectory,
+}: {
+  controller: AccessPolicyFormController;
+  onAddDirectory?: (
+    onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void,
+    connectionIds: string[],
+  ) => void;
+  onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
+}) {
+  const access = useMessages('organizationProfile').access;
+  const m = access.policy;
+  const { form, pending } = controller;
+  const isSso = form.values.authKind === 'sso';
+  const hasDirectoryDetails = controller.availableDirectories.length > 0 || Boolean(onAddDirectory);
+
+  return isSso ? (
+    <Radio.Group<'jit' | 'directory'>
+      aria-label={m.enrollmentHeading}
+      value={form.values.ssoProvisioning}
+      disabled={pending}
+      onValueChange={next => {
+        if (next) {
+          controller.setSsoProvisioning(next);
+        }
+      }}
+    >
+      <Field.Root orientation='horizontal'>
+        <Radio.Item value='jit' />
+        <Field.Content>
+          <Field.Label>{access.joinAutomatically}</Field.Label>
+          <Field.Description>{m.joinAutomaticallyDescription}</Field.Description>
+        </Field.Content>
+      </Field.Root>
+      {controller.canSelectDirectory ? (
         <Field.Root orientation='horizontal'>
-          <Radio.Item value='blocked' />
-          <Field.Label>{m.fallbackBlocked}</Field.Label>
+          <Radio.Item value='directory' />
+          <Field.Content>
+            <Field.Label>{access.directory}</Field.Label>
+            <Field.Description>{m.syncFromDirectoryDescription}</Field.Description>
+            {hasDirectoryDetails ? (
+              <Field.Details>
+                <DirectoryEnrollmentControls
+                  controller={controller}
+                  onAddDirectory={onAddDirectory}
+                  onManageDirectory={onManageDirectory}
+                />
+              </Field.Details>
+            ) : null}
+          </Field.Content>
         </Field.Root>
+      ) : (
+        <Tooltip.Root>
+          <Tooltip.Trigger
+            xstyle={styles.disabledTooltipTrigger}
+            render={<div />}
+          >
+            <Field.Root
+              orientation='horizontal'
+              disabled
+            >
+              <Radio.Item
+                value='directory'
+                disabled
+              />
+              <Field.Content>
+                <Field.Label xstyle={styles.disabledText}>{access.directory}</Field.Label>
+                <Field.Description xstyle={styles.disabledText}>{m.syncFromDirectoryDescription}</Field.Description>
+              </Field.Content>
+            </Field.Root>
+          </Tooltip.Trigger>
+          <Tooltip.Popup>{m.syncFromDirectoryUnavailable}</Tooltip.Popup>
+        </Tooltip.Root>
+      )}
+    </Radio.Group>
+  ) : (
+    <Radio.Group<EmailPolicyEnrollmentMode>
+      aria-label={m.enrollmentHeading}
+      value={form.values.emailEnrollmentMode}
+      disabled={pending}
+      onValueChange={next => {
+        if (next) {
+          controller.setEmailEnrollmentMode(next);
+        }
+      }}
+    >
+      {controller.enabledEmailEnrollmentModes.includes('invitation_only') ? (
+        <Field.Root orientation='horizontal'>
+          <Radio.Item value='invitation_only' />
+          <Field.Content>
+            <Field.Label>{access.invitationOnly}</Field.Label>
+            <Field.Description>{m.invitationOnlyDescription}</Field.Description>
+          </Field.Content>
+        </Field.Root>
+      ) : null}
+      {controller.enabledEmailEnrollmentModes.includes('invite_automatically') ? (
+        <Field.Root orientation='horizontal'>
+          <Radio.Item value='invite_automatically' />
+          <Field.Content>
+            <Field.Label>{access.inviteAutomatically}</Field.Label>
+            <Field.Description>{m.inviteAutomaticallyDescription}</Field.Description>
+          </Field.Content>
+        </Field.Root>
+      ) : null}
+      {controller.enabledEmailEnrollmentModes.includes('request_access') ? (
         <Field.Root orientation='horizontal'>
           <Radio.Item value='request_access' />
-          <Field.Label>{m.fallbackRequestAccess}</Field.Label>
+          <Field.Content>
+            <Field.Label>{access.requestAccess}</Field.Label>
+            <Field.Description>{m.requestAccessDescription}</Field.Description>
+          </Field.Content>
         </Field.Root>
-      </Radio.Group>
-    </>
+      ) : null}
+    </Radio.Group>
   );
 }
 
@@ -610,125 +748,31 @@ function AccessPolicyEnrollmentSection({
   onManageDirectory,
 }: {
   controller: AccessPolicyFormController;
-  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
+  onAddDirectory?: (
+    onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void,
+    connectionIds: string[],
+  ) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const access = useMessages('organizationProfile').access;
-  const m = access.policy;
-  const { form, pending } = controller;
-  const isSso = form.values.authKind === 'sso';
-  const hasDirectoryDetails = controller.availableDirectories.length > 0 || Boolean(onAddDirectory);
+  const EnrollmentControls = controller.connectionsOnly ? DirectoryEnrollmentControls : EnrollmentOptions;
 
   return (
     <Section.Group>
       <Section.Header>
         <Section.Content>
-          <Section.Title>{m.enrollmentHeading}</Section.Title>
+          <Section.Title>
+            {controller.connectionsOnly ? access.directorySync : access.policy.enrollmentHeading}
+          </Section.Title>
         </Section.Content>
       </Section.Header>
       <Section.Body>
         <Section.Row>
-          {isSso ? (
-            <Radio.Group<'jit' | 'directory'>
-              aria-label={m.enrollmentHeading}
-              value={form.values.ssoProvisioning}
-              disabled={pending}
-              onValueChange={next => {
-                if (next) {
-                  controller.setSsoProvisioning(next);
-                }
-              }}
-            >
-              <Field.Root orientation='horizontal'>
-                <Radio.Item value='jit' />
-                <Field.Content>
-                  <Field.Label>{access.joinAutomatically}</Field.Label>
-                  <Field.Description>{m.joinAutomaticallyDescription}</Field.Description>
-                </Field.Content>
-              </Field.Root>
-              {controller.canSelectDirectory ? (
-                <Field.Root orientation='horizontal'>
-                  <Radio.Item value='directory' />
-                  <Field.Content>
-                    <Field.Label>{access.directory}</Field.Label>
-                    <Field.Description>{m.syncFromDirectoryDescription}</Field.Description>
-                    {hasDirectoryDetails ? (
-                      <Field.Details>
-                        <DirectoryEnrollmentControls
-                          controller={controller}
-                          onAddDirectory={onAddDirectory}
-                          onManageDirectory={onManageDirectory}
-                        />
-                      </Field.Details>
-                    ) : null}
-                  </Field.Content>
-                </Field.Root>
-              ) : (
-                <Tooltip.Root>
-                  <Tooltip.Trigger
-                    xstyle={styles.disabledTooltipTrigger}
-                    render={<div />}
-                  >
-                    <Field.Root
-                      orientation='horizontal'
-                      disabled
-                    >
-                      <Radio.Item
-                        value='directory'
-                        disabled
-                      />
-                      <Field.Content>
-                        <Field.Label xstyle={styles.disabledText}>{access.directory}</Field.Label>
-                        <Field.Description xstyle={styles.disabledText}>
-                          {m.syncFromDirectoryDescription}
-                        </Field.Description>
-                      </Field.Content>
-                    </Field.Root>
-                  </Tooltip.Trigger>
-                  <Tooltip.Popup>{m.syncFromDirectoryUnavailable}</Tooltip.Popup>
-                </Tooltip.Root>
-              )}
-            </Radio.Group>
-          ) : (
-            <Radio.Group<EmailPolicyEnrollmentMode>
-              aria-label={m.enrollmentHeading}
-              value={form.values.emailEnrollmentMode}
-              disabled={pending}
-              onValueChange={next => {
-                if (next) {
-                  controller.setEmailEnrollmentMode(next);
-                }
-              }}
-            >
-              {controller.enabledEmailEnrollmentModes.includes('invitation_only') ? (
-                <Field.Root orientation='horizontal'>
-                  <Radio.Item value='invitation_only' />
-                  <Field.Content>
-                    <Field.Label>{access.invitationOnly}</Field.Label>
-                    <Field.Description>{m.invitationOnlyDescription}</Field.Description>
-                  </Field.Content>
-                </Field.Root>
-              ) : null}
-              {controller.enabledEmailEnrollmentModes.includes('invite_automatically') ? (
-                <Field.Root orientation='horizontal'>
-                  <Radio.Item value='invite_automatically' />
-                  <Field.Content>
-                    <Field.Label>{access.inviteAutomatically}</Field.Label>
-                    <Field.Description>{m.inviteAutomaticallyDescription}</Field.Description>
-                  </Field.Content>
-                </Field.Root>
-              ) : null}
-              {controller.enabledEmailEnrollmentModes.includes('request_access') ? (
-                <Field.Root orientation='horizontal'>
-                  <Radio.Item value='request_access' />
-                  <Field.Content>
-                    <Field.Label>{access.requestAccess}</Field.Label>
-                    <Field.Description>{m.requestAccessDescription}</Field.Description>
-                  </Field.Content>
-                </Field.Root>
-              ) : null}
-            </Radio.Group>
-          )}
+          <EnrollmentControls
+            controller={controller}
+            onAddDirectory={onAddDirectory}
+            onManageDirectory={onManageDirectory}
+          />
         </Section.Row>
       </Section.Body>
     </Section.Group>
@@ -800,7 +844,10 @@ export interface AccessPolicyFormViewProps {
   onBack: () => void;
   onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
-  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
+  onAddDirectory?: (
+    onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void,
+    connectionIds: string[],
+  ) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }
 
@@ -873,11 +920,13 @@ export function AccessPolicyFormView({
               onAddSso={onAddSso}
               onManageSso={onManageSso}
             />
-            <AccessPolicyEnrollmentSection
-              controller={controller}
-              onAddDirectory={onAddDirectory}
-              onManageDirectory={onManageDirectory}
-            />
+            {controller.showEnrollment ? (
+              <AccessPolicyEnrollmentSection
+                controller={controller}
+                onAddDirectory={onAddDirectory}
+                onManageDirectory={onManageDirectory}
+              />
+            ) : null}
           </Section.Root>
         </Panel.Sections>
       </Panel.Body>

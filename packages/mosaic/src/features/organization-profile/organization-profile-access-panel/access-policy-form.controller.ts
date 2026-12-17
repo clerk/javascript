@@ -13,10 +13,12 @@ import {
   hasInactiveSelectedConnection,
   hasUnverifiedAssociation,
   hasUnverifiedOwnership,
+  isStandaloneDirectory,
   isValidDomainName,
   normalizeDomain,
   reconcilePolicyDraft,
   selectedConnectionIds,
+  toConnectionsOnlyValues,
   toPolicyFormValues,
 } from './access-policy-form.utils';
 import type {
@@ -45,6 +47,7 @@ export function useAccessPolicyFormController({
   model,
   verifiedOwnedDomains,
   onDomainOwned,
+  connectionsOnly = false,
   onBack,
   onPolicyUpdated,
 }: {
@@ -56,6 +59,7 @@ export function useAccessPolicyFormController({
   model: PolicyManageModel;
   verifiedOwnedDomains?: string[];
   onDomainOwned?: (domain: string) => void;
+  connectionsOnly?: boolean;
   onBack: () => void;
   onPolicyUpdated?: (updated: AccessPolicy) => void;
 }) {
@@ -70,7 +74,14 @@ export function useAccessPolicyFormController({
   const taken = useMemo(() => getTakenResourceIds(allPolicies, policy?.id), [allPolicies, policy?.id]);
 
   const canManageDomains = model.canManageDomains ?? true;
-  const canSelectDefault = canManageDomains || (mode === 'manage' && policy?.enrollmentMode !== 'sso');
+  const canSelectDefault =
+    !connectionsOnly && (canManageDomains || (mode === 'manage' && policy?.enrollmentMode !== 'sso'));
+  const resolveValues = (values: AccessPolicyFormValues) =>
+    connectionsOnly ? toConnectionsOnlyValues(values) : values;
+  const canSave = (values: AccessPolicyFormValues, status: AccessPolicyStatus) =>
+    canSavePolicy(resolveValues(values), status, connections, { ssoOptional: connectionsOnly });
+  const directoriesFor = (connectionIds: string[]) =>
+    getAvailableDirectories(connections, taken.directoryIds, connectionIds, { includeStandalone: connectionsOnly });
   const enabledEmailEnrollmentModes = useMemo<EmailPolicyEnrollmentMode[]>(() => {
     const base = model.enabledEmailEnrollmentModes ?? ['invitation_only', 'invite_automatically', 'request_access'];
     if (
@@ -86,24 +97,28 @@ export function useAccessPolicyFormController({
   }, [model.enabledEmailEnrollmentModes, policy]);
   const baseInitialValues = useMemo(() => {
     const base = toPolicyFormValues(policy);
-    if (mode === 'add' && !canManageDomains && model.canConfigureSso) {
+    if (mode === 'add' && (connectionsOnly || !canManageDomains) && model.canConfigureSso) {
       return { ...base, authKind: 'sso' as const };
     }
     if (mode === 'add' && !enabledEmailEnrollmentModes.includes(base.emailEnrollmentMode)) {
       return { ...base, emailEnrollmentMode: enabledEmailEnrollmentModes[0] ?? 'invitation_only' };
     }
     return base;
-  }, [canManageDomains, enabledEmailEnrollmentModes, mode, model.canConfigureSso, policy]);
+  }, [canManageDomains, connectionsOnly, enabledEmailEnrollmentModes, mode, model.canConfigureSso, policy]);
 
   const initialValues = useMemo(
-    () => (draft ? reconcilePolicyDraft(draft, connections, taken, ownedDomainSet) : baseInitialValues),
-    [baseInitialValues, connections, draft, ownedDomainSet, taken],
+    () =>
+      draft
+        ? reconcilePolicyDraft(draft, connections, taken, ownedDomainSet, { includeStandalone: connectionsOnly })
+        : baseInitialValues,
+    [baseInitialValues, connections, connectionsOnly, draft, ownedDomainSet, taken],
   );
 
   const form = useForm<AccessPolicyFormValues, AccessPolicy>({
     initialValues,
-    canSubmit: values => canSavePolicy(values, resolveTargetStatus(values), connections),
-    onSubmit: async values => {
+    canSubmit: values => canSave(values, resolveTargetStatus(values)),
+    onSubmit: async submitted => {
+      const values = resolveValues(submitted);
       const targetStatus = resolveTargetStatus(values);
       if (mode === 'manage' && policy) {
         return model.onUpdate(policy.id, values, targetStatus);
@@ -184,7 +199,7 @@ export function useAccessPolicyFormController({
     },
   });
 
-  const canVerifyAssociation = mode === 'manage' && Boolean(policy?.id) && canManageDomains;
+  const canVerifyAssociation = !connectionsOnly && mode === 'manage' && Boolean(policy?.id) && canManageDomains;
   const association = useAssociationVerificationController({
     canVerify: canVerifyAssociation,
     canVerifyDomain: domainName => canVerifyAssociation && savedPolicyDomainSet.has(normalizeDomain(domainName)),
@@ -212,7 +227,7 @@ export function useAccessPolicyFormController({
   });
 
   const allAvailableSso = getAvailableSsoConnections(connections, taken.connectionIds, []);
-  const availableDirectories = getAvailableDirectories(connections, taken.directoryIds, form.values.connectionIds);
+  const availableDirectories = directoriesFor(form.values.connectionIds);
 
   const canSelectSso = model.canConfigureSso || policy?.enrollmentMode === 'sso';
   const canSelectDirectory = model.canConfigureDirectorySync || Boolean(policy?.authentication?.directories.length);
@@ -244,9 +259,7 @@ export function useAccessPolicyFormController({
     next[index] = connectionId;
     form.setValue('connectionIds', next);
     if (form.values.directoryId) {
-      const stillValid = getAvailableDirectories(connections, taken.directoryIds, next).some(
-        dir => dir.id === form.values.directoryId,
-      );
+      const stillValid = directoriesFor(next).some(dir => dir.id === form.values.directoryId);
       if (!stillValid) {
         form.setValue('directoryId', '');
       }
@@ -262,7 +275,8 @@ export function useAccessPolicyFormController({
   };
 
   const selectCreatedDirectory = (directory: { id: string; enterpriseConnectionId: string }) => {
-    if (!selectedConnectionIds(form.values).includes(directory.enterpriseConnectionId)) {
+    const isStandalone = connectionsOnly && isStandaloneDirectory(directory, connections);
+    if (!isStandalone && !selectedConnectionIds(form.values).includes(directory.enterpriseConnectionId)) {
       return;
     }
     form.setValue('directoryId', directory.id);
@@ -272,9 +286,7 @@ export function useAccessPolicyFormController({
     const next = selectedConnectionIds(form.values).filter((_, idx) => idx !== index);
     form.setValue('connectionIds', next);
     if (form.values.directoryId) {
-      const stillValid = getAvailableDirectories(connections, taken.directoryIds, next).some(
-        dir => dir.id === form.values.directoryId,
-      );
+      const stillValid = directoriesFor(next).some(dir => dir.id === form.values.directoryId);
       if (!stillValid) {
         form.setValue('directoryId', '');
       }
@@ -302,11 +314,11 @@ export function useAccessPolicyFormController({
     form.values.domains.find(item => !item.affiliationVerified && savedPolicyDomainSet.has(normalizeDomain(item.name)))
       ?.name ?? null;
 
-  const canSaveDraft = canSavePolicy(form.values, 'draft', connections);
-  const canActivate = canSavePolicy(form.values, 'active', connections);
+  const canSaveDraft = canSave(form.values, 'draft');
+  const canActivate = canSave(form.values, 'active');
   const manageStatus = resolveTargetStatus(form.values);
   const isManageDirty = draft ? !arePolicyFormValuesEqual(form.values, baseInitialValues) : form.isDirty;
-  const canSaveManage = isManageDirty && canSavePolicy(form.values, manageStatus, connections);
+  const canSaveManage = isManageDirty && canSave(form.values, manageStatus);
 
   const chosenConnections = selectedConnectionIds(form.values);
   const hasMoreConnections = getAvailableSsoConnections(connections, taken.connectionIds, chosenConnections).length > 0;
@@ -318,6 +330,8 @@ export function useAccessPolicyFormController({
   return {
     mode,
     policy,
+    connectionsOnly,
+    showEnrollment: !connectionsOnly || canSelectDirectory,
     form,
     pending,
     submittingStatus,

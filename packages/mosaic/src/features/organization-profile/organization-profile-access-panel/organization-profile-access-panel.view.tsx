@@ -18,6 +18,7 @@ export interface OrganizationProfileAccessPanelViewProps {
   step: AccessPanelStep;
   direction: FlowDirection;
   data: AccessPanelOverviewData;
+  connectionsOnly?: boolean;
   tab: 'policies' | 'connections';
   onTabChange: (tab: 'policies' | 'connections') => void;
   onAddPolicy?: () => void;
@@ -37,6 +38,7 @@ export function OrganizationProfileAccessPanelView({
   step,
   direction,
   data,
+  connectionsOnly,
   tab,
   onTabChange,
   onAddPolicy,
@@ -82,6 +84,7 @@ export function OrganizationProfileAccessPanelView({
                       activePolicies={data.activePolicies}
                       draftPolicies={data.draftPolicies}
                       connections={data.connections.items}
+                      connectionsOnly={connectionsOnly}
                       onAddPolicy={onAddPolicy}
                       onManagePolicy={onManagePolicy}
                     />

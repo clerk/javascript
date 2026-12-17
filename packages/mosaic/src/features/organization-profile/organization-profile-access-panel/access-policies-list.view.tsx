@@ -32,6 +32,7 @@ export interface AccessPoliciesListViewProps {
   draftPolicies: AccessPolicyListPage;
   connections: AccessConnection[];
   onAddPolicy?: () => void;
+  connectionsOnly?: boolean;
   onManagePolicy?: (policy: AccessPolicy) => void;
   registerTrigger?: (policyId: string) => Ref<HTMLButtonElement>;
 }
@@ -50,6 +51,7 @@ export function AccessPoliciesListView({
   activePolicies,
   draftPolicies,
   connections,
+  connectionsOnly = false,
   onAddPolicy,
   onManagePolicy,
   registerTrigger,
@@ -74,11 +76,14 @@ export function AccessPoliciesListView({
         canReadPolicies={canReadPolicies}
         page={
           canReadPolicies
-            ? activePolicies
+            ? connectionsOnly
+              ? withoutDefaultPolicy(activePolicies)
+              : activePolicies
             : { ...activePolicies, items: [], totalCount: 0, isFetching: false, isError: false }
         }
         paginationLabels={m.activePoliciesPagination}
         connections={connections}
+        connectionsOnly={connectionsOnly}
         onManagePolicy={onManagePolicy}
         registerTrigger={registerTrigger}
       />
@@ -88,12 +93,18 @@ export function AccessPoliciesListView({
           page={draftPolicies}
           paginationLabels={m.inactivePoliciesPagination}
           connections={connections}
+          connectionsOnly={connectionsOnly}
           onManagePolicy={onManagePolicy}
           registerTrigger={registerTrigger}
         />
       ) : null}
     </Section.Root>
   );
+}
+
+function withoutDefaultPolicy(page: AccessPolicyListPage): AccessPolicyListPage {
+  const items = page.items.filter(item => !item.isDefault);
+  return { ...page, items, totalCount: page.totalCount - (page.items.length - items.length) };
 }
 
 function PoliciesSection({
@@ -104,6 +115,7 @@ function PoliciesSection({
   page,
   paginationLabels,
   connections,
+  connectionsOnly,
   onManagePolicy,
   registerTrigger,
 }: {
@@ -114,6 +126,7 @@ function PoliciesSection({
   page: AccessPolicyListPage;
   paginationLabels: PaginationLabels;
   connections: AccessConnection[];
+  connectionsOnly: boolean;
   onManagePolicy?: (policy: AccessPolicy) => void;
   registerTrigger?: (policyId: string) => Ref<HTMLButtonElement>;
 }) {
@@ -134,6 +147,7 @@ function PoliciesSection({
           page={page}
           canReadPolicies={canReadPolicies}
           connections={connections}
+          connectionsOnly={connectionsOnly}
           onManagePolicy={onManagePolicy}
           registerTrigger={registerTrigger}
         />
@@ -182,11 +196,28 @@ function enrollmentModeLabel(
   }
 }
 
+function authenticationFallback(
+  connections: Array<{ name: string }>,
+  connectionsOnly: boolean,
+  ssoLabel: string,
+): string | null {
+  if (connectionsOnly && connections.length === 0) {
+    return null;
+  }
+  return (
+    connections
+      .map(connection => connection.name)
+      .filter(Boolean)
+      .join(', ') || ssoLabel
+  );
+}
+
 function AccessPoliciesTable({
   label,
   page,
   canReadPolicies = true,
   connections,
+  connectionsOnly,
   onManagePolicy,
   registerTrigger,
 }: {
@@ -194,6 +225,7 @@ function AccessPoliciesTable({
   page: AccessPolicyListPage;
   canReadPolicies?: boolean;
   connections: AccessConnection[];
+  connectionsOnly: boolean;
   onManagePolicy?: (policy: AccessPolicy) => void;
   registerTrigger?: (policyId: string) => Ref<HTMLButtonElement>;
 }) {
@@ -216,7 +248,7 @@ function AccessPoliciesTable({
     >
       <Table.Header>
         <Table.Column>{m.target}</Table.Column>
-        <Table.Column>{m.enrollment}</Table.Column>
+        <Table.Column>{connectionsOnly ? m.directorySync : m.enrollment}</Table.Column>
         <Table.Column>{m.authentication}</Table.Column>
         <Table.Column
           width='3.5rem'
@@ -270,13 +302,11 @@ function AccessPoliciesTable({
               .join(', ') ||
             (policy.authentication?.provisioning === 'directory'
               ? m.directory
-              : enrollmentModeLabel(policy.enrollmentMode, m));
+              : connectionsOnly
+                ? null
+                : enrollmentModeLabel(policy.enrollmentMode, m));
 
-          const authFallback =
-            policySsoConnections
-              .map(connection => connection.name)
-              .filter(Boolean)
-              .join(', ') || m.sso;
+          const authFallback = authenticationFallback(policySsoConnections, connectionsOnly, m.sso);
 
           return (
             <Table.Row key={policy.id}>
@@ -366,7 +396,7 @@ function PolicyConnections({
   fallback,
 }: {
   connections: Array<{ id: string; name: string; provider: string; logoPublicUrl?: string | null }>;
-  fallback: string;
+  fallback: string | null;
 }) {
   return connections.length ? (
     <div {...stylex.props(styles.policyConnections)}>

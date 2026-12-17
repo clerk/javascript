@@ -117,7 +117,7 @@ export function AccessDirectorySetupView({ controller }: { controller: Directory
                     disabled={c.pending}
                     onChange={c.selectProvider}
                   />
-                  {c.matchingSsoConnections.length === 0 ? (
+                  {c.isMissingSso ? (
                     <Banner.Root color='warning'>
                       <Banner.Content>
                         <Banner.Label>{m.missingSso}</Banner.Label>
