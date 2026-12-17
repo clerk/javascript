@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type {} from '@vitest/browser-playwright';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
@@ -296,6 +296,40 @@ describe('Horizontal zoom', () => {
     await userEvent.click(screen.getByText('Back'));
     expect(slider).toHaveAttribute('aria-valuetext', 'Day 1 – Day 8');
     expect(screen.getByText('Back')).toBeDisabled();
+  });
+
+  it('applies successive zoom commands in order before the next render', () => {
+    const first = { start: 'a', end: 'e' };
+    const second = { start: 'b', end: 'd' };
+    const { result } = renderHook(() => Chart.useZoom());
+    act(() => {
+      result.current.setRange(first);
+      result.current.reset();
+    });
+    expect(result.current.range).toBeNull();
+
+    act(() => {
+      result.current.setRange(first);
+      result.current.setRange(second);
+      result.current.setRange({ start: 'c', end: 'e' }, { replace: true });
+      result.current.back();
+    });
+    expect(result.current.range).toEqual(first);
+    expect(result.current.canGoBack).toBe(false);
+  });
+
+  it('reports batched requests without committing a controlled range', () => {
+    const onRangeChange = vi.fn();
+    const { result } = renderHook(() => Chart.useZoom({ range: null, onRangeChange }));
+    const range = { start: 'a', end: 'c' };
+    act(() => {
+      result.current.setRange(range);
+      result.current.setRange({ ...range });
+      result.current.reset();
+    });
+    expect(onRangeChange.mock.calls).toEqual([[range], [null]]);
+    expect(result.current.range).toBeNull();
+    expect(result.current.canGoBack).toBe(false);
   });
 
   it('waits for a controlled range to be accepted and reports resets', async () => {

@@ -17,6 +17,10 @@ function sameRange(a: ChartRange | null | undefined, b: ChartRange | null) {
 
 type ZoomHistory = { range: ChartRange | null; entries: readonly ChartRange[] };
 
+function previousRanges({ range, entries }: ZoomHistory) {
+  return range && sameRange(entries.at(-1), range) ? entries.slice(0, -1) : entries;
+}
+
 export function useZoom({ range: controlled, defaultRange, onRangeChange }: UseZoomOptions = {}): ChartZoom {
   const [range, setRange] = useControllableState(controlled, defaultRange ?? null, onRangeChange);
   const [{ current, requested }, setHistory] = React.useState<{ current: ZoomHistory; requested?: ZoomHistory }>({
@@ -27,23 +31,31 @@ export function useZoom({ range: controlled, defaultRange, onRangeChange }: UseZ
     setHistory({ current: requested && sameRange(requested.range, range) ? requested : { range, entries: [] } });
   }
 
-  const history = current.entries;
-  const prior = range && sameRange(history.at(-1), range) ? history.slice(0, -1) : history;
-  const previous = prior.at(-1);
+  const latest = React.useRef(current);
+  React.useLayoutEffect(() => {
+    latest.current = current;
+  });
+
   const change = (next: ChartRange | null, entries: readonly ChartRange[]) => {
-    if (sameRange(next, range) || (next && next.start === next.end)) {
+    if (sameRange(next, latest.current.range) || (next && next.start === next.end)) {
       return;
     }
     const step = { range: next, entries: next ? entries : [] };
+    latest.current = step;
     setHistory(controlled === undefined ? { current: step } : { current, requested: step });
     setRange(next);
   };
 
   return {
     range,
-    canGoBack: !!previous,
-    setRange: (next, options) => change(next, range && !options?.replace ? [...prior, range] : history),
+    canGoBack: previousRanges(current).length > 0,
+    setRange: (next, options) => {
+      const from = latest.current;
+      change(next, from.range && !options?.replace ? [...previousRanges(from), from.range] : from.entries);
+    },
     back: () => {
+      const prior = previousRanges(latest.current);
+      const previous = prior.at(-1);
       if (previous) {
         change(previous, prior.slice(0, -1));
       }
