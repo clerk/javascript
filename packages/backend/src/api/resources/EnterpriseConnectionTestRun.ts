@@ -90,7 +90,7 @@ export class EnterpriseConnectionTestRunOauthPayload {
 }
 
 /**
- * A test sign-in against an enterprise connection's Identity Provider (IdP), started with `createEnterpriseConnectionTestRun()`.
+ * A test sign-in against an enterprise connection's Identity Provider (IdP), started with [`createEnterpriseConnectionTestRun()`](https://clerk.com/docs/reference/backend/enterprise-connections/create-enterprise-connection-test-run).
  */
 export class EnterpriseConnectionTestRun {
   constructor(
