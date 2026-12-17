@@ -39,6 +39,9 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
+// What a finish shows while it runs or fails is kept on the activation in context, where `docs/controllers.md`
+// (Machines) keeps a phase the user sees in a named state. Every finish runs the same `activate` invoke, so the states
+// cannot tell one finish from another.
 interface Activation {
   activate: () => Promise<void>;
   frozenScreen?: 'loading';

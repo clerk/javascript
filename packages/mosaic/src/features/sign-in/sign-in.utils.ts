@@ -6,9 +6,12 @@ import { formatPhoneIdentifier } from '../auth-flow/auth-flow.utils';
 import type { SignInRoute } from './sign-in.routes';
 import type {
   SignInCodeMethod,
+  SignInFactorOneCodeMethod,
   SignInFactorTwoMethod,
   SignInMethod,
   SignInOverlay,
+  SignInPasswordOverlay,
+  SignInResetMethod,
   SignInScreen,
   SignInStatus,
 } from './sign-in.types';
@@ -18,6 +21,11 @@ export type FactorVerificationState = Pick<VerificationResource, 'status' | 'str
 /** Whether the method's card has a code sent to an email address or a phone number. */
 export function isCodeMethod(method: SignInMethod | SignInFactorTwoMethod): method is SignInCodeMethod {
   return method.strategy === 'email_code' || method.strategy === 'phone_code';
+}
+
+/** Whether `strategy` is a reset code's, the first factor that lets the user set a new password. */
+export function isResetStrategy(strategy: string | null): strategy is SignInResetMethod['strategy'] {
+  return strategy === 'reset_password_email_code' || strategy === 'reset_password_phone_code';
 }
 
 /**
@@ -47,7 +55,7 @@ export function initialPreparedMethodId(
  * second email address still sends) and its verification is still pending or verified, as `ui`'s code form checks.
  */
 export function needsCodeSent(
-  method: SignInCodeMethod,
+  method: SignInFactorOneCodeMethod,
   verification: FactorVerificationState,
   preparedMethodId: string | null,
 ): boolean {
@@ -58,7 +66,7 @@ export function needsCodeSent(
 /** The methods the list offers: every drawn method but the card's. */
 export function otherMethods<Method extends { id: string }>(
   methods: readonly Method[],
-  method: Method | null,
+  method: { id: string } | null,
 ): readonly Method[] {
   return methods.filter(candidate => candidate.id !== method?.id);
 }
@@ -93,12 +101,14 @@ const FACTOR_TWO_OVERLAY = {
   help: 'factorTwoHelp',
 } as const satisfies Record<SignInOverlay, SignInScreen>;
 
-interface FactorScreenState<Method> {
+interface FactorScreenState<Method, Overlay = SignInOverlay> {
   method: Method | null;
-  overlay: readonly SignInOverlay[];
+  overlay: readonly Overlay[];
 }
 
-function factorOneScreen({ method, overlay }: FactorScreenState<SignInMethod>, noMethods: boolean): SignInScreen {
+type FactorOneScreenState = FactorScreenState<SignInMethod | SignInResetMethod, SignInOverlay | SignInPasswordOverlay>;
+
+function factorOneScreen({ method, overlay }: FactorOneScreenState, noMethods: boolean): SignInScreen {
   const top = overlay.at(-1);
   if (top) {
     return top;
@@ -126,7 +136,7 @@ function factorTwoScreen({ method, overlay }: FactorScreenState<SignInFactorTwoM
  */
 export function signInScreen(
   route: SignInRoute,
-  factorOne: FactorScreenState<SignInMethod>,
+  factorOne: FactorOneScreenState,
   factorTwo: FactorScreenState<SignInFactorTwoMethod>,
   noMethods: boolean,
 ): SignInScreen {
@@ -138,6 +148,8 @@ export function signInScreen(
     case 'factorTwo':
     case 'clientTrust':
       return factorTwoScreen(factorTwo);
+    case 'resetPassword':
+      return 'resetPassword';
   }
 }
 
@@ -151,6 +163,21 @@ export function methodLabel(method: SignInMethod, m: MosaicMessages['signIn']): 
     case 'phone_code':
       return fill(m.alternativeMethods.phoneCode, { identifier: formatPhoneIdentifier(method.identifier) });
   }
+}
+
+/**
+ * A second-factor card's notice. The new-device notice wins over the reset note, which `ui` shows under the code too and
+ * drops from the notice when the device is new.
+ */
+export function factorTwoNotice(
+  showsNewDeviceNotice: boolean,
+  isResettingPassword: boolean,
+  m: MosaicMessages['signIn'],
+): string | undefined {
+  if (showsNewDeviceNotice) {
+    return m.clientTrust.notice;
+  }
+  return isResettingPassword ? m.resetPasswordMfa.notice : undefined;
 }
 
 /** The second-factor list's label for `method`. */

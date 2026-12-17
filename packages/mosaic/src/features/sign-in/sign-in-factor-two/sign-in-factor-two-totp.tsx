@@ -1,6 +1,7 @@
 import { VerificationCode } from '../../../blocks/verification';
 import { useMessages } from '../../../localization';
 import type { SignInFactorTwoScreen, SignInFactorTwoTotpViewProps } from '../sign-in.types';
+import { factorTwoNotice } from '../sign-in.utils';
 import { useSignInFactorTwoTotpController } from './sign-in-factor-two-totp.controller';
 
 export function SignInFactorTwoTotp(props: SignInFactorTwoScreen) {
@@ -9,6 +10,7 @@ export function SignInFactorTwoTotp(props: SignInFactorTwoScreen) {
 
 export function SignInFactorTwoTotpView({
   form,
+  isResettingPassword,
   isPending,
   showsNewDeviceNotice,
   globalErrorMessage,
@@ -23,13 +25,13 @@ export function SignInFactorTwoTotpView({
     <VerificationCode
       messages={{
         title: m.totpMfa.title,
-        description: m.totpMfa.description,
+        description: isResettingPassword ? m.resetPasswordMfa.description : m.totpMfa.description,
         fieldLabel: m.totpMfa.label,
         secondaryActionLabel: m.useAnotherMethod,
         primaryActionLabel: m.continue,
         pendingLabel: m.verifying,
       }}
-      notice={showsNewDeviceNotice ? m.clientTrust.notice : undefined}
+      notice={factorTwoNotice(showsNewDeviceNotice, isResettingPassword, m)}
       value={code.value}
       onValueChange={code.onValueChange}
       errorMessage={feedback?.type === 'error' ? feedback.message : undefined}
