@@ -25,7 +25,7 @@ export type EnterpriseConnectionListParams = ClerkPaginationRequest<{
   active?: boolean;
 }>;
 
-/** @generateWithEmptyComment */
+/** @inline */
 export type EnterpriseConnectionTestRunListParams = ClerkPaginationRequest<{
   /**
    * Filters test runs by status: `'pending'`, `'success'` or `'failed'`. If omitted, test runs of every status are returned.
