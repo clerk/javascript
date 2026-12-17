@@ -1033,8 +1033,10 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     const badSponsors = [
       'http://app.example.com',
       'javascript:alert(1)',
-      'https://evil.com',
-      'https://notexample.com',
+      'https://localhost',
+      'https://127.0.0.1',
+      'https://[::1]',
+      'https://app.example.com.',
       'https://admin.example.com',
       'https://user:pass@app.example.com',
       'https://app.example.com:8443',
@@ -1046,7 +1048,12 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       setWindowUrl('https://admin.example.com/page');
       globalThis.fetch = vi.fn(() =>
         Promise.resolve(
-          makeJsonResponse({ object: 'device_binding_discovery', action: 'sponsor', sponsor_origin: sponsorOrigin }),
+          makeJsonResponse({
+            object: 'device_binding_discovery',
+            action: 'sponsor',
+            sponsor_origin: sponsorOrigin,
+            ticket: 'valid_ticket_123',
+          }),
         ),
       ) as unknown as typeof fetch;
       const navigate = vi.fn();
@@ -1061,10 +1068,56 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       expect(navigate).not.toHaveBeenCalled();
     }
 
+    // FAPI enforces the registrable-site boundary server-side so sibling/parent origins under
+    // deeper FAPI hostnames (e.g. clerk.app.example.com sponsoring admin.example.com or example.com) succeed.
+    for (const allowedSponsor of ['https://admin.example.com', 'https://example.com']) {
+      fakeSessionStorage.clear();
+      setWindowUrl('https://portal.example.com/page');
+      const deepFapi = createFapiClient({
+        frontendApi: 'clerk.app.example.com',
+        instanceType: 'production',
+        getSessionId: () => 'sess_1',
+      });
+      const deepSigner = attachBrowserDeviceBinding(deepFapi, {
+        frontendApi: 'clerk.app.example.com',
+        isEnabled: () => true,
+      });
+      await deepSigner.ensureKey();
+      let call = 0;
+      globalThis.fetch = vi.fn(() => {
+        call += 1;
+        return Promise.resolve(
+          makeJsonResponse(
+            call === 1
+              ? { object: 'device_binding_discovery', action: 'sponsor', sponsor_origin: allowedSponsor }
+              : {
+                  object: 'device_binding_discovery',
+                  action: 'sponsor',
+                  sponsor_origin: allowedSponsor,
+                  ticket: 'valid_ticket_deep',
+                },
+          ),
+        );
+      }) as unknown as typeof fetch;
+      const navigate = vi.fn();
+      const controller = createBrowserDeviceEnrollmentController(deepFapi, deepSigner, {
+        frontendApi: 'clerk.app.example.com',
+        isEnabled: () => true,
+        navigate,
+      });
+      await controller.onClientUpdate(
+        makeClient({ id: `client_deep_${allowedSponsor}`, deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+      );
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect((navigate.mock.calls[0][0] as URL).href).toBe(`${allowedSponsor}/#__clerk_key_ticket=valid_ticket_deep`);
+    }
+
     const badReturnRedirects = [
       'http://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
       'javascript:alert(1)',
-      'https://evil.com/#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://localhost/#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://127.0.0.1/#__clerk_key_state=abc&__clerk_key_code=def',
+      'https://admin.example.com./#__clerk_key_state=abc&__clerk_key_code=def',
       'https://app.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
       'https://admin.example.com//nested#__clerk_key_state=abc&__clerk_key_code=def',
       'https://admin.example.com/a%2fb#__clerk_key_state=abc&__clerk_key_code=def',
@@ -1076,6 +1129,9 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def&extra=1',
       'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_state=xyz',
       'https://admin.example.com/?__clerk_key_state=abc&__clerk_key_code=def',
+      'https://admin.example.com/v1/client/device_binding/complete?__clerk_key_state=abc&__clerk_key_code=def',
+      `https://${FRONTEND_API}/v1/client/device_binding/complete?__clerk_key_state=abc&__clerk_key_code=def&extra=1`,
+      `https://${FRONTEND_API}/v1/client/device_binding/complete?__clerk_key_state=abc&__clerk_key_code=def#frag`,
     ];
 
     setDocumentReferrer('');
@@ -1141,6 +1197,30 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect((navNoRef.mock.calls[0][0] as URL).href).toBe(
       'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
     );
+
+    // On-demand FAPI-key enrollment returns a FAPI /v1/client/device_binding/complete URL with query params.
+    setDocumentReferrer('');
+    setWindowUrl('https://app.example.com/#__clerk_key_ticket=fapi_enroll_ticket_123');
+    const fapiCompleteUrl = `https://${FRONTEND_API}/v1/client/device_binding/complete?__clerk_key_state=st_fapi_123&__clerk_key_code=code_fapi_456`;
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(
+        makeJsonResponse({
+          object: 'device_binding_discovery',
+          action: 'return',
+          redirect_url: fapiCompleteUrl,
+        }),
+      ),
+    ) as unknown as typeof fetch;
+    const navFapiComplete = vi.fn();
+    const cFapiComplete = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navFapiComplete,
+      getClient: () => makeClient({ id: 'client_1', deviceBinding: { key: 'enrolled', frontend_api_key: false } }),
+    });
+    await cFapiComplete.start();
+    expect(navFapiComplete).toHaveBeenCalledTimes(1);
+    expect((navFapiComplete.mock.calls[0][0] as URL).href).toBe(fapiCompleteUrl);
 
     setDocumentReferrer('https://admin.example.com/settings');
     Object.defineProperty(window, 'top', { value: {}, configurable: true });

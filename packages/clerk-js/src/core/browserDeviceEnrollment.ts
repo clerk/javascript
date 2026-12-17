@@ -340,41 +340,22 @@ const captureHistoryState = () =>
       : undefined,
   );
 
-const parseSiteUrl = (raw: string, fapiUrl: URL, frontendApi: string, currentUrl: URL): URL | null =>
+const parseSiteUrl = (raw: string, fapiUrl: URL, currentUrl: URL): URL | null =>
   t(() => {
     const u = new URL(raw);
     const host = u.hostname.toLowerCase();
-    if (
-      u.protocol !== 'https:' ||
-      u.username ||
-      u.password ||
-      (u.port && u.port !== currentUrl.port && u.port !== fapiUrl.port) ||
-      !host ||
-      host === 'localhost' ||
-      host.includes(':') ||
-      IPV4_RE.test(host) ||
-      !host.includes('.')
-    ) {
-      return undefined;
-    }
-    const fapi = fapiUrl.hostname.toLowerCase();
-    const strip = (h: string) => (h.startsWith('clerk.') ? h.slice(6) : '');
-    let base = strip(frontendApi.split(':')[0].toLowerCase()) || strip(fapi);
-    if (!base) {
-      const a = fapi.split('.');
-      const cur = currentUrl.hostname.toLowerCase();
-      if (fapi === cur) {
-        base = a.length >= 3 ? a.slice(1).join('.') : fapi;
-      } else {
-        const b = cur.split('.');
-        let i = 1;
-        while (i <= a.length && i <= b.length && a[a.length - i] === b[b.length - i]) {
-          i++;
-        }
-        base = i > 2 ? a.slice(a.length - i + 1).join('.') : '';
-      }
-    }
-    return base && (host === base || host.endsWith(`.${base}`)) ? u : undefined;
+    return u.protocol === 'https:' &&
+      !u.username &&
+      !u.password &&
+      (!u.port || u.port === currentUrl.port || u.port === fapiUrl.port) &&
+      host &&
+      host !== 'localhost' &&
+      !host.includes(':') &&
+      !IPV4_RE.test(host) &&
+      host.includes('.') &&
+      !host.endsWith('.')
+      ? u
+      : undefined;
   });
 
 export function createBrowserDeviceEnrollmentController(
@@ -408,7 +389,7 @@ export function createBrowserDeviceEnrollmentController(
       return u.protocol === 'https:' ? u : undefined;
     });
   const checkSponsor = (raw: string, fapiUrl: URL, cur: URL) => {
-    const u = parseSiteUrl(raw, fapiUrl, frontendApi, cur);
+    const u = parseSiteUrl(raw, fapiUrl, cur);
     return u && raw === u.origin && u.origin !== cur.origin ? u.origin : null;
   };
 
@@ -771,16 +752,30 @@ export function createBrowserDeviceEnrollmentController(
         ) {
           const res = await discover({ ticket });
           if (res.ok && res.result.action === 'return' && isActive() && isTopLevel() && hasBoundClient(startClientId)) {
-            const u = parseSiteUrl(res.result.redirectUrl, fapiUrl, frontendApi, curUrl);
+            const u = parseSiteUrl(res.result.redirectUrl, fapiUrl, curUrl);
+            const isFapiComplete =
+              u &&
+              u.origin === fapiUrl.origin &&
+              u.pathname === fapiUrl.pathname.replace(/\/discover$/, '/complete') &&
+              !u.hash &&
+              u.search.slice(1).split('&').length === 2 &&
+              SAFE_TOKEN_RE.test(u.searchParams.get(STATE_PARAM) || '') &&
+              SAFE_TOKEN_RE.test(u.searchParams.get(CODE_PARAM) || '');
             const p =
-              u && u.origin !== curUrl.origin && u.pathname === '/' && !u.search && u.hash.slice(1).split('&').length === 2
+              u &&
+              !isFapiComplete &&
+              u.origin !== curUrl.origin &&
+              u.pathname === '/' &&
+              !u.search &&
+              u.hash.slice(1).split('&').length === 2
                 ? parseCb(u.href)
                 : null;
             if (
               u &&
-              p?.rel === '/' &&
-              SAFE_TOKEN_RE.test(p.h[STATE_PARAM] || '') &&
-              SAFE_TOKEN_RE.test(p.h[CODE_PARAM] || '')
+              (isFapiComplete ||
+                (p?.rel === '/' &&
+                  SAFE_TOKEN_RE.test(p.h[STATE_PARAM] || '') &&
+                  SAFE_TOKEN_RE.test(p.h[CODE_PARAM] || '')))
             ) {
               navigate(u, { replace: true });
             }

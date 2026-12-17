@@ -2407,7 +2407,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
         const returnUrl = visitA.locationObj.replace.mock.calls[0][0] as string;
         expect(returnUrl).toBe(`${ADMIN}/#__clerk_key_state=${pendingState}&__clerk_key_code=code_for_b`);
         expect(visitA.locationObj.href).toBe(`${APP}/`);
-        expect(ticketBodies).toEqual([`ticket=ticket_for_a&requesting_origin=${encodeURIComponent(ADMIN)}`]);
+        expect(ticketBodies).toEqual(['ticket=ticket_for_a']);
         expect(calls.indexOf(tokensOf('sess_shared'))).toBeLessThan(calls.lastIndexOf(DISCOVER));
         expect(calls.some(c => c.includes('/reset') || c.includes('/approve') || c.includes('/link'))).toBe(false);
 
