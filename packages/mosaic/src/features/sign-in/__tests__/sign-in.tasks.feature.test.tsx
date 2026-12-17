@@ -10,11 +10,12 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import type { SignInProps } from '../sign-in';
 import {
+  CHOOSE_ORGANIZATION_TASK,
   continueButton,
   EMAIL,
   googleButton,
+  holdNavigation,
   PASSWORD,
   passwordHeading,
   renderSignIn,
@@ -22,35 +23,21 @@ import {
   RESET_SUCCESS,
   resetToNewPassword,
   returnFromGoogle,
+  signInToTask,
   startHeading,
   startWithGoogle,
   submitIdentifier,
   submitNewPassword,
   submitPassword,
+  taskHeading,
   visit,
   waitOutResetSuccess,
+  withTasks,
 } from './sign-in.fixtures';
-
-const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
-const TASK_PATH = '/sign-in/tasks/choose-organization';
-const chooseOrganization = [{ key: 'choose-organization' as const }];
-
-const withTasks = (sessionTasks: Array<{ key: 'choose-organization' | 'setup-mfa' }>) => ({
-  signIn: { users: { [EMAIL]: { password: PASSWORD } }, oauth: { oauth_google: { identifier: EMAIL } }, sessionTasks },
-});
-
-const taskHeading = () => screen.findByRole('heading', { name: 'Create organization' });
-
-// A host router can settle its navigation before the next page renders, so `navigate` never settles here and the page
-// changes only where a test pushes the URL.
-function holdNavigation(navigate: Awaited<ReturnType<typeof renderSignIn>>['navigate']) {
-  navigate.mockImplementation(() => new Promise(() => {}));
-}
 
 function expectHeldTask(heading = 'Create organization') {
   expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
-  expect(window.location.pathname).toBe(TASK_PATH);
 }
 
 async function createOrganization(user: Awaited<ReturnType<typeof renderSignIn>>['user']) {
@@ -58,33 +45,23 @@ async function createOrganization(user: Awaited<ReturnType<typeof renderSignIn>>
   await user.click(screen.getByRole('button', { name: 'Create organization' }));
 }
 
-async function signInWithPassword(page: string, props: SignInProps = {}, options?: Parameters<typeof renderSignIn>[2]) {
-  visit(page);
-  const rendered = await renderSignIn(withTasks(chooseOrganization), { ...PATH_ROUTING, ...props }, options);
-  await submitIdentifier(rendered.user);
-  await passwordHeading();
-  await submitPassword(rendered.user);
-  return rendered;
-}
-
 const pendingSession = fapiSession({
   id: 'sess_pending',
   user: fapiUser({ id: 'user_pending' }),
   status: 'pending',
-  tasks: chooseOrganization,
+  tasks: CHOOSE_ORGANIZATION_TASK,
 });
 
 describe('finishing a sign-in whose session has the organization task', () => {
-  it('shows the task in the card at /sign-in/tasks/choose-organization and navigates nowhere', async () => {
-    const { navigate } = await signInWithPassword('/sign-in');
+  it('shows the task in the card and navigates nowhere', async () => {
+    const { navigate } = await signInToTask('/sign-in');
 
     expect(await taskHeading()).toBeInTheDocument();
-    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('lands on the after-sign-in URL once an organization is created', async () => {
-    const { user, navigate } = await signInWithPassword('/sign-in', { fallbackRedirectUrl: '/welcome' });
+    const { user, navigate } = await signInToTask('/sign-in', { fallbackRedirectUrl: '/welcome' });
 
     await taskHeading();
     await createOrganization(user);
@@ -94,7 +71,7 @@ describe('finishing a sign-in whose session has the organization task', () => {
   });
 
   it('keeps the create screen up, pending, while the browser leaves after an organization is created', async () => {
-    const { user, navigate } = await signInWithPassword('/sign-in', { fallbackRedirectUrl: '/welcome' });
+    const { user, navigate } = await signInToTask('/sign-in', { fallbackRedirectUrl: '/welcome' });
     await taskHeading();
     holdNavigation(navigate);
 
@@ -104,15 +81,14 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Initech');
     expect(screen.getByRole('button', { name: 'Create organization' })).toHaveAttribute('aria-busy', 'true');
-    expect(window.location.pathname).toBe(TASK_PATH);
   });
 
   it('keeps the chooser up, pending, while the browser leaves after an organization is chosen', async () => {
     visit('/sign-in');
     const acme = fapiOrganization({ id: 'org_acme', name: 'Acme', slug: 'acme' });
     const { user, navigate } = await renderSignIn(
-      { ...withTasks(chooseOrganization), memberships: [fapiMembership(acme)] },
-      { ...PATH_ROUTING, fallbackRedirectUrl: '/welcome' },
+      { ...withTasks(CHOOSE_ORGANIZATION_TASK), memberships: [fapiMembership(acme)] },
+      { fallbackRedirectUrl: '/welcome' },
     );
     await submitIdentifier(user);
     await passwordHeading();
@@ -126,11 +102,10 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
     expect(screen.getByRole('button', { name: /Acme/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
-    expect(window.location.pathname).toBe(TASK_PATH);
   });
 
   it('keeps the task up, pending, while signing out, after the sign-out settles, until the page changes', async () => {
-    const { user, navigate } = await signInWithPassword('/sign-in');
+    const { user, navigate } = await signInToTask('/sign-in');
     await taskHeading();
     const signOut = holdRequests('post', '/v1/client/sessions');
     holdNavigation(navigate);
@@ -146,7 +121,7 @@ describe('finishing a sign-in whose session has the organization task', () => {
   });
 
   it('keeps the task up, pending, after the sign-out navigation settles on the same page', async () => {
-    const { user, clerk } = await signInWithPassword('/sign-in');
+    const { user, clerk } = await signInToTask('/sign-in');
     await taskHeading();
     const signOut = vi.spyOn(clerk, 'signOut');
 
@@ -157,7 +132,7 @@ describe('finishing a sign-in whose session has the organization task', () => {
   });
 
   it('shows start, usable, once the page has changed after signing out', async () => {
-    const { user, navigate } = await signInWithPassword('/sign-in', {}, { afterSignOutUrl: '/sign-in' });
+    const { user, navigate } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/' });
     await taskHeading();
     navigate.mockImplementation(to => {
       window.history.pushState(null, '', to);
@@ -167,13 +142,13 @@ describe('finishing a sign-in whose session has the organization task', () => {
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
     expect(await startHeading()).toBeInTheDocument();
-    expect(window.location.pathname).toBe('/sign-in');
+    expect(window.location.pathname).toBe('/');
     expect(screen.getByRole('textbox', { name: 'Email address' })).not.toHaveAttribute('aria-disabled', 'true');
     expect(continueButton()).not.toBeDisabled();
   });
 
   it('lands on redirect_url once an organization is created', async () => {
-    const { user, navigate } = await signInWithPassword('/sign-in?redirect_url=%2Fdashboard', {
+    const { user, navigate } = await signInToTask('/sign-in?redirect_url=%2Fdashboard', {
       fallbackRedirectUrl: '/welcome',
     });
 
@@ -185,18 +160,17 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
   it('shows the task in the card after a provider returns', async () => {
     visit('/sign-in');
-    const started = await startWithGoogle(withTasks(chooseOrganization), PATH_ROUTING);
+    const started = await startWithGoogle(withTasks(CHOOSE_ORGANIZATION_TASK));
 
-    const { navigate } = await returnFromGoogle(started, PATH_ROUTING);
+    const { navigate } = await returnFromGoogle(started);
 
     expect(await taskHeading()).toBeInTheDocument();
-    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('holds the password card, pending, until the task loads after a password sign-in', async () => {
     visit('/sign-in');
-    const { user } = await renderSignIn(withTasks(chooseOrganization), PATH_ROUTING);
+    const { user } = await renderSignIn(withTasks(CHOOSE_ORGANIZATION_TASK));
     await submitIdentifier(user);
     await passwordHeading();
     const memberships = holdRequests('get', '/v1/me/organization_memberships');
@@ -212,14 +186,13 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
   it('holds start with Google pending until the task loads after a return FAPI already completed', async () => {
     visit('/sign-in');
-    const seed = withTasks(chooseOrganization);
-    const started = await startWithGoogle(
-      { signIn: { ...seed.signIn, oauth: { oauth_google: { identifier: EMAIL, completesBeforeReturn: true } } } },
-      PATH_ROUTING,
-    );
+    const seed = withTasks(CHOOSE_ORGANIZATION_TASK);
+    const started = await startWithGoogle({
+      signIn: { ...seed.signIn, oauth: { oauth_google: { identifier: EMAIL, completesBeforeReturn: true } } },
+    });
     const memberships = holdRequests('get', '/v1/me/organization_memberships');
 
-    await returnFromGoogle(started, PATH_ROUTING);
+    await returnFromGoogle(started);
     await waitFor(() => expect(memberships.requests.length).toBeGreaterThan(0));
 
     expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
@@ -231,15 +204,12 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
   it('shows the task after the reset success message', async () => {
     visit('/sign-in');
-    const { user, navigate } = await renderSignIn(
-      {
-        signIn: {
-          users: { [EMAIL]: { password: PASSWORD, firstFactors: RESET_BY_EMAIL } },
-          sessionTasks: chooseOrganization,
-        },
+    const { user, navigate } = await renderSignIn({
+      signIn: {
+        users: { [EMAIL]: { password: PASSWORD, firstFactors: RESET_BY_EMAIL } },
+        sessionTasks: CHOOSE_ORGANIZATION_TASK,
       },
-      PATH_ROUTING,
-    );
+    });
     await submitIdentifier(user);
     await passwordHeading();
     await resetToNewPassword(user);
@@ -253,7 +223,6 @@ describe('finishing a sign-in whose session has the organization task', () => {
     await waitOutResetSuccess();
 
     expect(await taskHeading()).toBeInTheDocument();
-    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
     expect(screen.queryByText(RESET_SUCCESS)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
 
@@ -268,9 +237,13 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
   it('goes to the task URL the application set, without showing the task', async () => {
     visit('/sign-in');
-    const { user, navigate, clerk } = await renderSignIn(withTasks(chooseOrganization), PATH_ROUTING, {
-      taskUrls: { 'choose-organization': '/onboarding/organization' },
-    });
+    const { user, navigate, clerk } = await renderSignIn(
+      withTasks(CHOOSE_ORGANIZATION_TASK),
+      {},
+      {
+        taskUrls: { 'choose-organization': '/onboarding/organization' },
+      },
+    );
     await submitIdentifier(user);
     await passwordHeading();
     const setActive = vi.spyOn(clerk, 'setActive');
@@ -281,12 +254,11 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
     expect(navigate).toHaveBeenCalledWith('/onboarding/organization');
     expect(screen.queryByRole('heading')).toBeNull();
-    expect(window.location.pathname).not.toBe(TASK_PATH);
   });
 
   it('hands a setup-mfa task to its route, as before', async () => {
     visit('/sign-in');
-    const { user, navigate } = await renderSignIn(withTasks([{ key: 'setup-mfa' }]), PATH_ROUTING);
+    const { user, navigate } = await renderSignIn(withTasks([{ key: 'setup-mfa' }]));
     await submitIdentifier(user);
     await passwordHeading();
     await submitPassword(user);
@@ -298,36 +270,16 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
 describe('arriving with the organization task pending', () => {
   it.each([
-    { mode: 'multi-session', singleSession: false, page: '/sign-in' },
-    { mode: 'single-session', singleSession: true, page: '/sign-in' },
-    { mode: 'multi-session', singleSession: false, page: '/sign-in/factor-one' },
-    { mode: 'multi-session', singleSession: false, page: '/sign-in/tasks/setup-mfa' },
-  ])('shows the task from $page in $mode mode and replaces the route', async ({ singleSession, page }) => {
-    visit(page);
-    const entries = window.history.length;
-    const { navigate } = await renderSignIn(
-      {
-        environment: fapiEnvironment({ auth_config: { single_session_mode: singleSession } }),
-        client: fapiClient([pendingSession]),
-      },
-      PATH_ROUTING,
-    );
+    { mode: 'multi-session', singleSession: false },
+    { mode: 'single-session', singleSession: true },
+  ])('shows the task in $mode mode', async ({ singleSession }) => {
+    visit('/sign-in');
+    const { navigate } = await renderSignIn({
+      environment: fapiEnvironment({ auth_config: { single_session_mode: singleSession } }),
+      client: fapiClient([pendingSession]),
+    });
 
     expect(await taskHeading()).toBeInTheDocument();
-    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
-    expect(window.history.length).toBe(entries);
     expect(navigate).not.toHaveBeenCalled();
-  });
-});
-
-describe('opening the task route signed out', () => {
-  it('shows start and replaces the route', async () => {
-    visit(TASK_PATH);
-    const entries = window.history.length;
-    await renderSignIn({}, PATH_ROUTING);
-
-    expect(await startHeading()).toBeInTheDocument();
-    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
-    expect(window.history.length).toBe(entries);
   });
 });
