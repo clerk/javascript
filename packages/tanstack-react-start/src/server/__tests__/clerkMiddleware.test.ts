@@ -99,3 +99,40 @@ describe('clerkMiddleware Poppy discovery', () => {
     expect(JSON.stringify(context.clerkInitialState)).not.toContain(apis[0].url);
   });
 });
+
+describe('clerkMiddleware handshake', () => {
+  beforeEach(() => {
+    vi.stubEnv('CLERK_SECRET_KEY', '');
+    vi.stubEnv('CLERK_API_URL', '');
+    vi.stubEnv('CLERK_TELEMETRY_DISABLED', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ directives: ['__session=; Path=/'] }))),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('fetches the handshake payload with the secretKey passed as an option', async () => {
+    const { server } = clerkMiddleware(() => ({
+      publishableKey: 'pk_live_' + btoa('clerk.example.com$'),
+      secretKey: 'sk_live_option',
+    })).options;
+    const request = new Request('https://app.example.com/', {
+      headers: { cookie: '__clerk_handshake_nonce=nonce; __client_uat=1' },
+    });
+    const next = vi.fn().mockResolvedValue({ response: new Response() });
+
+    const result = await server?.({ request, pathname: '/', context: undefined, next, handlerType: 'router' });
+
+    expect(fetch).toHaveBeenCalledOnce();
+    const [url, init] = vi.mocked(fetch).mock.lastCall!;
+    expect((url as URL).pathname).toBe('/v1/clients/handshake_payload');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer sk_live_option');
+    assert(result && 'response' in result);
+    expect(result.response.headers.getSetCookie()).toEqual(['__session=; Path=/']);
+  });
+});
