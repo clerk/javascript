@@ -37,7 +37,7 @@ export function nativeAuth(screen: Screen, platform: string) {
     passwordContinue: ios ? screen.getByTestId('clerk.auth.signIn.continue') : screen.getByText('Continue'),
     openEmailApp: ios ? screen.getByRole('button', { name: 'Open email app' }) : screen.getByText('Open email app'),
     codeScreen: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByText('Check your email'),
-    codeField: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByRole('textbox').last(),
+    codeField: screen.getByTestId('clerk.auth.signIn.code'),
   };
 }
 
