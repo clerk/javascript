@@ -684,7 +684,14 @@ export function useSignInController(
         return;
     }
   };
-  const { error, providerId: pendingProviderId } = snapshot.context;
+  // The return route shows start as the click left it, with the provider's button pending, and not the loading card
+  // `ui`'s `SSOCallback` shows. A return start has no button for, such as enterprise SSO, keeps the loading card.
+  const returningProviderId =
+    shownRoute === 'ssoCallback'
+      ? liveModel.start.providers.find(({ id }) => id === liveModel.ssoCallback.strategy)?.id
+      : undefined;
+  const { error } = snapshot.context;
+  const pendingProviderId = snapshot.context.providerId ?? returningProviderId;
   const onSelectProvider = (providerId: string) => send({ type: 'REDIRECT', providerId, frozenModel: model });
   const screenFlow: SignInScreenFlow = {
     isPending: isHolding || isMoving,
@@ -695,7 +702,7 @@ export function useSignInController(
 
   const factorOne = currentFactorOne(snapshot.context);
   const factorTwo = currentFactorTwo(snapshot.context);
-  const screen = flowScreen(snapshot.context, shownRoute, model.factorOne.noMethods);
+  const screen = returningProviderId ? 'start' : flowScreen(snapshot.context, shownRoute, model.factorOne.noMethods);
   const onEditIdentifier = () => {
     send({ type: 'DISMISS' });
     go('start');

@@ -84,6 +84,7 @@ export function signInSsoCallback({
 
   return {
     isRefused: Boolean(failure) && result.status !== 'complete' && !transfers && !signedIn,
+    strategy: signIn.firstFactorVerification.strategy ?? clerk.client.lastAuthenticationStrategy ?? undefined,
     complete: async () => {
       try {
         return await settle();

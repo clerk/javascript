@@ -11,7 +11,6 @@ import {
   continueButton,
   EMAIL,
   googleButton,
-  loadingCard,
   methodsHeading,
   newPasswordHeading,
   openAfterGoogle,
@@ -326,15 +325,16 @@ describe('the social buttons on the lists for a password the user cannot use', (
 });
 
 describe('coming back from the provider', () => {
-  it('shows only the loading card, activates the session and lands on the after-sign-in URL', async () => {
+  it('holds start with Google pending, not a loading card, then activates the session and lands on the after-sign-in URL', async () => {
     const started = await startWithGoogle(returning({ identifier: EMAIL }), { fallbackRedirectUrl: '/home' });
     const activation = holdRequests('post', ACTIVATION);
 
     const { navigate } = await returnFromGoogle(started, { fallbackRedirectUrl: '/home' });
 
     await waitFor(() => expect(activation.requests).toHaveLength(1));
-    expect(await loadingCard()).toBeInTheDocument();
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
     activation.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/home'));
     expect(navigate).toHaveBeenCalledTimes(1);
@@ -382,8 +382,8 @@ describe('coming back from the provider', () => {
     await waitFor(() => expect(activation.requests).toHaveLength(1));
     activation.fail('session_touch_failed', 'The session could not be activated.');
 
-    expect(await startHeading()).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
+    expect(await googleButton()).not.toHaveAttribute('aria-busy');
     expect(navigate).not.toHaveBeenCalled();
   });
 });
@@ -484,7 +484,9 @@ describe('a return with an account Clerk does not have', () => {
     const { navigate, fapi } = await returnFromGoogle(started, props);
 
     await waitFor(() => expect(transfer.requests).toHaveLength(1));
-    expect(await loadingCard()).toBeInTheDocument();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
     transfer.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
     expect(fapi.signIn.transfers).toHaveLength(1);
@@ -504,10 +506,9 @@ describe('a return with an account Clerk does not have', () => {
     expect(handOff.pathname).toBe('/register');
     expect(handOff.hash.split('?')[0]).toBe('#/continue');
     expect(fapi.signIn.transfers).toHaveLength(1);
-    expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
   });
 
-  it('keeps the loading card until the browser has left for the sign-up URL', async () => {
+  it('keeps start with Google pending until the browser has left for the sign-up URL', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onTestFinished(() => void vi.useRealTimers());
     const { navigate } = await signInWithGoogle(
@@ -518,8 +519,9 @@ describe('a return with an account Clerk does not have', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(10_000));
 
-    expect(await loadingCard()).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
   });
 
   it('returns to start with why and transfers nothing when the sign-in is not transferable', async () => {
@@ -555,8 +557,8 @@ describe('a return with an account Clerk does not have', () => {
     await waitFor(() => expect(transfer.requests).toHaveLength(1));
     transfer.fail('sign_up_mode_restricted', 'Sign ups are currently restricted.');
 
-    expect(await startHeading()).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Sign ups are currently restricted.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sign ups are currently restricted.'));
+    expect(await googleButton()).not.toHaveAttribute('aria-busy');
     expect(startsOver(fapi.signIn.creations[1])).toBe(true);
   });
 });
@@ -575,7 +577,7 @@ describe('a return when sign-in mounts after Clerk has loaded', () => {
   it.each([
     ['its session activates', returning({ identifier: EMAIL }), ACTIVATION],
     ['an account Clerk does not have transfers', returning({ newUser: { emailAddress: 'new@example.com' } }), SIGN_UPS],
-  ])('shows only the loading card while %s', async (_name, seed, request) => {
+  ])('holds start with Google pending, not a loading card, while %s', async (_name, seed, request) => {
     const started = await startWithGoogle(seed);
     const view = await returnFromGoogle(started, {}, undefined, <div />);
     const held = holdRequests('post', request);
@@ -583,8 +585,9 @@ describe('a return when sign-in mounts after Clerk has loaded', () => {
     view.rerender(<SignIn />);
 
     await waitFor(() => expect(held.requests).toHaveLength(1));
-    expect(await loadingCard()).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
     held.release();
   });
 

@@ -9,7 +9,7 @@ import { SignIn, type SignInProps } from '../sign-in';
 import {
   ACTIVATION,
   EMAIL,
-  loadingCard,
+  googleButton,
   newPasswordHeading,
   PASSWORD,
   renderSignIn,
@@ -50,14 +50,16 @@ describe('social sign-in in path routing', () => {
     expect(fapi.signIn.creations[0].get('action_complete_redirect_url')).toBe(absolute('/dashboard'));
   });
 
-  it('shows the loading card at /sign-in/sso-callback and keeps it there until the session is active', async () => {
+  it('holds start with Google pending at /sign-in/sso-callback until the session is active', async () => {
     const started = await startOnPath({ identifier: EMAIL });
     const activation = holdRequests('post', ACTIVATION);
 
     const { navigate } = await returnFromGoogle(started, PATH_ROUTING);
 
     await waitFor(() => expect(activation.requests).toHaveLength(1));
-    expect(await loadingCard()).toBeInTheDocument();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
     expect(window.location.pathname).toBe('/sign-in/sso-callback');
     activation.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
@@ -119,7 +121,7 @@ describe('social sign-in in path routing', () => {
       />,
     );
 
-    expect(await loadingCard()).toBeInTheDocument();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
     expect(window.location.pathname).toBe('/sign-in/sso-callback');
     expect(transfer.requests).toHaveLength(0);
     expect(activation.requests).toHaveLength(0);

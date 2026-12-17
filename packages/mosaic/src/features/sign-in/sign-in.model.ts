@@ -149,6 +149,11 @@ export interface SignInSsoCallbackModel {
   /** True when the provider's answer left an error and no session, transfer or signed-in account to settle instead. */
   isRefused: boolean;
   /**
+   * The strategy the visitor returned from, such as `oauth_google`, which names the button they clicked. A return that
+   * completed the sign-in has left no sign-in on the client, so the client's last strategy names it.
+   */
+  strategy: string | undefined;
+  /**
    * Settles the return in the order of `clerk-js`'s `_handleRedirectCallback`. A provider's new account becomes a
    * sign-up, and a sign-up that needs more leaves for the sign-up URL. An error the provider left, or a failure here,
    * starts the sign-in over as `ui`'s start does and rejects with what to show.
