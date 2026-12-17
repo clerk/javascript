@@ -4,5 +4,6 @@ import { defineModalSurface } from '@clerk/mosaic/modals/define-modal-surface';
 export const inviteModal = defineModalSurface<undefined>({
   id: 'invite',
   variant: 'card',
+  canBeInUrl: true,
   load: () => import('./invite-modal-content'),
 });

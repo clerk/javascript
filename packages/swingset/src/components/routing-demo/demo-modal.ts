@@ -9,6 +9,7 @@ export interface DomainModalOptions {
 export const domainModal = defineModalSurface<DomainModalOptions>({
   id: 'domain',
   variant: 'card',
+  canBeInUrl: true,
   load: () => import('./demo-modal-content'),
   initialParts: options => (options?.step === undefined ? [] : [options.step]),
 });
@@ -17,5 +18,6 @@ export const domainModal = defineModalSurface<DomainModalOptions>({
 export const dnsHelpModal = defineModalSurface<undefined>({
   id: 'dnsHelp',
   variant: 'card',
+  canBeInUrl: true,
   load: () => import('./inner-modal-content'),
 });

@@ -9,6 +9,7 @@ export interface TabsModalOptions {
 export const tabsModal = defineModalSurface<TabsModalOptions>({
   id: 'tabs',
   variant: 'card',
+  canBeInUrl: true,
   load: () => import('./tabs-modal-content'),
   initialParts: options => (options?.tab === undefined ? [] : [options.tab]),
 });
