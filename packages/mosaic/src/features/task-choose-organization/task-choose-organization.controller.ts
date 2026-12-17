@@ -12,17 +12,29 @@ import {
 import type { TaskChooseOrganizationModel, TaskChooseOrganizationReadyModel } from './task-choose-organization.model';
 import type { TaskChooseOrganizationStep } from './task-choose-organization.types';
 
-export type TaskChooseOrganizationController = OrganizationListController<TaskChooseOrganizationReadyModel>;
+export type TaskChooseOrganizationReadyController =
+  OrganizationListReadyController<TaskChooseOrganizationReadyModel> & { onSignOut: () => void };
 
-export type TaskChooseOrganizationReadyController = OrganizationListReadyController<TaskChooseOrganizationReadyModel>;
+export type TaskChooseOrganizationController =
+  | Exclude<OrganizationListController<TaskChooseOrganizationReadyModel>, { status: 'ready' }>
+  | TaskChooseOrganizationReadyController;
 
 export function useTaskChooseOrganizationController(
   model: TaskChooseOrganizationModel,
 ): TaskChooseOrganizationController {
-  return useOrganizationListController<TaskChooseOrganizationReadyModel>(
+  const controller = useOrganizationListController<TaskChooseOrganizationReadyModel>(
     model.status === 'complete' ? { status: 'hidden' } : model,
     { createLeaves: true },
   );
+  if (controller.status !== 'ready') {
+    return controller;
+  }
+  // The list's controller leaves Sign out optional, since a list outside a task has none. The task's model always has it.
+  const { onSignOut } = controller;
+  if (!onSignOut) {
+    throw new Error('The organization task needs a Sign out');
+  }
+  return { ...controller, onSignOut };
 }
 
 export interface TaskChooseOrganizationScreenController extends OrganizationListScreenController {

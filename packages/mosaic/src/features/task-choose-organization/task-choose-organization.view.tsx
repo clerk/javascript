@@ -25,7 +25,7 @@ export interface TaskChooseOrganizationViewProps extends Omit<
   error?: string;
   createSteps?: ReactNode;
   onCreateOrganization?: () => void;
-  onSignOut?: () => void;
+  onSignOut: () => void;
 }
 
 type ChooseStepProps = Omit<
