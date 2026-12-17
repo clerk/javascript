@@ -38,6 +38,14 @@
       "types": "./dist/internal.d.ts",
       "default": "./dist/internal.js"
     },
+    "./preview": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    },
+    "./preview/styles.css": {
+      "types": "./preview/styles.css.d.ts",
+      "default": "./preview/styles.css"
+    },
     "./errors": {
       "types": "./dist/errors.d.ts",
       "default": "./dist/errors.js"
@@ -48,6 +56,7 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "preview",
     "!dist/**/*.d.ts.map",
     "!dist/**/*.d.mts.map"
   ],
@@ -66,7 +75,10 @@
     "test:watch": "vitest watch"
   },
   "dependencies": {
-    "@clerk/shared": "workspace:^"
+    "@clerk/mosaic": "workspace:*",
+    "@clerk/shared": "workspace:^",
+    "react": "catalog:peer-react",
+    "react-dom": "catalog:peer-react"
   },
   "devDependencies": {
     "@clerk/ui": "workspace:^",

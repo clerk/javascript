@@ -29,6 +29,7 @@ export interface ModalHostSurface {
   id: string;
   base: string;
   Host: ComponentType<{ children: ReactNode }>;
+  Outlet: ComponentType;
 }
 
 export type ModalSurfaces = ReadonlyArray<ModalHostSurface>;
@@ -36,6 +37,19 @@ export type ModalSurfaces = ReadonlyArray<ModalHostSurface>;
 export interface ModalSurface<Options> extends ModalSurfaceConfig<Options>, ModalHostSurface {
   loader: ModalContentLoader<Options>;
   context: Context<ModalHandle<Options> | null>;
+  routeContext: Context<ModalRoute<Options> | null>;
+}
+
+export interface ModalRoute<Options> {
+  routing: ModalRoutingMode;
+  request: ModalRequest<Options> | undefined;
+}
+
+// What the last `open` call asked for, until `close` withdraws it. Each call is a new object, so the
+// surface can tell a request it has already taken up from a new one.
+export interface ModalRequest<Options> {
+  options: Options | undefined;
+  portal: PortalContextValue | undefined;
 }
 
 export interface ModalHandle<Options> {

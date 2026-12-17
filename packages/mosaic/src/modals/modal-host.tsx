@@ -16,7 +16,7 @@ import {
   useMosaicLocation,
   useMosaicLocationWriter,
 } from '../routing/use-mosaic-location';
-import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
+import type { ModalHandle, ModalRequest, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
 import { ModalCloseGuardContext } from './use-modal-close-guard';
 
 // The open modals in the order they opened. Modals are hosted side by side rather than inside
@@ -51,14 +51,21 @@ export function ModalHost({
         (inner, { id, Host }) => (
           <Host key={id}>{inner}</Host>
         ),
-        children,
+        <>
+          {children}
+          {surfaces.map(({ id, Outlet }) => (
+            <Outlet key={id} />
+          ))}
+        </>,
       )}
     </ModalStackContext.Provider>
   );
 }
 
 // Wraps the app and provides the modal's handle. It only writes, never reads the routing state, so
-// nothing in the app it wraps suspends on a routing read; the reads live in ModalSurfaceRoute.
+// nothing in the app it wraps suspends on a routing read; the reads live in ModalSurfaceRoute. The
+// modal itself renders from ModalSurfaceOutlet, which ModalHost places inside every surface's host,
+// so a modal's content can open any other modal.
 export function ModalSurfaceHost<Options>({
   surface,
   children,
@@ -91,18 +98,34 @@ export function ModalSurfaceHost<Options>({
     };
   }, [surface, writer]);
 
+  const route = React.useMemo(() => ({ routing, request }), [routing, request]);
+
   return (
     <surface.context.Provider value={modal}>
-      {children}
-      <React.Suspense fallback={null}>
-        <ModalSurfaceRoute
-          surface={surface}
-          routing={routing}
-          request={request}
-          close={modal.close}
-        />
-      </React.Suspense>
+      <surface.routeContext.Provider value={route}>{children}</surface.routeContext.Provider>
     </surface.context.Provider>
+  );
+}
+
+export function ModalSurfaceOutlet<Options>({
+  surface,
+}: {
+  surface: ModalSurface<Options>;
+}): React.ReactElement | null {
+  const modal = React.useContext(surface.context);
+  const route = React.useContext(surface.routeContext);
+  if (!modal || !route) {
+    return null;
+  }
+  return (
+    <React.Suspense fallback={null}>
+      <ModalSurfaceRoute
+        surface={surface}
+        routing={route.routing}
+        request={route.request}
+        close={modal.close}
+      />
+    </React.Suspense>
   );
 }
 
@@ -262,13 +285,6 @@ function LoadFailed() {
       <EmptyState.Label id={dialog?.labelId}>{m.generic}</EmptyState.Label>
     </EmptyState.Root>
   );
-}
-
-// What the last `open` call asked for, until `close` withdraws it. Each call is a new object, so the
-// surface can tell a request it has already taken up from a new one.
-interface ModalRequest<Options> {
-  options: Options | undefined;
-  portal: PortalContextValue | undefined;
 }
 
 interface ModalContent<Options> {
