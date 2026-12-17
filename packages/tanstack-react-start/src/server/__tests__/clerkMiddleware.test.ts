@@ -130,7 +130,7 @@ describe('clerkMiddleware handshake', () => {
 
     expect(fetch).toHaveBeenCalledOnce();
     const [url, init] = vi.mocked(fetch).mock.lastCall!;
-    expect((url as URL).pathname).toBe('/v1/clients/handshake_payload');
+    expect(new URL(url as string).pathname).toBe('/v1/clients/handshake_payload');
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer sk_live_option');
     assert(result && 'response' in result);
     expect(result.response.headers.getSetCookie()).toEqual(['__session=; Path=/']);
