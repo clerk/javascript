@@ -86,7 +86,7 @@ export function resolveSlot({ routing, path, routingKey, modal = false, name }: 
 export function mountPath(routing: RoutingMode, path: string | undefined, name: string): string | undefined {
   if (routing === 'path' && path === undefined) {
     throw new Error(
-      `[Clerk] ${name} in path routing needs a "path": the pathname it is mounted at, which its pages go under, as in path="/my-path".`,
+      `[Clerk] ${name} in path routing needs a "path": the path of the page it is on, such as path="/my-page". Its own pages or steps are added after it in the URL, so this tells Clerk which part of the URL is yours and which part is the component's.`,
     );
   }
   return path;

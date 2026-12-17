@@ -279,7 +279,7 @@ describe('virtual components without a routingKey', () => {
 
     expect(route('User')).toBe('security');
     expect(route('Organization')).toBe('general');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('can open the wrong one'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('User and Organization on this page share a route'));
   });
 });
 

@@ -33,6 +33,6 @@ export interface WaitlistProps extends CardElevationProps {
    * you pass to Clerk, then to the one set in your app's settings in the Clerk Dashboard.
    */
   signInUrl?: ClerkWaitlistProps['signInUrl'];
-  /** Rendered while Clerk loads, and briefly while a link's parameters are read. */
+  /** Rendered while Clerk loads. */
   fallback?: ReactNode;
 }

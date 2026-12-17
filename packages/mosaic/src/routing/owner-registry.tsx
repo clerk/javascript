@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { LinkConsumer } from './link-consumer';
 import type { HasRoute, SegmentParts } from './location';
 import type { RoutingMode } from './slot';
-import { DEFAULT_SLOT, virtualIdsOf } from './slot';
+import { virtualIdsOf } from './slot';
 
 /*
   The page's segment owners, and the segments of virtual mode
@@ -210,47 +210,14 @@ function describe(owner: Owner): string {
   return owner.name ?? (owner.modal ? 'a modal' : 'a routed component');
 }
 
-function fixFor(clash: readonly [Owner, Owner], slot: string): string {
-  if (clash.some(owner => owner.modal)) {
-    return 'Give the component a different routingKey.';
-  }
-  if (clash.every(owner => owner.mode === 'path')) {
-    return 'Mount them at paths that are not inside one another.';
-  }
-  if (slot !== DEFAULT_SLOT) {
-    return 'Give one of them a different routingKey.';
-  }
-  const name = [...clash].reverse().find(owner => owner.mode !== 'path')?.name;
-  const key = name?.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase();
-  return `Give one of them its own routingKey${name === undefined ? '' : `, as in <${name} routingKey='${key}' />`}.`;
-}
-
 function warnOnSharedSlots(owners: Owners): void {
-  const holders = new Map<string, Owner[]>();
-  for (const owner of owners) {
-    if (owner.modal && owner.scope) {
-      continue;
+  const holders = owners.filter(owner => !(owner.modal && owner.scope));
+  for (const [index, first] of holders.entries()) {
+    const second = holders.slice(index + 1).find(owner => owner.slot === first.slot && !onDifferentPaths(first, owner));
+    if (second !== undefined) {
+      logger.warnOnce(
+        `[Clerk] ${describe(first)} and ${describe(second)} on this page share a route, so one can open a page meant for the other. Give one of them its own routingKey, or its own path in path routing. This matters in virtual routing too: links, and returns from OAuth or an email, use the key to find the right component.`,
+      );
     }
-    holders.set(owner.slot, [...(holders.get(owner.slot) ?? []), owner]);
-  }
-  for (const [slot, sharing] of holders) {
-    const clash = sharing.flatMap((first, index) =>
-      sharing.slice(index + 1).flatMap(second => (onDifferentPaths(first, second) ? [] : [[first, second] as const])),
-    )[0];
-    if (clash === undefined) {
-      continue;
-    }
-    const isVirtual = clash.some(owner => owner.mode === 'virtual');
-    const keepsApart =
-      slot === DEFAULT_SLOT && clash.every(owner => owner.mode === 'virtual') && clash[0].name !== clash[1].name;
-    const problem = keepsApart
-      ? 'share one address, so a link, or a return from OAuth or an email, can open the wrong one.'
-      : `share ${slot === DEFAULT_SLOT ? 'one route' : `the route under routingKey "${slot}"`}, so navigating in one can move the other.`;
-    const why = isVirtual
-      ? " This is needed in virtual routing too: the URL doesn't change as people navigate, but a link, or a return from OAuth or an email, uses the key to open the right component."
-      : '';
-    logger.warnOnce(
-      `[Clerk] ${describe(clash[0])} and ${describe(clash[1])} on this page ${problem} ${fixFor(clash, slot)}${why}`,
-    );
   }
 }

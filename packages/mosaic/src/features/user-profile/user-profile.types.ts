@@ -81,8 +81,9 @@ export interface UserProfileProps extends Pick<UserProfileConnectedAccountsSecti
    */
   pageOrder?: readonly (UserProfilePageId | (string & {}))[];
   /**
-   * The URL path the profile is mounted at when `routing` is `'path'`. Its pages go under it, as in
-   * `/user/security`. Path routing requires it, and the other modes don't use it.
+   * The path of the page the profile is on, such as `/user`. Its pages are added after it, as in
+   * `/user/security`, so this tells Clerk which part of the URL is yours and which part is the profile's
+   * page. Required with path routing. The other routing modes don't use it.
    */
   path?: string;
   /**
@@ -94,17 +95,20 @@ export interface UserProfileProps extends Pick<UserProfileConnectedAccountsSecti
    */
   routing?: RoutingMode;
   /**
-   * Keeps the profile's page under its own name in the hash or the query string, as in
-   * `#user=/security` or `?user=/security`. Only one routed component on a page can do without one,
-   * so give one to every other routed component on the page. Virtual routing needs it too: the URL
-   * doesn't change as people navigate, but a link, or a return from OAuth or an email, uses the key to
-   * open the right component. Without one, the component opens links that name no key, such as
-   * `#/security`. Path routing doesn't use it.
+   * A name that tells this component apart from others on the page. You only need it when the page also
+   * has another Clerk component with its own pages or steps, such as `<OrganizationProfile />` or
+   * `<SignUp />`. Only one of them can be without a key, and no two can share one.
+   *
+   * The same goes for virtual routing. The URL doesn't show the open page there, but some actions leave
+   * your app and come back, such as connecting a social account. The key makes sure the user comes back
+   * to the right component.
+   *
+   * In hash and query routing, the open page is stored under the key, as in `#user=/security` or
+   * `?user=/security`. Path routing doesn't use it.
    */
   routingKey?: string;
   /**
-   * Rendered while Clerk loads, and briefly while a link that opens a page is applied. Nothing renders
-   * once Clerk loads if nobody is signed in.
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in.
    */
   fallback?: ReactNode;
   /**

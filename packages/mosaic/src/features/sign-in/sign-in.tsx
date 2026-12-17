@@ -33,16 +33,21 @@ interface SignInOptions extends SignInRedirectProps {
    */
   routing?: SignInRouting;
   /**
-   * The pathname the sign-in is mounted at in path routing. Its steps go under it, as in
-   * `/sign-in/factor-one`. Path routing requires it, and virtual routing doesn't use it.
+   * The path of the page the sign-in is on, such as `/sign-in`. Its steps are added after it, as in
+   * `/sign-in/factor-one`, so this tells Clerk which part of the URL is yours and which part is the
+   * step. Required with path routing. The other routing modes don't use it.
    */
   path?: string;
   /**
-   * Keeps the sign-in's step under its own name, for a page with another routed component on it.
-   * Only one routed component on a page can do without one. Virtual routing needs it too: the URL
-   * doesn't change between steps, but a return from OAuth or an email uses the key to open the right
-   * component. A step in a link Clerk builds opens the component without one. Path routing doesn't use
-   * it.
+   * A name that tells this component apart from others on the page. You only need it when the page also
+   * has another Clerk component with its own pages or steps, such as `<UserProfile />` or
+   * `<OrganizationProfile />`. Only one of them can be without a key, and no two can share one.
+   *
+   * The same goes for virtual routing. The URL doesn't show the open step there, but some actions leave
+   * your app and come back, such as signing in with a social account. The key makes sure the user comes
+   * back to the right component.
+   *
+   * Path routing doesn't use it.
    */
   routingKey?: string;
   fallback?: ReactNode;

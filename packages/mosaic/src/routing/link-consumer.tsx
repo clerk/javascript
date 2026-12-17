@@ -30,6 +30,9 @@ export interface LinkConsumerProps {
 /**
  * Renders nothing. It hands the routes in the hash to the components on the page that own them.
  *
+ * This complexity exists so we can keep using the existing hash-links clerk-js is building, but
+ * not worry about that format after the links have been consumed and converted into the new routing.
+ *
  * The hash is where a component is addressed from outside: Clerk's URL builders and `ui`'s
  * components write `#/continue?redirect_url=…`, which addresses whichever component holds the page's
  * default slot, and a return for a virtual-mode component carries its route there too, as
