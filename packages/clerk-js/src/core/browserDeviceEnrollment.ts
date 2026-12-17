@@ -224,11 +224,13 @@ export async function discoverBrowserDeviceBinding(
   const body: Record<string, string> = {};
   if (params.ticket !== undefined) {
     const reqOrigin = params.requestingOrigin;
-    if (!SAFE_TOKEN_RE.test(params.ticket) || !reqOrigin || !isExactHttpsOrigin(reqOrigin)) {
+    if (!SAFE_TOKEN_RE.test(params.ticket) || (reqOrigin !== undefined && !isExactHttpsOrigin(reqOrigin))) {
       return DISCOVERY_FAIL;
     }
     body.ticket = params.ticket;
-    body.requesting_origin = reqOrigin;
+    if (reqOrigin !== undefined) {
+      body.requesting_origin = reqOrigin;
+    }
   } else if (params.state !== undefined) {
     if (!SAFE_TOKEN_RE.test(params.state)) {
       return DISCOVERY_FAIL;
@@ -335,25 +337,10 @@ function validateSponsorOrigin(raw: string, fapiUrl: URL, frontendApi: string, c
   return u && raw === u.origin && u.origin !== currentUrl.origin ? u.origin : null;
 }
 
-const getValidReferrerOrigin = (fapiUrl: URL, frontendApi: string, currentUrl: URL): string | null =>
-  tryOr(
-    () =>
-      document.referrer
-        ? validateSponsorOrigin(new URL(document.referrer).origin, fapiUrl, frontendApi, currentUrl)
-        : null,
-    null,
-  );
-
-function validateReturnRedirectUrl(
-  raw: string,
-  referrerOrigin: string,
-  fapiUrl: URL,
-  frontendApi: string,
-  currentUrl: URL,
-): URL | null {
+function validateReturnRedirectUrl(raw: string, fapiUrl: URL, frontendApi: string, currentUrl: URL): URL | null {
   const u = parseSiteUrl(raw, fapiUrl, frontendApi, currentUrl);
   const parts = u && u.hash.length > 1 ? u.hash.slice(1).split('&') : [];
-  if (!u || u.origin !== referrerOrigin || u.pathname !== '/' || u.search || parts.length !== 2) {
+  if (!u || u.origin === currentUrl.origin || u.pathname !== '/' || u.search || parts.length !== 2) {
     return null;
   }
   let mask = 0;
@@ -533,15 +520,11 @@ export function createBrowserDeviceEnrollmentController(
     if (!currentUrl || currentUrl.protocol !== 'https:' || !fapiUrl) {
       return;
     }
-    const referrerOrigin = getValidReferrerOrigin(fapiUrl, frontendApi, currentUrl);
-    if (!referrerOrigin) {
-      return;
-    }
     const startClientId = getCurrentClient()?.id;
     if (!startClientId || !hasBoundClient(startClientId)) {
       return;
     }
-    const res = await discover({ ticket, requestingOrigin: referrerOrigin });
+    const res = await discover({ ticket });
     if (
       !res.ok ||
       res.result.action !== 'return' ||
@@ -551,13 +534,7 @@ export function createBrowserDeviceEnrollmentController(
     ) {
       return;
     }
-    const validatedRedirect = validateReturnRedirectUrl(
-      res.result.redirectUrl,
-      referrerOrigin,
-      fapiUrl,
-      frontendApi,
-      currentUrl,
-    );
+    const validatedRedirect = validateReturnRedirectUrl(res.result.redirectUrl, fapiUrl, frontendApi, currentUrl);
     if (validatedRedirect) {
       navigate(validatedRedirect, { replace: true });
     }

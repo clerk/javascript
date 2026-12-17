@@ -581,8 +581,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
           });
         }
         if (verified.jkt === jktA && bodyParams.get('ticket') === syntheticTicket) {
-          expect([...bodyParams.keys()].sort()).toEqual(['requesting_origin', 'ticket']);
-          expect(bodyParams.get('requesting_origin')).toBe('https://admin.example.com');
+          expect([...bodyParams.keys()]).toEqual(['ticket']);
           return makeJsonResponse({
             object: 'device_binding_discovery',
             action: 'return',
@@ -643,7 +642,9 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       writable: true,
     });
     const locA = setWindowUrl(`${sponsorNavUrl.href}`, { appAState: true });
-    setDocumentReferrer('https://admin.example.com/settings?tab=billing&secret=never-forward#sec%201');
+    // Even with a stripped referrer (e.g. Referrer-Policy: no-referrer), ticket exchange succeeds
+    // because FAPI binds requesting_origin server-side in the ticket payload.
+    setDocumentReferrer('');
     const navA = vi.fn();
     const fapiA = createFapiClient({
       frontendApi: FRONTEND_API,
@@ -1046,7 +1047,6 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       'http://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
       'javascript:alert(1)',
       'https://evil.com/#__clerk_key_state=abc&__clerk_key_code=def',
-      'https://other.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
       'https://app.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
       'https://admin.example.com/nested#__clerk_key_state=abc&__clerk_key_code=def',
       'https://admin.example.com/?q=1#__clerk_key_state=abc&__clerk_key_code=def',
@@ -1057,7 +1057,7 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       'https://admin.example.com/?__clerk_key_state=abc&__clerk_key_code=def',
     ];
 
-    setDocumentReferrer('https://admin.example.com/from-b');
+    setDocumentReferrer('');
     for (const redirectUrl of badReturnRedirects) {
       setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123&redirect_url=https://evil.com/');
       globalThis.fetch = vi.fn(() =>
@@ -1096,29 +1096,30 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     await cLegacyLink.start();
     expect(navLegacyLink).not.toHaveBeenCalled();
 
-    const badReferrers = [
-      '',
-      'http://admin.example.com/settings',
-      'https://evil.com/settings',
-      'https://app.example.com/same-origin',
-      'https://localhost/settings',
-    ];
-    for (const ref of badReferrers) {
-      setDocumentReferrer(ref);
-      setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123');
-      const fetchRef = vi.fn();
-      globalThis.fetch = fetchRef as unknown as typeof fetch;
-      const navRef = vi.fn();
-      const cRef = createBrowserDeviceEnrollmentController(fapiClient, signer, {
-        frontendApi: FRONTEND_API,
-        isEnabled: () => true,
-        navigate: navRef,
-        getClient: () => makeClient({ id: 'client_1', deviceBinding: { key: 'enrolled', frontend_api_key: false } }),
-      });
-      await cRef.start();
-      expect(fetchRef).not.toHaveBeenCalled();
-      expect(navRef).not.toHaveBeenCalled();
-    }
+    // Empty or cross-origin document.referrer does not block ticket exchange; FAPI validates the ticket.
+    setDocumentReferrer('');
+    setWindowUrl('https://app.example.com/#__clerk_key_ticket=valid_ticket_123');
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(
+        makeJsonResponse({
+          object: 'device_binding_discovery',
+          action: 'return',
+          redirect_url: 'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
+        }),
+      ),
+    ) as unknown as typeof fetch;
+    const navNoRef = vi.fn();
+    const cNoRef = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navNoRef,
+      getClient: () => makeClient({ id: 'client_1', deviceBinding: { key: 'enrolled', frontend_api_key: false } }),
+    });
+    await cNoRef.start();
+    expect(navNoRef).toHaveBeenCalledTimes(1);
+    expect((navNoRef.mock.calls[0][0] as URL).href).toBe(
+      'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
+    );
 
     setDocumentReferrer('https://admin.example.com/settings');
     Object.defineProperty(window, 'top', { value: {}, configurable: true });
