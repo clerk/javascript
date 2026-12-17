@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { LinkConsumer } from './link-consumer';
 import type { HasRoute, SegmentParts } from './location';
 import type { RoutingMode } from './slot';
-import { DEFAULT_SLOT, virtualId } from './slot';
+import { DEFAULT_SLOT, virtualIdsOf } from './slot';
 
 /*
   The page's segment owners, and the segments of virtual mode
@@ -78,10 +78,6 @@ const OwnerRegistryActionsContext = createContext<OwnerRegistryActions | undefin
 export interface OwnerRegistryProviderProps {
   initial?: Record<string, SegmentParts>;
   children: ReactNode;
-}
-
-function virtualIdsOf(owners: Owners): Set<string> {
-  return new Set(owners.filter(owner => owner.mode === 'virtual').map(owner => virtualId(owner.slot, owner.name)));
 }
 
 export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProviderProps) {

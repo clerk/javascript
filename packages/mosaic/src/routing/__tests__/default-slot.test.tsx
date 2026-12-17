@@ -97,6 +97,14 @@ describe('a route in the hash that the component does not have', () => {
     expect(url()).toBe('/app#/');
   });
 
+  it('is kept as written when it is not a valid URL path', async () => {
+    window.history.replaceState(null, '', '/app#/50%off?email_address=a');
+    render(<Page>{user}</Page>);
+    await flush();
+
+    expect(url()).toBe('/app#/50%off?email_address=a');
+  });
+
   it('is taken in path routing, where the page is the component’s', async () => {
     window.history.replaceState(null, '', '/user#/unknown?redirect_url=x');
     render(
@@ -134,6 +142,33 @@ describe('a route in the hash that the component does not have', () => {
   });
 });
 
+describe('a link to the first page of a component', () => {
+  it.each(['virtual', 'query'] as const)('brings it back there, with the params, in %s routing', async routing => {
+    render(
+      <Page>
+        <Routed
+          name='User'
+          pages={['account', 'security']}
+          routing={routing}
+        />
+      </Page>,
+    );
+    await flush();
+    fireEvent.click(screen.getByText('User to security'));
+    await flush();
+    expect(route('User')).toBe('security');
+
+    await act(async () => {
+      window.location.hash = '#/account?redirect_url=x';
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+
+    expect(route('User')).toBe('account');
+    expect(window.location.hash).toBe('');
+    expect(new URLSearchParams(window.location.search).get('redirect_url')).toBe('x');
+  });
+});
+
 describe('a route in the hash for a component that does not know its pages yet', () => {
   const organization = (pages: readonly string[] | undefined, seen?: string[]) => (
     <Page>
@@ -158,6 +193,19 @@ describe('a route in the hash for a component that does not know its pages yet',
 
     expect(seen).toEqual(['members']);
     expect(url()).toBe('/app?redirect_url=x');
+  });
+
+  it('opens as soon as the pages grow to include it, not at some later point', async () => {
+    window.history.replaceState(null, '', '/app#/members');
+    const view = render(organization(['general']));
+    await flush();
+    expect(route('Organization')).toBe('general');
+
+    view.rerender(organization(['general', 'members']));
+    await flush();
+
+    expect(route('Organization')).toBe('members');
+    expect(url()).toBe('/app');
   });
 
   it('stays when the pages turn out not to include it', async () => {
@@ -232,5 +280,136 @@ describe('virtual components without a routingKey', () => {
     expect(route('User')).toBe('security');
     expect(route('Organization')).toBe('general');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('can open the wrong one'));
+  });
+});
+
+describe('while the host router has not applied the change yet', () => {
+  function Keyed({ name }: { name: string }) {
+    const { route: page, go } = useRouterScope(
+      { index: '', security: 'security' },
+      { routing: 'virtual', routingKey: name, name, root: 'index' },
+    );
+    return (
+      <>
+        <output data-testid={name}>{page ?? 'waiting'}</output>
+        <button onClick={() => go('index')}>{`Close ${name}`}</button>
+      </>
+    );
+  }
+
+  const under = (replace: (to: string) => void, children: ReactNode) => (
+    <RoutingConfigProvider adapter={{ replace }}>
+      <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
+    </RoutingConfigProvider>
+  );
+
+  const land = (to: string) =>
+    act(async () => {
+      window.history.replaceState(null, '', to);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+
+  it('hands a component that mounts later its own route from the same link', async () => {
+    window.history.replaceState(null, '', '/app#first=/security&second=/security');
+    const replace = vi.fn<(to: string) => void>();
+    const view = render(under(replace, <Keyed name='first' />));
+    await flush();
+    view.rerender(
+      under(
+        replace,
+        <>
+          <Keyed name='first' />
+          <Keyed name='second' />
+        </>,
+      ),
+    );
+    await flush();
+
+    expect(replace.mock.calls).toEqual([['/app#second=/security'], ['/app']]);
+    await land('/app');
+    expect(route('second')).toBe('security');
+  });
+
+  it('takes the same hash on another page as a new link', async () => {
+    window.history.replaceState(null, '', '/a#first=/security');
+    const replace = vi.fn<(to: string) => void>();
+    const view = render(under(replace, <Keyed name='first' />));
+    await flush();
+    window.history.replaceState(null, '', '/b#first=/security');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    view.rerender(under(replace, <Keyed name='first' />));
+    await flush();
+
+    expect(replace.mock.calls).toEqual([['/a'], ['/b']]);
+  });
+
+  it('does not open a route again when only the query has changed', async () => {
+    window.history.replaceState(null, '', '/a#first=/security');
+    const replace = vi.fn<(to: string) => void>();
+    const view = render(under(replace, <Keyed name='first' />));
+    await flush();
+    fireEvent.click(screen.getByText('Close first'));
+    window.history.replaceState(null, '', '/a?tab=2#first=/security');
+    view.rerender(
+      under(
+        replace,
+        <>
+          <Keyed name='first' />
+          <Keyed name='second' />
+        </>,
+      ),
+    );
+    await flush();
+
+    expect(replace.mock.calls).toEqual([['/a'], ['/a?tab=2']]);
+    await land('/a?tab=2');
+    expect(route('first')).toBe('index');
+  });
+
+  it('does not open a route again when an earlier change lands after a later one was asked for', async () => {
+    window.history.replaceState(null, '', '/a#first=/security&second=/security');
+    const replace = vi.fn<(to: string) => void>();
+    const view = render(under(replace, <Keyed name='first' />));
+    await flush();
+    view.rerender(
+      under(
+        replace,
+        <>
+          <Keyed name='first' />
+          <Keyed name='second' />
+        </>,
+      ),
+    );
+    await flush();
+    fireEvent.click(screen.getByText('Close second'));
+    await land('/a#second=/security');
+    await land('/a');
+
+    expect(route('second')).toBe('index');
+  });
+
+  it('keeps a reader of the query waiting when the component that took the link is gone', async () => {
+    function Reader() {
+      return <output data-testid='Reader'>{useUrlReady() ? 'ready' : 'waiting'}</output>;
+    }
+    window.history.replaceState(null, '', '/a#/security?redirect_url=x');
+    const replace = vi.fn<(to: string) => void>();
+    const view = render(
+      under(
+        replace,
+        <>
+          {user}
+          <Reader />
+        </>,
+      ),
+    );
+    await flush();
+    view.rerender(under(replace, <Reader />));
+    await flush();
+    expect(route('Reader')).toBe('waiting');
+
+    await land('/a?redirect_url=x');
+    expect(route('Reader')).toBe('ready');
   });
 });

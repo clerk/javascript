@@ -171,8 +171,11 @@ export function useRouterScope<const Routes extends RouteTable>(
     if (!settled) {
       return undefined;
     }
-    const other = router.parse(parts) === undefined ? notFound?.(parts) : undefined;
-    return router.parse(parts) !== undefined || (other !== undefined && isRouteName(table, other));
+    if (createRouter(routes, location).parse(parts) !== undefined) {
+      return true;
+    }
+    const other = notFound?.(parts);
+    return other !== undefined && isRouteName(table, other);
   };
   const latestAnswer = useRef<HasRoute>(answer);
   useSafeLayoutEffect(() => {
@@ -180,7 +183,7 @@ export function useRouterScope<const Routes extends RouteTable>(
   });
   const hasRoute = useCallback<HasRoute>(parts => latestAnswer.current(parts), []);
   const holdsRoute = useCallback((hash: string) => holdsRouteFor(hash, slot, hasRoute), [slot, hasRoute]);
-  const isUrlReady = useUrlWait({ holdsRoute, hasRendered: location.hasRendered, settled });
+  const isUrlReady = useUrlWait({ holdsRoute, hasRendered: location.hasRendered, settled, table });
   const ready = settled && isUrlReady;
   const held = useOwnedSegment(location, segment, routing === 'virtual', hasRoute);
   const { parts, matched } = useMatch(router, held);

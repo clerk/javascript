@@ -149,6 +149,18 @@ describe('UserProfile', () => {
     expect(screen.getByText('Usage this month')).toBeVisible();
   });
 
+  it('goes back to its first page from a link to it', async () => {
+    serve({});
+    const original = window.location.href;
+    onTestFinished(() => window.history.replaceState(null, '', original));
+    await renderWithClerk(<UserProfile />);
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Security' }));
+    window.location.hash = '#/account';
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true'));
+    expect(window.location.hash).toBe('');
+  });
+
   it('keeps the root page at the base and writes the segments legacy used', async () => {
     serve({ userAPIKeysEnabled: true });
     await renderWithClerk(

@@ -42,6 +42,10 @@ export function virtualId(slot: string, name: string | undefined): string {
   return slot === DEFAULT_SLOT && name !== undefined ? `:${name}` : slot;
 }
 
+export function virtualIdsOf(owners: ReadonlyArray<{ mode: RoutingMode; slot: string; name: string | undefined }>) {
+  return new Set(owners.filter(owner => owner.mode === 'virtual').map(owner => virtualId(owner.slot, owner.name)));
+}
+
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 function keyProblem(key: string, queryParam: string): string | undefined {

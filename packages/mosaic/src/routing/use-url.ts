@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useOwnerRegistry } from './owner-registry';
 import { useRoutingConfig } from './router-adapter';
+import type { RouteTable } from './routes';
 import { holdsParams } from './url-params';
 import { currentUrl, useAdapterRead } from './use-mosaic-location';
 import { useWindowUrl } from './window-location';
@@ -16,9 +17,15 @@ export interface UrlWaitOptions {
   holdsRoute?: (hash: string) => boolean;
   hasRendered?: () => boolean;
   settled?: boolean;
+  table?: RouteTable;
 }
 
-export function useUrlWait({ holdsRoute = never, hasRendered = always, settled = true }: UrlWaitOptions = {}): boolean {
+export function useUrlWait({
+  holdsRoute = never,
+  hasRendered = always,
+  settled = true,
+  table,
+}: UrlWaitOptions = {}): boolean {
   const { addUrlUser, markReady } = useOwnerRegistry();
   const { readUrl } = useRoutingConfig();
   const [ready, setReady] = useState(false);
@@ -41,7 +48,7 @@ export function useUrlWait({ holdsRoute = never, hasRendered = always, settled =
     }
   }, [handedOver, hasRendered, finish]);
 
-  useEffect(() => addUrlUser({ settled, onHandedOver: () => setHandedOver(true) }), [addUrlUser, settled]);
+  useEffect(() => addUrlUser({ settled, onHandedOver: () => setHandedOver(true) }), [addUrlUser, settled, table]);
 
   useEffect(() => {
     if (ready || !settled) {
