@@ -15,7 +15,7 @@ import {
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useModal } from '../../../modals/use-modal';
 import { MosaicProvider } from '../../../mosaic-provider';
-import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
 import { UserProfile } from '../user-profile';
 import { userProfileModal } from '../user-profile.modal';
 import { signedIn } from '../user-profile-connected-accounts-section/__tests__/user-profile-connected-accounts.fixtures';

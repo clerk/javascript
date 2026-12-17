@@ -37,7 +37,7 @@ export function nativeAuth(screen: Screen, platform: string) {
     passwordContinue: ios ? screen.getByTestId('clerk.auth.signIn.continue') : screen.getByText('Continue'),
     openEmailApp: ios ? screen.getByRole('button', { name: 'Open email app' }) : screen.getByText('Open email app'),
     codeScreen: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByText('Check your email'),
-    codeField: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByRole('textbox').last(),
+    codeField: screen.getByTestId('clerk.auth.signIn.code'),
   };
 }
 
@@ -104,6 +104,10 @@ export async function signInWithPassword(
   const field = await reachPasswordScreen(host, screen, platform, user);
   await host.fill(field, user.password);
   await host.tap(nativeAuth(screen, platform).passwordContinue);
+  await declineSavePassword(host, screen, platform);
+}
+
+export async function declineSavePassword(host: Host, screen: Screen, platform: string): Promise<void> {
   if (platform === 'android') await declineAndroidPasswordManager(screen, host.app.signedIn);
   else await declineIosSavePassword(screen);
 }
@@ -111,6 +115,7 @@ export async function signInWithPassword(
 export function homeLinks(screen: Screen) {
   return {
     signInPreferringEmailCode: screen.getByTestId('e2e.auth.signInPreferringEmailCode'),
+    signUpWithReferralCode: screen.getByTestId('e2e.auth.signUpWithReferralCode'),
     nativeAuth: screen.getByTestId('e2e.home.nativeAuth'),
     authLogo: screen.getByTestId('e2e.home.authLogo'),
     customSignIn: screen.getByTestId('e2e.home.customSignIn'),

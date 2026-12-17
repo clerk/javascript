@@ -293,7 +293,7 @@ const Action = React.forwardRef<HTMLButtonElement, ActionBarActionProps>(functio
       {...rest}
       color={color}
       ref={mergedRef}
-      xstyle={[color === 'negative' && styles.destructive, xstyle]}
+      xstyle={[styles.action, color === 'negative' && styles.destructive, xstyle]}
     />
   );
 });
@@ -349,6 +349,7 @@ const Dismiss = React.forwardRef<HTMLButtonElement, ActionBarDismissProps>(funct
       ref={ref}
       shape='square'
       color='neutral'
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
       aria-label={ariaLabel ?? 'Clear selection'}
       {...mergeStyleProps(themeProps('action-bar-dismiss'), rest)}
     >

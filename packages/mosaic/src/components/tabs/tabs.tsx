@@ -16,6 +16,7 @@ import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
+import { withTruncatableLabel } from '../../utils/truncatable-label';
 import { styles } from './tabs.styles';
 
 type StyledProps<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
@@ -68,7 +69,7 @@ const Tab = React.forwardRef<HTMLButtonElement, TabsTabProps>(function MosaicTab
       <Primitive.Indicator
         {...mergeStyleProps(themeProps('tabs-indicator'), stylex.props(reset.base, styles.fallbackIndicator))}
       />
-      {children}
+      {withTruncatableLabel(children)}
     </Primitive.Tab>
   );
 });

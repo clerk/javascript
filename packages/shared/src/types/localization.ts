@@ -434,6 +434,8 @@ export type __internal_LocalizationResource = {
       subtitle: LocalizationValue;
       loading: LocalizationValue;
       retryButton: LocalizationValue;
+      restartButton: LocalizationValue;
+      referenceLabel: LocalizationValue;
     };
   };
   signIn: {
@@ -646,6 +648,8 @@ export type __internal_LocalizationResource = {
       subtitle: LocalizationValue;
       loading: LocalizationValue;
       retryButton: LocalizationValue;
+      restartButton: LocalizationValue;
+      referenceLabel: LocalizationValue;
     };
   };
   reverification: {

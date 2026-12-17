@@ -93,6 +93,8 @@ To add copy for a new section, step or dialog:
 2. Mount the object in `src/localization/registry.ts` under the public component the user sees it in (see the key tree below).
 3. Read it inside the component that renders it, with `useMessages` and the root: `const m = useMessages('userProfile').mfa;`. A module-level helper takes the messages as a parameter rather than importing them.
 
+New message catalogs belong in `src/features/`, never in `components/` or `blocks/`. Shared controls accept resolved copy through props and retain standalone English fallbacks. Existing non-feature catalogs predate this boundary; do not add more.
+
 A block shared by several features (`blocks/verification`) does not read a feature's messages. It takes its copy as a `messages` prop, and the step that renders it reads the feature's messages and passes them in. Copy that branches on step data, such as a code step's title by purpose and channel, is a pure helper in the feature's `*.utils.ts` with a test.
 
 ### Message keys are public

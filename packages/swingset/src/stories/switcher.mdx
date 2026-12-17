@@ -3,7 +3,7 @@ import * as SwitcherStories from './switcher.stories';
 # Switcher
 
 The account & organization switcher behind the user avatar. The active organization heads the surface,
-badged with the account. The account's organizations sit under it: every one it belongs to, plus
+with the account's avatar beside its name. The account's organizations sit under it: every one it belongs to, plus
 **suggested** and **invited** ones it can Join. **Settings** and **Invite members** follow them, and
 **Switch account** at the foot opens the signed-in
 accounts as a flyout — the active one checked — so an account never reads as an organization. The
@@ -79,7 +79,9 @@ Exports are flat (not `Switcher.Trigger`) so each part declares its own `'use cl
 The avatar and name of whatever leads the popup. With an organization active in `combined`, the
 trigger leads with the organization, badged with the account.
 
-`triggerVariant='condensed'` makes the trigger smaller and drops the account's badge. It applies to
+A full trigger has a second line beneath the organization's name: the account's name, then the plan.
+`triggerVariant='condensed'` makes the trigger smaller, drops the account's badge and name, and shows the
+plan as a badge beside the organization's name. It applies to
 `combined` only; the other modes are always condensed.
 
 <Story
@@ -87,22 +89,22 @@ trigger leads with the organization, badged with the account.
   storyModule={SwitcherStories}
 />
 
-`showTriggerLabel={false}` leaves the avatar alone. A user's avatar on its own rounds the trigger
-fully to match it; see [UserButton](/misc/user-button).
+`showTriggerLabel={false}` leaves the avatar alone, with its badge. A user's avatar on its own rounds
+the trigger fully to match it; see [UserButton](/misc/user-button).
 
 <Story
   name='CombinedIconTrigger'
   storyModule={SwitcherStories}
 />
 
-`triggerBadge={false}` keeps the name. The badge is part of the label, so it needs both.
+`triggerBadge={false}` keeps the name and drops the plan. The plan is part of the label, so it needs both.
 
 <Story
   name='WithoutTriggerBadge'
   storyModule={SwitcherStories}
 />
 
-`triggerBadge` also supports supplying an async function to determine the badge shown alongside the trigger. The function receives an object with `kind` and `id`, and returns an object with `id` and `label`, or `null` to hide the badge. The returned `label` is used as the text content of the label while the returned `id` is embedded into a `data-badge-id` attribute that can then be used to target specific badge types (such as with CSS).
+`triggerBadge` also supports supplying an async function to determine the plan the trigger shows. The function receives an object with `kind` and `id`, and returns an object with `id` and `label`, or `null` to hide the badge. The returned `label` is the plan's text. On a condensed trigger the returned `id` is set as the badge's `data-badge-id`, which can target specific plans with CSS.
 
 ```tsx
 <Switcher
@@ -137,8 +139,8 @@ available, **Settings** opens it directly.
 
 `mode` picks which switchers the surface carries — the only prop that changes the popup's shape.
 Everything else is data. Each mode takes only the props that apply to it, so TypeScript flags
-`triggerVariant` outside `combined`, organization options on `user`, and account options on
-`organization`.
+`triggerVariant` and `modePriority` outside `combined`, organization options on `user`, and account
+options on `organization`.
 
 | Mode                 | Popup                                   | Leads with                               | Same as                    |
 | -------------------- | --------------------------------------- | ---------------------------------------- | -------------------------- |
@@ -158,8 +160,8 @@ What a mode leads with is named in the trigger and heads the popup — the two a
 
 ### Combined
 
-The active org heads it, badged with the account. The organizations sit under it, with **Add
-organization** at their foot, then **Settings** and **Invite members**. **Switch account** opens the signed-in
+The active org heads it, with the account's avatar beside its name. The organizations sit under it,
+with **Add organization** at their foot, then **Settings** and **Invite members**. **Switch account** opens the signed-in
 accounts, with **Add account** and **Sign out of all accounts**, and **Sign out** at the foot signs
 out of the active account.
 
@@ -177,6 +179,34 @@ With one account signed in, the foot is **Add account** and **Sign out**.
 
 <Story
   name='CombinedSingleAccount'
+  storyModule={SwitcherStories}
+/>
+
+### Mode priority
+
+`modePriority='user'` leads `combined` with the account instead. With an organization active, the
+trigger names the account over the organization, beside the account's avatar badged with the
+organization's. The header shows the account, with the organization's avatar beside its name.
+
+<Story
+  name='CombinedUserPriority'
+  storyModule={SwitcherStories}
+/>
+
+The trigger's plan still belongs to the active organization: it follows the organization's name on the
+second line, and a `triggerBadge` function receives `kind: 'organization'` with the organization's `id`.
+
+A condensed trigger shows the account's avatar and name alone, with the plan as a badge beside the name.
+
+<Story
+  name='CombinedUserPriorityCondensedTrigger'
+  storyModule={SwitcherStories}
+/>
+
+With the label off, the focus ring outlines the account's avatar and the badge sits over it.
+
+<Story
+  name='CombinedUserPriorityIconTrigger'
   storyModule={SwitcherStories}
 />
 
@@ -258,28 +288,33 @@ than an error, so one order can cover every mode.
 These are the `combined` mode's slots. `UserButton` and `OrganizationSwitcher` have the same parts
 under their own prefixes, `.cl-user-button-*` and `.cl-organization-switcher-*`.
 
-| Slot                              | Attributes                              |
-| --------------------------------- | --------------------------------------- |
-| `.cl-switcher-trigger`            |                                         |
-| `.cl-switcher-popover`            |                                         |
-| `.cl-switcher-header`             |                                         |
-| `.cl-switcher-header-content`     |                                         |
-| `.cl-switcher-header-title`       |                                         |
-| `.cl-switcher-header-description` |                                         |
-| `.cl-switcher-avatar`             |                                         |
-| `.cl-switcher-avatar-badge`       |                                         |
-| `.cl-switcher-group`              |                                         |
-| `.cl-switcher-separator`          |                                         |
-| `.cl-switcher-item`               | `data-interactive`                      |
-| `.cl-switcher-item-media`         |                                         |
-| `.cl-switcher-item-content`       |                                         |
-| `.cl-switcher-item-label`         | `data-variant="default \| interactive"` |
-| `.cl-switcher-item-description`   |                                         |
-| `.cl-switcher-item-trailing`      |                                         |
+| Slot                               | Attributes                              |
+| ---------------------------------- | --------------------------------------- |
+| `.cl-switcher-trigger`             |                                         |
+| `.cl-switcher-trigger-content`     |                                         |
+| `.cl-switcher-trigger-label`       |                                         |
+| `.cl-switcher-trigger-description` |                                         |
+| `.cl-switcher-popover`             |                                         |
+| `.cl-switcher-header`              |                                         |
+| `.cl-switcher-header-content`      |                                         |
+| `.cl-switcher-header-title`        |                                         |
+| `.cl-switcher-header-title-badge`  |                                         |
+| `.cl-switcher-header-description`  |                                         |
+| `.cl-switcher-avatar`              |                                         |
+| `.cl-switcher-avatar-badge`        |                                         |
+| `.cl-switcher-group`               |                                         |
+| `.cl-switcher-separator`           |                                         |
+| `.cl-switcher-item`                | `data-interactive`                      |
+| `.cl-switcher-item-media`          |                                         |
+| `.cl-switcher-item-content`        |                                         |
+| `.cl-switcher-item-label`          | `data-variant="default \| interactive"` |
+| `.cl-switcher-item-description`    |                                         |
+| `.cl-switcher-item-trailing`       |                                         |
 
 ### Avatar
 
-`.cl-switcher-avatar` holds the account's badge on the organization's avatar. The cutout behind
+`.cl-switcher-avatar` holds the account's badge on the organization's avatar, or the organization's
+badge on the account's with `modePriority='user'`. The cutout behind
 the badge follows its size, so resizing either keeps the gap even. Set `width` and `height` on
 `.cl-switcher-avatar` to resize it, and these variables on it to place the badge:
 

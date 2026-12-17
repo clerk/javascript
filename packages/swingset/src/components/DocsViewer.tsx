@@ -107,6 +107,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     pagination: dynamic(() => import('../stories/pagination.mdx')),
     'password-input': dynamic(() => import('../stories/password-input.mdx')),
     'phone-input': dynamic(() => import('../stories/phone-input.mdx')),
+    span: dynamic(() => import('../stories/span.mdx')),
     stepper: dynamic(() => import('../stories/stepper.mdx')),
     item: dynamic(() => import('../stories/item.mdx')),
     dialog: dynamic(() => import('../stories/dialog.component.mdx')),
@@ -133,6 +134,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     'tag-input': dynamic(() => import('../stories/tag-input.component.mdx')),
     toast: dynamic(() => import('../stories/toast.mdx')),
     text: dynamic(() => import('../stories/text.mdx')),
+    textarea: dynamic(() => import('../stories/textarea.mdx')),
     tooltip: dynamic(() => import('../stories/tooltip.component.mdx')),
     field: dynamic(() => import('../stories/field.component.mdx')),
     flow: dynamic(() => import('../stories/flow.component.mdx')),
@@ -197,7 +199,7 @@ export function DocsViewer({ group, slug }: DocsViewerProps) {
       meta={meta}
     >
       <article
-        className={`prose prose-headings:scroll-mt-16 mx-auto w-full min-w-0 p-3 sm:p-8 ${meta?.layout === 'wide' ? 'max-w-7xl' : 'max-w-3xl'}`}
+        className={`prose prose-headings:scroll-mt-16 prose-headings:wrap-anywhere prose-p:wrap-anywhere prose-li:wrap-anywhere mx-auto w-full min-w-0 p-3 sm:p-8 ${meta?.layout === 'wide' ? 'max-w-7xl' : 'max-w-3xl'}`}
       >
         <DocContent />
       </article>

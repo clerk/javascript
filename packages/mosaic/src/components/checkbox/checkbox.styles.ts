@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { colorVars, durationVars, radiusVars, space } from '../../tokens.stylex';
 import { checkboxInputMarker } from './checkbox.markers.stylex';
 
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing control hover border; no current color token has this value.
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
 
 export const styles = stylex.create({

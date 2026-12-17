@@ -3,7 +3,10 @@ import type {
   ChartBarProps,
   ChartBarsProps,
   ChartCursorProps,
+  ChartDotProps,
   ChartGridProps,
+  ChartLineProps,
+  ChartLinesProps,
   ChartProjectionOutlineProps,
   ChartRootProps,
   ChartSelectionProps,
@@ -18,10 +21,11 @@ import type {
 export default {
   name: 'Chart',
   description:
-    'Headless, unstyled charts. A chart-type hook owns the layout and selection and returns a chart object; `Chart.Root` takes it, and the parts render from it. The shared parts draw the root, grid, axes, Y lines, and pointer and keyboard selection with its cursor and tooltip. Stacked bars with values above and below zero come from `Chart.useBarChart`, and `Chart.Bars` paints the bars on Canvas, styled through the hidden `Chart.Bar`. Up and Down select the positive or negative section of a period. Each container renders nothing until the root has a measured, non-zero size.',
+    'Headless, unstyled charts. A chart-type hook owns the layout and selection and returns a chart object; `Chart.Root` takes it, and the parts render from it. The shared parts draw the root, grid, axes, Y lines, and pointer and keyboard selection with its cursor and tooltip. Stacked bars with values above and below zero come from `Chart.useBarChart`, and `Chart.Bars` paints the bars on Canvas, styled through the hidden `Chart.Bar`. Up and Down select the positive or negative section of a period. Lines come from `Chart.useLineChart`, and `Chart.Lines` draws them as SVG from its `Chart.Line` and `Chart.Dot`. Each container renders nothing until the root has a measured, non-zero size.',
   useFor: [
     'a stacked bar chart over a category or time axis',
     'bars with values above and below zero',
+    'a line chart over a category or time axis, with gaps where values are missing',
     'a chart with thousands of bars that still needs keyboard and pointer selection',
     'axes, a grid and reference lines for a chart',
     'pointer and keyboard selection over a chart, with a cursor and a tooltip',
@@ -36,6 +40,9 @@ export default {
     'projection',
     'canvas',
     'useBarChart',
+    'line chart',
+    'time series',
+    'useLineChart',
     'axis',
     'grid',
     'tick',
@@ -72,6 +79,14 @@ export default {
     },
     {
       do: true,
+      text: 'Give `Chart.Line` a `stroke` and `Chart.Dot` a `fill` and an `r`. Without them nothing shows.',
+    },
+    {
+      do: true,
+      text: 'Return `null` from a line series for a period with no value. The line breaks there, and a `0` is drawn.',
+    },
+    {
+      do: true,
       text: 'Catch `Chart.CanvasRenderError` in an error boundary and offer a retry that mounts a fresh chart.',
     },
     {
@@ -96,7 +111,10 @@ export default {
       description:
         'A `div` that attaches the measurement of the chart and provides the chart to the parts. Carries `data-chart-interaction-mode`: `pending` before the first measurement, `interactive` with `Chart.Selection` and categories, otherwise `visual-only`.',
       props: {
-        chart: { type: 'ChartInstance', doc: 'The result of a chart-type hook, such as `Chart.useBarChart`.' },
+        chart: {
+          type: 'ChartInstance',
+          doc: 'The result of a chart-type hook, such as `Chart.useBarChart` or `Chart.useLineChart`.',
+        },
         'aria-label': { type: 'string', doc: 'Labels the chart image and the interaction surface.' },
         height: { type: 'number | string', doc: 'The container height.', default: '500' },
       },
@@ -128,6 +146,26 @@ export default {
     'Chart.ProjectionOutline': {
       description:
         'A hidden `g` whose computed `stroke`, `stroke-width` and `stroke-dasharray` outline the projected bar on the Canvas, 1px outside its fill, with concentric top corners and square ends on the zero line, when `projection` rises above its stack. Throws outside `Chart.Bars`.',
+    },
+    'Chart.Lines': {
+      description:
+        'An `svg` with `role="img"` over the whole chart that holds the lines and any `Chart.YLine`. Throws outside `Chart.Root`, and when the chart did not come from `Chart.useLineChart`.',
+      props: {
+        children: {
+          type: '(lines: readonly ChartLineItem[]) => React.ReactNode',
+          doc: 'Renders the marks, usually a `Chart.Line` and its `Chart.Dot`s per entry. Later entries paint on top.',
+        },
+      },
+    },
+    'Chart.Line': {
+      description:
+        'The curve of one series, a `path` with `data-series`. It breaks where a value is missing and renders nothing when no two neighbours have values.',
+      props: { line: { type: 'ChartLineItem', doc: 'An entry from the `Chart.Lines` children function.' } },
+    },
+    'Chart.Dot': {
+      description:
+        'A `circle` at a value. Carries `data-active` at the selected category. It has no size until you give it an `r`.',
+      props: { dot: { type: 'ChartDotItem', doc: 'An entry from the `dots` of a line.' } },
     },
     'Chart.YAxis': {
       description: 'An `aria-hidden` `svg` that holds the Y tick labels in the left margin.',
@@ -181,11 +219,11 @@ export default {
     },
     'Chart.Cursor': {
       description:
-        'An `aria-hidden` `div` that covers the selected category, with its width. Throws outside `Chart.Selection`.',
+        'An `aria-hidden` `div` that covers the selected category, with its width: a band for bars, and none for a line chart, where a border draws a rule. Throws outside `Chart.Selection`.',
     },
     'Chart.Tooltip': {
       description:
-        'A `div` portaled through `Portal` beside the selected category. Opens on `side`, flips to the other side when it does not fit, and keeps the side it chose last. Pins to the top left of the boundary on a plot narrower than 416px by default. Carries `data-side`, `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`. Throws outside `Chart.Selection`.',
+        'A `div` portaled through `Portal` beside the selected category. Opens on `side`, flips to the other side when it does not fit, and keeps the side it chose last. Goes above the plot when neither side has room, or below it without room above, so it never covers the selection. Carries `data-side`, `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`. Throws outside `Chart.Selection`.',
       props: {
         children: {
           type: '(active: TActive) => React.ReactNode',
@@ -204,9 +242,9 @@ export default {
           default: 'the chart',
         },
         pinned: {
-          type: "boolean | 'auto'",
-          doc: 'Pins the tooltip to the top left of the boundary. `auto` pins it below a 416px plot.',
-          default: "'auto'",
+          type: 'boolean',
+          doc: 'Pins the tooltip to the top left of the boundary, where it can cover the selection.',
+          default: 'false',
         },
       },
     },
@@ -235,6 +273,27 @@ const chart = Chart.useBarChart({ data, series, index, onActivate: openPeriod })
     <Chart.Cursor className='cursor' />
     <Chart.Tooltip<ActiveBar<Row>> className='tooltip'>{active => <PeriodSummary row={active.datum} />}</Chart.Tooltip>
   </Chart.Selection>
+</Chart.Root>
+`,
+    },
+    {
+      title: 'A line chart',
+      code: `
+const chart = Chart.useLineChart({ data, series, index });
+
+<Chart.Root chart={chart} height={320} aria-label='Active users by day'>
+  <Chart.Lines>
+    {lines =>
+      lines.map(line => (
+        <g key={line.key}>
+          <Chart.Line line={line} className='line' />
+          {line.dots.map(dot => (
+            <Chart.Dot key={dot.key} dot={dot} r={3} className='dot' />
+          ))}
+        </g>
+      ))
+    }
+  </Chart.Lines>
 </Chart.Root>
 `,
     },
@@ -271,6 +330,10 @@ const chart = Chart.useBarChart({ data, series, index, selection, onSelectionCha
       description:
         'Lays out stacked bars and owns their selection: `Chart.useBarChart({ data, series, index })`, plus `categoryGap`, `margin`, `projection`, `isBarActive`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `formatCategory`, `formatValue` and `messages`. Give each series a `label` so announcements name it. Returns the chart object for `Chart.Root`.',
     },
+    'Chart.useLineChart': {
+      description:
+        'Lays out one line per series and owns the selection of a period: `Chart.useLineChart({ data, series, index })`, plus `margin`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `formatCategory`, `formatValue` and `messages`. A missing or non-finite value leaves a gap. Give each series a `label` so announcements name it. Returns the chart object for `Chart.Root`, with the laid out `lines`.',
+    },
     'Chart.CanvasRenderError': {
       description:
         'Thrown when the Canvas 2D context is missing or lost, or painting fails, with the original failure as its `cause`.',
@@ -283,6 +346,9 @@ const chart = Chart.useBarChart({ data, series, index, selection, onSelectionCha
   'Chart.Bars': ChartBarsProps;
   'Chart.Bar': ChartBarProps;
   'Chart.ProjectionOutline': ChartProjectionOutlineProps;
+  'Chart.Lines': ChartLinesProps;
+  'Chart.Line': ChartLineProps;
+  'Chart.Dot': ChartDotProps;
   'Chart.YAxis': ChartYAxisProps;
   'Chart.YTick': ChartYTickProps;
   'Chart.XAxis': ChartXAxisProps;

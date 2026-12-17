@@ -18,7 +18,7 @@ import {
   type ChartTooltipRow,
   resolveChartColor,
 } from './chart-series';
-import { ChartStyleContext } from './internal/chart-style';
+import { ChartStyleContext, type ChartTooltipData } from './internal/chart-style';
 
 function Swatch({ color, swatch }: Readonly<{ color: ChartColor; swatch: ChartSwatch }>) {
   return (
@@ -50,7 +50,7 @@ export const ChartLegend = React.forwardRef<HTMLUListElement, ChartLegendProps>(
   const chart = React.useContext(ChartStyleContext);
   const entries = items ?? chart?.style.legend;
   if (!entries) {
-    throw new Error('<Legend> needs `items` outside a chart root, such as <BarChart.Root>');
+    throw new Error('<Legend> needs `items` outside a chart root, such as <BarChart.Root> or <LineChart.Root>');
   }
   return (
     <ul
@@ -114,12 +114,13 @@ export interface ChartTooltipContentProps extends Omit<MosaicElementProps<'div'>
  */
 export const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContentProps>(
   function ChartTooltipContent({ heading, trailing, metrics = [], rows = [], footer, xstyle, ...rest }, ref) {
+    const hasBody = metrics.length > 0 || rows.length > 0 || Boolean(footer);
     return (
       <div
         ref={ref}
         {...mergeStyleProps(
           themeProps('chart-tooltip-content'),
-          stylex.props(reset.base, tooltipContentStyles.root, xstyle),
+          stylex.props(reset.base, tooltipContentStyles.root, hasBody && tooltipContentStyles.withBody, xstyle),
           rest,
         )}
       >
@@ -183,3 +184,14 @@ export const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltip
     );
   },
 );
+
+/** The tooltip body of a chart without a `tooltip` prop. */
+export function renderTooltipContent({ heading, metrics, rows }: ChartTooltipData) {
+  return (
+    <ChartTooltipContent
+      heading={heading}
+      metrics={metrics}
+      rows={rows}
+    />
+  );
+}

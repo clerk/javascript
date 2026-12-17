@@ -122,6 +122,7 @@ export const styles = stylex.create({
     gap: space['0.5'],
     display: 'flex',
     flexDirection: 'column',
+    overflowWrap: 'anywhere',
     minWidth: 0,
   },
 

@@ -21,6 +21,7 @@ export const DrawerHandleGrip = React.forwardRef<HTMLDivElement, DrawerHandlePro
 
     const defaultProps = {
       [DrawerAttrs.handle]: '',
+      style: { touchAction: 'none' as const },
     } satisfies DefaultProps<'div'>;
 
     return useRender({

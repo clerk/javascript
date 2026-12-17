@@ -15,7 +15,7 @@ export type ChartXTickProps = ComponentProps<'text'> & {
 export const ChartXTick = React.forwardRef<SVGTextElement, ChartXTickProps>(function ChartXTick(props, ref) {
   const { tick, render, ...otherProps } = props;
   const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
-  const activeCategory = chart.selected?.category ?? null;
+  const activeCategory = chart.currentCategory?.key ?? null;
 
   const ownProps = {
     x: tick.x,

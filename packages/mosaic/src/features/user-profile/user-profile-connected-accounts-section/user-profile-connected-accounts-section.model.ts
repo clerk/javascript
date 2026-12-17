@@ -8,7 +8,6 @@ import type {
   ExternalAccountResource,
   OAuthProvider,
   OAuthProviders,
-  OAuthScope,
   OAuthStrategy,
   UserResource,
   VerificationResource,
@@ -25,6 +24,7 @@ import { useReverificationFlow } from '../../reverification';
 import type { UserProfileOptions } from '../user-profile.provider';
 import { UserProfileContext } from '../user-profile.provider';
 import type {
+  AdditionalOAuthScopes,
   ConnectedAccountActionResult,
   ConnectedAccountProviderDisplay,
   UserProfileConnectedAccount,
@@ -40,8 +40,6 @@ type ProjectedUser = {
   verifiedExternalAccounts: AccountData[];
   unverifiedExternalAccounts: AccountData[];
 };
-
-export type AdditionalOAuthScopes = Partial<Record<OAuthProvider, OAuthScope[]>>;
 
 export type ConnectedAccountRecovery =
   | { kind: 'reauthorize'; additionalScopes: string[] }

@@ -441,6 +441,38 @@ describe('resizing', () => {
 });
 
 describe('choosing a period with a pointer', () => {
+  it('keeps the cursor on a period with no values, without selecting it', async () => {
+    const onSelectionChange = vi.fn();
+    await render(
+      <Chart
+        data={months.map(month => (month.period === 'Feb' || month.period === 'Mar' ? { ...month, value: 0 } : month))}
+        onSelectionChange={onSelectionChange}
+        renderTooltip={active => active.category}
+      />,
+    );
+    const plot = surface().getBoundingClientRect();
+    const hover = (categoryIndex: number) =>
+      userEvent.hover(surface(), {
+        position: { x: centerOfCategory(categoryIndex).x - plot.left, y: plot.height / 2 },
+      });
+    const cursorCenter = () => {
+      const box = screen.queryByTestId('cursor')?.getBoundingClientRect();
+      return box ? Math.round(box.left + box.width / 2) : null;
+    };
+
+    await hover(0);
+    await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toEqual({ category: 'Jan', section: 'positive' });
+    for (const empty of [1, 2]) {
+      await hover(empty);
+      await expect.poll(cursorCenter).toBe(Math.round(centerOfCategory(empty).x));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(null);
+      await expect.poll(() => screen.queryByTestId('tooltip')).toBeNull();
+    }
+
+    await userEvent.unhover(surface());
+    await expect.poll(cursorCenter).toBeNull();
+  });
+
   it('selects the period under a mouse and clears it when the mouse leaves', async () => {
     const onSelectionChange = vi.fn<(selection: BarSelection | null) => void>();
     await render(<Chart onSelectionChange={onSelectionChange} />);
@@ -705,20 +737,45 @@ describe('the tooltip', () => {
     );
   });
 
-  it('pins to the top of the boundary on a narrow plot', async () => {
-    await render(
-      <BoundedChart
-        width={380}
-        chartWidth={380}
-      />,
-    );
-    await focusPeriod(2);
+  describe('on a plot too narrow to fit it beside the selection', () => {
+    const barAt = (categoryIndex: number) => {
+      const band = (surface().getBoundingClientRect().width / months.length) * (1 - 0.28);
+      const { x } = centerOfCategory(categoryIndex);
+      return { left: x - band / 2, right: x + band / 2 };
+    };
 
-    const boundary = screen.getByTestId('boundary').getBoundingClientRect();
-    const tooltip = screen.getByTestId('tooltip').getBoundingClientRect();
-    expect(tooltip.left).toBe(boundary.left + 8);
-    expect(tooltip.top).toBe(boundary.top + 8);
-    expect(contains(boundary, tooltip)).toBe(true);
+    it.each([0, 1, 2, 3, 4, 5])('never covers the selected period, at position %i', async categoryIndex => {
+      await render(
+        <div style={{ paddingTop: 120 }}>
+          <BoundedChart
+            width={380}
+            chartWidth={380}
+          />
+        </div>,
+      );
+      const tooltip = await focusPeriod(categoryIndex);
+
+      const box = tooltip.getBoundingClientRect();
+      const bar = barAt(categoryIndex);
+      const boundary = screen.getByTestId('boundary').getBoundingClientRect();
+      const beside = box.right <= bar.left || box.left >= bar.right;
+      expect(beside || box.bottom <= surface().getBoundingClientRect().top).toBe(true);
+      expect(box.left).toBeGreaterThanOrEqual(boundary.left + 8);
+      expect(box.right).toBeLessThanOrEqual(boundary.right - 8);
+    });
+
+    it('goes below the plot without room above it', async () => {
+      await render(
+        <BoundedChart
+          width={380}
+          chartWidth={380}
+        />,
+      );
+      const tooltip = await focusPeriod(2);
+
+      expect(tooltip).toHaveAttribute('data-side', 'bottom');
+      expect(tooltip.getBoundingClientRect().top).toBeGreaterThanOrEqual(surface().getBoundingClientRect().bottom);
+    });
   });
 
   it('marks the tooltip as moving from the first change of period until it closes', async () => {

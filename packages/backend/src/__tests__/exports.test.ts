@@ -54,6 +54,7 @@ describe('subpath /internal exports', () => {
         "decorateObjectWithResources",
         "getAuthObjectForAcceptedToken",
         "getAuthObjectFromJwt",
+        "getPoppyResponse",
         "invalidTokenAuthObject",
         "isMachineToken",
         "isMachineTokenByPrefix",

@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, durationVars, easingVars, space } from '../../tokens.stylex';
+import { colorVars, durationVars, easingVars, radiusVars, space } from '../../tokens.stylex';
 import { switchInputMarker } from './switch.markers.stylex';
 
 const thumbInset = '2px';
@@ -20,7 +20,7 @@ export const styles = stylex.create({
   },
   input: {
     margin: 0,
-    borderRadius: '9999px',
+    borderRadius: radiusVars['--cl-radius-full'],
     borderWidth: 0,
     appearance: 'none',
     backgroundColor: {
@@ -65,7 +65,7 @@ export const styles = stylex.create({
         [stylex.when.siblingBefore(':active:not(:disabled)', switchInputMarker)]: '0px',
       },
     },
-    borderRadius: '9999px',
+    borderRadius: radiusVars['--cl-radius-full'],
     backgroundColor: {
       default: thumbOff,
       [stylex.when.siblingBefore(':checked', switchInputMarker)]: colorVars['--cl-color-brand-foreground'],

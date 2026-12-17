@@ -10,7 +10,11 @@ import {
   isPasswordConfirmationNotice,
   PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM,
 } from '@clerk/shared/internal/clerk-js/passwordConfirmation';
-import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import {
+  forwardClerkQueryParams,
+  getClerkQueryParam,
+  removeClerkQueryParam,
+} from '@clerk/shared/internal/clerk-js/queryParams';
 import { useClerk } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
@@ -117,7 +121,9 @@ function SignInStartInternal(): JSX.Element {
   const status = useLoadingStatus();
   const { userSettings, authConfig } = useEnvironment();
   const signIn = useCoreSignIn();
-  const { navigate } = useRouter();
+  const { navigate, queryParams } = useRouter();
+  const navigateWithTicket = (to: string) =>
+    queryParams.__clerk_ticket ? navigate(to, { searchParams: forwardClerkQueryParams() }) : navigate(to);
   const ctx = useSignInContext();
   const { afterSignInUrl, signUpUrl, waitlistUrl, isCombinedFlow, signUpIfMissingEnabled, navigateOnSetActive } = ctx;
   const supportEmail = useSupportEmail();
@@ -365,7 +371,7 @@ function SignInStartInternal(): JSX.Element {
     }
   };
 
-  const authenticateWithEnterpriseSSO = async () => {
+  const authenticateWithEnterpriseSSO = async (navigateToProtectCheck: (to: string) => Promise<unknown> = navigate) => {
     const redirectUrl = ctx.ssoCallbackUrl;
     const redirectUrlComplete = ctx.afterSignInUrl || '/';
 
@@ -381,7 +387,10 @@ function SignInStartInternal(): JSX.Element {
       // Preparing the hand-off can itself raise a challenge. No redirect was issued and the sign-in
       // is sitting on the gate instead. Handled here because the callers' recovery path drops
       // errors that didn't come from the API.
-      if (isProtectCheckRequiredError(err) && navigateOnSignInProtectGate(signIn, navigate, 'protect-check')) {
+      if (
+        isProtectCheckRequiredError(err) &&
+        navigateOnSignInProtectGate(signIn, navigateToProtectCheck, 'protect-check')
+      ) {
         return;
       }
       throw err;
@@ -499,7 +508,7 @@ function SignInStartInternal(): JSX.Element {
         ticket: organizationTicket,
       })
       .then(res => {
-        if (navigateOnSignInProtectGate(res, navigate, 'protect-check')) {
+        if (navigateOnSignInProtectGate(res, navigateWithTicket, 'protect-check')) {
           return;
         }
         switch (res.status) {
@@ -508,7 +517,7 @@ function SignInStartInternal(): JSX.Element {
               return navigate('factor-one');
             }
 
-            return authenticateWithEnterpriseSSO();
+            return authenticateWithEnterpriseSSO(navigateWithTicket);
           }
           case 'needs_second_factor':
             return navigate('factor-two');
@@ -528,8 +537,10 @@ function SignInStartInternal(): JSX.Element {
           }
         }
       })
-      .catch(err => {
-        return attemptToRecoverFromSignInError(err);
+      .catch(async err => {
+        await attemptToRecoverFromSignInError(err);
+        status.setIdle();
+        card.setIdle();
       })
       .finally(() => {
         // Keep the card in loading state during SSO redirect to prevent UI flicker
@@ -831,6 +842,7 @@ const InstantPasswordRow = ({
         actionLabel={show ? localizationKeys('formFieldAction__forgotPassword') : undefined}
         onActionClicked={show ? onForgotPasswordClick : undefined}
         tabIndex={show ? undefined : -1}
+        autoComplete='current-password'
         ref={ref}
       />
     </Form.ControlRow>

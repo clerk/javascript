@@ -9,13 +9,24 @@ export function guardKeyboardFocus(element: HTMLElement): () => void {
 
   const onFocusIn = (event: FocusEvent) => {
     if (opensKeyboard(event.target)) {
-      revealAboveKeyboard(event.target, element, viewport);
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      revealAboveKeyboard(event.target, element, viewport, reduced ? 'instant' : 'smooth');
+    }
+  };
+  let frame: number | undefined;
+  const reveal = () => {
+    frame = undefined;
+    const active = document.activeElement;
+    if (opensKeyboard(active) && element.contains(active)) {
+      revealAboveKeyboard(active, element, viewport, 'instant');
     }
   };
   const onResize = () => {
-    const active = document.activeElement;
-    if (opensKeyboard(active) && element.contains(active)) {
-      revealAboveKeyboard(active, element, viewport);
+    frame ??= requestAnimationFrame(reveal);
+  };
+  const onTransitionEnd = (event: TransitionEvent) => {
+    if (event.propertyName === 'translate') {
+      onResize();
     }
   };
   let redirecting = false;
@@ -36,35 +47,62 @@ export function guardKeyboardFocus(element: HTMLElement): () => void {
     window.scrollTo({ ...pinned, behavior: 'instant' });
   };
 
+  element.addEventListener('transitionend', onTransitionEnd);
   element.addEventListener('focusin', onFocusIn);
   element.addEventListener('blur', onBlur, true);
   viewport.addEventListener('resize', onResize);
+  viewport.addEventListener('scroll', onResize);
+  window.addEventListener('resize', onResize);
   window.addEventListener('scroll', onWindowScroll);
   return () => {
+    element.removeEventListener('transitionend', onTransitionEnd);
     element.removeEventListener('focusin', onFocusIn);
     element.removeEventListener('blur', onBlur, true);
     viewport.removeEventListener('resize', onResize);
+    viewport.removeEventListener('scroll', onResize);
+    window.removeEventListener('resize', onResize);
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+    }
     window.removeEventListener('scroll', onWindowScroll);
   };
 }
 
-function revealAboveKeyboard(field: HTMLElement, boundary: HTMLElement, viewport: VisualViewport): void {
+function revealAboveKeyboard(
+  field: HTMLElement,
+  boundary: HTMLElement,
+  viewport: VisualViewport,
+  behavior: ScrollBehavior,
+): void {
+  if (measureKeyboardInset() === 0) {
+    return;
+  }
   const scroller = scrollParent(field, boundary);
-  if (!scroller || measureKeyboardInset() === 0) {
+  if (!scroller) {
     return;
   }
   const bounds = scroller.getBoundingClientRect();
   const target = field.getBoundingClientRect();
   const top = Math.max(bounds.top, viewport.offsetTop);
   const bottom = Math.min(bounds.bottom, viewport.offsetTop + viewport.height);
-  if (target.top >= top && target.bottom <= bottom) {
+  const margin = Math.max(0, Math.min(target.height / 2, (bottom - top - target.height) / 2));
+  if (
+    bottom <= top ||
+    (target.top <= top && target.bottom >= bottom) ||
+    (target.top >= top + margin && target.bottom <= bottom - margin)
+  ) {
     return;
   }
-  const centered = scroller.scrollTop + target.top - top - ((bottom - top) / 2 - target.height / 2);
-  scroller.scrollTo({
-    top: Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, centered)),
-    behavior: 'smooth',
-  });
+  let delta = (target.top + target.bottom - top - bottom) / 2;
+  if (behavior === 'instant') {
+    delta =
+      target.top < top + margin ? Math.floor(target.top - top - margin) : Math.ceil(target.bottom - bottom + margin);
+  }
+  const scrollTop = scroller.scrollTop;
+  const next = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, scrollTop + delta));
+  if (next !== scrollTop) {
+    scroller.scrollTo({ top: next, behavior });
+  }
 }
 
 function scrollParent(field: HTMLElement, boundary: HTMLElement): HTMLElement | null {

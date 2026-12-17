@@ -635,6 +635,28 @@ describe('SignUp', () => {
       expect(fapi.signUp.creations).toHaveLength(0);
     });
 
+    it('keeps showing an expired link, without starting enterprise SSO, when this browser holds a sign-up that needs it', async () => {
+      openLink('expired');
+      const { clerk, fapi } = await renderSignUp(
+        {
+          environment: byLink(),
+          client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+          signUp: {
+            enterpriseDomains: ['example.com'],
+            oauth: { enterprise_sso: { emailAddress: EMAIL } },
+          },
+        },
+        PATH_ROUTING,
+      );
+      const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+      await waitFor(() => expect(window.location.pathname).toBe('/sign-up/enterprise-connections'));
+      await settle();
+
+      expect(screen.getByRole('heading', { name: 'This verification link has expired' })).toBeInTheDocument();
+      expect([...fapi.signUp.creations, ...fapi.signUp.updates]).toHaveLength(0);
+      expect(leave).not.toHaveBeenCalled();
+    });
+
     it('activates and leaves again, not a failed link, when the user comes back to the page the link opened, as ui does', async () => {
       openLink('verified', newSession.id);
       const first = await renderSignUp({ environment: byLink(), client: fapiClient([newSession]) }, PATH_ROUTING);

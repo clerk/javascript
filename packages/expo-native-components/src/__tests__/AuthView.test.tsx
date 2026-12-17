@@ -49,6 +49,14 @@ describe('AuthView', () => {
     expect(mocks.NativeClerkAuthView.mock.calls[0]?.[0]).toMatchObject({ preferredEmailStrategy: 'email_code' });
   });
 
+  test('passes unsafeMetadata to the native auth view', () => {
+    const unsafeMetadata = { signUpPlatform: 'ios', termsAcceptedVersion: '2026-11-18' };
+
+    render(<AuthView unsafeMetadata={unsafeMetadata} />);
+
+    expect(mocks.NativeClerkAuthView.mock.calls[0]?.[0]).toMatchObject({ unsafeMetadata });
+  });
+
   test('turns off restore credentials by default on Android', () => {
     render(<AuthView />);
 

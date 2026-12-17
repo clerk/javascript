@@ -1,13 +1,35 @@
 import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
+import type { FlowDirection } from '@clerk/mosaic/components/flow';
 import type { UseFormResult } from '@clerk/mosaic/components/form';
 import { useForm } from '@clerk/mosaic/components/form';
 import type {
-  SignInFactorOneValues,
-  SignInFactorOneViewProps,
+  SignInCodeMethod,
+  SignInCodeValues,
+  SignInFactorOneCodeViewProps,
+  SignInFactorOneHelpViewProps,
+  SignInFactorOneMethodsViewProps,
+  SignInFactorOnePasswordValues,
+  SignInFactorOnePasswordViewProps,
+  SignInFactorTwoBackupCodeViewProps,
+  SignInFactorTwoCodeViewProps,
+  SignInFactorTwoMethod,
+  SignInFactorTwoMethodsViewProps,
+  SignInFactorTwoTotpViewProps,
+  SignInMethod,
+  SignInScreen,
   SignInStartValues,
   SignInStartViewProps,
+  SignInViewProps,
 } from '@clerk/mosaic/features/sign-in';
-import { SignInFactorOneView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
+import {
+  SignInFactorOneCodeView,
+  SignInFactorOnePasswordView,
+  SignInFactorTwoBackupCodeView,
+  SignInFactorTwoCodeView,
+  SignInFactorTwoTotpView,
+  SignInStartView,
+  SignInView,
+} from '@clerk/mosaic/features/sign-in';
 import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -29,6 +51,26 @@ const APPLICATION_LOGO = applicationLogo({
   homeUrl: 'https://example.com',
 });
 const EMAIL = 'ada@acme.com';
+const PASSWORD_METHOD: SignInMethod = { id: 'password', strategy: 'password' };
+const EMAIL_CODE: SignInCodeMethod = {
+  id: 'email_code:idn_email',
+  strategy: 'email_code',
+  emailAddressId: 'idn_email',
+  identifier: EMAIL,
+};
+const PHONE_CODE: SignInCodeMethod = {
+  id: 'phone_code:idn_phone',
+  strategy: 'phone_code',
+  phoneNumberId: 'idn_phone',
+  identifier: '+15555550100',
+};
+const ALL_METHODS: readonly SignInMethod[] = [EMAIL_CODE, PHONE_CODE, PASSWORD_METHOD];
+const MASKED_PHONE_CODE: SignInCodeMethod = { ...PHONE_CODE, identifier: '+*********00' };
+const SECOND_FACTORS: readonly SignInFactorTwoMethod[] = [
+  { id: 'totp', strategy: 'totp' },
+  MASKED_PHONE_CODE,
+  { id: 'backup_code', strategy: 'backup_code' },
+];
 const PENDING_MS = 1000;
 
 const noop = () => undefined;
@@ -43,6 +85,41 @@ function withFieldError<Values extends object>(
     : form;
 }
 
+const IDLE_METHODS: SignInFactorOneMethodsViewProps = {
+  methods: ALL_METHODS,
+  onSelectMethod: noop,
+  onShowHelp: noop,
+  onBack: noop,
+};
+const IDLE_HELP: SignInFactorOneHelpViewProps = { onEmailSupport: noop, onBack: noop };
+const IDLE_SECOND_FACTORS: SignInFactorTwoMethodsViewProps = {
+  methods: SECOND_FACTORS,
+  onSelectMethod: noop,
+  onShowHelp: noop,
+  onBack: noop,
+};
+
+function Surface(props: Pick<SignInViewProps, 'screen'> & Partial<SignInViewProps>) {
+  return (
+    <SignInView
+      direction={1}
+      start={null}
+      password={null}
+      code={null}
+      methods={IDLE_METHODS}
+      help={IDLE_HELP}
+      noMethods={IDLE_HELP}
+      factorTwoCode={null}
+      factorTwoBackupCode={null}
+      factorTwoMethods={IDLE_SECOND_FACTORS}
+      factorTwoHelp={IDLE_HELP}
+      applicationLogo={APPLICATION_LOGO}
+      renderBranding
+      {...props}
+    />
+  );
+}
+
 function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form'>> & { error?: string }) {
   const form = useForm<SignInStartValues>({
     initialValues: { identifier: error ? 'grace@acme.com' : '' },
@@ -50,7 +127,7 @@ function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form
   });
 
   return (
-    <SignInView
+    <Surface
       screen='start'
       start={
         <SignInStartView
@@ -62,53 +139,186 @@ function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form
           {...overrides}
         />
       }
-      factorOne={null}
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
     />
   );
 }
 
-function FactorOne({ error, ...overrides }: Partial<Omit<SignInFactorOneViewProps, 'form'>> & { error?: string }) {
-  const form = useForm<SignInFactorOneValues>({
+function FactorOne({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorOnePasswordViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInFactorOnePasswordValues>({
     initialValues: { password: error ? 'wrong-password' : '' },
     onSubmit: () => Promise.resolve(),
   });
 
   return (
-    <SignInView
-      screen='factorOne'
-      start={null}
-      factorOne={
-        <SignInFactorOneView
+    <Surface
+      screen='password'
+      password={
+        <SignInFactorOnePasswordView
           identifier={EMAIL}
           form={withFieldError(form, 'password', error)}
           isPending={false}
           onEditIdentifier={noop}
+          onUseAnotherMethod={noop}
           {...overrides}
         />
       }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
+    />
+  );
+}
+
+function FactorOneCode({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorOneCodeViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInCodeValues>({
+    initialValues: { code: error ? '111111' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <Surface
+      screen='code'
+      code={
+        <SignInFactorOneCodeView
+          method={EMAIL_CODE}
+          applicationName={APPLICATION_NAME}
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
+          canEditIdentifier
+          onResend={noop}
+          canResend={false}
+          resendRemainingSeconds={27}
+          onEditIdentifier={noop}
+          onUseAnotherMethod={noop}
+          {...overrides}
+        />
+      }
+    />
+  );
+}
+
+function FactorTwoTotp({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorTwoTotpViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInCodeValues>({
+    initialValues: { code: error ? '111111' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <Surface
+      screen='factorTwoCode'
+      factorTwoCode={
+        <SignInFactorTwoTotpView
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
+          showsNewDeviceNotice={false}
+          onUseAnotherMethod={noop}
+          onExit={noop}
+          {...overrides}
+        />
+      }
+    />
+  );
+}
+
+function FactorTwoCode({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorTwoCodeViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInCodeValues>({
+    initialValues: { code: error ? '111111' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <Surface
+      screen='factorTwoCode'
+      factorTwoCode={
+        <SignInFactorTwoCodeView
+          method={MASKED_PHONE_CODE}
+          applicationName={APPLICATION_NAME}
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
+          canExit
+          showsNewDeviceNotice={false}
+          onResend={noop}
+          canResend={false}
+          resendRemainingSeconds={27}
+          onUseAnotherMethod={noop}
+          onExit={noop}
+          {...overrides}
+        />
+      }
+    />
+  );
+}
+
+function FactorTwoBackupCode({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorTwoBackupCodeViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInCodeValues>({
+    initialValues: { code: error ? 'not-a-code' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <Surface
+      screen='factorTwoBackupCode'
+      factorTwoBackupCode={
+        <SignInFactorTwoBackupCodeView
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
+          onUseAnotherMethod={noop}
+          {...overrides}
+        />
+      }
     />
   );
 }
 
 export function Default() {
-  const [screen, setScreen] = useState<'start' | 'factorOne'>('start');
+  const [screen, setScreen] = useState<SignInScreen>('start');
+  const [direction, setDirection] = useState<FlowDirection>(1);
+  const [method, setMethod] = useState<SignInMethod>(PASSWORD_METHOD);
   const start = useForm<SignInStartValues>({
     initialValues: { identifier: '' },
     onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
-    onSuccess: () => setScreen('factorOne'),
+    onSuccess: () => {
+      setMethod(PASSWORD_METHOD);
+      go('password', 1);
+    },
   });
-  const factorOne = useForm<SignInFactorOneValues>({
+  const password = useForm<SignInFactorOnePasswordValues>({
     initialValues: { password: '' },
     onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
   });
+  const code = useForm<SignInCodeValues>({
+    initialValues: { code: '' },
+    onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
+  });
+  const identifier = start.values.identifier || EMAIL;
+  const emailCode: SignInCodeMethod = { ...EMAIL_CODE, identifier };
+  const methods: readonly SignInMethod[] = [emailCode, PHONE_CODE, PASSWORD_METHOD];
+
+  function go(next: SignInScreen, nextDirection: FlowDirection) {
+    setDirection(nextDirection);
+    setScreen(next);
+  }
+  const openMethod = (selected: SignInMethod, nextDirection: FlowDirection) => {
+    setMethod(selected);
+    go(selected.strategy === 'password' ? 'password' : 'code', nextDirection);
+  };
 
   return (
-    <SignInView
+    <Surface
       screen={screen}
+      direction={screen === 'start' ? -1 : direction}
       start={
         <SignInStartView
           applicationName={APPLICATION_NAME}
@@ -118,16 +328,43 @@ export function Default() {
           onSignUp={noop}
         />
       }
-      factorOne={
-        <SignInFactorOneView
-          identifier={start.values.identifier || EMAIL}
-          form={factorOne}
-          isPending={factorOne.isSubmitting}
+      password={
+        <SignInFactorOnePasswordView
+          identifier={identifier}
+          form={password}
+          isPending={password.isSubmitting}
           onEditIdentifier={() => setScreen('start')}
+          onUseAnotherMethod={() => go('methods', 1)}
         />
       }
-      applicationLogo={APPLICATION_LOGO}
-      renderBranding
+      code={
+        <SignInFactorOneCodeView
+          method={method.strategy === 'phone_code' ? PHONE_CODE : emailCode}
+          applicationName={APPLICATION_NAME}
+          form={code}
+          isPending={code.isSubmitting}
+          canEditIdentifier={!code.isSubmitting}
+          onResend={noop}
+          canResend={false}
+          resendRemainingSeconds={27}
+          onEditIdentifier={() => setScreen('start')}
+          onUseAnotherMethod={() => go('methods', 1)}
+        />
+      }
+      methods={{
+        methods: methods.filter(candidate => candidate.id !== method.id),
+        onSelectMethod: id => {
+          const selected = methods.find(candidate => candidate.id === id);
+          if (selected) {
+            code.reset();
+            password.reset();
+            openMethod(selected, 1);
+          }
+        },
+        onShowHelp: () => go('help', 1),
+        onBack: () => openMethod(method, -1),
+      }}
+      help={{ onEmailSupport: noop, onBack: () => go('methods', -1) }}
     />
   );
 }
@@ -169,6 +406,15 @@ export function FactorOnePassword() {
   return <FactorOne />;
 }
 
+export function FactorOnePasswordOnly() {
+  return (
+    <FactorOne
+      onUseAnotherMethod={undefined}
+      onShowHelp={noop}
+    />
+  );
+}
+
 export function FactorOnePasswordError() {
   return <FactorOne error='Password is incorrect.' />;
 }
@@ -179,4 +425,134 @@ export function FactorOneActivationError() {
 
 export function FactorOnePending() {
   return <FactorOne isPending />;
+}
+
+export function FactorOneEmailCode() {
+  return <FactorOneCode />;
+}
+
+export function FactorOnePhoneCode() {
+  return <FactorOneCode method={PHONE_CODE} />;
+}
+
+export function FactorOneCodeResend() {
+  return (
+    <FactorOneCode
+      canResend
+      resendRemainingSeconds={undefined}
+    />
+  );
+}
+
+export function FactorOneCodeError() {
+  return <FactorOneCode error='Incorrect code' />;
+}
+
+export function FactorOneCodeExpired() {
+  return <FactorOneCode globalErrorMessage='This verification has expired. You must create a new one.' />;
+}
+
+export function FactorOneCodePending() {
+  return (
+    <FactorOneCode
+      isPending
+      canEditIdentifier={false}
+    />
+  );
+}
+
+export function FactorOneAlternativeMethods() {
+  return <Surface screen='methods' />;
+}
+
+export function FactorOneHelp() {
+  return <Surface screen='help' />;
+}
+
+export function FactorOneNoMethods() {
+  return <Surface screen='noMethods' />;
+}
+
+export function FactorTwoAuthenticatorCode() {
+  return <FactorTwoTotp />;
+}
+
+export function FactorTwoAuthenticatorOnly() {
+  return <FactorTwoTotp onUseAnotherMethod={undefined} />;
+}
+
+export function FactorTwoAuthenticatorCodeError() {
+  return <FactorTwoTotp error='Incorrect code' />;
+}
+
+export function FactorTwoActivationError() {
+  return <FactorTwoTotp globalErrorMessage='The session could not be activated.' />;
+}
+
+export function FactorTwoPhoneCode() {
+  return <FactorTwoCode />;
+}
+
+export function FactorTwoEmailCode() {
+  return <FactorTwoCode method={EMAIL_CODE} />;
+}
+
+export function FactorTwoCodeResend() {
+  return (
+    <FactorTwoCode
+      canResend
+      resendRemainingSeconds={undefined}
+    />
+  );
+}
+
+export function FactorTwoCodeError() {
+  return <FactorTwoCode error='Incorrect code' />;
+}
+
+export function FactorTwoCodePending() {
+  return <FactorTwoCode isPending />;
+}
+
+export function FactorTwoBackupCodeCard() {
+  return <FactorTwoBackupCode />;
+}
+
+export function FactorTwoBackupCodeError() {
+  return <FactorTwoBackupCode error='Incorrect code' />;
+}
+
+export function FactorTwoAlternativeMethods() {
+  return <Surface screen='factorTwoMethods' />;
+}
+
+export function FactorTwoHelp() {
+  return <Surface screen='factorTwoHelp' />;
+}
+
+export function NewDeviceEmailCode() {
+  return (
+    <FactorTwoCode
+      method={EMAIL_CODE}
+      showsNewDeviceNotice
+      onUseAnotherMethod={undefined}
+    />
+  );
+}
+
+export function NewDevicePhoneCode() {
+  return <FactorTwoCode showsNewDeviceNotice />;
+}
+
+export function NewDeviceMethods() {
+  return (
+    <Surface
+      screen='factorTwoMethods'
+      factorTwoMethods={{ ...IDLE_SECOND_FACTORS, methods: [EMAIL_CODE, MASKED_PHONE_CODE] }}
+    />
+  );
+}
+
+export function Loading() {
+  return <Surface screen='loading' />;
 }

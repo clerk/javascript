@@ -58,6 +58,9 @@ describe('button defaults', () => {
           <Popover.Popup aria-label='Panel'>
             <Button>Inside popup</Button>
             <Input aria-label='Inside popup' />
+            <InputGroup.Root>
+              <InputGroup.Input aria-label='Popup group' />
+            </InputGroup.Root>
           </Popover.Popup>
         </Popover.Root>
       </Card.Root>,
@@ -65,6 +68,7 @@ describe('button defaults', () => {
 
     expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
     expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('textbox', { name: 'Popup group' })).toHaveAttribute('data-size', 'md');
   });
 
   it('does not join an input group it is opened from', () => {

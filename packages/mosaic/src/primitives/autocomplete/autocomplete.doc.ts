@@ -83,7 +83,10 @@ export default {
       props: {
         value: { type: 'string', doc: 'The value passed to `onValueChange`.' },
         label: { type: 'string', doc: 'The text put in the input on selection.', default: '`value`' },
-        disabled: { type: 'boolean', doc: 'Skips the option on Enter and ignores clicks.' },
+        disabled: {
+          type: 'boolean',
+          doc: 'Keeps the option reachable with the arrow keys, but Enter and clicks do not select it.',
+        },
       },
     },
     'Autocomplete.Arrow': {

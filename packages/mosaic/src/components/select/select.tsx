@@ -79,6 +79,13 @@ export function SelectRoot<Value = string>({
   );
 }
 
+interface TriggerContextValue {
+  placeholder?: React.ReactNode;
+  setValueIds: React.Dispatch<React.SetStateAction<string[]>>;
+}
+
+const TriggerContext = React.createContext<TriggerContextValue | null>(null);
+
 export type SelectTriggerVariant = 'outline' | 'ghost';
 
 export type SelectTriggerProps = Omit<MosaicComponentProps<'button'>, 'children'> & {
@@ -123,6 +130,8 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
 ) {
   const generatedId = React.useId();
   const valueId = `${generatedId}-value`;
+  const [valueIds, setValueIds] = React.useState<string[]>([]);
+  const context = React.useMemo(() => ({ placeholder, setValueIds }), [placeholder]);
   const fieldProps = useOptionalFieldControlProps({
     id: idProp,
     disabled: disabledProp,
@@ -144,41 +153,67 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
         variant={variant}
         color='neutral'
         size='md'
-        xstyle={[slots.trigger.base, slots.triggerVariant[variant]]}
+        xstyle={[slots.trigger.base, slots.triggerVariant[variant], valueIds.length > 0 && slots.trigger.composed]}
         {...props}
       />
     ));
 
-  return (
+  const element = (
     <Primitive.Trigger
       ref={ref}
       render={trigger}
       id={id}
       disabled={fieldProps?.disabled ?? disabledProp}
       aria-label={ariaLabel}
-      aria-labelledby={mergeIds(labelledBy, content === undefined ? valueId : undefined)}
+      aria-labelledby={mergeIds(labelledBy, ...(content == null ? [valueId] : valueIds))}
       aria-describedby={fieldProps?.['aria-describedby'] ?? ariaDescribedBy}
       aria-invalid={fieldProps?.['aria-invalid'] ?? ariaInvalid}
       aria-required={ariaRequired ?? (fieldProps?.required ? true : undefined)}
       {...mergeStyleProps(themeProps('select-trigger', { variant }), stylex.props(xstyle), rest)}
     >
       {content ?? (
-        <Primitive.Value
+        <SelectValue
           id={valueId}
           placeholder={placeholder}
-          {...mergeStyleProps(
-            themeProps('select-value'),
-            stylex.props(reset.base, truncationStyles.singleLine, slots.value.base),
-          )}
         >
           {renderValue}
-        </Primitive.Value>
+        </SelectValue>
       )}
       <Icon
         glyph={ChevronDown}
         {...themeProps('select-trigger-icon')}
       />
     </Primitive.Trigger>
+  );
+  return <TriggerContext.Provider value={content == null ? null : context}>{element}</TriggerContext.Provider>;
+});
+
+export type SelectValueProps = Omit<MosaicComponentProps<'span'>, 'children'> & {
+  placeholder?: React.ReactNode;
+  children?: React.ReactNode | ((value: unknown[]) => React.ReactNode);
+};
+
+export const SelectValue = React.forwardRef<HTMLSpanElement, SelectValueProps>(function MosaicSelectValue(
+  { id: idProp, placeholder, xstyle, ...rest },
+  ref,
+) {
+  const context = React.useContext(TriggerContext);
+  const generatedId = React.useId();
+  const renderId = React.isValidElement<{ id?: string }>(rest.render) ? rest.render.props.id : undefined;
+  const id = renderId ?? idProp ?? generatedId;
+  useRegisterFieldPartId(id, context?.setValueIds);
+
+  return (
+    <Primitive.Value
+      ref={ref}
+      id={id}
+      placeholder={placeholder ?? context?.placeholder}
+      {...mergeStyleProps(
+        themeProps('select-value'),
+        stylex.props(reset.base, truncationStyles.singleLine, slots.value.base, xstyle),
+        rest,
+      )}
+    />
   );
 });
 
@@ -385,11 +420,17 @@ export const SelectMedia = React.forwardRef<HTMLSpanElement, SelectMediaProps>(f
   { render, xstyle, ...rest },
   ref,
 ) {
+  const trigger = React.useContext(TriggerContext);
   return useRender({
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(themeProps('select-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
+    props: mergeStyleProps(
+      themeProps('select-item-media'),
+      stylex.props(reset.base, listItem.media, trigger && slots.trigger.media, xstyle),
+      { 'aria-hidden': trigger ? true : undefined },
+      rest,
+    ),
   });
 });
 
