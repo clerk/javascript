@@ -440,16 +440,13 @@ export function attachBrowserDeviceBinding(
     if (callbackHref || cleanupFailed) {
       if (pendingCb) {
         pendingCb = false;
+        const ac = ticketKeyCheck ? new AbortController() : undefined;
         const p = (ticketKeyCheck ?? Promise.resolve(true)).then(ok =>
           ok && isActive() && getClient()?.deviceBinding
-            ? runController(c => c.start(callbackHref), undefined)
+            ? runController(c => c.start(callbackHref, false, ac?.signal), undefined)
             : undefined,
         );
-        if (ticketKeyCheck) {
-          signer.pending = timeLimit(p, KEY_LIMIT_MS).then(noop, noop);
-        } else {
-          void p;
-        }
+        signer.pending = timeLimit(p, KEY_LIMIT_MS, ac).then(noop, noop);
       }
       return;
     }

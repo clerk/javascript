@@ -4037,4 +4037,233 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(seenBodies[2].get('return_path')).toBe(utf8Exact);
     expect(seenBodies[3].has('return_path')).toBe(false);
   });
+
+  it('waits in Clerk.load for delayed sponsor return /keys redemption before reporting ready', async () => {
+    Client.clearInstance();
+    (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+    const preFapi = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const preSigner = attachBrowserDeviceBinding(preFapi, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const preSettled = await preSigner.ensureKey();
+    if (preSettled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(preSettled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    const nowMs = Date.now();
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'return_state_wait_1234',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/dashboard',
+        clientId: 'client_return_wait',
+        phase: 'awaiting_sponsor',
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    setWindowUrl(
+      'https://admin.example.com/#__clerk_key_state=return_state_wait_1234&__clerk_key_code=return_code_5678',
+    );
+
+    const envPayload = {
+      object: 'environment',
+      id: 'env_return_wait',
+      auth_config: { object: 'auth_config', single_session_mode: true },
+      display_config: {
+        object: 'display_config',
+        id: 'disp_return_wait',
+        instance_environment_type: 'production',
+        application_name: 'Test',
+        home_url: 'https://admin.example.com',
+        sign_in_url: 'https://admin.example.com/sign-in',
+        sign_up_url: 'https://admin.example.com/sign-up',
+      },
+      user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+      organization_settings: { object: 'organization_settings', enabled: false },
+      web_device_binding: 'enforce',
+    };
+    let enrolled = false;
+    let releaseKeys!: () => void;
+    const keysStarted = new Promise<void>(resolve => {
+      globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+        const url = toUrl(input);
+        if (url.pathname.endsWith('/environment')) {
+          return Promise.resolve(makeJsonResponse(envPayload));
+        }
+        if (url.pathname.endsWith('/client/device_binding/keys')) {
+          resolve();
+          return new Promise<Response>(done => {
+            releaseKeys = () => {
+              enrolled = true;
+              done(
+                makeJsonResponse({
+                  object: 'device_binding_key',
+                  jkt,
+                  origin: 'https://admin.example.com',
+                  enrolled: true,
+                }),
+              );
+            };
+          });
+        }
+        return Promise.resolve(
+          makeJsonResponse({
+            response: {
+              object: 'client',
+              id: 'client_return_wait',
+              sessions: [
+                {
+                  object: 'session',
+                  id: 'sess_return_wait',
+                  status: 'active',
+                  expire_at: nowMs + 60_000,
+                  abandon_at: nowMs + 120_000,
+                  last_active_at: nowMs,
+                  updated_at: nowMs,
+                  created_at: nowMs,
+                  user: { id: 'user_1' },
+                },
+              ],
+              sign_in: null,
+              sign_up: null,
+              last_active_session_id: 'sess_return_wait',
+              device_binding: { key: enrolled ? 'enrolled' : 'unknown', frontend_api_key: false },
+              created_at: nowMs,
+              updated_at: nowMs,
+            },
+          }),
+        );
+      }) as unknown as typeof fetch;
+    });
+
+    const clerk = new Clerk(PUBLISHABLE_KEY);
+    let loadSettled = false;
+    const loadPromise = clerk.load({ ui: {} }).then(() => {
+      loadSettled = true;
+    });
+
+    await keysStarted;
+    await Promise.resolve();
+    expect(loadSettled).toBe(false);
+    expect(clerk.status).not.toBe('ready');
+
+    releaseKeys();
+    await loadPromise;
+    expect(loadSettled).toBe(true);
+    expect(clerk.status).toBe('ready');
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!).phase).toBe('completed');
+    await vi.waitFor(() => expect(clerk.client?.deviceBinding?.key).toBe('enrolled'));
+  });
+
+  it('aborts a slow sponsor ticket exchange when the Clerk.load wait times out so it cannot navigate after ready', async () => {
+    vi.useFakeTimers();
+    try {
+      Client.clearInstance();
+      (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+      const loc = setWindowUrl('https://app.example.com/#__clerk_key_ticket=slow_ticket_1234');
+      const preFapi = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => undefined,
+      });
+      const preSigner = attachBrowserDeviceBinding(preFapi, { frontendApi: FRONTEND_API, isEnabled: () => true });
+      const preSettled = await preSigner.ensureKey();
+      if (preSettled.status !== 'ready') {
+        throw new Error('expected key');
+      }
+      const nowMs = Date.now();
+      const envPayload = {
+        object: 'environment',
+        id: 'env_slow_ticket',
+        auth_config: { object: 'auth_config', single_session_mode: true },
+        display_config: {
+          object: 'display_config',
+          id: 'disp_slow_ticket',
+          instance_environment_type: 'production',
+          application_name: 'Test',
+          home_url: 'https://app.example.com',
+          sign_in_url: 'https://app.example.com/sign-in',
+          sign_up_url: 'https://app.example.com/sign-up',
+        },
+        user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+        organization_settings: { object: 'organization_settings', enabled: false },
+        web_device_binding: 'enforce',
+      };
+
+      let discoverSignal: AbortSignal | null | undefined;
+      let resolveSlowDiscover!: (resp: Response) => void;
+      const discoverStarted = new Promise<void>(resolve => {
+        globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+          const url = toUrl(input);
+          if (url.pathname.endsWith('/environment')) {
+            return Promise.resolve(makeJsonResponse(envPayload));
+          }
+          if (url.pathname.endsWith('/client/device_binding/discover')) {
+            discoverSignal = init?.signal;
+            resolve();
+            return new Promise<Response>(done => {
+              resolveSlowDiscover = done;
+            });
+          }
+          return Promise.resolve(
+            makeJsonResponse({
+              response: {
+                object: 'client',
+                id: 'client_slow_ticket',
+                sessions: [
+                  {
+                    object: 'session',
+                    id: 'sess_slow_ticket',
+                    status: 'active',
+                    expire_at: nowMs + 60_000,
+                    abandon_at: nowMs + 120_000,
+                    last_active_at: nowMs,
+                    updated_at: nowMs,
+                    created_at: nowMs,
+                    user: { id: 'user_1' },
+                  },
+                ],
+                sign_in: null,
+                sign_up: null,
+                last_active_session_id: 'sess_slow_ticket',
+                device_binding: { key: 'enrolled', frontend_api_key: false },
+                created_at: nowMs,
+                updated_at: nowMs,
+              },
+            }),
+          );
+        }) as unknown as typeof fetch;
+      });
+
+      const clerk = new Clerk(PUBLISHABLE_KEY);
+      const loadPromise = clerk.load({ ui: {} });
+      await discoverStarted;
+      expect(discoverSignal?.aborted).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await loadPromise;
+      expect(clerk.status).toBe('ready');
+      expect(discoverSignal?.aborted).toBe(true);
+
+      // Even if the slow fetch resolves late, it must not navigate away after ready.
+      resolveSlowDiscover(
+        makeJsonResponse({
+          object: 'device_binding_discovery',
+          action: 'return',
+          redirect_url: 'https://admin.example.com/#__clerk_key_state=late&__clerk_key_code=late',
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(loc.locationObj.href).toBe('https://app.example.com/');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
