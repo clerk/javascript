@@ -27,6 +27,7 @@ import type { FapiClient, FapiFetchAttempt, FapiRequestInit, FapiSendGuard } fro
 const DEVICE_BINDING_PATH_BASE = '/client/device_binding/';
 export const DEVICE_BINDING_DISCOVER_PATH = `${DEVICE_BINDING_PATH_BASE}discover`;
 export const DEVICE_BINDING_APPROVE_PATH = `${DEVICE_BINDING_PATH_BASE}approve`;
+export const DEVICE_BINDING_COMPLETE_PATH = `${DEVICE_BINDING_PATH_BASE}complete`;
 export const DEVICE_BINDING_KEYS_PATH = `${DEVICE_BINDING_PATH_BASE}keys`;
 export const DEVICE_BINDING_RESET_PATH = `${DEVICE_BINDING_PATH_BASE}reset`;
 
@@ -837,21 +838,31 @@ export function createBrowserDeviceEnrollmentController(
             hasBoundClient(startClientId)
           ) {
             const u = parseSiteUrl(res.result.redirectUrl, fapiUrl, curUrl);
-            const p =
-              u &&
-              u.origin !== curUrl.origin &&
-              u.pathname.startsWith('/') &&
-              !INVALID_APPROVE_PATH_RE.test(u.pathname) &&
-              !u.search &&
-              u.hash.slice(1).split('&').length === 2
-                ? parseCb(u.href)
-                : null;
-            const hasCode = SAFE_TOKEN_RE.test(p?.h[CODE_PARAM] || '');
-            const hasError = SAFE_TOKEN_RE.test(p?.h[ERROR_PARAM] || '');
-            if (u && p?.rel === u.pathname && SAFE_TOKEN_RE.test(p.h[STATE_PARAM] || '') && hasCode !== hasError) {
-              signer.handoffNavigating = true;
-              if (!t(() => (navigate(u, { replace: true }), 1))) {
-                signer.handoffNavigating = false;
+            if (u) {
+              const p =
+                u.origin !== curUrl.origin &&
+                u.pathname.startsWith('/') &&
+                !INVALID_APPROVE_PATH_RE.test(u.pathname) &&
+                !u.search &&
+                u.hash.slice(1).split('&').length === 2
+                  ? parseCb(u.href)
+                  : null;
+              const hasCode = SAFE_TOKEN_RE.test(p?.h[CODE_PARAM] || '');
+              const hasError = SAFE_TOKEN_RE.test(p?.h[ERROR_PARAM] || '');
+              const isAppReturn =
+                p?.rel === u.pathname && SAFE_TOKEN_RE.test(p.h[STATE_PARAM] || '') && hasCode !== hasError;
+              const isFapiComplete =
+                u.pathname.endsWith(`/v1${DEVICE_BINDING_COMPLETE_PATH}`) &&
+                !INVALID_APPROVE_PATH_RE.test(u.pathname) &&
+                !u.hash &&
+                u.search.slice(1).split('&').length === 2 &&
+                SAFE_TOKEN_RE.test(u.searchParams.get(STATE_PARAM) || '') &&
+                SAFE_TOKEN_RE.test(u.searchParams.get(CODE_PARAM) || '');
+              if (isAppReturn || isFapiComplete) {
+                signer.handoffNavigating = true;
+                if (!t(() => (navigate(u, { replace: true }), 1))) {
+                  signer.handoffNavigating = false;
+                }
               }
             }
           }
