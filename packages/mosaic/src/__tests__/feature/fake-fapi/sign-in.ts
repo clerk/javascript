@@ -77,6 +77,8 @@ export interface FakeSignInSeed {
   users?: Record<string, FakeSignInUser>;
   /** What each provider answers, by strategy. */
   oauth?: Record<string, FakeSignInOAuthAccount>;
+  /** FAPI answers an OAuth start with a sign-in that has no provider URL to leave for, a malformed answer. */
+  oauthStartsWithoutHandOff?: boolean;
 }
 
 export interface FakeSignInState {
@@ -92,6 +94,7 @@ export interface FakeSignInState {
   /** Every `reset_password` body this family answered, with the sign-in it was sent to. */
   passwordResets: Array<{ signInId: string; password: string; signOutOfOtherSessions: string | null }>;
   oauth: Record<string, FakeSignInOAuthAccount>;
+  oauthStartsWithoutHandOff: boolean;
   /** Every `POST /v1/client/sign_ups` body that transferred a provider's new account to a sign-up. */
   transfers: URLSearchParams[];
   /** Plays the provider sending the browser back: the sign-in on the client becomes what the provider's account leads to. */
@@ -108,6 +111,7 @@ export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
     secondFactorPreparations: [],
     passwordResets: [],
     oauth: seed.oauth ?? {},
+    oauthStartsWithoutHandOff: seed.oauthStartsWithoutHandOff ?? false,
     transfers: [],
     returnFromOAuth: () => {
       throw new Error('The fake FAPI has not started');
@@ -291,7 +295,10 @@ export function signInHandlers(
   state: { client: ClientJSON; environment: FapiEnvironment; signIn: FakeSignInState },
   fapiUrl: (path: string) => string,
 ) {
-  const isSeeded = () => Object.keys(state.signIn.users).length > 0 || Object.keys(state.signIn.oauth).length > 0;
+  const isSeeded = () =>
+    Object.keys(state.signIn.users).length > 0 ||
+    Object.keys(state.signIn.oauth).length > 0 ||
+    state.signIn.oauthStartsWithoutHandOff;
   const current = (id: unknown) =>
     typeof id === 'string' && id.startsWith(ID_PREFIX) && state.client.sign_in?.id === id
       ? state.client.sign_in
@@ -358,9 +365,12 @@ export function signInHandlers(
         id: nextId(),
         identifier: '',
         status: 'needs_identifier',
-        first_factor_verification: fapiVerification(strategy, {
-          external_verification_redirect_url: `https://oauth.example/authorize?strategy=${strategy}`,
-        }),
+        first_factor_verification: fapiVerification(
+          strategy,
+          state.signIn.oauthStartsWithoutHandOff
+            ? {}
+            : { external_verification_redirect_url: `https://oauth.example/authorize?strategy=${strategy}` },
+        ),
       }),
     );
   };

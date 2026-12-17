@@ -117,6 +117,22 @@ describe('the social buttons on start', () => {
     expect(continueButton()).not.toBeDisabled();
   });
 
+  it('shows why on start and frees the controls when Clerk answers with no provider page to leave for', async () => {
+    const { user, clerk } = await renderSignIn({
+      environment: socialEnvironment(),
+      signIn: { oauthStartsWithoutHandOff: true },
+    });
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+
+    await user.click(await googleButton());
+
+    expect(await screen.findByText(GENERIC_ERROR)).toBeInTheDocument();
+    expect(await googleButton()).not.toHaveAttribute('aria-busy', 'true');
+    expect(await googleButton()).not.toBeDisabled();
+    expect(continueButton()).not.toBeDisabled();
+    expect(leave).not.toHaveBeenCalled();
+  });
+
   it("shows the provider's failure in place of the identifier's earlier one", async () => {
     const { user } = await renderSignIn({ environment: socialEnvironment() });
     const identifier = holdRequests('post', SIGN_INS);

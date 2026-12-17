@@ -100,6 +100,15 @@ export function signInStart(scope: SignInModelScope): SignInStartModel {
         oidcPrompt: provider.oidcPrompt,
       });
       if (!error) {
+        // `sso` leaves only when FAPI's sign-in names the provider's page, and resolves without an error when it does
+        // not. `ui`'s `authenticateWithRedirect` throws there, so start shows why instead of waiting on a page that
+        // never opens.
+        const { status, externalVerificationRedirectURL } = target.firstFactorVerification;
+        if (status !== 'unverified' || !externalVerificationRedirectURL) {
+          throw new Error(
+            `Clerk started the ${strategy} sign-in with no provider page to leave for (status ${status}).`,
+          );
+        }
         return undefined;
       }
       const sessionId = signedInSessionId(error, clerk.client);
