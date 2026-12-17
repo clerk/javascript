@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ClerkProvider } from '../index';
 
@@ -10,8 +10,6 @@ let beforeRequest:
 let afterResponse: ((request: unknown, response: Response) => Promise<void>) | null = null;
 
 const clerkConstructor = vi.hoisted(() => vi.fn());
-const loadClerkUIScript = vi.hoisted(() => vi.fn());
-
 vi.mock('@clerk/clerk-js', () => ({
   Clerk: class MockClerk {
     constructor(publishableKey: string) {
@@ -35,10 +33,17 @@ vi.mock('@clerk/react/internal', () => ({
   },
 }));
 
-vi.mock('@clerk/shared/loadClerkJsScript', async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  loadClerkUIScript,
-}));
+class FakeScript extends EventTarget {
+  src = '';
+  attributes: Record<string, string> = {};
+  remove = vi.fn();
+
+  setAttribute(name: string, value: string) {
+    this.attributes[name] = value;
+  }
+}
+
+let scripts: FakeScript[] = [];
 
 function stubWindowProtocol(protocol: string) {
   vi.stubGlobal('window', {
@@ -69,11 +74,17 @@ describe('Electron ClerkProvider', () => {
         oauthTransport,
       },
     });
-    // Resolve the UI hotload so the provider's `ui.ClerkUI` promise does not reject during render.
-    loadClerkUIScript.mockImplementation(() => {
-      (window as unknown as { __internal_ClerkUICtor?: unknown }).__internal_ClerkUICtor = 'mock-ui-ctor';
-      return Promise.resolve(null);
+    scripts = [];
+    vi.stubGlobal('document', {
+      body: { appendChild: (script: FakeScript) => scripts.push(script) },
+      createElement: () => new FakeScript(),
+      querySelector: () => null,
     });
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders React ClerkProvider with Electron defaults', () => {
@@ -362,5 +373,40 @@ describe('Electron ClerkProvider', () => {
     );
 
     expect(tokenCache.saveToken).toHaveBeenCalledWith('__clerk_client_jwt', 'updated-client-jwt');
+  });
+
+  describe('Clerk UI script', () => {
+    const renderClerkUI = (publishableKey: string) => {
+      renderToStaticMarkup(<ClerkProvider publishableKey={publishableKey}>App</ClerkProvider>);
+      return (capturedProviderProps?.ui as { ClerkUI: Promise<unknown> }).ClerkUI;
+    };
+
+    it('resolves with the UI constructor when the script arrives after the 15 second deadline', async () => {
+      const onSettled = vi.fn();
+      const clerkUI = renderClerkUI('pk_test_ui_late');
+      clerkUI.then(onSettled, onSettled);
+
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(onSettled).not.toHaveBeenCalled();
+
+      const ClerkUI = class {};
+      (window as unknown as Record<string, unknown>).__internal_ClerkUICtor = ClerkUI;
+      scripts[0].dispatchEvent(new Event('load'));
+
+      await expect(clerkUI).resolves.toBe(ClerkUI);
+      expect(scripts).toHaveLength(1);
+    });
+
+    it('rejects with failed_to_load_clerk_ui when every attempt to load the script fails', async () => {
+      const clerkUI = renderClerkUI('pk_test_ui_failed');
+      const rejection = expect(clerkUI).rejects.toMatchObject({ code: 'failed_to_load_clerk_ui' });
+
+      for (let second = 0; second < 20; second++) {
+        scripts.at(-1)?.dispatchEvent(new Event('error'));
+        await vi.advanceTimersByTimeAsync(1_000);
+      }
+
+      await rejection;
+    });
   });
 });
