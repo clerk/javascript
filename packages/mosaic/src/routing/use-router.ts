@@ -1,4 +1,5 @@
 import { logger } from '@clerk/shared/logger';
+import { useSafeLayoutEffect } from '@clerk/shared/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { HasRoute, MosaicLocation, SegmentParts } from './location';
@@ -144,9 +145,10 @@ export function useRouterScope<const Routes extends RouteTable>(
   };
   // `hasRoute` stays the same function and answers from the latest render, since a new one every
   // render would make the component leave and join the registry each time. It matches the routes as
-  // given, so a link to the first page by its own name counts too.
+  // given, so a link to the first page by its own name counts too. It is updated in a layout effect
+  // because the one in `useUrlWait` calls it, and has to get the answer of the same render.
   const latestAnswer = useRef<HasRoute>(answer);
-  useEffect(() => {
+  useSafeLayoutEffect(() => {
     latestAnswer.current = answer;
   });
   const hasRoute = useCallback<HasRoute>(parts => latestAnswer.current(parts), []);

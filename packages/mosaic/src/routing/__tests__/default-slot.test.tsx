@@ -169,6 +169,28 @@ describe('a link to the first page of a component', () => {
   });
 });
 
+describe('a link to #/ on a page of a component in path routing', () => {
+  it.each([
+    { hash: '#/', search: '' },
+    { hash: '#/?redirect_url=x', search: '?redirect_url=x' },
+  ])('goes to its first page, for $hash', async ({ hash, search }) => {
+    window.history.replaceState(null, '', `/user/security${hash}`);
+    render(
+      <Page>
+        <Routed
+          name='User'
+          pages={['account', 'security']}
+          routing='path'
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(route('User')).toBe('account');
+    expect(url()).toBe(`/user${search}`);
+  });
+});
+
 describe('a route in the hash for a component that does not know its pages yet', () => {
   const organization = (pages: readonly string[] | undefined, seen?: string[]) => (
     <Page>
