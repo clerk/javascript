@@ -145,7 +145,7 @@ export function Reordering() {
         </Table.Column>
       </Table.Header>
       <Table.Body
-        className='before:top-(--cl-drop-offset) before:h-(--cl-drop-height) before:bg-primary/10 relative before:pointer-events-none before:absolute before:inset-x-0'
+        className='bg-linear-to-b from-primary/10 to-primary/10 bg-no-repeat [background-position:0_var(--cl-drop-offset,0px)] [background-size:100%_var(--cl-drop-height,0px)]'
         items={items}
         itemToStringValue={log => log.id}
         onReorder={({ items }) => setItems(items)}

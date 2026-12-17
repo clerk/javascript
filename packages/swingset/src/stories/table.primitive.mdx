@@ -135,7 +135,7 @@ Set `selectionMode` to `'none'`, `'single'` or `'multiple'`. While nothing is se
 
 ### Reordering
 
-Put a `Table.DragHandle` in its own cell in each row of a flat table. Style the moving row with `[data-drag-preview]` and the full selection being moved with `[data-dragging]`. Drag the handle to a row's upper or lower half to drop before or after it. You can also click or tap a handle, then another handle or the upper or lower half of a row away from its controls. Starting from a selected row moves all selected, enabled rows in display order.
+Put a `Table.DragHandle` in its own cell in each row of a flat table. Style the moving row with `[data-drag-preview]` and the full selection being moved with `[data-dragging]`. Drag the handle to a row's upper or lower half to drop before or after it. You can also click or tap a handle, then another handle or the upper or lower half of a row away from its controls. Starting from a selected row moves all selected, enabled rows in display order. Disabled handles stay inactive. You can insert before or after a disabled row by targeting the row itself.
 
 <Story
   name='Reordering'
@@ -283,7 +283,7 @@ Each part emits `data-*` attributes you can target with any CSS solution:
 | `data-actionable`     | Row                                | Present when the row has an action                                  |
 | `data-dragging`       | Row                                | Present on each row being moved                                     |
 | `data-drag-preview`   | Row                                | The row following the pointer                                       |
-| `data-drag-shift`     | Row                                | A row making space during a pointer drag                            |
+| `data-drag-shift`     | Row                                | A row shifted to preview a pointer or keyboard move                 |
 | `data-drag-count`     | DragHandle                         | Number of rows in a multi-row move                                  |
 | `data-drop-position`  | Row                                | `before` or `after` on the destination row                          |
 | `data-checked`        | SelectionCheckbox                  | Present when checked                                                |
@@ -291,7 +291,7 @@ Each part emits `data-*` attributes you can target with any CSS solution:
 | `data-sortable`       | Column                             | Present when the column is sortable                                 |
 | `data-sort-direction` | Column                             | `ascending` or `descending` while the table is sorted by the column |
 
-During a pointer drag, `Table.Body` exposes `--cl-drop-offset` and `--cl-drop-height` for the landing area. Use them as the top and height of a background behind the row. The moving row uses `--cl-drag-offset` and `--cl-drag-height` on the same body.
+During a pointer drag, `Table.Body` exposes `--cl-drop-offset` and `--cl-drop-height` for the landing area. Use them as the top and height of a background behind the full group. The moving row uses `--cl-drag-offset` and `--cl-drag-height` on the same body. Set `--cl-layout-duration` and `--cl-layout-easing` on the rows to animate keyboard and pointer moves. Reduced motion skips these animations.
 
 `Table.Row` exposes `--table-row-depth` (`0` for top-level rows) for indenting child rows:
 

@@ -1004,6 +1004,27 @@ describe('Table', () => {
       });
     });
 
+    it.each(['ArrowUp', 'ArrowDown'])('gathers a split selection at the grabbed row on the first %s', async key => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      render(
+        <LogsTable
+          items={[...FLAT_LOGS, { id: 'd', message: 'Delta' }]}
+          selectionMode='multiple'
+          defaultSelection={['a', 'c']}
+          onReorder={onReorder}
+        />,
+      );
+
+      handle('Charlie').focus();
+      await user.keyboard(`{Enter}{${key}}`);
+      expect(screen.getByRole('status')).toHaveTextContent('Drop after Bravo');
+      await user.keyboard('{Enter}');
+      expect(onReorder).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ keys: ['a', 'c'], order: ['b', 'a', 'c', 'd'] }),
+      );
+    });
+
     it('returns the current records by reference when their contents change during a move', async () => {
       const user = userEvent.setup();
       const onReorder = vi.fn<(event: TableReorderEvent<Log>) => void>();
@@ -1066,6 +1087,30 @@ describe('Table', () => {
         order: ['b', 'a', 'c'],
         items: [FLAT_LOGS[1], FLAT_LOGS[0], FLAT_LOGS[2]],
       });
+    });
+
+    it('keeps the outer gaps reachable when both end rows are disabled', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      render(
+        <LogsTable
+          rowProps={log => ({ disabled: log.id !== 'b' })}
+          onReorder={onReorder}
+        />,
+      );
+
+      handle('Bravo').focus();
+      await user.keyboard('{Enter}{Home}');
+      expect(handle('Alpha')).toBeDisabled();
+      expect(screen.getByRole('status')).toHaveTextContent('Drop before Alpha');
+      await user.keyboard('{Enter}');
+      expect(onReorder).toHaveBeenCalledWith(expect.objectContaining({ order: ['b', 'a', 'c'] }));
+
+      await user.keyboard('{Enter}{End}');
+      expect(handle('Charlie')).toBeDisabled();
+      expect(screen.getByRole('status')).toHaveTextContent('Drop after Charlie');
+      await user.keyboard('{Enter}');
+      expect(onReorder).toHaveBeenLastCalledWith(expect.objectContaining({ order: ['a', 'c', 'b'] }));
     });
 
     it('allows a keyboard move after the pressed row disappears before dragging', async () => {

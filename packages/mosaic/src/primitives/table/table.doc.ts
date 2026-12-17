@@ -112,8 +112,7 @@ export default {
         },
         dragMessages: {
           type: 'Partial<TableDragMessages>',
-          doc: 'Localizes the handle instructions, drop targets and live announcements.',
-          default: 'English',
+          doc: 'Overrides the English handle instructions, action labels and live announcements. `before(name)` and `after(name)` format the full destination label.',
         },
         itemToChildren: {
           type: '(item: Item) => readonly Item[] | undefined',

@@ -1,7 +1,8 @@
 import React from 'react';
 
 import { isHTMLElement } from '../utils/dom';
-import { type DragPreview, type DropTarget, previewOrder, startDragPreview } from './drag-preview';
+import { visuallyHidden } from '../utils/visually-hidden';
+import { type DragPreview, type DropTarget, startDragPreview } from './drag-preview';
 import { type CompositeItems, useCompositeItems } from './use-composite';
 
 export interface ReorderEvent {
@@ -11,13 +12,21 @@ export interface ReorderEvent {
 }
 
 export interface DragAndDropMessages {
+  /** Describes how to pick up an item and choose a destination on the handle. */
   instructions: string;
+  /** Announces how many items were picked up and how to move, drop or cancel. */
   pickedUp: (count: number) => string;
-  before: string;
-  after: string;
+  /** Labels and announces the position before the named item. */
+  before: (name: string) => string;
+  /** Labels and announces the position after the named item. */
+  after: (name: string) => string;
+  /** Labels the handle action that cancels a move. */
   cancel: string;
+  /** Labels the handle action that commits the chosen position. */
   drop: string;
+  /** Announces a completed drop relative to the named destination item. */
   dropped: (name: string, position: DropTarget['dropPosition']) => string;
+  /** Announces that the move was canceled. */
   canceled: string;
 }
 
@@ -27,8 +36,8 @@ const defaults: DragAndDropMessages = {
     const pickedUp = count === 1 ? 'Picked up one item.' : `Picked up ${count} items.`;
     return `${pickedUp} Use the up and down arrows to choose a position. Press Enter or Space to drop, or Escape to cancel.`;
   },
-  before: 'Drop before',
-  after: 'Drop after',
+  before: name => `Drop before ${name}`,
+  after: name => `Drop after ${name}`,
   cancel: 'Cancel moving',
   drop: 'Drop',
   dropped: (name, position) => `Dropped ${position} ${name}.`,
@@ -50,6 +59,7 @@ interface Drag {
   disabled: Set<string>;
   keys: Set<string>;
   destinations: Map<string, DropTarget>;
+  nameFor: (key: string) => string;
   steps: (DropTarget | null)[];
   origin: number;
 }
@@ -109,16 +119,13 @@ export function useDragAndDrop({
       tracking.current?.finish({ animate: !!restoreFocus.current });
       tracking.current = null;
       pointer.current = null;
-      restoreFocus.current?.focus();
-      restoreFocus.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      restoreFocus.current?.focus({ preventScroll: true });
       restoreFocus.current = null;
-    } else if (!tracking.current) {
+    } else if (!pointer.current) {
+      tracking.current ??= startDragPreview(items, state.drag);
       const proposed = state.target && reorder(state.drag, state.target);
-      const restore = proposed ? previewOrder(items, proposed.order) : undefined;
-      state.drag.handle.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-      return restore;
+      tracking.current?.project(proposed?.order ?? null);
     }
-    return undefined;
   }, [items, state]);
 
   const dragAndDrop = React.useMemo<DragAndDrop | null>(() => {
@@ -136,9 +143,7 @@ export function useDragAndDrop({
       ) {
         return;
       }
-      const announcement = target
-        ? `${copy[target.dropPosition]} ${itemName(items, target.key)}`
-        : copy.pickedUp(move.keys.size);
+      const announcement = target ? copy[target.dropPosition](move.nameFor(target.key)) : copy.pickedUp(move.keys.size);
       setState({ drag: move, target, announcement });
     }
 
@@ -160,7 +165,7 @@ export function useDragAndDrop({
       }
       setState({
         drag: null,
-        announcement: copy.dropped(itemName(items, event.target.key), event.target.dropPosition),
+        announcement: copy.dropped(move.nameFor(event.target.key), event.target.dropPosition),
       });
       onReorder?.(event);
     }
@@ -206,7 +211,7 @@ export function useDragAndDrop({
       target: state.drag ? state.target : null,
       dropOnItem(event) {
         if (drag && !pointer.current) {
-          drop(drag, pointerTarget(event, items, drag));
+          drop(drag, pointerTarget(event, items));
         }
       },
       getHandleProps(value) {
@@ -214,17 +219,16 @@ export function useDragAndDrop({
           return { type: 'button', disabled: true };
         }
         const destination = drag?.destinations.get(value);
-        const action = destination
-          ? copy[destination.dropPosition]
-          : state.drag && state.target
-            ? copy.drop
-            : copy.cancel;
+        const action =
+          drag && destination
+            ? { 'aria-label': copy[destination.dropPosition](drag.nameFor(value)), 'aria-labelledby': undefined }
+            : state.drag && { 'aria-label': state.target ? copy.drop : copy.cancel };
         return {
           type: 'button',
-          style: { touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' },
+          style: { touchAction: 'none' },
           'aria-describedby': instructionsId,
           ...(drag?.source === value && drag.keys.size > 1 && { 'data-drag-count': drag.keys.size }),
-          ...(drag && { 'aria-label': action }),
+          ...action,
           onKeyDownCapture,
           onClick(event) {
             if (pointer.current?.handle.isConnected || (suppressClick.current && event.detail !== 0)) {
@@ -235,7 +239,7 @@ export function useDragAndDrop({
               drop(state.drag, destination ?? state.target);
             } else {
               event.currentTarget.focus();
-              preview(pickUp(value, event.currentTarget, values, selection, disabledValues), null);
+              preview(pickUp(value, event.currentTarget, items, values, selection, disabledValues), null);
             }
           },
           onBlur(event) {
@@ -272,22 +276,20 @@ export function useDragAndDrop({
               }
               suppressClick.current = true;
               event.currentTarget.focus({ preventScroll: true });
-              const move = pickUp(value, event.currentTarget, values, selection, disabledValues);
+              const move = pickUp(value, event.currentTarget, items, values, selection, disabledValues);
               press.drag = move;
-              tracking.current = startDragPreview({
-                items,
-                source: value,
+              tracking.current = startDragPreview(items, move, {
                 startY: press.y,
                 onCancel: cancel,
                 onTarget(target) {
-                  const next = target && move.destinations.has(target.key) ? reorder(move, target) : null;
+                  const next = target && reorder(move, target);
                   press.target = next?.target ?? null;
                   preview(move, press.target);
-                  return !!press.target;
+                  return target ? (next?.order ?? move.values) : null;
                 },
               });
             }
-            tracking.current?.move(event.clientX, event.clientY);
+            tracking.current?.move?.(event.clientX, event.clientY);
           },
           onPointerUp(event) {
             const press = pointer.current;
@@ -296,7 +298,7 @@ export function useDragAndDrop({
             }
             pointer.current = null;
             if (press.drag) {
-              tracking.current?.move(event.clientX, event.clientY);
+              tracking.current?.move?.(event.clientX, event.clientY);
               drop(press.drag, press.target ?? null);
             }
           },
@@ -325,7 +327,7 @@ export function useDragAndDrop({
         <span
           role='status'
           aria-atomic='true'
-          style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}
+          style={visuallyHidden}
         >
           {state.announcement}
         </span>
@@ -346,10 +348,12 @@ function collectionChanged(drag: Drag, values: readonly string[], disabled: read
 function pickUp(
   source: string,
   handle: HTMLButtonElement,
+  items: CompositeItems,
   values: readonly string[],
   selection: readonly string[],
   disabledValues: readonly string[],
 ): Drag {
+  const names = new Map(items.getItems().map(item => [items.getValue(item), itemName(item)]));
   const disabled = new Set(disabledValues);
   const selected = new Set(selection.includes(source) ? selection : [source]);
   const keys = new Set(values.filter(key => selected.has(key) && !disabled.has(key)));
@@ -370,31 +374,37 @@ function pickUp(
     }
   }
   const grouped = values.slice(start, start + keys.size).every(key => keys.has(key));
-  const { steps, origin } = insertionPoints(remaining, disabled, start, grouped);
-  return { source, handle, keys, values, disabled, destinations, steps, origin };
+  const steps = insertionPoints(remaining, disabled, start, grouped);
+  return {
+    source,
+    handle,
+    keys,
+    values,
+    disabled,
+    destinations,
+    steps,
+    origin: start,
+    nameFor: key => names.get(key) || key,
+  };
 }
 
 function insertionPoints(remaining: string[], disabled: Set<string>, start: number, grouped: boolean) {
   const steps: (DropTarget | null)[] = [];
-  let origin = 0;
-  const at = (key: string | undefined, dropPosition: DropTarget['dropPosition']) =>
-    key !== undefined && !disabled.has(key) ? { key, dropPosition } : null;
   for (let index = 0; index <= remaining.length; index++) {
-    if (index === start) {
-      origin = steps.length;
-      if (grouped) {
-        steps.push(null);
-        continue;
-      }
-    }
-    const before = at(remaining[index], 'before');
-    const after = at(remaining[index - 1], 'after');
-    const target = index < start ? (before ?? after) : (after ?? before);
-    if (target) {
-      steps.push(target);
+    const next = remaining[index];
+    const previous = remaining[index - 1];
+    if (index === start && grouped) {
+      steps.push(null);
+    } else if (
+      next !== undefined &&
+      (previous === undefined || disabled.has(previous) || (index < start && !disabled.has(next)))
+    ) {
+      steps.push({ key: next, dropPosition: 'before' });
+    } else if (previous !== undefined) {
+      steps.push({ key: previous, dropPosition: 'after' });
     }
   }
-  return { steps, origin };
+  return steps;
 }
 
 function nextTarget(drag: Drag, target: DropTarget | null, key: string) {
@@ -402,9 +412,11 @@ function nextTarget(drag: Drag, target: DropTarget | null, key: string) {
   const current = target ? steps.indexOf(target) : origin;
   switch (key) {
     case 'ArrowUp':
-      return steps[Math.max(0, current - 1)];
     case 'ArrowDown':
-      return steps[Math.min(steps.length - 1, current + 1)];
+      if (!target && steps[origin]) {
+        return steps[origin];
+      }
+      return key === 'ArrowUp' ? steps[Math.max(0, current - 1)] : steps[Math.min(steps.length - 1, current + 1)];
     case 'Home':
       return steps[0];
     case 'End':
@@ -417,7 +429,16 @@ function nextTarget(drag: Drag, target: DropTarget | null, key: string) {
   }
 }
 
-function reorder(drag: Drag, target: DropTarget): ReorderEvent | null {
+function reorder(drag: Drag, destination: DropTarget): ReorderEvent | null {
+  let target = destination;
+  if (drag.keys.has(destination.key)) {
+    const preceding = drag.values.slice(0, drag.values.indexOf(destination.key));
+    const gap = drag.steps[preceding.filter(key => !drag.keys.has(key)).length];
+    if (!gap) {
+      return null;
+    }
+    target = gap;
+  }
   const keys = [...drag.keys];
   const order = drag.values.filter(key => !drag.keys.has(key));
   const index = order.indexOf(target.key);
@@ -425,15 +446,12 @@ function reorder(drag: Drag, target: DropTarget): ReorderEvent | null {
   return order.every((key, i) => key === drag.values[i]) ? null : { keys, target, order };
 }
 
-function pointerTarget(event: React.MouseEvent<HTMLElement>, items: CompositeItems, drag: Drag): DropTarget | null {
+function pointerTarget(event: React.MouseEvent<HTMLElement>, items: CompositeItems): DropTarget | null {
   const { clientX, clientY, currentTarget } = event;
   let element = currentTarget.ownerDocument.elementFromPoint(clientX, clientY);
   while (element) {
     const key = isHTMLElement(element) && items.getValue(element);
     if (typeof key === 'string') {
-      if (drag.keys.has(key) || drag.disabled.has(key)) {
-        return null;
-      }
       const rect = element.getBoundingClientRect();
       return { key, dropPosition: clientY < rect.top + rect.height / 2 ? 'before' : 'after' };
     }
@@ -442,12 +460,11 @@ function pointerTarget(event: React.MouseEvent<HTMLElement>, items: CompositeIte
   return null;
 }
 
-function itemName(items: CompositeItems, key: string) {
-  const item = items.getItem(key);
+function itemName(item: HTMLElement) {
   const label = item
-    ?.getAttribute('aria-labelledby')
+    .getAttribute('aria-labelledby')
     ?.split(' ')
     .map(id => item.ownerDocument.getElementById(id)?.textContent)
     .join(' ');
-  return label || item?.getAttribute('aria-label') || item?.textContent || key;
+  return label || item.getAttribute('aria-label') || item.textContent;
 }

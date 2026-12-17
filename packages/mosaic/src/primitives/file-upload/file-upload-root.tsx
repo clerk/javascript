@@ -1,9 +1,10 @@
 'use client';
 
-import React, { type CSSProperties, type ReactNode, useCallback, useId, useMemo, useRef } from 'react';
+import React, { type ReactNode, useCallback, useId, useMemo, useRef } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { visuallyHidden } from '../utils/visually-hidden';
 import { isFileAccepted } from './accept';
 import { FileUploadContext, type FileUploadContextValue } from './file-upload-context';
 
@@ -44,20 +45,6 @@ export interface FileUploadProps extends Omit<ComponentProps<'div'>, 'value' | '
   inputId?: string;
   children: ReactNode;
 }
-
-// The hidden input stays interactive (a keyboard user reaches it through the
-// Trigger button, which forwards the click) but is removed from layout.
-const visuallyHiddenInputStyle: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: -1,
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
 
 export const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadProps>(function FileUploadRoot(props, ref) {
   const {
@@ -154,7 +141,9 @@ export const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadProps>(
           // taken out of the tab order to avoid a redundant, unlabelled field.
           aria-hidden='true'
           tabIndex={-1}
-          style={visuallyHiddenInputStyle}
+          // The hidden input stays interactive (a keyboard user reaches it through the
+          // Trigger button, which forwards the click) but is removed from layout.
+          style={visuallyHidden}
           onChange={event => {
             const list = event.currentTarget.files;
             if (list && list.length > 0) {

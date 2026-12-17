@@ -249,6 +249,47 @@ describe('Mosaic Table', () => {
     expect(cell).toHaveClass('cl-table-cell', ...(stylex.props(styles.cell).className ?? '').split(' '));
   });
 
+  it('uses translated destination names for both the drag handles and keyboard announcements', async () => {
+    const user = userEvent.setup();
+    render(
+      <Table.Root aria-label='Keys'>
+        <Table.Header>
+          <Table.Column>Move</Table.Column>
+          <Table.Column rowHeader>Name</Table.Column>
+        </Table.Header>
+        <Table.Body
+          items={['Alpha', 'Beta', 'Gamma']}
+          itemToStringValue={name => name}
+          onReorder={vi.fn()}
+          dragMessages={{
+            before: name => `${name}の前に移動`,
+            after: name => `${name}の後に移動`,
+          }}
+        >
+          {name => (
+            <Table.Row>
+              <Table.Cell>
+                <Table.DragHandle aria-label='Move' />
+              </Table.Cell>
+              <Table.Cell>{name}</Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table.Root>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Move Beta' }));
+    const status = screen.getByRole('status');
+    expect(screen.getByRole('button', { name: 'Alphaの前に移動' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gammaの後に移動' })).toBeInTheDocument();
+    await user.keyboard('{ArrowUp}');
+    expect(status).toHaveTextContent(/^Alphaの前に移動$/);
+    await user.keyboard('{End}');
+    expect(status).toHaveTextContent(/^Gammaの後に移動$/);
+    await user.keyboard('{Enter}');
+    expect(status).toHaveTextContent('Dropped after Gamma.');
+  });
+
   describe('sorting', () => {
     it('leaves a column without sortable as plain text', () => {
       renderTable();

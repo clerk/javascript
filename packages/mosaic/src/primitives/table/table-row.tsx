@@ -123,7 +123,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
       }
     },
     onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
-      if (disabled || !isOwnClick(event)) {
+      if (!isOwnClick(event)) {
         return;
       }
       const pointer = event.detail !== 0;

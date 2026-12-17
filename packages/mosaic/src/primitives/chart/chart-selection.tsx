@@ -4,20 +4,9 @@ import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { useRequiredContext } from '../utils/context';
+import { visuallyHidden } from '../utils/visually-hidden';
 import { ChartContext, hasArea, SelectionContext, type SelectionContextValue } from './chart-context';
 import type { ChartInstance } from './types';
-
-const VISUALLY_HIDDEN_STYLE: React.CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
 
 export type ChartSelectionProps = ComponentProps<'div'>;
 
@@ -30,13 +19,13 @@ function KeyboardInstructions({
     <>
       <span
         id={id}
-        style={VISUALLY_HIDDEN_STYLE}
+        style={visuallyHidden}
       >
         {instructions}
       </span>
       <span
         role='status'
-        style={VISUALLY_HIDDEN_STYLE}
+        style={visuallyHidden}
       >
         {announcement}
       </span>

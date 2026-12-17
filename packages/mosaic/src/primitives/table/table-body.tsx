@@ -18,7 +18,9 @@ export interface TableBodyProps<Item> extends Omit<ComponentProps<'tbody'>, 'chi
   items: readonly Item[];
   /** Returns the value that identifies an item's row in the selection and expanded state. */
   itemToStringValue: (item: Item) => string;
+  /** Enables reordering in a flat table and reports the proposed order. Update `items` to apply it. */
   onReorder?: (event: TableReorderEvent<Item>) => void;
+  /** Overrides the English drag handle instructions, action labels and live announcements. */
   dragMessages?: Partial<DragAndDropMessages>;
   /** Returns an item's child items. Passing it makes the table a tree grid. */
   itemToChildren?: (item: Item) => readonly Item[] | undefined;

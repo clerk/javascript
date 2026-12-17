@@ -100,11 +100,11 @@ const [items, setItems] = useState(['Review', 'Approve', 'Publish']);
 
 `TableReorderEvent<Item>` carries `items` (a new array of the original records in proposed order), `keys` (the moved IDs in display order), `target` (`{ key, dropPosition: 'before' | 'after' }`) and `order` (all IDs in the proposed order). The callback runs once for a changed order. Reordering is local to a flat table. Passing `itemToChildren` turns it off. If a column sort determines the display order, omit `onReorder` until the user returns to manual order.
 
-- Drag from the handle to the upper or lower half of an enabled row to insert before or after it. The row follows the pointer vertically. The styled table fills the destination gap and slides neighbors aside. Hold near a scroll edge to reach more rows. Releasing outside the rows cancels.
+- Drag from the handle to the upper or lower half of a row to insert before or after it. Disabled rows cannot move by their own handles, but you can insert next to them, even at either end. The row follows the pointer vertically. The styled table fills the destination gap and slides neighbors aside. Hold near a scroll edge to reach more rows. Drop over the header to insert at the start. Releasing outside the table cancels.
 - Click or tap one handle and then another to move to that position. For a specific gap, click or tap the upper or lower half of a destination row away from its controls.
-- With multiple selection, starting on a selected row moves the enabled selection together. Starting on an unselected row moves only that row. Selection stays intact.
+- With multiple selection, starting on a selected row moves the enabled selection together. The first arrow key gathers a split selection at the grabbed row. Starting on an unselected row moves only that row. Selection stays intact.
 - With the handle focused, press Enter or Space to pick up, Up or Down to choose a gap, and Enter or Space to drop. The focused row previews the proposed position while the original order stays in the DOM. Home and End reach the first and last gaps. Escape cancels and Tab leaves the drag. The handle keeps focus on drop.
-- A live region announces pickup, the destination, completion and cancellation. Pass `dragMessages` to `Table.Body` to localize `instructions`, `pickedUp(count)`, `before`, `after`, `cancel`, `drop`, `dropped(name, position)` and `canceled`.
+- A live region announces pickup, the destination, completion and cancellation. Pass `dragMessages` to `Table.Body` to localize `instructions`, `pickedUp(count)`, `before(name)`, `after(name)`, `cancel`, `drop`, `dropped(name, position)` and `canceled`.
 
 The shared `useDragAndDrop` hook in [primitive hooks](../hooks/use-drag-and-drop.tsx) follows [React Aria’s collection reordering](https://react-aria.adobe.com/dnd#reordering-items). A [dedicated handle](https://react-aria.adobe.com/dnd#drag-handle) leaves text, links and other cell controls available. The click and tap path provides the [single-pointer alternative to dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html). The hook owns the gesture, insertion points and announcements.
 
@@ -202,7 +202,7 @@ Left and right swap in right-to-left layouts. A cell with a single button or lin
 | Attribute             | Applies To                         | Description                                                                               |
 | --------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
 | `data-drag-preview`   | Row                                | The row following the pointer. Give it an opaque background and raise its stacking order. |
-| `data-drag-shift`     | Row                                | A sibling offset to make space for the preview. Transition `translate` here for motion.   |
+| `data-drag-shift`     | Row                                | A row shifted into its proposed position during a pointer or keyboard move.               |
 | `data-drag-count`     | DragHandle                         | Number of rows carried together for a multi-row move                                      |
 | `data-dragging`       | Row                                | Present on every row being moved                                                          |
 | `data-drop-position`  | Row                                | `before` or `after` on the current drop target                                            |
@@ -218,13 +218,15 @@ Left and right swap in right-to-left layouts. A cell with a single button or lin
 
 ## CSS Variables
 
-| Property            | Applies To | Value                                                   |
-| ------------------- | ---------- | ------------------------------------------------------- |
-| `--cl-drag-height`  | Body       | Height of the row being dragged, in pixels              |
-| `--cl-drag-offset`  | Body       | Top of the moving row relative to the body, in pixels   |
-| `--cl-drop-height`  | Body       | Height of the landing area, in pixels                   |
-| `--cl-drop-offset`  | Body       | Top of the landing area relative to the body, in pixels |
-| `--table-row-depth` | Row        | The row's depth, `0` for top-level rows                 |
+| Property               | Applies To | Value                                                           |
+| ---------------------- | ---------- | --------------------------------------------------------------- |
+| `--cl-layout-duration` | Row        | Duration of the shift and drop animations. Omit to skip motion. |
+| `--cl-layout-easing`   | Row        | Easing of the shift and drop animations                         |
+| `--cl-drag-height`     | Body       | Height of the row being dragged, in pixels                      |
+| `--cl-drag-offset`     | Body       | Top of the moving row relative to the body, in pixels           |
+| `--cl-drop-height`     | Body       | Height of the full group’s landing area, in pixels              |
+| `--cl-drop-offset`     | Body       | Top of the landing area relative to the body, in pixels         |
+| `--table-row-depth`    | Row        | The row's depth, `0` for top-level rows                         |
 
 ## ARIA
 

@@ -17,12 +17,10 @@ export const TableDragHandle = React.forwardRef<HTMLButtonElement, TableDragHand
   const { value } = useRequiredContext(TableItemContext, 'Table.Body');
   const { disabled } = useRequiredContext(TableRowContext, 'Table.Row');
   const drag = React.useContext(TableDragContext);
-  const handle = drag?.getHandleProps(value);
-  const name = handle?.['aria-label'] ?? label;
   const ownProps = {
-    ...handle,
-    ...useRowHeaderLabel(otherProps.id, name),
-    'aria-label': name,
+    ...useRowHeaderLabel(otherProps.id, label),
+    'aria-label': label,
+    ...drag?.getHandleProps(value),
     disabled,
   } satisfies DefaultProps<'button'>;
 
