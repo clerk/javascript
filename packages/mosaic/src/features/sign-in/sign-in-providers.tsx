@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import { ProviderIcon } from '../../blocks/provider-icon';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
 import { fill, useMessages } from '../../localization';
@@ -9,14 +11,16 @@ export function SignInProviders({
   pendingProviderId,
   isDisabled,
   onSelectProvider,
-}: SignInProvidersViewProps) {
+  focusRef,
+}: SignInProvidersViewProps & { focusRef?: Ref<HTMLButtonElement> }) {
   const m = useMessages('signIn');
 
   return (
     <ProviderButtonGroup disabled={isDisabled}>
-      {providers.map(provider => (
+      {providers.map((provider, index) => (
         <ProviderButton
           key={provider.id}
+          ref={index === 0 ? focusRef : undefined}
           icon={<ProviderIcon {...provider} />}
           longLabel={fill(m.start.socialButton, { provider: provider.name })}
           shortLabel={provider.name}

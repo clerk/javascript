@@ -124,7 +124,7 @@ describe('the social buttons on start', () => {
     await submitIdentifier(user);
     await waitFor(() => expect(identifier.requests).toHaveLength(1));
     identifier.fail('internal_clerk_error', 'The identifier could not be checked.');
-    expect(await screen.findByRole('alert')).toHaveTextContent('The identifier could not be checked.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The identifier could not be checked.'));
     const creation = holdRequests('post', SIGN_INS);
 
     await user.click(await googleButton());
@@ -180,7 +180,7 @@ describe('the social buttons on the method list', () => {
     await user.click(screen.getByRole('button', { name: 'Use another method' }));
 
     expect(await methodsHeading()).toBeInTheDocument();
-    expect(await googleButton()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Continue with Acme/ })).toHaveFocus();
   });
 
   it('lists the providers above the first-party methods', async () => {
