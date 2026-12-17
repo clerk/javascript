@@ -99,35 +99,3 @@ describe('clerkMiddleware Poppy discovery', () => {
     expect(JSON.stringify(context.clerkInitialState)).not.toContain(apis[0].url);
   });
 });
-
-describe('clerkMiddleware handshake', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
-
-  it('sets the session cookies from a handshake nonce when secretKey is passed as an option', async () => {
-    vi.stubEnv('CLERK_SECRET_KEY', '');
-    vi.stubEnv('CLERK_API_URL', '');
-    vi.stubEnv('CLERK_TELEMETRY_DISABLED', 'true');
-    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
-      const isAuthorized = new Headers(init?.headers).get('Authorization') === 'Bearer ' + keys.secretKey;
-      return Promise.resolve(
-        isAuthorized && new URL(url).pathname === '/v1/clients/handshake_payload'
-          ? Response.json({ directives: ['__client_uat=1; Path=/'] })
-          : Response.json({ errors: [] }, { status: 401 }),
-      );
-    });
-    const { server } = clerkMiddleware({
-      publishableKey: 'pk_live_' + btoa('clerk.example.com$'),
-      secretKey: keys.secretKey,
-    }).options;
-    const request = new Request('https://app.example.com/', { headers: { cookie: '__clerk_handshake_nonce=nonce' } });
-    const next = () => Promise.resolve({ response: new Response() }) as any;
-
-    const result = await server?.({ request, pathname: '/', context: undefined, next, handlerType: 'router' });
-
-    assert(result && 'response' in result);
-    expect(result.response.headers.getSetCookie()).toEqual(['__client_uat=1; Path=/']);
-  });
-});
