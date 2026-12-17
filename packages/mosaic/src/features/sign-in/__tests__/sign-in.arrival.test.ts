@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { AuthSessionPhase } from '../../auth-flow/auth-flow.types';
 import type { SignInArrival } from '../sign-in.arrival';
 import { signInArrival } from '../sign-in.arrival';
-import type { SignInRoute } from '../sign-in.routes';
+import type { SignInRoute, SignInTaskKey } from '../sign-in.routes';
 import type { SignInStatus } from '../sign-in.types';
 
-type Session = AuthSessionPhase<never>['type'];
+type Session = AuthSessionPhase<SignInTaskKey>['type'];
+
+const phaseOf = (session: Session): AuthSessionPhase<SignInTaskKey> =>
+  session === 'task' ? { type: 'task', key: 'choose-organization' } : { type: session };
 
 describe('signInArrival', () => {
   it.each<[string, Session, boolean, SignInRoute, SignInStatus, 'visit' | 'leave']>([
@@ -14,6 +17,8 @@ describe('signInArrival', () => {
     ['leaves when signed in, in single-session mode', 'active', true, 'start', 'identifier', 'leave'],
     ['visits to add an account when signed in, in multi-session mode', 'active', false, 'start', 'identifier', 'visit'],
     ['visits while a session is activating', 'activating', true, 'start', 'identifier', 'visit'],
+    ['visits with a task the card shows, in single-session mode', 'task', true, 'start', 'identifier', 'visit'],
+    ['visits factor-two with a task the card shows', 'task', false, 'factorTwo', 'identifier', 'visit'],
     ['visits factor-one signed in, in multi-session mode', 'active', false, 'factorOne', 'first_factor', 'visit'],
     ['leaves factor-two signed in with no sign-in', 'active', false, 'factorTwo', 'identifier', 'leave'],
     ['leaves factor-two signed in with a first factor pending', 'active', false, 'factorTwo', 'first_factor', 'leave'],
@@ -67,7 +72,7 @@ describe('signInArrival', () => {
   ])('%s', (_name, session, isSingleSession, route, status, intent) => {
     expect(
       signInArrival({
-        session: { type: session } as AuthSessionPhase<never>,
+        session: phaseOf(session),
         isSingleSession,
         route,
         status,
@@ -123,7 +128,7 @@ describe('signInArrival', () => {
   ])('%s', (_name, session, isSingleSession, route, status, isReturnRefused, intent) => {
     expect(
       signInArrival({
-        session: { type: session } as AuthSessionPhase<never>,
+        session: phaseOf(session),
         isSingleSession,
         route,
         status,

@@ -153,6 +153,8 @@ export function signInScreen(
       return 'resetPassword';
     case 'ssoCallback':
       return 'loading';
+    case 'taskChooseOrganization':
+      return 'taskChooseOrganization';
   }
 }
 

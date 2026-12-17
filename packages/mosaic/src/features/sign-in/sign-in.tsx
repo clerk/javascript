@@ -6,6 +6,11 @@ import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
+import {
+  isTaskChooseOrganizationReady,
+  TaskChooseOrganizationContent,
+  useTaskChooseOrganizationFlow,
+} from '../task-choose-organization';
 import { useSignInController } from './sign-in.controller';
 import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
@@ -104,7 +109,11 @@ function SignInContent({
 }
 
 function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignInRouter }): ReactElement | null {
-  const controller = useSignInController(model, { router });
+  const task = useTaskChooseOrganizationFlow({
+    redirectUrlComplete: model.afterSignInUrl,
+    enabled: model.session.type === 'task',
+  });
+  const controller = useSignInController(model, { router, isTaskLoaded: isTaskChooseOrganizationReady(task) });
 
   if (controller.status === 'hidden') {
     return null;
@@ -184,6 +193,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
           resetPassword={resetPassword}
         />
       }
+      taskChooseOrganization={<TaskChooseOrganizationContent controller={task} />}
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />

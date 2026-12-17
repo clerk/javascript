@@ -16,7 +16,7 @@ import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignInArrival } from './sign-in.arrival';
 import { signInArrival } from './sign-in.arrival';
 import type { SignInReadyModel } from './sign-in.model';
-import type { SignInRoute, signInRoutes } from './sign-in.routes';
+import type { SignInRoute, signInRoutes, SignInTaskKey } from './sign-in.routes';
 import { correctRoute, nextFor } from './sign-in.routes';
 import type {
   SignInFactorOneCodeMethod,
@@ -416,8 +416,13 @@ function factorOneLists({
   } as const satisfies Record<SignInFactorOneMethodsViewProps['list'], SignInFactorOneMethodsViewProps>;
 }
 
-function flowScreen(context: FlowContext, route: SignInRoute, noMethods: boolean): SignInScreen {
-  return context.showsResetSuccess
+function flowScreen(
+  context: FlowContext,
+  route: SignInRoute,
+  override: AuthSessionOverride<SignInTaskKey>,
+  noMethods: boolean,
+): SignInScreen {
+  return context.showsResetSuccess && override.type !== 'task'
     ? 'resetPasswordSuccess'
     : signInScreen(route, currentFactorOne(context), currentFactorTwo(context), noMethods);
 }
@@ -535,7 +540,7 @@ function useCodeSends(send: (event: FlowEvent) => void, canSend: boolean): CodeS
       : undefined;
 }
 
-const STATE_OVERRIDE: Partial<Record<FlowState, AuthSessionOverride<never>>> = {
+const STATE_OVERRIDE: Partial<Record<FlowState, AuthSessionOverride<SignInTaskKey>>> = {
   leaving: { type: 'leave' },
   redirecting: { type: 'hold' },
   redirected: { type: 'hold' },
@@ -577,7 +582,7 @@ type SignInController =
 
 export function useSignInController(
   liveModel: SignInReadyModel,
-  { router: { route, go } }: { router: RouterScope<typeof signInRoutes> },
+  { router: { route, go }, isTaskLoaded }: { router: RouterScope<typeof signInRoutes>; isTaskLoaded: boolean },
 ): SignInController {
   const errorText = useErrorText();
   const arrival = useArrival(route, () =>
@@ -638,7 +643,7 @@ export function useSignInController(
   // settled that return, the route is held, so the guard cannot correct `sso-callback` before the return starts.
   const awaitsReturn =
     arrival.intent === 'return' && snapshot.value === 'signingIn' && !snapshot.context.isReturnSettled;
-  const override: AuthSessionOverride<never> =
+  const override: AuthSessionOverride<SignInTaskKey> =
     (awaitsReturn ? { type: 'hold' } : STATE_OVERRIDE[snapshot.value]) ??
     sessionOverride({
       session: liveModel.session,
@@ -647,7 +652,7 @@ export function useSignInController(
       isShowingResult: false,
       finalizeStatus: FINALIZE_STATUS[snapshot.value],
       isSingleSession: liveModel.isSingleSession,
-      isTaskLoaded: true,
+      isTaskLoaded,
       isSignedOutOnly: true,
     });
   const isHolding = override.type === 'hold';
@@ -721,7 +726,9 @@ export function useSignInController(
 
   const factorOne = currentFactorOne(snapshot.context);
   const factorTwo = currentFactorTwo(snapshot.context);
-  const screen = returningProviderId ? 'start' : flowScreen(snapshot.context, shownRoute, model.factorOne.noMethods);
+  const screen = returningProviderId
+    ? 'start'
+    : flowScreen(snapshot.context, shownRoute, override, model.factorOne.noMethods);
   const onEditIdentifier = () => {
     send({ type: 'DISMISS' });
     go('start');
