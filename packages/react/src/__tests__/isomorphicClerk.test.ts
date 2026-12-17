@@ -993,5 +993,52 @@ describe('isomorphicClerk', () => {
       expect(mockLoad).toHaveBeenCalled();
       expect(updateProps).not.toHaveBeenCalled();
     });
+
+    it('syncs undefined appearance and localization when clerk.loaded is already true', async () => {
+      const updateProps = vi.fn().mockResolvedValue(undefined);
+      const mockClerk = {
+        loaded: true,
+        addListener: vi.fn(),
+        __internal_updateProps: updateProps,
+      };
+      (global as any).Clerk = mockClerk;
+
+      const clerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        appearance: undefined,
+        localization: undefined,
+      });
+
+      await (clerk as any).getEntryChunks();
+
+      expect(updateProps).toHaveBeenCalledWith({ appearance: undefined });
+      expect(updateProps).toHaveBeenCalledWith({
+        options: expect.objectContaining({ appearance: undefined, localization: undefined }),
+      });
+    });
+
+    it('does not overwrite prop updates sent before getEntryChunks resolves', async () => {
+      const updateProps = vi.fn().mockResolvedValue(undefined);
+      const mockClerk = {
+        loaded: true,
+        addListener: vi.fn(),
+        __internal_updateProps: updateProps,
+      };
+      (global as any).Clerk = mockClerk;
+
+      const initialAppearance = { variables: { colorPrimary: '#111' } };
+      const updatedAppearance = { variables: { colorPrimary: '#222' } };
+      const clerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        appearance: initialAppearance,
+      });
+
+      const pendingUpdate = clerk.__internal_updateProps({ appearance: updatedAppearance });
+      await (clerk as any).getEntryChunks();
+      await pendingUpdate;
+
+      expect(updateProps).toHaveBeenCalledWith({ appearance: updatedAppearance });
+      expect(updateProps).not.toHaveBeenCalledWith({ appearance: initialAppearance });
+    });
   });
 });

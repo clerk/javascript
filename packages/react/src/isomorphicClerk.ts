@@ -193,6 +193,8 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
   #eventBus = createClerkEventBus();
   #stateProxy: StateProxy;
   #redirectCallbackInFlight: Promise<unknown> | undefined;
+  #hasAppearancePropUpdate = false;
+  #hasOptionsPropUpdate = false;
   get publishableKey(): string {
     return this.#publishableKey;
   }
@@ -621,10 +623,10 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
       if (clerk.loaded) {
         this.replayInterceptedInvocations(clerk);
         if (wasAlreadyLoaded) {
-          if (this.options.appearance !== undefined) {
+          if (!this.#hasAppearancePropUpdate) {
             void this.__internal_updateProps({ appearance: this.options.appearance });
           }
-          if (this.options.localization !== undefined) {
+          if (!this.#hasOptionsPropUpdate) {
             void this.__internal_updateProps({ options: this.options });
           }
         }
@@ -991,6 +993,14 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
 
   // TODO @userland-errors:
   __internal_updateProps = async (props: any): Promise<void> => {
+    if (props && typeof props === 'object') {
+      if ('appearance' in props) {
+        this.#hasAppearancePropUpdate = true;
+      }
+      if ('options' in props) {
+        this.#hasOptionsPropUpdate = true;
+      }
+    }
     const clerkjs = await this.#waitForClerkJS();
     // Handle case where accounts has clerk-react@4 installed, but clerk-js@3 is manually loaded
     if (clerkjs && '__internal_updateProps' in clerkjs) {
