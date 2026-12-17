@@ -1,5 +1,20 @@
 # @clerk/tanstack-react-start
 
+## 1.8.0
+
+### Minor Changes
+
+- Use `clerkMiddleware({ poppy: true })` to serve `/.well-known/poppy.json` and `/.well-known/oauth-protected-resource` without adding routes. Set `poppy: { apis: [...] }` to list your MCP or OpenAPI endpoints in `poppy.json`. ([#11301](https://github.com/clerk/javascript/pull/11301)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
+### Patch Changes
+
+- Pass the options from `clerkMiddleware()` to the Backend API client it uses to authenticate requests. ([#11379](https://github.com/clerk/javascript/pull/11379)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`35b6cb1`](https://github.com/clerk/javascript/commit/35b6cb1114d8759ae5cedfed9ba85076cc52cd1e), [`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea), [`5289c19`](https://github.com/clerk/javascript/commit/5289c1976ef93c5125602cdf657b9e2ba2134936)]:
+  - @clerk/backend@3.40.0
+  - @clerk/shared@4.55.0
+  - @clerk/react@6.22.3
+
 ## 1.7.33
 
 ### Patch Changes
