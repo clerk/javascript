@@ -8,6 +8,7 @@ export interface DomainModalOptions {
 /** An "add a domain" modal with nothing behind it but two steps and a button that opens a help modal on top. */
 export const domainModal = defineModalSurface<DomainModalOptions>({
   id: 'domain',
+  key: 'domain',
   variant: 'card',
   canBeInUrl: true,
   load: () => import('./demo-modal-content'),
@@ -17,6 +18,7 @@ export const domainModal = defineModalSurface<DomainModalOptions>({
 /** The help modal the domain modal opens on top of itself. */
 export const dnsHelpModal = defineModalSurface<undefined>({
   id: 'dnsHelp',
+  key: 'dnsHelp',
   variant: 'card',
   canBeInUrl: true,
   load: () => import('./inner-modal-content'),

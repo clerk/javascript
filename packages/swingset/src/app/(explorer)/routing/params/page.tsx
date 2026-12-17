@@ -22,8 +22,8 @@ export default function RoutingParamsPage() {
               A component with no routes that reads params from the URL, as the waitlist does. Links Clerk builds carry
               their params in the hash, so it waits with <code className='font-mono text-xs'>useUrlReady()</code> while
               Mosaic moves them to the query string, and reads them with{' '}
-              <code className='font-mono text-xs'>useSearchParams()</code> after that. The first value it reads is the
-              one that stays.
+              <code className='font-mono text-xs'>useSearchParams()</code> after that. The value in its first render is
+              already the final one, and after that it follows the URL.
             </p>
             <p>
               A hash with a route that nothing on the page owns may be the host&apos;s, so the last link is left alone,

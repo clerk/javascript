@@ -102,7 +102,7 @@ export default function PageWithModalsPage() {
               intro={
                 <>
                   <p>
-                    Everything together: a page whose tab is its segment, and modals opened from inside it, each with an
+                    Everything together: a page whose tab is its segment, and modals opened from inside it, each with a
                     segment of its own beside the page&apos;s. In the URL modes a reload restores the tab and the modal,
                     and Back closes the modal before it changes the tab. The invite modal mounts the same component as
                     the page on the first demo, routed under the modal&apos;s key instead. The page&apos;s tabs use its
@@ -110,8 +110,8 @@ export default function PageWithModalsPage() {
                   </p>
                   <p>
                     The page and the modals pick their mode separately, so a page in the pathname can keep its modals in
-                    the query string, which is what the live user button page does. Modals never use the pathname: it
-                    holds one segment, and that one is the page&apos;s.
+                    the query string. Modals never use the pathname: it holds one segment, and that one is the
+                    page&apos;s.
                   </p>
                 </>
               }
