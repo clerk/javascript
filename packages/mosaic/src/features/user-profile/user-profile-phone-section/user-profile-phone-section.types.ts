@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import type { ConfirmController } from '../../../blocks/confirm';
 import type { DialogFocusTarget } from '../../../components/dialog';
@@ -43,3 +43,8 @@ export type UserProfilePhoneSectionModel =
     };
 
 export type ReadyPhoneSectionModel = Extract<UserProfilePhoneSectionModel, { status: 'ready' }>;
+
+export interface UserProfilePhoneSectionProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, if phone numbers are turned off for your app, or if the user has no phone numbers and can't add one. */
+  fallback?: ReactNode;
+}

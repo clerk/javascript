@@ -2,9 +2,8 @@ import { describe, test } from 'vitest';
 
 import { OrganizationSwitcher } from '../organization-switcher/organization-switcher';
 import { UserButton } from '../user-button/user-button';
-import type { SwitcherProps } from './switcher';
 import { Switcher } from './switcher';
-import type { SwitcherMode } from './switcher.types';
+import type { SwitcherMode, SwitcherProps } from './switcher.types';
 
 describe('Switcher props', () => {
   test('takes every option in combined mode, with or without the mode', () => {

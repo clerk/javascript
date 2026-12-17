@@ -1,5 +1,127 @@
 # @clerk/mosaic
 
+## 0.22.0
+
+### Minor Changes
+
+- **Breaking:** Keep the chart tooltip off the selected bar or point on a narrow chart. Below a 416px plot it used to pin to the top left of the chart, over whatever was selected there. It now sits beside the selection wherever either side has room, and otherwise above the plot, or below it without room above. `data-side` can now be `top`. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  `pinned` loses its `'auto'` value, which was the default. TypeScript flags it.
+
+  | Before           | After                                                                                                  |
+  | ---------------- | ------------------------------------------------------------------------------------------------------ |
+  | `pinned='auto'`  | Remove the prop                                                                                        |
+  | `pinned`         | No change. Pins to the top left at any width                                                           |
+  | `pinned={false}` | Now the default. A tooltip that fits on neither side goes above the plot instead of over the selection |
+
+  Find usages with `git grep -n "pinned='auto'"`.
+
+- Add a styled `LineChart` at `@clerk/mosaic/components/chart`. `LineChart.Root` takes the same rows, category key and series as `BarChart.Root`. With no children it draws the legend, a dotted grid, one line per series, both axes and a tooltip with one row per series. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { LineChart, type LineChartSeries } from '@clerk/mosaic/components/chart';
+
+  const series: LineChartSeries<Row>[] = [
+    { key: 'retention', label: 'Retention', color: 1, value: row => row.retention },
+    { key: 'goal', label: 'Goal', color: 'var(--cl-color-foreground-secondary)', dashed: true, value: row => row.goal },
+  ];
+
+  <LineChart.Root
+    aria-label='Weekly retention'
+    data={rows}
+    index={row => row.week}
+    series={series}
+  />;
+  ```
+
+  A `null`, `undefined` or non-finite value leaves a gap, and `0` is drawn. A dot marks a value with no neighbour and the end of a line that stops before the last period. `dashed` dashes a line and its swatch. The first series paints on top.
+
+  Children set the layout, as on the bar chart. For a sparkline, render `LineChart.Lines` alone in `LineChart.Plot`, at any `height`. Its children replace the zero line and the lines, so mapping only the lines leaves the zero line out:
+
+  ```tsx
+  <LineChart.Root
+    aria-label='Calls over the last 30 days'
+    data={rows}
+    index={getDay}
+    series={series}
+    height={24}
+  >
+    <LineChart.Plot>
+      <LineChart.Lines>
+        {lines =>
+          lines.map(line => (
+            <LineChart.Line
+              key={line.key}
+              line={line}
+            />
+          ))
+        }
+      </LineChart.Lines>
+    </LineChart.Plot>
+  </LineChart.Root>
+  ```
+
+  Its styles ship in `@clerk/mosaic/chart.css`, beside the bar chart's. The headless `Chart` primitive gains `Chart.useLineChart`, `Chart.Lines`, `Chart.Line` and `Chart.Dot`.
+
+- Add a `--cl-font-family-mono` token for monospace text, defaulting to the system monospace stack. Setup keys, setup URIs and backup codes now use it, so characters like `O` and `0` or `l` and `1` are easy to tell apart. Override the token to use your own monospace font. ([#11212](https://github.com/clerk/javascript/pull/11212)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
+- Add `modePriority` to the combined `Switcher`. With `modePriority='user'` and an organization active, the switcher leads with the account: the trigger shows the account's avatar badged with the organization's and names the account over the organization, and the popup header shows the account with the organization's avatar beside its name. The default, `'organization'`, still leads with the organization. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+  With `showTriggerLabel={false}` the trigger's avatar keeps its badge under either priority. Before, the organization's avatar stood alone, without the account's.
+
+  The popup header leading with an organization now shows the account's avatar beside the organization's name, in `.cl-switcher-header-title-badge`, instead of as a badge on the organization's avatar.
+
+  The trigger's second line is themed through `.cl-switcher-trigger-content` and `.cl-switcher-trigger-description`, and the header's organization mark through `.cl-switcher-header-title-badge`. `Switcher.Trigger` takes a `description`, `Switcher.Header` a `titleBadge`, and `Switcher.BadgedAvatar` a `shape`.
+
+- Keep the member's role whole in the `Switcher` popup header: a long email now truncates before the role instead of cutting it off, and hovering the line shows it in full. `Switcher.Header` takes a node as its `description`, such as a `MiddleTruncate`. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+- **Breaking:** A `Switcher.Trigger` with no `name` no longer draws its own focus ring. Its avatar draws it instead, so set `focusRing` on the avatar when composing one yourself. `UserButton`, `OrganizationSwitcher` and `Switcher` already do. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+  | Before                                                      | After                                                                 |
+  | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+  | `<Switcher.Trigger avatar={<Switcher.Avatar … />} />`       | `<Switcher.Trigger avatar={<Switcher.Avatar … focusRing />} />`       |
+  | `<Switcher.Trigger avatar={<Switcher.BadgedAvatar … />} />` | `<Switcher.Trigger avatar={<Switcher.BadgedAvatar … focusRing />} />` |
+
+  A custom `avatar` node takes no `focusRing`, so its trigger shows no focus indicator. Use `Switcher.Avatar`, or draw the node's own ring under `.cl-switcher-trigger:focus-visible`.
+
+  Find usages with `git grep -n '@clerk/mosaic/components/switcher'` and check each `Trigger` that passes no `name`.
+
+- **Breaking:** The full `Switcher` trigger has a second line beneath the name, and the plan moves onto it as text instead of sitting beside the name as a badge. Leading with the organization, the line reads the account's name and then the plan, as in `Alice Smith · Pro`. With `modePriority='user'` it reads the organization and then its plan, as in `Acme · Pro`. The condensed trigger, `UserButton` and `OrganizationSwitcher` keep the badge and show no second line. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+  | Before                                                   | After                                                       |
+  | -------------------------------------------------------- | ----------------------------------------------------------- |
+  | `.cl-switcher-trigger [data-badge-id]` on a full trigger | `.cl-switcher-trigger-description`                          |
+  | `<Switcher />` with the plan as a badge                  | `<Switcher triggerVariant='condensed' />` to keep the badge |
+
+  Find usages with `git grep -n -E 'cl-switcher-trigger.*(data-badge-id|cl-badge)'`.
+
+- **Breaking:** Table keyboard navigation and tree-row expansion now follow `DirectionProvider`, defaulting to left-to-right without a provider. DOM `dir` attributes and CSS `direction` no longer select the keyboard direction. ([#11318](https://github.com/clerk/javascript/pull/11318)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                               | After                                                                                                |
+  | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+  | A table inherits `dir="rtl"` or CSS `direction: rtl` | Wrap the table with `<DirectionProvider direction="rtl">`, or use `<MosaicProvider direction="rtl">` |
+
+  Find affected tables with `git grep -n -E 'Table\.Root|dir=.*rtl|direction:.*rtl'` and check whether their reading direction comes from a provider.
+
+### Patch Changes
+
+- Use the themed keyboard focus outline for linked badges, toast notifications, and the Solana wallet discovery link. ([#11319](https://github.com/clerk/javascript/pull/11319)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Keep long labels within tabs and segmented controls, allow action bars and steppers to reflow in narrow layouts, and prevent long data labels and unbroken message text from overflowing their containers. ([#11314](https://github.com/clerk/javascript/pull/11314)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Keep the chart cursor on a period without values. Hovering it or reaching it with the keyboard now shows the cursor and highlights its X label, with no tooltip. Screen readers hear its name, such as `Feb, No values for this period`. Before, the cursor disappeared and the announcement named no period. `onSelectionChange` still reports null there. The headless chart object gains `currentCategory`. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Widen the bar chart's Y axis from 44px to 48px, so a `100%` label fits. A chart tooltip with only a heading no longer has a minimum width, so it fits beside the selection on narrower charts. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Keep selected radio indicators centered in right-to-left layouts. ([#11334](https://github.com/clerk/javascript/pull/11334)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Show the loading screen between the bot protection check and the enterprise connection chooser in sign-up. Before, a "Something went wrong" screen or the chooser from an earlier visit could flash first. With path routing, the browser's Back now returns from that chooser to the form in one press. ([#11333](https://github.com/clerk/javascript/pull/11333)) by [@clark-the-agent](https://github.com/apps/clark-the-agent)
+
+- Remove the underline from switcher and menu items rendered as links. ([#11284](https://github.com/clerk/javascript/pull/11284)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+
 ## 0.21.0
 
 ### Minor Changes

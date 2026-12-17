@@ -443,6 +443,22 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ['src/**/*.{ts,tsx}'],
+      rules: { 'mosaic/no-classname-clobber': 'error' },
+    },
+    {
+      files: ['src/**/*'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/stylex-create-file': 'error',
+      },
+    },
+    {
+      files: ['src/**/*.styles.ts'],
+      excludeFiles: ['src/styles/focus-outline.styles.ts'],
+      rules: { 'mosaic/shared-focus-ring': 'error' },
+    },
+    {
       files: ['**/*.test.{ts,tsx}', '**/test/**', '**/__tests__/**'],
       rules: {
         'react/button-has-type': 'off',
@@ -561,6 +577,7 @@ export default defineConfig({
         '@stylexjs/sort-keys': 'error',
         '@stylexjs/valid-shorthands': 'error',
         '@stylexjs/valid-styles': 'error',
+        'mosaic/use-style-tokens': 'error',
         'eslint-compat/no-restricted-syntax': ['error', ...jsxGuards],
       },
     },
@@ -569,6 +586,13 @@ export default defineConfig({
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'],
       rules: {
         'eslint-compat/no-restricted-syntax': ['error', ...jsxGuards, ...rawElementGuards],
+      },
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/no-physical-properties': 'error',
       },
     },
     {
@@ -608,6 +632,11 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/primitives/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: { 'mosaic/no-dom-direction': 'error' },
+    },
+    {
       files: ['src/primitives/**/*'],
       excludeFiles: ['src/**/*.test.{ts,tsx}'],
       rules: {
@@ -618,6 +647,22 @@ export default defineConfig({
       files: ['src/**/*.{ts,tsx}'],
       rules: {
         'typescript/no-import-type-side-effects': 'error',
+      },
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'src/**/__tests__/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.test-d.{ts,tsx}',
+        'src/**/*.stories.{ts,tsx}',
+        'src/**/*.messages.ts',
+        'src/**/*.doc.ts',
+        'src/**/*.styles.ts',
+        'src/**/*.stylex.ts',
+      ],
+      rules: {
+        'mosaic/no-unlocalized-jsx': 'error',
       },
     },
     {
@@ -644,12 +689,21 @@ export default defineConfig({
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
       rules: {
         'mosaic/no-raw-invoke': 'error',
+        'mosaic/xstyle-last': 'error',
       },
     },
     {
       files: ['src/**/*.{ts,tsx}'],
       rules: {
         'mosaic/no-provider-alias': 'error',
+        'mosaic/default-context-ownership': 'error',
+      },
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/stable-context-values': 'error',
       },
     },
     {

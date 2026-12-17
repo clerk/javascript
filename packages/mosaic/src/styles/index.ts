@@ -139,6 +139,7 @@ export type {
   SelectSeparatorProps,
   SelectTriggerProps,
   SelectTriggerVariant,
+  SelectValueProps,
 } from '../components/select';
 export { Table } from '../components/table';
 export type {
@@ -186,10 +187,14 @@ export type {
   SectionRowProps,
   SectionTitleProps,
 } from '../components/section';
+export { Span } from '../components/span';
+export type { SpanProps } from '../components/span';
 export { Spinner } from '../components/spinner';
 export type { SpinnerProps } from '../components/spinner';
 export { Text, TextContext } from '../components/text';
 export type { TextProps } from '../components/text';
+export { Textarea } from '../components/textarea';
+export type { TextareaProps } from '../components/textarea';
 export { useToastManager } from '../components/toast';
 export type { ToastType } from '../components/toast';
 export { Tooltip } from '../components/tooltip';

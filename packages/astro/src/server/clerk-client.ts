@@ -4,14 +4,17 @@ import type { APIContext } from 'astro';
 
 import { getSafeEnv } from './get-safe-env';
 
-type CreateClerkClientWithOptions = (context: APIContext, options?: ClerkOptions) => ClerkClient;
+type CreateClerkClientWithOptions = (
+  context: APIContext,
+  options?: Pick<ClerkOptions, 'secretKey' | 'publishableKey' | 'apiUrl' | 'apiVersion'>,
+) => ClerkClient;
 const createClerkClientWithOptions: CreateClerkClientWithOptions = (context, options) =>
   createClerkClient({
-    secretKey: getSafeEnv(context).sk,
+    secretKey: options?.secretKey || getSafeEnv(context).sk,
     machineSecretKey: getSafeEnv(context).machineSecretKey,
-    publishableKey: getSafeEnv(context).pk,
-    apiUrl: getSafeEnv(context).apiUrl,
-    apiVersion: getSafeEnv(context).apiVersion,
+    publishableKey: options?.publishableKey || getSafeEnv(context).pk,
+    apiUrl: options?.apiUrl || getSafeEnv(context).apiUrl,
+    apiVersion: options?.apiVersion || getSafeEnv(context).apiVersion,
     proxyUrl: getSafeEnv(context).proxyUrl,
     domain: getSafeEnv(context).domain,
     isSatellite: getSafeEnv(context).isSatellite,
@@ -26,9 +29,8 @@ const createClerkClientWithOptions: CreateClerkClientWithOptions = (context, opt
       disabled: getSafeEnv(context).telemetryDisabled,
       debug: getSafeEnv(context).telemetryDebug,
     },
-    ...options,
   });
 
 const clerkClient = (context: APIContext) => createClerkClientWithOptions(context);
 
-export { clerkClient };
+export { clerkClient, createClerkClientWithOptions };

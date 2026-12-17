@@ -1,21 +1,44 @@
+import {
+  allStrategiesButtonsComparator,
+  backupCodePrefFactorComparator,
+} from '@clerk/shared/internal/clerk-js/factorSorting';
 import { getSignInNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import { determineStartingSignInFactor } from '@clerk/shared/internal/clerk-js/startingSignInFactor';
 import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
 import { isDevelopmentFromPublishableKey } from '@clerk/shared/keys';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
-import type { PreferredSignInStrategy, SignedInSessionResource, SignInFutureResource } from '@clerk/shared/types';
+import type {
+  EmailCodeFactor,
+  PhoneCodeFactor,
+  PreferredSignInStrategy,
+  SignedInSessionResource,
+  SignInFactor,
+  SignInFutureResource,
+  SignInSecondFactor,
+} from '@clerk/shared/types';
+import { isWebAuthnSupported } from '@clerk/shared/webauthn';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
+import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRedirects } from './sign-in.redirects';
 import type { SignInModelScope } from './sign-in.scope.model';
-import type { SignInIdentifierField, SignInResult } from './sign-in.types';
-import { pickStartingMethod } from './sign-in.utils';
+import type {
+  SignInCodeMethod,
+  SignInFactorTwoMethod,
+  SignInIdentifierField,
+  SignInMethod,
+  SignInResult,
+  SignInStatus,
+} from './sign-in.types';
+import { isCodeMethod, showsNewDeviceNotice, startingFactorTwoMethod } from './sign-in.utils';
 import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
+import { signInFactorTwo } from './sign-in-factor-two/sign-in-factor-two.model';
 import { signInStart } from './sign-in-start/sign-in-start.model';
 
 export interface SignInModelOptions {
@@ -32,9 +55,43 @@ export interface SignInStartModel {
 }
 
 export interface SignInFactorOneModel {
+  signInId: string | undefined;
   identifier: string;
-  /** Sends the password to the sign-in the identifier started. A sign-in already complete is returned as it is. */
-  attempt: (password: string) => Promise<SignInResult>;
+  startingMethod: SignInMethod | null;
+  /** Drawn first-factor methods, in legacy's alternative-methods order. */
+  methods: readonly SignInMethod[];
+  /** True when the sign-in needs a first factor and FAPI listed none. */
+  noMethods: boolean;
+  /** The starting method's id when its code is already out on arrival and no other method could hold it. */
+  initialPreparedMethodId: string | null;
+  /** Whether opening `method` needs a code sent, given the method whose code the sign-in holds. */
+  needsCode: (method: SignInCodeMethod, preparedMethodId: string | null) => boolean;
+  /** Sends a code for the method from the sign-in the identifier started. */
+  send: (method: SignInCodeMethod) => Promise<void>;
+  /** Checks the password or code against the sign-in the identifier started. A sign-in already complete is returned as it is. */
+  verify: (method: SignInMethod, value: string) => Promise<SignInResult>;
+  /** The instance's support email, which Get help and no-methods open the mail client to. */
+  supportEmail: string;
+}
+
+/** The second factor, on `factor-two` and on the new-device check. */
+export interface SignInFactorTwoModel {
+  signInId: string | undefined;
+  startingMethod: SignInFactorTwoMethod | null;
+  /** Drawn second-factor methods, in legacy's alternative-methods order. */
+  methods: readonly SignInFactorTwoMethod[];
+  /** The starting method's id when a code is already out on arrival. */
+  initialPreparedMethodId: string | null;
+  /** Whether opening `method` needs a code sent, given the method id this mount last prepared. */
+  needsCode: (method: SignInCodeMethod, preparedMethodId: string | null) => boolean;
+  /** Sends a code for the method from the sign-in the identifier started. */
+  send: (method: SignInCodeMethod) => Promise<void>;
+  /**
+   * Checks the code or backup code against the sign-in. A sign-in already complete is returned as it is. It takes the
+   * strategy where factor-one's `verify` takes the method. The authenticator app and backup code cards hold no method,
+   * and the attempt sends only the strategy and the code.
+   */
+  verify: (strategy: SignInFactorTwoMethod['strategy'], value: string) => Promise<SignInResult>;
 }
 
 export interface SignInReadyModel {
@@ -45,6 +102,7 @@ export interface SignInReadyModel {
   app: { applicationName: string; applicationLogo?: ApplicationLogoProps; renderBranding: boolean };
   start: SignInStartModel;
   factorOne: SignInFactorOneModel;
+  factorTwo: SignInFactorTwoModel;
   /** Activates the session and lands on the after-sign-in URL, or on the URL of the session's task. */
   finish: (sessionId: string) => Promise<void>;
   /** Sends a visitor who arrived signed in to the session's task, or to the after-sign-in URL. */
@@ -53,18 +111,85 @@ export interface SignInReadyModel {
 
 export type SignInModel = { status: 'loading' } | SignInReadyModel;
 
-function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrategy): SignInResult {
-  const startingMethod = pickStartingMethod(
-    signIn.supportedFirstFactors.map(factor => factor.strategy),
-    preferred,
-  );
+function toCodeMethod(factor: EmailCodeFactor | PhoneCodeFactor): SignInCodeMethod {
+  return factor.strategy === 'email_code'
+    ? {
+        id: `email_code:${factor.emailAddressId}`,
+        strategy: 'email_code',
+        emailAddressId: factor.emailAddressId,
+        identifier: factor.safeIdentifier,
+      }
+    : {
+        id: `phone_code:${factor.phoneNumberId}`,
+        strategy: 'phone_code',
+        phoneNumberId: factor.phoneNumberId,
+        identifier: factor.safeIdentifier,
+      };
+}
+
+function toMethod(factor: SignInFactor): SignInMethod | null {
+  if (factor.strategy === 'password') {
+    return { id: 'password', strategy: 'password' };
+  }
+  return factor.strategy === 'email_code' || factor.strategy === 'phone_code' ? toCodeMethod(factor) : null;
+}
+
+function toFactorTwoMethod(factor: SignInSecondFactor): SignInFactorTwoMethod | null {
+  switch (factor.strategy) {
+    case 'email_code':
+    case 'phone_code':
+      return toCodeMethod(factor);
+    case 'totp':
+    case 'backup_code':
+      return { id: factor.strategy, strategy: factor.strategy };
+    case 'email_link':
+    case 'passkey':
+      return null;
+  }
+}
+
+function toFactorTwo(
+  signIn: SignInFutureResource,
+  status: SignInStatus,
+  hasSecondFactorAttribute: boolean,
+): SignInResult['factorTwo'] {
+  const toMethods = (factors: readonly SignInSecondFactor[]) => {
+    const methods = factors.flatMap(factor => toFactorTwoMethod(factor) ?? []);
+    return status === 'client_trust' ? methods.filter(isCodeMethod) : methods;
+  };
+  return {
+    startingMethod: startingFactorTwoMethod(toMethods(signIn.supportedSecondFactors)),
+    methods: toMethods([...signIn.supportedSecondFactors].sort(backupCodePrefFactorComparator)),
+    showsNewDeviceNotice: showsNewDeviceNotice(status, signIn.clientTrustState, hasSecondFactorAttribute),
+  };
+}
+
+function toResult(
+  signIn: SignInFutureResource,
+  preferred: PreferredSignInStrategy,
+  hasSecondFactorAttribute: boolean,
+): SignInResult {
+  const rawFactors = [...signIn.supportedFirstFactors];
+  const factor = determineStartingSignInFactor([...rawFactors], signIn.identifier, preferred, isWebAuthnSupported());
+  const startingMethod = factor ? toMethod(factor) : null;
+  const methods = rawFactors
+    .filter(factor => toMethod(factor) !== null)
+    .sort(allStrategiesButtonsComparator)
+    .flatMap(factor => toMethod(factor) ?? []);
   const step = getSignInNextStep(signIn);
+  const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
+  const factors = {
+    startingMethod,
+    methods,
+    noMethods,
+    factorTwo: toFactorTwo(signIn, step.type, hasSecondFactorAttribute),
+  };
   if (step.type !== 'complete') {
-    return { status: step.type, startingMethod };
+    return { status: step.type, ...factors };
   }
   return step.createdSessionId
-    ? { status: 'complete', sessionId: step.createdSessionId, startingMethod }
-    : { status: 'unknown', startingMethod };
+    ? { status: 'complete', sessionId: step.createdSessionId, ...factors }
+    : { status: 'unknown', ...factors };
 }
 
 function toSessionPhase(session: SignedInSessionResource | null | undefined): AuthSessionPhase<never> {
@@ -77,19 +202,32 @@ function toSessionPhase(session: SignedInSessionResource | null | undefined): Au
 export function useSignInModel({ redirects, routing }: SignInModelOptions): SignInModel {
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
+  const supportEmail = useMosaicSupportEmail();
   const router = useMosaicRouter();
   const { signIn } = __internal_useClerkSignal('signIn');
   const { session } = useSession();
 
-  if (!clerk.loaded || !environment) {
+  if (!clerk.loaded || !environment || supportEmail === undefined) {
     return { status: 'loading' };
   }
 
   const { displayConfig } = environment;
   const preferred = displayConfig.preferredSignInStrategy;
   const urls = signInRedirects(clerk, redirects, routing, router.getSearchParams(), displayConfig);
-  const next = (resource: SignInFutureResource) => toResult(resource, preferred);
-  const scope: SignInModelScope = { clerk, environment, signIn, router, urls, result: next(signIn), next };
+  const hasSecondFactorAttribute = Object.values(environment.userSettings.attributes).some(
+    attribute => attribute.used_for_second_factor,
+  );
+  const next = (resource: SignInFutureResource) => toResult(resource, preferred, hasSecondFactorAttribute);
+  const scope: SignInModelScope = {
+    clerk,
+    environment,
+    signIn,
+    router,
+    urls,
+    supportEmail,
+    result: next(signIn),
+    next,
+  };
 
   return {
     status: 'ready',
@@ -103,6 +241,7 @@ export function useSignInModel({ redirects, routing }: SignInModelOptions): Sign
     },
     start: signInStart(scope),
     factorOne: signInFactorOne(scope),
+    factorTwo: signInFactorTwo(scope),
     finish: sessionId =>
       clerk.setActive({
         session: sessionId,
@@ -117,7 +256,7 @@ export function useSignInModel({ redirects, routing }: SignInModelOptions): Sign
         void router.navigate(taskUrlFor(clerk, task, urls.signIn));
         return;
       }
-      if (isDevelopmentFromPublishableKey(clerk.publishableKey)) {
+      if (environment.authConfig.singleSessionMode && isDevelopmentFromPublishableKey(clerk.publishableKey)) {
         console.info(warnings.cannotRenderSignInComponentWhenSessionExists);
       }
       void router.navigate(urls.afterSignIn);

@@ -36,6 +36,7 @@ describe('useEnabledThirdPartyProviders', () => {
       'oauth_bitbucket',
       'oauth_box',
       'oauth_chatgpt',
+      'oauth_claude',
       'oauth_coinbase',
       'oauth_discord',
       'oauth_dropbox',

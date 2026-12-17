@@ -8,7 +8,10 @@ export default {
   useFor: ['body copy or a paragraph', 'secondary or muted text', 'inline copy inside other text, with `render`'],
   keywords: ['text', 'paragraph', 'body copy', 'typography', 'muted', 'caption'],
   practices: [
-    { do: true, text: 'Pass `render={<span />}` for inline copy.' },
+    {
+      do: true,
+      text: 'Use `Span` to inherit the surrounding typography. Pass `render={<span />}` to set an inline size.',
+    },
     { do: true, text: "Use `color='foreground-secondary'` for muted copy instead of an `xstyle` color." },
   ],
   parts: {

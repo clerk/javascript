@@ -4,12 +4,13 @@ import { FloatingPortal, type Strategy } from '@floating-ui/react';
 import type { ReactNode, RefObject } from 'react';
 import React from 'react';
 
+/** An element, or a ref to one, for menus, popovers and modals to render into. */
 export type PortalContainer = RefObject<HTMLElement | null> | HTMLElement | null;
 
 export interface PortalProviderProps {
   /**
-   * Where Mosaic overlays below this provider portal to, instead of `document.body`. Overlays wait
-   * until the container exists.
+   * The element, or a ref to one, that menus, popovers and modals opened below this provider render
+   * into, instead of `document.body`. Overlays wait until the container exists.
    */
   container: PortalContainer;
   /**
@@ -18,6 +19,7 @@ export interface PortalProviderProps {
    * @default 'absolute'
    */
   strategy?: Strategy;
+  /** The part of your app whose overlays render into `container`. */
   children: ReactNode;
 }
 
@@ -34,6 +36,18 @@ export interface PortalContextValue {
 export const PortalContext = React.createContext<PortalContextValue>({ container: undefined, strategy: 'absolute' });
 const InsidePortalContext = React.createContext(false);
 
+/**
+ * Sets the element that menus, popovers and modals below it render into, instead of
+ * `document.body`. Use it when Clerk's UI sits inside your own dialog or popover, so its overlays
+ * stack above it.
+ *
+ * @example
+ * ```tsx
+ * <PortalProvider container={dialogRef}>
+ *   <UserButton />
+ * </PortalProvider>
+ * ```
+ */
 export function PortalProvider(props: PortalProviderProps): React.ReactElement {
   const { container, strategy = 'absolute' } = props;
   const value = React.useMemo(() => ({ container, strategy }), [container, strategy]);

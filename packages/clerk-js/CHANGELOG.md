@@ -1,5 +1,14 @@
 # Change Log
 
+## 6.50.5
+
+### Patch Changes
+
+- Fix custom-scheme deep links (such as `myapp://callback?redirect=null`) losing the first occurrence of `null` when Clerk passes them to a custom `routerPush` or `routerReplace`. The router now receives the full URL unchanged. ([#11332](https://github.com/clerk/javascript/pull/11332)) by [@brkalow](https://github.com/brkalow)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+
 ## 6.50.4
 
 ### Patch Changes

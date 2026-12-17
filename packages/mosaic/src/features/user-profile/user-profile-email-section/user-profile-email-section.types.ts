@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import type { AuthEmailLinkStatusValue } from '../../../blocks/auth';
 import type { ConfirmController } from '../../../blocks/confirm';
@@ -51,4 +51,9 @@ export type UserProfileEmailLinkStatus = Extract<
 export interface UserProfileEmailLinkReturn {
   status: UserProfileEmailLinkStatus | undefined;
   forget: () => void;
+}
+
+export interface UserProfileEmailSectionProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in, if email addresses are turned off for your app, or if the user has no email addresses and can't add one. */
+  fallback?: ReactNode;
 }

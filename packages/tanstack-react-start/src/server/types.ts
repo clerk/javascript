@@ -1,5 +1,5 @@
 import type { VerifyTokenOptions } from '@clerk/backend';
-import type { OrganizationSyncOptions } from '@clerk/backend/internal';
+import type { AuthenticateRequestOptions, OrganizationSyncOptions } from '@clerk/backend/internal';
 import type {
   MultiDomainAndOrProxyPrimitives,
   SignInFallbackRedirectUrl,
@@ -16,6 +16,7 @@ export type ClerkMiddlewareOptions = {
   signInUrl?: string;
   signUpUrl?: string;
   organizationSyncOptions?: OrganizationSyncOptions;
+  poppy?: AuthenticateRequestOptions['poppy'];
   /**
    * Controls whether satellite apps automatically sync with the primary domain on initial page load.
    *

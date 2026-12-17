@@ -85,8 +85,8 @@ transition fires `onOpenChange` just like a click or dismissal.
 Control the active point with `activeSnapPoint` / `onActiveSnapPointChange`. A slow release settles to
 the nearest point; a fast flick steps one point (up = larger, down = smaller, or dismiss from the
 first point when `dismissible`). An uncontrolled drawer returns to its default snap point when it
-closes, so the next open starts fresh. Dragging past the fully-open edge is square-root damped so the
-sheet resists overshooting.
+closes, so the next open starts fresh. Past the fully open position, the sheet resists upward pulls
+with the same 24px limit as a drawer without snap points.
 
 ### Handle-only dragging
 
@@ -251,7 +251,6 @@ Lifecycle of the driving signals (all handled by the headless layer):
 - Directions other than bottom (top / left / right).
 - Full iOS keyboard hardening (the pre-focus `translateY` trick and a `focus` override) plus
   flick-focus suppression.
-- Resize-driven recomputation of snap offsets.
 - Per-trigger payloads on detached handles (`Drawer.createDrawerHandle<T>()` + a render-prop `Drawer.Root`).
 - `onActiveSnapPointChange` event details (the change `reason`, e.g. close-press vs. drag).
 - The mosaic styled layer and a playground.

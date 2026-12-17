@@ -47,7 +47,7 @@ export default {
   exports: {
     InputContext: {
       description:
-        'Sets default props for every `Input` inside it, the default `size` of `InputGroup`, `Combobox.Input`, `PasswordInput` and `PhoneInput`, and the default `variant` of `Combobox.Input`. A prop set on the control wins. `InputGroup.Root` provides its own size and the `ghost` variant to the inputs inside it.',
+        'Sets default props for every `Input` inside it, the default `size` of `Textarea`, `Combobox.Input`, `PasswordInput` and `PhoneInput`, and the default `variant` of `Combobox.Input`. A prop set on the control wins. `InputGroup.Root` provides its own size and the `ghost` variant to the inputs inside it.',
     },
   },
 } satisfies ComponentDoc<{ Input: InputProps }>;

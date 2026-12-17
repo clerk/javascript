@@ -6,7 +6,6 @@ Worked example: `src/components/button/` (`button.styles.ts` and `button.tsx`).
 
 ## Rules
 
-- Styles live in a co-located `<comp>.styles.ts`, never inline in a `.tsx`, even for a few atoms. No lint rule enforces this, so a few files still break it; do not copy them.
 - A `.stylex.ts` file exports only `defineVars`, `defineConsts` and `defineMarker` results (the `enforce-extension` lint rule).
 - Reference tokens by bracket string key (`colorVars['--cl-color-brand']`, `space['2']`). A computed key defeats static analysis and does not compile.
 - `stylex.create` values are literals, same-file locals or `.stylex` tokens. A helper imported from another module cannot be inlined, so there is no `space(n)` or `hover()` helper; write `calc()` and selectors inline.
@@ -54,6 +53,8 @@ Split `stylex.create` by concern into small named objects and compose them in on
 ```ts
 stylex.props(styles.base, variants[variant], sizes[size], isIconOnly && styles.iconOnly, xstyle);
 ```
+
+`mosaic/xstyle-last` checks caller overrides traced to the first parameter, including direct aliases and literal arrays. Review precedence through helper results, conditional expressions and stored arrays manually; the rule does not trace those flows. It reports without reordering expressions, which could change their evaluation order.
 
 Do not put everything in one object, and do not go the other way into one object per property. Do not branch a variant inside a style (`variant === 'primary' ? a : b`); a repeated ternary is a missing variant map. A helper that assembles a slot may return an array of atoms for the caller to spread.
 

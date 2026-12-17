@@ -97,8 +97,13 @@ const roles = [
 ### Options
 
 Every row reserves space for the check, so the labels stay put when the selection moves. A
-`disabled` item can still be reached with the keyboard but cannot be selected. The description is
-read to assistive technology as the item's description, not as part of its name.
+`disabled` item can still be reached with the arrow keys but cannot be selected, and typing skips it.
+The description is read to assistive technology as the item's description, not as part of its name.
+
+<Story
+  name='Disabled'
+  storyModule={SelectStories}
+/>
 
 To compose the rows yourself, give `Select.Popup` children: one `Select.Item` per item, taking the
 same `value`, `label`, `description`, and `disabled`.
@@ -120,16 +125,29 @@ Give `Select.Item` children to lead a row with an icon, image, or avatar. `Selec
 20px square column that sits at the top of the row, beside the label; `Select.Content` stacks
 `Select.Label` over an optional `Select.Description`. A row with children places its own check, so
 add `Select.ItemIndicator` where it belongs, or leave it out.
-The option's `label` prop still names it for typeahead and for the trigger, which shows the label
-only. Pass `alignItemWithTrigger={false}`, since the row's text no longer lines up with the
-trigger's.
+
+Place `Select.Media` beside `Select.Value` in the trigger to show the selected option’s icon,
+image, or avatar. The media is decorative. `Select.Value` shows the selected label, inherits the
+trigger’s placeholder, and keeps the value in the accessible name. Set `alignItemWithTrigger={false}`
+when only the options have media or when their descriptions make them taller than the trigger.
 
 ```tsx
 <Select.Root
   items={organizations}
+  value={value}
+  onValueChange={setValue}
   alignItemWithTrigger={false}
 >
-  <Select.Trigger />
+  <Select.Trigger>
+    {selected ? (
+      <Select.Media>
+        <Avatar.Root size='fit'>
+          <Avatar.Fallback>{selected.initials}</Avatar.Fallback>
+        </Avatar.Root>
+      </Select.Media>
+    ) : null}
+    <Select.Value />
+  </Select.Trigger>
   <Select.Popup>
     <Select.Item
       value='acme'
@@ -264,6 +282,33 @@ anywhere in the open list while the row is rendered and enabled. Write the optio
   storyModule={SelectStories}
 />
 
+### Limit
+
+Pass `maxSelected` to cap the selection. Once it is reached, the unselected options are disabled until a
+value is removed. A value above the limit is kept, not trimmed. `Select.SelectAll` is disabled while
+selecting every option would pass the limit, but still clears them once all are selected. Say the limit
+in a `Field.Description`.
+
+```tsx
+<Field.Root>
+  <Field.Label>Languages</Field.Label>
+  <Select.Root
+    items={languages}
+    multiple
+    maxSelected={3}
+  >
+    <Select.Trigger />
+    <Select.Popup />
+  </Select.Root>
+  <Field.Description>Pick up to 3.</Field.Description>
+</Field.Root>
+```
+
+<Story
+  name='MaxSelected'
+  storyModule={SelectStories}
+/>
+
 ### Scrolling
 
 A list with more options than fit is cut at the viewport edge and scrolled so the selected row still
@@ -282,12 +327,12 @@ with the shared ScrollArea treatment. Nothing to opt into — `Select.Popup` com
 | ---------------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
 | `Select.Root`          | —                                    | State provider; owns the value, the items, open/close, and keyboard nav.            |
 | `Select.Trigger`       | `select-trigger`                     | Opens the listbox. Defaults to a neutral `md` `Button`; `variant` picks the chrome. |
-| ↳ value                | `select-value`                       | The selected labels, or the placeholder.                                            |
+| `Select.Value`         | `select-value`                       | The selected labels, or the placeholder.                                            |
 | ↳ icon                 | `select-trigger-icon`                | The trailing chevron.                                                               |
 | `Select.Popup`         | `select-positioner` / `select-popup` | Portals, positions, and renders the listbox surface.                                |
 | ↳ viewport             | `select-viewport`                    | The scrolling box inside the popup. Carries the ScrollArea fade and scrollbar.      |
 | `Select.Item`          | `select-item`                        | A single choice. `data-selected`, `data-active`, `data-disabled`, `data-described`. |
-| `Select.Media`         | `select-item-media`                  | A 20px square leading column, top-aligned, that holds an icon, image, or avatar.    |
+| `Select.Media`         | `select-item-media`                  | A 20px square for leading media in a trigger or option.                             |
 | `Select.Content`       | `select-item-content`                | Stacks the label over the description.                                              |
 | `Select.Label`         | `select-item-label`                  | The item's text. Truncates to one line.                                             |
 | `Select.Description`   | `select-item-description`            | The optional second line.                                                           |

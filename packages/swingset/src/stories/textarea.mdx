@@ -1,0 +1,30 @@
+import * as TextareaStories from './textarea.stories';
+
+# Textarea
+
+Textarea grows and shrinks with its content until you resize it vertically. Set `rows` to change the minimum height from four lines. Browsers without `field-sizing: content` use `rows` for the initial height.
+
+## Playground
+
+<Preview name='Default' storyModule={TextareaStories} />
+
+## Props
+
+<PropTable
+  meta={TextareaStories.meta}
+  extra={[{ name: 'rows', type: 'number', default: '4' }]}
+/>
+
+## Usage
+
+<Usage component='Textarea' module='@clerk/mosaic/components/textarea' props={{ 'aria-label': 'Notes', placeholder: 'Add notes…' }} />
+
+---
+
+## Examples
+
+### Certificate
+
+Disable spellcheck for values such as certificates that contain encoded data.
+
+<Story name='Certificate' storyModule={TextareaStories} />

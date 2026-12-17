@@ -50,6 +50,35 @@ function renderView(overrides: Partial<React.ComponentProps<typeof UserProfileBi
 }
 
 describe('UserProfileBillingPanelView', () => {
+  it('localizes billing labels while retaining consumer data and interpolation', () => {
+    render(
+      <MosaicProvider
+        localization={{
+          overrides: {
+            'userProfile.pages.billing': 'Facturation',
+            'userProfile.paymentMethods.manage': 'Gérer {name}',
+            'userProfile.billingHistory.page': 'Factures : page {page}',
+            'userProfile.subscription.changePlan': 'Changer de forfait',
+          },
+        }}
+      >
+        <UserProfileBillingPanelView
+          subscription={subscription}
+          paymentMethods={paymentMethods}
+          historyItems={historyItems}
+          historyPagination={{ page: 2, pageCount: 3, pageSize: 10 }}
+          onChangePlan={() => {}}
+          onRemovePaymentMethod={() => {}}
+        />
+      </MosaicProvider>,
+    );
+    expect(screen.getByRole('heading', { name: 'Facturation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gérer Visa •••• 0644' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Factures : page 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Changer de forfait' })).toBeInTheDocument();
+    expect(screen.getByText('Basic Plan')).toBeInTheDocument();
+  });
+
   it('composes subscription, payment methods, and billing history', () => {
     renderView();
 

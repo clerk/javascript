@@ -24,10 +24,21 @@ type PoppyApi = {
  */
 export type AuthenticateRequestOptions = {
   /**
-   * Enable Poppy discovery with `true` or supply additional APIs.
+   * Serve Poppy discovery through supported framework middleware, such as `clerkMiddleware()`.
+   * This option has no effect when passed directly to `clerkClient.authenticateRequest()`.
+   * Set it to `true` to serve Clerk's metadata unchanged, or supply `apis` to publish additional APIs at
+   * `/.well-known/poppy.json`.
    * The Backend API supplies Clerk's hosted browser Session endpoint. No application join or callback route is needed.
    */
-  poppy?: boolean | { apis?: readonly PoppyApi[] };
+  poppy?:
+    | boolean
+    | {
+        /**
+         * Additional APIs to publish in `/.well-known/poppy.json`.
+         * Each entry requires a `type` (for example, `'mcp'` or `'openapi'`), a `url`, and a `description`.
+         */
+        apis?: readonly PoppyApi[];
+      };
   /**
    * The Clerk Publishable Key from the [**API keys**](https://dashboard.clerk.com/~/api-keys) page in the Clerk Dashboard.
    */

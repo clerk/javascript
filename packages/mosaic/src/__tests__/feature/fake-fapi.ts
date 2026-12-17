@@ -291,6 +291,7 @@ function rejected(code: string, message: string) {
 }
 
 export { VERIFICATION_CODE } from './fake-fapi/shared';
+export { signInCodeFor } from './fake-fapi/sign-in';
 export const PROFILE_IMAGE_URL = 'https://img.clerk.com/uploaded.png';
 
 const USER_FIELDS = [

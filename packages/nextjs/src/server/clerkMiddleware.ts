@@ -15,6 +15,7 @@ import {
   createClerkRequest,
   createRedirect,
   getAuthObjectForAcceptedToken,
+  getPoppyResponse,
   isTokenTypeAccepted,
   makeAuthObjectSerializable,
   TokenType,
@@ -209,37 +210,9 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
       const resolvedClerkClient = await clerkClient();
 
       if (poppy) {
-        const poppyRequestUrl = createClerkRequest(request).clerkUrl;
-        if (
-          poppyRequestUrl.pathname === '/.well-known/poppy.json' ||
-          poppyRequestUrl.pathname === '/.well-known/oauth-protected-resource'
-        ) {
-          if (request.method !== 'GET') {
-            return new Response(null, { status: 405, headers: { Allow: 'GET' } });
-          }
-          const metadata = (await resolvedClerkClient.artifacts.getPoppyJson()) as {
-            organization: { domain: string; name?: string };
-            auth: { issuer: string; scopes: Record<string, unknown> };
-          };
-          const headers = { 'Cache-Control': 'no-store' };
-          if (poppyRequestUrl.pathname === '/.well-known/poppy.json') {
-            if (poppy === true || !poppy.apis?.length) {
-              return Response.json(metadata, { headers });
-            }
-            const apis = new Map(poppy.apis.map(api => [api.url, api]));
-            return Response.json({ ...metadata, apis: [...apis.values()] }, { headers });
-          }
-          const { organization, auth } = metadata;
-          return Response.json(
-            {
-              resource: `https://${organization.domain}`,
-              resource_name: organization.name?.trim() ? organization.name : undefined,
-              authorization_servers: [auth.issuer],
-              scopes_supported: Object.keys(auth.scopes),
-              bearer_methods_supported: ['header'],
-            },
-            { headers },
-          );
+        const response = await getPoppyResponse(request, poppy, () => resolvedClerkClient.artifacts.getPoppyJson());
+        if (response) {
+          return response;
         }
       }
 

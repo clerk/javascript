@@ -2427,6 +2427,21 @@ describe('Clerk singleton', () => {
       expect(mockNavigate.mock.calls[0][0]).toBe('/');
       expect(logSpy).toHaveBeenCalledTimes(1);
     });
+
+    it.each(['myapp://host/a?redirect=null', 'myapp:/null-route', 'myapp://null/path#null'])(
+      'passes the full custom-scheme URL to the custom router (%s)',
+      async toUrl => {
+        const routerPush = vi.fn();
+        await sut.load({ routerPush, routerReplace: routerPush, allowedRedirectProtocols: ['myapp:'] });
+        await sut.navigate(toUrl);
+        expect(mockHref).not.toHaveBeenCalled();
+        expect(routerPush).toHaveBeenCalledTimes(1);
+        expect(routerPush).toHaveBeenCalledWith(
+          toUrl,
+          expect.objectContaining({ windowNavigate: expect.any(Function) }),
+        );
+      },
+    );
   });
 
   describe('.handleRedirectCallback()', () => {

@@ -48,6 +48,10 @@ export default {
           doc: 'Makes the value an array. Picking toggles an item and keeps the popup open.',
           default: 'false',
         },
+        maxSelected: {
+          type: 'number',
+          doc: 'With `multiple`, how many values can be selected. Once reached, the unselected items are disabled. A value above it is kept.',
+        },
         value: {
           type: 'Value | Value[] | null',
           doc: 'The selection, when controlled. `null` for none, or an array with `multiple`.',
@@ -116,7 +120,10 @@ export default {
       props: {
         value: { type: 'unknown', doc: 'The item value, compared with `Object.is`.' },
         label: { type: 'string', doc: 'Shown in `Select.Value` and matched by typeahead.', default: 'String(value)' },
-        disabled: { type: 'boolean', doc: 'Sets `aria-disabled` and blocks selection. The item stays focusable.' },
+        disabled: {
+          type: 'boolean',
+          doc: 'Sets `aria-disabled` and blocks selection. The item stays reachable with the arrow keys; typeahead skips it.',
+        },
       },
     },
     'Select.ItemIndicator': {
@@ -132,7 +139,7 @@ export default {
     },
     'Select.SelectAll': {
       description:
-        'A `button` with `role="option"` that selects every enabled item, or clears them once all are selected. Disabled items keep their state. `aria-checked` is `mixed` while only some are selected. Renders nothing unless the root is `multiple`. Carries `data-checked`, `data-indeterminate`, `data-active`, and `data-disabled` when there is no enabled item.',
+        'A `button` with `role="option"` that selects every enabled item, or clears them once all are selected. Disabled items keep their state. `aria-checked` is `mixed` while only some are selected. Renders nothing unless the root is `multiple`. Carries `data-checked`, `data-indeterminate`, `data-active`, and `data-disabled` when there is no enabled item or selecting them all would pass `maxSelected`.',
       props: {
         label: { type: 'string', doc: 'Matched by typeahead.' },
       },
