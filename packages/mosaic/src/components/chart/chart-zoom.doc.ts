@@ -26,7 +26,7 @@ export default {
   exports: {
     'Chart.useZoom': {
       description:
-        'Call `Chart.useZoom()` for local state, or pass `{ range, onRangeChange }` to control it. Use `defaultRange` for an initial range. Each endpoint is an inclusive category key. Call `setRange({ start, end })` to zoom. Pass `{ replace: true }` as the second argument to update the range without adding a history entry. Use `canGoBack` to enable `back()` and `reset()` to clear the range.',
+        'Call `Chart.useZoom()` for local state, or pass `{ range, onRangeChange }` to control it. Pass the object from `onRangeChange` back directly so the hook can recognize accepted changes with identical endpoints. Use `defaultRange` for an initial range. Each endpoint is an inclusive category key. Call `setRange({ start, end })` to zoom. Pass `{ replace: true }` as the second argument to update the range without adding a history entry. Use `canGoBack` to enable `back()` and `reset()` to clear the range.',
     },
   },
   practices: [

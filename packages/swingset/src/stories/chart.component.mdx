@@ -267,6 +267,8 @@ Pass the same zoom to charts with matching category keys in the same order. Cont
 outside both roots. Here two Mosaic selects change the start and end dates for both charts.
 Use `Chart.useZoom()` for local state, `Chart.useZoom({ defaultRange })` for an initial selection,
 or `Chart.useZoom({ range, onRangeChange })` to control it from a parent.
+Pass the object from `onRangeChange` back directly so a reset followed by reselecting the same
+dates can clear history even when the endpoints stay the same.
 `zoom.range` is `null` after reset. Its `start` and `end` are inclusive category keys.
 A chart missing either endpoint shows all rows without clearing the shared range. Panning in the overview
 keeps the same number of rows and adds no history entry. For a custom slider, use

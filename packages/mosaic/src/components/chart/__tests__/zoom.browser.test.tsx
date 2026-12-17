@@ -335,6 +335,41 @@ describe('Horizontal zoom', () => {
     expect(result.current.canGoBack).toBe(false);
   });
 
+  it('keeps history when a controlled parent ignores reset and reselect', () => {
+    const selected = { start: 'b', end: 'd' };
+    const { result, rerender } = renderHook((range: ChartRange) => Chart.useZoom({ range }), {
+      initialProps: { start: 'a', end: 'e' },
+    });
+    act(() => result.current.setRange(selected));
+    rerender(selected);
+    expect(result.current.canGoBack).toBe(true);
+    act(() => {
+      result.current.reset();
+      result.current.setRange(selected);
+    });
+    rerender({ ...selected });
+    expect(result.current.canGoBack).toBe(true);
+  });
+
+  it('preserves history when a parent accepts batched ranges in separate renders', () => {
+    const first = { start: 'b', end: 'e' };
+    const second = { start: 'c', end: 'd' };
+    const onRangeChange = vi.fn();
+    const { result, rerender } = renderHook((range: ChartRange) => Chart.useZoom({ range, onRangeChange }), {
+      initialProps: { start: 'a', end: 'f' },
+    });
+    act(() => {
+      result.current.setRange(first);
+      result.current.setRange(second);
+    });
+    rerender(first);
+    expect(result.current.canGoBack).toBe(true);
+    rerender(second);
+    expect(result.current.canGoBack).toBe(true);
+    act(() => result.current.back());
+    expect(onRangeChange).toHaveBeenLastCalledWith(first);
+  });
+
   it('reports batched requests without committing a controlled range', () => {
     const onRangeChange = vi.fn();
     const { result } = renderHook(() => Chart.useZoom({ range: null, onRangeChange }));
