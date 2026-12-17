@@ -349,6 +349,7 @@ const Dismiss = React.forwardRef<HTMLButtonElement, ActionBarDismissProps>(funct
       ref={ref}
       shape='square'
       color='neutral'
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
       aria-label={ariaLabel ?? 'Clear selection'}
       {...mergeStyleProps(themeProps('action-bar-dismiss'), rest)}
     >

@@ -577,6 +577,7 @@ export default defineConfig({
         '@stylexjs/sort-keys': 'error',
         '@stylexjs/valid-shorthands': 'error',
         '@stylexjs/valid-styles': 'error',
+        'mosaic/use-style-tokens': 'error',
         'eslint-compat/no-restricted-syntax': ['error', ...jsxGuards],
       },
     },
@@ -649,6 +650,22 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'src/**/__tests__/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.test-d.{ts,tsx}',
+        'src/**/*.stories.{ts,tsx}',
+        'src/**/*.messages.ts',
+        'src/**/*.doc.ts',
+        'src/**/*.styles.ts',
+        'src/**/*.stylex.ts',
+      ],
+      rules: {
+        'mosaic/no-unlocalized-jsx': 'error',
+      },
+    },
+    {
       files: ['src/**/*.{view,controller}.{ts,tsx}'],
       rules: {
         'mosaic/no-dynamic-message-catalogs': 'error',
@@ -679,6 +696,14 @@ export default defineConfig({
       files: ['src/**/*.{ts,tsx}'],
       rules: {
         'mosaic/no-provider-alias': 'error',
+        'mosaic/default-context-ownership': 'error',
+      },
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/stable-context-values': 'error',
       },
     },
     {

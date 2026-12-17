@@ -84,6 +84,7 @@ describe('PasswordSection', () => {
 
       const identifierField: HTMLInputElement = screen.getByTestId('hidden-identifier');
       expect(identifierField.value).toBe('email@test.com');
+      expect(identifierField).toHaveAttribute('autocomplete', 'username');
     });
 
     it('updates passwords and leave other sessions intact', async () => {
@@ -295,7 +296,7 @@ describe('PasswordSection', () => {
       await userEvent.click(getByRole('button', { name: /update password/i }));
       await waitFor(() => getByRole('heading', { name: /update password/i }));
 
-      getByLabelText(/current password/i);
+      expect(getByLabelText(/current password/i)).toHaveAttribute('autocomplete', 'current-password');
       getByLabelText(/new password/i);
       getByLabelText(/confirm password/i);
       getByLabelText(/Sign out of all other devices/i);

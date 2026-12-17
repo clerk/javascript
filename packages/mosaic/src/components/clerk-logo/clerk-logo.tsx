@@ -6,6 +6,7 @@ export function ClerkLogo(props: React.ComponentPropsWithoutRef<'svg'>) {
       viewBox='0 0 441 128'
       fill='none'
       role='img'
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- The logo's accessible name is the untranslated product name.
       aria-label='Clerk'
       {...props}
     >

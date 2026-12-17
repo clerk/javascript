@@ -26,12 +26,10 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
 
   const actionable = !disabled && (onClick !== undefined || href !== undefined);
   const canSelect = !disabled && table.selectionMode !== 'none';
-  const selected = table.selection.includes(value);
   const canExpand = table.tree && (item.hasChildren || expandable);
   const expanded = canExpand && table.expanded.includes(value);
   const hasSelection = table.selection.length > 0;
   const [rowHeaders, setRowHeaders] = React.useState<string[]>([]);
-  const rowHeaderIds = rowHeaders.length > 0 ? rowHeaders.join(' ') : undefined;
 
   const registerRowHeader = React.useCallback((id: string) => {
     setRowHeaders(ids => [...ids, id]);
@@ -41,13 +39,16 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
   React.useLayoutEffect(() => (actionable ? registerInteractive() : undefined), [actionable, registerInteractive]);
   React.useLayoutEffect(() => (disabled ? registerDisabled(value) : undefined), [disabled, value, registerDisabled]);
 
-  const toggleSelected = (options?: { range?: boolean }) => {
-    if (canSelect) {
-      table.toggleSelected(value, options);
-    }
-  };
+  const toggleSelected = React.useCallback(
+    (options?: { range?: boolean }) => {
+      if (canSelect) {
+        table.toggleSelected(value, options);
+      }
+    },
+    [canSelect, table, value],
+  );
 
-  const toggleExpanded = () => {
+  const toggleExpanded = React.useCallback(() => {
     if (!canExpand) {
       return;
     }
@@ -56,7 +57,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
       element.focus();
     }
     table.toggleExpanded(value);
-  };
+  }, [canExpand, expanded, table, value]);
 
   const runAction = (event: React.MouseEvent<HTMLTableRowElement>) => {
     onClick?.(event);
@@ -66,6 +67,33 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
   };
 
   const style: CSSProperties & Record<`--${string}`, number> = { '--table-row-depth': item.depth };
+
+  const rowContext = React.useMemo<TableRowContextValue>(
+    () => ({
+      disabled,
+      canSelect,
+      selected: table.selection.includes(value),
+      canExpand,
+      expanded,
+      toggleSelected,
+      toggleExpanded,
+      rowHeaderIds: rowHeaders.length > 0 ? rowHeaders.join(' ') : undefined,
+      registerRowHeader,
+    }),
+    [
+      disabled,
+      canSelect,
+      table.selection,
+      value,
+      canExpand,
+      expanded,
+      toggleSelected,
+      toggleExpanded,
+      rowHeaders,
+      registerRowHeader,
+    ],
+  );
+  const { selected, rowHeaderIds } = rowContext;
 
   const defaultProps = {
     'aria-labelledby': rowHeaderIds,
@@ -117,18 +145,6 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
       }
     },
   } satisfies DefaultProps<'tr'>;
-
-  const rowContext: TableRowContextValue = {
-    disabled,
-    canSelect,
-    selected,
-    canExpand,
-    expanded,
-    toggleSelected,
-    toggleExpanded,
-    rowHeaderIds,
-    registerRowHeader,
-  };
 
   const state = { selected, disabled, expanded, actionable };
 

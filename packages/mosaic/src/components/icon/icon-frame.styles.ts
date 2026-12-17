@@ -12,6 +12,7 @@ export const styles = stylex.create({
     alignItems: 'center',
     aspectRatio: '1 / 1',
     backgroundColor: 'transparent',
+    color: colorVars['--cl-color-foreground'],
     display: 'inline-flex',
     flexShrink: 0,
     justifyContent: 'center',

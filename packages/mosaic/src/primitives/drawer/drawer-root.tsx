@@ -154,7 +154,7 @@ function DrawerInner(props: DrawerProps) {
     setVar,
     setSwipe,
     open,
-    keyboardOpen: useKeyboardOpen(repositionInputs && open),
+    keyboardOpen: useKeyboardOpen(repositionInputs && open && !!snapPoints?.length),
   });
 
   const drag = useDrawerDrag({

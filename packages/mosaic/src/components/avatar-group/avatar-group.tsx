@@ -66,6 +66,7 @@ export interface AvatarGroupOverflowProps extends MosaicComponentProps<'span'> {
 }
 
 const AvatarGroupOverflow = React.forwardRef<HTMLSpanElement, AvatarGroupOverflowProps>(
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
   function MosaicAvatarGroupOverflow({ count, label = '{count} more', render, children, xstyle, ...rest }, ref) {
     const group = useRequiredContext(AvatarGroupContext, 'AvatarGroup.Root');
     const { shape, size } = group;

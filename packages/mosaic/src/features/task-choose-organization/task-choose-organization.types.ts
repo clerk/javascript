@@ -1,4 +1,8 @@
+import type { TaskChooseOrganizationProps as ClerkTaskChooseOrganizationProps } from '@clerk/shared/types';
+import type { ReactNode } from 'react';
+
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
+import type { CardElevationProps } from '../../components/card';
 import type { OrganizationListData } from '../organization-list/organization-list.types';
 
 export interface TaskChooseOrganizationAdvisory {
@@ -18,3 +22,15 @@ export interface TaskChooseOrganizationData extends Pick<
 }
 
 export type TaskChooseOrganizationStep = 'choose' | 'create' | 'unavailable';
+
+export interface TaskChooseOrganizationProps extends CardElevationProps {
+  /**
+   * Full URL or path to navigate to once the user's session has no tasks left. If another task is
+   * still waiting, the user goes to that task first.
+   */
+  redirectUrlComplete: ClerkTaskChooseOrganizationProps['redirectUrlComplete'];
+  /**
+   * Rendered while Clerk loads. Nothing renders once Clerk loads if nobody is signed in.
+   */
+  fallback?: ReactNode;
+}

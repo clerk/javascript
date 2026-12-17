@@ -1,5 +1,14 @@
 # Change Log
 
+## 3.39.1
+
+### Patch Changes
+
+- Clarify Poppy discovery options in the API documentation: supported framework middleware serves discovery, and additional APIs require `type`, `url`, and `description`. ([#11304](https://github.com/clerk/javascript/pull/11304)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+
 ## 3.39.0
 
 ### Minor Changes

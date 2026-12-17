@@ -10,9 +10,15 @@ export default class MosaicFlakyReporter {
     if (!dir) {
       throw new Error('MOSAIC_FLAKY_DIR is required');
     }
+    // Sign-in is still being built across a stack of PRs, so its flakes are left out for now.
     const flakes = modules.flatMap(module =>
       [...module.children.allTests()]
-        .filter(test => test.result().state === 'passed' && test.diagnostic()?.retryCount > 0)
+        .filter(
+          test =>
+            test.result().state === 'passed' &&
+            test.diagnostic()?.retryCount > 0 &&
+            !module.relativeModuleId.startsWith('src/features/sign-in/'),
+        )
         .map(test => ({
           platform: test.project.name,
           file: module.relativeModuleId,

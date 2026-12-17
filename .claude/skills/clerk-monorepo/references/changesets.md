@@ -92,8 +92,8 @@ If a change touches only private packages, that is an empty changeset.
 breaking-change check in the `clerk-monorepo` skill. A new `clerk-js` runtime loads into apps
 pinned to older framework SDKs, so a removal breaks production for users who never upgraded.
 
-APIs prefixed `__internal_` / `__experimental_`, or exported from an `/experimental` subpath, carry
-no SemVer guarantee. Changing them is a `patch`.
+APIs prefixed `__internal_` / `__experimental_`, or exported from an `/experimental` or `/preview`
+subpath, carry no SemVer guarantee. Changing them is a `patch`.
 
 ## Writing the body
 

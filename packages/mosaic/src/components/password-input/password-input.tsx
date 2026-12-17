@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 
 import { Eye } from '../../icons/glyphs/eye';
 import { EyeSlash } from '../../icons/glyphs/eye-slash';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { themeProps } from '../../props';
 import { Button } from '../button';
@@ -49,8 +50,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
   },
   ref,
 ) {
-  const inputDefaults = React.useContext(InputContext);
-  const size = sizeProp ?? inputDefaults?.size ?? 'md';
+  const { size = 'md' } = useContextProps({ size: sizeProp }, InputContext);
   const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);

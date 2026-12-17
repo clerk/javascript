@@ -693,6 +693,7 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
   useAccessibleNameWarning(active ? panel : null, {
     part: `Profile.ContentPanel value="${value}"`,
     roles: ['tabpanel', 'group'],
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- The warning names a component for developers, not for end users.
     title: 'Panel.Title',
   });
   return (

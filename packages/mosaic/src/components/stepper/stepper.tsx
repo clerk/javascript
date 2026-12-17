@@ -40,8 +40,11 @@ export const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(function M
     value,
     max,
     onValueChange,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     label = 'Step',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     countLabel = '{step} of {total}',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     stepLabel = 'Step {step}',
     xstyle,
     ...rest

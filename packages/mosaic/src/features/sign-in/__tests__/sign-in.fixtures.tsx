@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { onTestFinished } from 'vitest';
 
@@ -13,8 +13,12 @@ export const PASSWORD = 'correct-horse-battery';
 export const ACTIVATION = '/v1/client/sessions/:id/touch';
 export const CODE_SEND = '/v1/client/sign_ins/:id/prepare_first_factor';
 export const CODE_ATTEMPT = '/v1/client/sign_ins/:id/attempt_first_factor';
+export const SECOND_FACTOR_SEND = '/v1/client/sign_ins/:id/prepare_second_factor';
+export const SECOND_FACTOR_ATTEMPT = '/v1/client/sign_ins/:id/attempt_second_factor';
 /** A user with no password, who signs in with a code sent to their email, as on an instance with email codes. */
 export const EMAIL_CODE_USERS = { [EMAIL]: { firstFactors: ['email_code'] as const } };
+export const NEW_DEVICE_NOTICE =
+  'You’re signing in from a new device. We’re asking for verification to keep your account secure.';
 
 export const sessionOf = (id: string, emailAddress: string) =>
   fapiSession({
@@ -60,13 +64,32 @@ export async function submitPassword(user: ReturnType<typeof userEvent.setup>, p
   await user.click(continueButton());
 }
 
+export const totpHeading = () => screen.findByRole('heading', { name: 'Two-step verification' });
+export const phoneCodeHeading = () => screen.findByRole('heading', { name: 'Check your phone' });
+export const backupCodeHeading = () => screen.findByRole('heading', { name: 'Enter a backup code' });
 export const emailCodeHeading = () => screen.findByRole('heading', { name: 'Check your email' });
+/** The screen a heading is on. The screen it replaced can show the same text while it slides out. */
+export function screenOf(heading: HTMLElement) {
+  const step = heading.closest<HTMLElement>('[data-step]');
+  if (!step) {
+    throw new Error('The heading is not on a flow screen.');
+  }
+  return within(step);
+}
+export const methodsHeading = () => screen.findByRole('heading', { name: 'Use another method' });
+export const helpHeading = () => screen.findByRole('heading', { name: 'Get help' });
 export const codeField = () => screen.getByRole('textbox', { name: 'Verification code' });
 /** Resolves once the code is out, when Resend shows its countdown. */
 export const codeSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
 
 export async function enterCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
   await codeSent();
+  await user.click(codeField());
+  await user.keyboard(code);
+}
+
+/** Types a second-factor code. An authenticator app's card has no send to wait for. */
+export async function enterSecondFactorCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
   await user.click(codeField());
   await user.keyboard(code);
 }

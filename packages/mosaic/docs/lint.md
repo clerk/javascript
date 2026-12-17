@@ -28,6 +28,14 @@ Automatic property renames stop at unknown spreads, computed keys, conflicting l
 
 `mosaic/no-classname-clobber` checks directly visible class sources in JSX. It does not trace saved prop bags, local aliases, copies, destructuring, conditional spreads or arbitrary helpers, and does not inspect object construction. Passing this check does not prove every caller class survives. It also leaves `style` overwrites and `xstyle` ordering unchecked. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
 
+### Localization
+
+`mosaic/no-unlocalized-jsx` checks JSX text, standard text attributes and names ending in `Label`, `Text`, `Title`, `Placeholder`, `Description`, `Message`, `Hint`, `Tooltip` or `Summary`. The same naming convention covers local bindings, object fields (including action labels) and destructured defaults in production TypeScript. Inline copy callbacks are checked through direct returns, `if` and `switch` branches. Tests, stories, message catalogs, docs and style files are excluded.
+
+Whitespace, punctuation, numeric content, technical props and script/style bodies are allowed. Skeleton data bindings and object fields are exempt because their text sizes hidden bones; JSX and accessible status copy in skeletons are still checked. Shared components and primitives keep their overridable standalone English fallbacks with narrow suppressions. Features own catalogs and pass resolved copy through props; adding component catalog roots to silence this rule is not a fix. Fixed product names and developer diagnostics also need a narrow suppression explaining why translation does not apply.
+
+Names are a heuristic, not data-flow analysis. Arbitrarily named variables, imports, calls, spreads, assignments after declaration and other callback control flow are not followed. Consumer-provided text and resolved messages pass through. Review these paths and use the localization helpers described in [Views](views.md#where-the-strings-live); lint cannot prove that a value was localized or that interpolation preserves a translator's word order.
+
 ## When `sonarjs/cognitive-complexity` fires
 
 The limit (15) flags code worth a second look. It is not a score to game.
@@ -39,3 +47,11 @@ The limit (15) flags code worth a second look. It is not a score to game.
    ```ts
    // eslint-disable-next-line sonarjs/cognitive-complexity -- One pass over the keyboard event; each branch handles a separate key.
    ```
+
+## Token usage
+
+`mosaic/use-style-tokens` checks statically known literals in imported StyleX `create` and `keyframes` calls, including simple local constants, spreads, direct dynamic-style return objects, pseudo-elements and nested conditional values. It covers color longhands, radii, spacing, typography, box shadows and transition timing. Diagnostics do not autofix: equal-looking defaults can have different meanings when consumers override tokens.
+
+Zero, resets, inherited values, system colors, transparent/current color, percentages, font-relative spacing, unit line height and linear transitions remain literal. Dimensions, positions, border widths, masks and animation cadence are outside this rule: they often describe geometry or a loading indicator rather than a design scale. CSS variables and derived expressions remain supported. The rule does not validate a variable's provenance, choose a semantic token, parse shorthand CSS, or evaluate imported helpers and interpolated templates. Destructured bindings, computed property names and returns nested inside control-flow statements are not followed. Local object initializers are inspected as written; later mutations and spread overrides are not evaluated. Keep reviewing these cases using [StyleX](stylex.md#tokens-in-use) and [Motion](motion.md).
+
+Existing off-scale values carry local, reasoned suppressions so enabling enforcement does not change their appearance. Those suppressions record design debt or a specific geometric/accessibility constraint, not a precedent for new literals. Follow the [disable rules](#rules) before adding another.

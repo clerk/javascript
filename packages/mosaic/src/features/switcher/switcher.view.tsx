@@ -54,7 +54,7 @@ import type {
   SwitcherMode,
   SwitcherModePriority,
   SwitcherSession,
-  SwitcherTriggerBadge,
+  SwitcherTriggerOptions,
 } from './switcher.types';
 import { switcherBusyKeys } from './switcher.types';
 import type { SwitcherMessages } from './switcher-surface';
@@ -982,11 +982,92 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
     onOpenChange,
     placement,
     sideOffset,
-    ...data
+    activeSession,
+    activeOrganization,
+    hasOrganizations,
+    hidePersonal,
+    organizationsLoading,
+    memberships,
+    suggestions,
+    invitations,
+    paging,
+    additionalSessions,
+    onSelectOrganization,
+    onAcceptSuggestion,
+    onAcceptInvitation,
+    onSwitchSession,
+    onSignOutSession,
+    onSignOutAll,
+    onManageOrganization,
+    onInviteMembers,
+    onManageAccount,
+    onCreateOrganization,
+    onAddAccount,
+    renderBranding,
+    pendingKey,
+    customMenuItems,
+    menuItemOrder,
   } = props;
   // Resolved here so the sections below never read `mode` again: which affordance lands in which
   // slot is settled once, in one table, rather than re-derived by each part that renders one.
-  const layout = resolveSwitcherLayout(mode, modePriority, data);
+  const contextValue = React.useMemo(() => {
+    const data = {
+      activeSession,
+      activeOrganization,
+      hasOrganizations,
+      hidePersonal,
+      organizationsLoading,
+      memberships,
+      suggestions,
+      invitations,
+      paging,
+      additionalSessions,
+      onSelectOrganization,
+      onAcceptSuggestion,
+      onAcceptInvitation,
+      onSwitchSession,
+      onSignOutSession,
+      onSignOutAll,
+      onManageOrganization,
+      onInviteMembers,
+      onManageAccount,
+      onCreateOrganization,
+      onAddAccount,
+      renderBranding,
+      pendingKey,
+      customMenuItems,
+      menuItemOrder,
+    };
+    return { ...data, layout: resolveSwitcherLayout(mode, modePriority, data) };
+  }, [
+    mode,
+    modePriority,
+    activeSession,
+    activeOrganization,
+    hasOrganizations,
+    hidePersonal,
+    organizationsLoading,
+    memberships,
+    suggestions,
+    invitations,
+    paging,
+    additionalSessions,
+    onSelectOrganization,
+    onAcceptSuggestion,
+    onAcceptInvitation,
+    onSwitchSession,
+    onSignOutSession,
+    onSignOutAll,
+    onManageOrganization,
+    onInviteMembers,
+    onManageAccount,
+    onCreateOrganization,
+    onAddAccount,
+    renderBranding,
+    pendingKey,
+    customMenuItems,
+    menuItemOrder,
+  ]);
 
   return (
     <Switcher.Root
@@ -997,32 +1078,10 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       sideOffset={sideOffset}
     >
       <SwitcherSurfaceContext.Provider value={surface ?? surfaceForMode(mode)}>
-        <SwitcherContext.Provider value={{ ...data, layout }}>{children}</SwitcherContext.Provider>
+        <SwitcherContext.Provider value={contextValue}>{children}</SwitcherContext.Provider>
       </SwitcherSurfaceContext.Provider>
     </Switcher.Root>
   );
-}
-
-export interface SwitcherTriggerOptions {
-  /**
-   * Names the lead beside its avatar — the organization wherever one heads the trigger, no
-   * selection when personal is hidden and none is active, the account otherwise. Turn it off for the avatar alone.
-   *
-   * @default true
-   */
-  showTriggerLabel?: boolean;
-  /**
-   * Carries the active organization's plan with the label: as a badge beside it on a condensed trigger,
-   * and as text beneath it on a full one. Part of the label, so it needs `showTriggerLabel`: a plan
-   * with nothing to qualify says nothing.
-   * A function receives the active organization's ID where the surface shows one, including behind the account
-   * with `modePriority='user'`, and the user's ID otherwise. It returns a badge with string `id` and `label` properties.
-   * `label` is the plan's text, and a badge carries `id` as `data-badge-id`.
-   * The badge is hidden for a null result, while pending, or if the function fails.
-   *
-   * @default true
-   */
-  triggerBadge?: SwitcherTriggerBadge;
 }
 
 /** The trigger: the lead's avatar, and what it is called. */

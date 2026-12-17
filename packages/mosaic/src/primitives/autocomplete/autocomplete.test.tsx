@@ -523,6 +523,55 @@ describe('Autocomplete', () => {
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
+
+    it('highlights a disabled option with ArrowDown without selecting it', async () => {
+      const onValueChange = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <Autocomplete.Root
+          onValueChange={onValueChange}
+          defaultOpen
+        >
+          <Autocomplete.Input placeholder='Search...' />
+          <Autocomplete.Positioner>
+            <Autocomplete.Popup>
+              <Autocomplete.Option
+                value='apple'
+                label='Apple'
+              >
+                Apple
+              </Autocomplete.Option>
+              <Autocomplete.Option
+                value='banana'
+                label='Banana'
+                disabled
+              >
+                Banana
+              </Autocomplete.Option>
+              <Autocomplete.Option
+                value='cherry'
+                label='Cherry'
+              >
+                Cherry
+              </Autocomplete.Option>
+            </Autocomplete.Popup>
+          </Autocomplete.Positioner>
+        </Autocomplete.Root>,
+      );
+
+      const input = screen.getByPlaceholderText('Search...');
+      await user.click(input);
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+
+      const banana = screen.getByRole('option', { name: 'Banana' });
+      expect(banana).toHaveAttribute('data-active', '');
+      expect(input).toHaveAttribute('aria-activedescendant', banana.id);
+
+      await user.keyboard('{Enter}');
+
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue('');
+    });
   });
 
   describe('Autocomplete.List (inline mode)', () => {

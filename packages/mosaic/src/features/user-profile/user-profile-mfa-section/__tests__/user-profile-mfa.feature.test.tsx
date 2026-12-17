@@ -32,6 +32,17 @@ describe('User profile MFA', () => {
     expect(await screen.findByRole('img', { name: /QR code/i })).toBeVisible();
   });
 
+  it('identifies the authenticator QR code to password managers', async () => {
+    await renderMfa();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
+    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
+    expect(await screen.findByRole('img', { name: /QR code/i })).toHaveAttribute(
+      'id',
+      expect.stringContaining('totp-qr-code'),
+    );
+  });
+
   it('shows enrolled methods with the default SMS phone first', async () => {
     const second = fapiPhoneNumber({
       ...phone,
