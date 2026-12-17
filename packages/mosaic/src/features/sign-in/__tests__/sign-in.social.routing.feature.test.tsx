@@ -111,8 +111,9 @@ describe('social sign-in in path routing', () => {
     const landing = Promise.withResolvers<void>();
     const routerPush = vi.fn(() => landing.promise);
     const { rerender, fapi } = await returnFromGoogle(started, PATH_ROUTING, { routerPush });
-    // Mounts again once `setActive` reaches its navigation. A Next.js catch-all page mounts again earlier, while the
-    // activation request is in flight, and rendering the component from a layout avoids that, so no test covers it.
+    // Mounts again once `setActive` reaches its navigation. A Next.js catch-all page can mount it again earlier, while
+    // the activation request is in flight. The next test covers that the return still settles once then, but the card
+    // does not hold there. Rendering the component from a layout avoids that mount.
     await waitFor(() => expect(routerPush).toHaveBeenCalled());
     const transfer = holdRequests('post', SIGN_UPS);
     const activation = holdRequests('post', ACTIVATION);
