@@ -101,38 +101,33 @@ describe('clerkMiddleware Poppy discovery', () => {
 });
 
 describe('clerkMiddleware handshake', () => {
-  beforeEach(() => {
-    vi.stubEnv('CLERK_SECRET_KEY', '');
-    vi.stubEnv('CLERK_API_URL', '');
-    vi.stubEnv('CLERK_TELEMETRY_DISABLED', 'true');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(Response.json({ directives: ['__session=; Path=/'] }))),
-    );
-  });
-
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
-  it('fetches the handshake payload with the secretKey passed as an option', async () => {
-    const { server } = clerkMiddleware(() => ({
-      publishableKey: 'pk_live_' + btoa('clerk.example.com$'),
-      secretKey: 'sk_live_option',
-    })).options;
-    const request = new Request('https://app.example.com/', {
-      headers: { cookie: '__clerk_handshake_nonce=nonce; __client_uat=1' },
+  it('sets the session cookies from a handshake nonce when secretKey is passed as an option', async () => {
+    vi.stubEnv('CLERK_SECRET_KEY', '');
+    vi.stubEnv('CLERK_API_URL', '');
+    vi.stubEnv('CLERK_TELEMETRY_DISABLED', 'true');
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      const isAuthorized = new Headers(init?.headers).get('Authorization') === 'Bearer ' + keys.secretKey;
+      return Promise.resolve(
+        isAuthorized && new URL(url).pathname === '/v1/clients/handshake_payload'
+          ? Response.json({ directives: ['__client_uat=1; Path=/'] })
+          : Response.json({ errors: [] }, { status: 401 }),
+      );
     });
-    const next = vi.fn().mockResolvedValue({ response: new Response() });
+    const { server } = clerkMiddleware({
+      publishableKey: 'pk_live_' + btoa('clerk.example.com$'),
+      secretKey: keys.secretKey,
+    }).options;
+    const request = new Request('https://app.example.com/', { headers: { cookie: '__clerk_handshake_nonce=nonce' } });
+    const next = () => Promise.resolve({ response: new Response() }) as any;
 
     const result = await server?.({ request, pathname: '/', context: undefined, next, handlerType: 'router' });
 
-    expect(fetch).toHaveBeenCalledOnce();
-    const [url, init] = vi.mocked(fetch).mock.lastCall!;
-    expect(new URL(url as string).pathname).toBe('/v1/clients/handshake_payload');
-    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer sk_live_option');
     assert(result && 'response' in result);
-    expect(result.response.headers.getSetCookie()).toEqual(['__session=; Path=/']);
+    expect(result.response.headers.getSetCookie()).toEqual(['__client_uat=1; Path=/']);
   });
 });
