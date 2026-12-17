@@ -4,7 +4,7 @@ import { Button } from '@clerk/mosaic/components/button';
 import { Card } from '@clerk/mosaic/components/card';
 import type { ModalContentProps } from '@clerk/mosaic/modals/modal.types';
 import { useModal } from '@clerk/mosaic/modals/use-modal';
-import { useRouterScope } from '@clerk/mosaic/routing/use-router';
+import { useRouterScope } from '@clerk/mosaic/routing';
 
 import type { DomainModalOptions } from './demo-modal';
 import { dnsHelpModal } from './demo-modal';

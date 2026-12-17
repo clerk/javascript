@@ -1,6 +1,6 @@
 'use client';
 
-import type { RoutingMode } from '@clerk/mosaic/routing/use-mosaic-location';
+import type { RoutingMode } from '@clerk/mosaic/routing';
 import Link from 'next/link';
 
 import { buttonVariants } from '@/components/ui/button';

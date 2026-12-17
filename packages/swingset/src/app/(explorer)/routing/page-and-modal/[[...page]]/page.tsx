@@ -3,10 +3,8 @@
 import { Button } from '@clerk/mosaic/components/button';
 import { useModal } from '@clerk/mosaic/modals/use-modal';
 import { MosaicProvider } from '@clerk/mosaic/mosaic-provider';
-import type { RoutingOptions } from '@clerk/mosaic/routing/router-adapter';
-import { isRouteName } from '@clerk/mosaic/routing/routes';
-import type { RoutingMode } from '@clerk/mosaic/routing/use-mosaic-location';
-import { useRouterScope } from '@clerk/mosaic/routing/use-router';
+import type { RoutingMode, RoutingOptions } from '@clerk/mosaic/routing';
+import { isRouteName, useRouterScope } from '@clerk/mosaic/routing';
 
 import { dnsHelpModal, domainModal } from '@/components/routing-demo/demo-modal';
 import { DemoPage } from '@/components/routing-demo/demo-page';

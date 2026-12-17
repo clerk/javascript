@@ -1,9 +1,8 @@
 'use client';
 
 import { Button } from '@clerk/mosaic/components/button';
-import { MosaicRoutingScope } from '@clerk/mosaic/routing/routing-scope';
-import type { RoutingMode } from '@clerk/mosaic/routing/use-mosaic-location';
-import { useRouter, useRouterScope } from '@clerk/mosaic/routing/use-router';
+import type { RoutingMode } from '@clerk/mosaic/routing';
+import { MosaicRoutingScope, useRouter, useRouterScope } from '@clerk/mosaic/routing';
 
 export const inviteRoutes = { start: '', teammate: 'teammates/:teammate', sent: 'sent' } as const;
 

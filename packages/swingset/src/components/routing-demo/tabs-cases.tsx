@@ -1,10 +1,8 @@
 'use client';
 
 import { Button } from '@clerk/mosaic/components/button';
-import { isRouteName } from '@clerk/mosaic/routing/routes';
-import { MosaicRoutingScope } from '@clerk/mosaic/routing/routing-scope';
-import type { RoutingMode } from '@clerk/mosaic/routing/use-mosaic-location';
-import { useRouter, useRouterScope } from '@clerk/mosaic/routing/use-router';
+import type { RoutingMode } from '@clerk/mosaic/routing';
+import { isRouteName, MosaicRoutingScope, useRouter, useRouterScope } from '@clerk/mosaic/routing';
 import { useEffect, useState } from 'react';
 
 import { RoutedTabs } from './routed-tabs';

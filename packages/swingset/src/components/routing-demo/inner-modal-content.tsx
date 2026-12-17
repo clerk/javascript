@@ -3,7 +3,7 @@
 import { Button } from '@clerk/mosaic/components/button';
 import { Card } from '@clerk/mosaic/components/card';
 import type { ModalContentProps } from '@clerk/mosaic/modals/modal.types';
-import { useRouterScope } from '@clerk/mosaic/routing/use-router';
+import { useRouterScope } from '@clerk/mosaic/routing';
 
 const routes = { index: '', example: 'example' } as const;
 

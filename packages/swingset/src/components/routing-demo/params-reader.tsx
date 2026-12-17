@@ -1,8 +1,7 @@
 'use client';
 
 import { Button } from '@clerk/mosaic/components/button';
-import { useRemoveQueryParams } from '@clerk/mosaic/routing/use-router';
-import { useSearchParams, useUrlReady } from '@clerk/mosaic/routing/use-url';
+import { useRemoveQueryParams, useSearchParams, useUrlReady } from '@clerk/mosaic/routing';
 import { useState } from 'react';
 
 const shown = ['email_address', 'redirect_url'] as const;

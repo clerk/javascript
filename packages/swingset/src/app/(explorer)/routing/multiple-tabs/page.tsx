@@ -3,7 +3,7 @@
 import { Button } from '@clerk/mosaic/components/button';
 import { useModal } from '@clerk/mosaic/modals/use-modal';
 import { MosaicProvider } from '@clerk/mosaic/mosaic-provider';
-import type { RoutingOptions } from '@clerk/mosaic/routing/router-adapter';
+import type { RoutingOptions } from '@clerk/mosaic/routing';
 
 import { DemoPage } from '@/components/routing-demo/demo-page';
 import type { HostSegment } from '@/components/routing-demo/host-links';
