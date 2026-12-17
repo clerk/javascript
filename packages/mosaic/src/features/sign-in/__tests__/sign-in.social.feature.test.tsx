@@ -213,6 +213,34 @@ describe('the social buttons on the method list', () => {
     ]);
     expect(fapi.signIn.creations[1].has('identifier')).toBe(false);
   });
+
+  it('keeps the list up, inert, however long the browser takes to leave', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const { user, leave } = await openMethods();
+
+    await user.click(await googleButton());
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    expect(screen.getByRole('heading', { name: 'Use another method' })).toBeInTheDocument();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: /Email code to/ })).toBeDisabled();
+  });
+
+  it('shows start, usable, when the browser restores the page on the way back from the provider', async () => {
+    const { user, leave } = await openMethods();
+    await user.click(await googleButton());
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(await googleButton()).toBeEnabled();
+    expect(await googleButton()).not.toHaveAttribute('aria-busy', 'true');
+  });
 });
 
 describe('the social buttons on the lists for a password the user cannot use', () => {

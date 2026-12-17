@@ -10,7 +10,6 @@ import { useMachine } from '../../machine/use-machine';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
-import { REDIRECT_HOLD_MS } from '../../utils/redirect';
 import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import { useRouteMove } from '../auth-flow/use-route-move';
@@ -75,7 +74,7 @@ interface FlowContext {
   /** `completingReturn` has finished, so a `return` arrival is no reason to hold the route. */
   isReturnSettled: boolean;
   leave: () => void;
-  redirect: (providerId: string) => Promise<void>;
+  redirect: (providerId: string) => Promise<'leave' | 'stay'>;
   completeReturn: () => Promise<SignInReturned['type']>;
   finish: (sessionId: string, landing: SignInLanding) => Promise<void>;
   providerId: string | undefined;
@@ -107,6 +106,7 @@ type FlowEvent =
   | Finish
   | Redirect
   | { type: 'ARRIVE' }
+  | { type: 'PAGE_RESTORED' }
   | { type: 'DISMISS' }
   | { type: 'START_FACTOR_ONE'; method: SignInMethod | null; methods: readonly SignInMethod[] }
   | {
@@ -411,7 +411,7 @@ const flowMachine = flow.createMachine({
     hasProviders: false,
     isReturnSettled: false,
     leave: () => {},
-    redirect: () => Promise.resolve(),
+    redirect: () => Promise.resolve('stay'),
     completeReturn: () => Promise.resolve('place'),
     finish: () => Promise.resolve(),
     providerId: undefined,
@@ -440,10 +440,17 @@ const flowMachine = flow.createMachine({
     redirecting: {
       on: startFinishing,
       invoke: flow.fromPromise(context => context.redirect(context.providerId ?? ''), {
-        onDone: { target: 'signingIn', actions: flow.assign(() => settled) },
+        onDone: [
+          { target: 'redirected', guard: (_, event) => event.output === 'leave' },
+          { target: 'signingIn', actions: flow.assign(() => settled) },
+        ],
         onError: fail,
       }),
     },
+    // The provider's page takes over, and the card stays as the click left it until the browser leaves, however long
+    // that takes. A page the browser restores from its back-forward cache starts over, because the click replaced the
+    // sign-in. `ui` frees its buttons after five seconds instead, over methods of the sign-in the click replaced.
+    redirected: { on: { PAGE_RESTORED: { target: 'signingIn', actions: flow.assign(() => settled) } } },
     completingReturn: {
       on: startFinishing,
       invoke: flow.fromPromise(context => context.completeReturn(), {
@@ -453,7 +460,6 @@ const flowMachine = flow.createMachine({
       exit: flow.assign(() => ({ isReturnSettled: true })),
     },
     // The sign-up URL takes over, and the loading card stays until the browser leaves for it, as on `ui`'s `SSOCallback`.
-    // A `REDIRECT_HOLD_MS` wait, as a provider click has, would bring the start card back while a slow sign-up page loads.
     handedOff: {},
     finishing: {
       on: { ...factorEvents, ...methodEvents },
@@ -477,6 +483,7 @@ const FINALIZE_STATUS: Record<FlowState, AuthFinalizeStatus> = {
   leaving: 'idle',
   resetSucceeded: 'running',
   redirecting: 'idle',
+  redirected: 'idle',
   completingReturn: 'idle',
   handedOff: 'idle',
   finishing: 'running',
@@ -512,6 +519,7 @@ function useCodeSends(send: (event: FlowEvent) => void, canSend: boolean): CodeS
 const STATE_OVERRIDE: Partial<Record<FlowState, AuthSessionOverride<never>>> = {
   leaving: { type: 'leave' },
   redirecting: { type: 'hold' },
+  redirected: { type: 'hold' },
   completingReturn: { type: 'hold' },
   handedOff: { type: 'hold' },
 };
@@ -586,14 +594,14 @@ export function useSignInController(
       redirect: async providerId => {
         const provider = liveModel.start.providers.find(candidate => candidate.id === providerId);
         if (!provider) {
-          return;
+          return 'stay';
         }
         const result = await liveModel.start.sso(provider.id);
         if (result) {
           flushSync(() => onNext(result));
-          return;
+          return 'stay';
         }
-        await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
+        return 'leave';
       },
       completeReturn: async () => {
         const returned = await liveModel.ssoCallback.complete();
@@ -638,6 +646,15 @@ export function useSignInController(
       send({ type: 'ARRIVE' });
     }
   });
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        send({ type: 'PAGE_RESTORED' });
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [send]);
 
   if (override.type === 'leave' || override.type === 'done') {
     return { status: 'hidden' };
