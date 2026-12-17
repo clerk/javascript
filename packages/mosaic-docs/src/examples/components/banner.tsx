@@ -8,8 +8,10 @@ export default function BannerExample() {
       color='negative'
       role='alert'
     >
-      <Banner.Label>Your payment failed</Banner.Label>
-      <Banner.Description>Update your card to keep your plan active.</Banner.Description>
+      <Banner.Content>
+        <Banner.Label>Your payment failed</Banner.Label>
+        <Banner.Description>Update your card to keep your plan active.</Banner.Description>
+      </Banner.Content>
     </Banner.Root>
   );
 }

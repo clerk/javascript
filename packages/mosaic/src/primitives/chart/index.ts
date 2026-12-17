@@ -4,7 +4,10 @@ export type {
   ChartBarProps,
   ChartBarsProps,
   ChartCursorProps,
+  ChartDotProps,
   ChartGridProps,
+  ChartLineProps,
+  ChartLinesProps,
   ChartProjectionOutlineProps,
   ChartRootProps,
   ChartSelectionProps,
@@ -16,6 +19,7 @@ export type {
   ChartYTickItem,
   ChartYTickProps,
   UseBarChartOptions,
+  UseLineChartOptions,
 } from './parts';
 export type {
   CartesianChartInstance,
@@ -32,6 +36,7 @@ export type {
   ChartSelection,
   ChartSize,
   ChartTick,
+  ChartTooltipAnchor,
   XTick,
   XTickMode,
   XTicksOptions,
@@ -47,3 +52,4 @@ export type {
   BarSelection,
   BarSeries,
 } from './bars/types';
+export type { ChartDotItem, ChartLineItem, LineChartInstance, LineSeries } from './lines/types';

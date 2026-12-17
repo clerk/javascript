@@ -10,6 +10,7 @@ import {
   Flow,
   localizationKeys,
   Spinner,
+  Text,
   useLocalizations,
 } from '../../customizables';
 import { useSpinDelay } from '../../hooks';
@@ -21,12 +22,16 @@ const localizationKeysByFlow = {
     subtitle: localizationKeys('signIn.protectCheck.subtitle'),
     loading: localizationKeys('signIn.protectCheck.loading'),
     retryButton: localizationKeys('signIn.protectCheck.retryButton'),
+    restartButton: localizationKeys('signIn.protectCheck.restartButton'),
+    referenceLabel: localizationKeys('signIn.protectCheck.referenceLabel'),
   },
   signUp: {
     title: localizationKeys('signUp.protectCheck.title'),
     subtitle: localizationKeys('signUp.protectCheck.subtitle'),
     loading: localizationKeys('signUp.protectCheck.loading'),
     retryButton: localizationKeys('signUp.protectCheck.retryButton'),
+    restartButton: localizationKeys('signUp.protectCheck.restartButton'),
+    referenceLabel: localizationKeys('signUp.protectCheck.referenceLabel'),
   },
 };
 
@@ -36,7 +41,9 @@ type ProtectCheckCardProps = {
 };
 
 export const ProtectCheckCard = ({ flow, runner }: ProtectCheckCardProps) => {
-  const { containerRef, isRunning, isWidgetVisible, error, retry } = runner;
+  const { containerRef, isRunning, isWidgetVisible, error, errorCode, referenceId, willRestart, retry } = runner;
+  // What the user quotes to support: the attempt id identifies the attempt, the code the failure.
+  const reference = [referenceId, errorCode].filter(Boolean).join(' · ');
   const { t } = useLocalizations();
   const keys = localizationKeysByFlow[flow];
 
@@ -81,8 +88,35 @@ export const ProtectCheckCard = ({ flow, runner }: ProtectCheckCardProps) => {
             {error ? (
               <Button
                 onClick={retry}
-                localizationKey={keys.retryButton}
+                localizationKey={willRestart ? keys.restartButton : keys.retryButton}
               />
+            ) : null}
+            {error && reference ? (
+              <Col
+                elementDescriptor={descriptors.protectCheckReferenceBox}
+                gap={1}
+                sx={{ alignItems: 'center' }}
+              >
+                <Text
+                  elementDescriptor={descriptors.protectCheckReferenceLabel}
+                  variant='caption'
+                  colorScheme='secondary'
+                  localizationKey={keys.referenceLabel}
+                />
+                <Text
+                  elementDescriptor={descriptors.protectCheckReference}
+                  variant='caption'
+                  colorScheme='secondary'
+                  sx={theme => ({
+                    fontFamily: theme.fonts.$buttons,
+                    userSelect: 'all',
+                    wordBreak: 'break-all',
+                    textAlign: 'center',
+                  })}
+                >
+                  {reference}
+                </Text>
+              </Col>
             ) : null}
           </Col>
         </Card.Content>

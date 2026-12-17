@@ -170,6 +170,8 @@ function SignUpStartInternal(): JSX.Element {
       .catch(err => {
         /* Clear ticket values when an error occurs in the initial sign up attempt */
         formState.ticket.setValue('');
+        status.setIdle();
+        card.setIdle();
         handleError(err, [], card.setError);
       })
       .finally(() => {

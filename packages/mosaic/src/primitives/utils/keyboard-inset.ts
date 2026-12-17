@@ -59,13 +59,6 @@ export function measureKeyboardInset(): number {
   return Math.max(0, Math.round(layoutHeight - (viewport.height + viewport.offsetTop)));
 }
 
-function publish(): void {
-  const inset = measureKeyboardInset();
-  const offset = inset > 0 ? Math.round(Math.max(0, window.visualViewport?.offsetTop ?? 0)) : 0;
-  document.documentElement.style.setProperty(PROPERTY, `${inset}px`);
-  document.documentElement.style.setProperty(OFFSET_PROPERTY, `${offset}px`);
-}
-
 /**
  * Starts publishing the inset, refcounted so stacked dialogs share one set of listeners and the
  * last one to close tears them down. Returns a no-op where `visualViewport` is unavailable, which
@@ -86,12 +79,37 @@ export function acquireKeyboardInset(): () => void {
     fixedBoxProbe = document.createElement('div');
     fixedBoxProbe.style.cssText = 'position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none';
     document.body.appendChild(fixedBoxProbe);
+    let previousInset: number | undefined;
+    let previousOffset: number | undefined;
+    let frame: number | undefined;
+    const publish = () => {
+      frame = undefined;
+      const inset = measureKeyboardInset();
+      const offset = inset > 0 ? Math.round(Math.max(0, viewport.offsetTop)) : 0;
+      const style = document.documentElement.style;
+      if (inset !== previousInset) {
+        style.setProperty(PROPERTY, `${inset}px`);
+        previousInset = inset;
+      }
+      if (offset !== previousOffset) {
+        style.setProperty(OFFSET_PROPERTY, `${offset}px`);
+        previousOffset = offset;
+      }
+    };
+    const schedule = () => {
+      frame ??= requestAnimationFrame(publish);
+    };
     publish();
-    viewport.addEventListener('resize', publish);
-    viewport.addEventListener('scroll', publish);
+    viewport.addEventListener('resize', schedule);
+    viewport.addEventListener('scroll', schedule);
+    window.addEventListener('resize', schedule);
     detach = () => {
-      viewport.removeEventListener('resize', publish);
-      viewport.removeEventListener('scroll', publish);
+      viewport.removeEventListener('resize', schedule);
+      viewport.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
       smallViewportProbe?.remove();
       smallViewportProbe = null;
       fixedBoxProbe?.remove();

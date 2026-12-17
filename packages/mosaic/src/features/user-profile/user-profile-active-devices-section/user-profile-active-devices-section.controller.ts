@@ -7,8 +7,8 @@ import type { DialogFocusTarget } from '../../../components/dialog';
 import { useListRemovalFocus } from '../../../hooks/use-list-removal-focus';
 import { useMessages } from '../../../localization';
 import type { ReverificationController } from '../../reverification';
-import type { UserProfileDevice } from './user-profile-active-devices.types';
 import type { ReadyActiveDevicesModel } from './user-profile-active-devices-section.model';
+import type { UserProfileDevice } from './user-profile-active-devices-section.types';
 
 export type UserProfileActiveDevicesControllerOptions = Omit<
   ReadyActiveDevicesModel,

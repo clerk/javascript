@@ -5,7 +5,7 @@ import type {
   ReferenceType,
   UseInteractionsReturn,
 } from '@floating-ui/react';
-import { createContext, type CSSProperties, useContext } from 'react';
+import { createContext, type CSSProperties } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 
@@ -33,11 +33,3 @@ export interface MenuContextValue {
 }
 
 export const MenuContext = createContext<MenuContextValue | null>(null);
-
-export function useMenuContext() {
-  const ctx = useContext(MenuContext);
-  if (!ctx) {
-    throw new Error('Menu compound components must be used within <Menu>');
-  }
-  return ctx;
-}

@@ -1,4 +1,4 @@
-import { type ChartSeries, resolveChartColor } from '../chart-series';
+import { assertUniqueKeys, type ChartSeries, resolveChartColor } from '../chart-series';
 
 /**
  * The positions a chart can paint. StyleX compiles to a static sheet and cannot write a rule per
@@ -37,13 +37,7 @@ export function bridgeSeries<TDatum>(series: readonly ChartSeries<TDatum>[]): Se
       `A chart paints at most ${SERIES_SLOTS.length} series, and got ${series.length}. Fold the smallest into one "Other" series.`,
     );
   }
-  const keys = new Set<string>();
-  for (const { key } of series) {
-    if (keys.has(key)) {
-      throw new Error(`Two chart series share the key "${key}". Give each series a unique key.`);
-    }
-    keys.add(key);
-  }
+  assertUniqueKeys(series);
   const positioned = series.map((entry, position) => ({
     key: slotKey(position),
     label: entry.label,

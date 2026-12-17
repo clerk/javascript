@@ -6,11 +6,16 @@ import React from 'react';
 import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import type { PopoverProps as HeadlessPopoverProps } from '../../primitives/popover';
 import { Popover as Primitive } from '../../primitives/popover';
+import { Provider } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
-import { ButtonContext } from '../button/button.context';
+import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
+import { CardContext } from '../card/card.context';
 import { InputContext } from '../input';
+import { InputGroupContext, InternalInputGroupContext } from '../input-group/input-group.context';
+import { TextContext } from '../text/text';
 import { sizes, styles } from './popover.styles';
 
 export type PopoverSize = 'sm' | 'md' | 'lg' | 'anchor';
@@ -67,6 +72,7 @@ const Description = React.forwardRef<HTMLParagraphElement, PopoverDescriptionPro
 
 function Positioner({ children, ...rest }: React.ComponentPropsWithoutRef<typeof Primitive.Positioner>) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null);
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- The warning names a component for developers, not for end users.
   useAccessibleNameWarning(node, { part: 'Popover.Popup', roles: ['dialog', 'alertdialog'], title: 'Popover.Title' });
 
   return (
@@ -102,18 +108,28 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         {...(ariaLabel == null ? {} : { 'aria-label': ariaLabel })}
         {...(ariaLabelledby == null ? {} : { 'aria-labelledby': ariaLabelledby })}
       >
-        <InputContext.Provider value={null}>
-          <ButtonContext.Provider value={null}>
-            <Primitive.Popup
-              ref={ref}
-              {...mergeStyleProps(
-                themeProps('popover-popup', { size }),
-                stylex.props(reset.base, styles.popup, sizes[size], xstyle),
-                rest,
-              )}
-            />
-          </ButtonContext.Provider>
-        </InputContext.Provider>
+        <Provider
+          values={[
+            [InputContext, null],
+            [InternalInputGroupContext, null],
+            [InputGroupContext, null],
+            [ButtonContext, null],
+            [CardContext, null],
+            [InternalButtonContext, null],
+            [AvatarContext, null],
+            [InternalAvatarStylesContext, null],
+            [TextContext, null],
+          ]}
+        >
+          <Primitive.Popup
+            ref={ref}
+            {...mergeStyleProps(
+              themeProps('popover-popup', { size }),
+              stylex.props(reset.base, styles.popup, sizes[size], xstyle),
+              rest,
+            )}
+          />
+        </Provider>
       </Positioner>
     </Primitive.Portal>
   );

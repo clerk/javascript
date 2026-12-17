@@ -8,6 +8,10 @@ import { LINK_PREFIX } from './url-params';
 import type { RoutingMode } from './use-mosaic-location';
 import { markSettled } from './window-location';
 
+/**
+ * Where a modal keeps its open page: `virtual` in memory, or `query` or `hash` in the URL, so the
+ * modal survives a reload and Back closes it. Modals can't use `path`.
+ */
 export type ModalRoutingMode = Exclude<RoutingMode, 'path'>;
 
 /**
@@ -56,6 +60,7 @@ export interface RouterAdapter {
   readUrl?: () => { pathname: string; search: string; hash: string };
 }
 
+/** The `routing` option of `<UIProvider>`. */
 export interface RoutingOptions {
   /**
    * The host router's location and navigation. Without it, the URL modes read and write

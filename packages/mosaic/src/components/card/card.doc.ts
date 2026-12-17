@@ -99,6 +99,12 @@ export default {
       slot: 'cl-card-footer',
     },
   },
+  exports: {
+    CardContext: {
+      description:
+        'Sets default props for every `Card.Root` inside it. A prop set on the card wins. A card nested in a card, or opened in a `Dialog` or `Popover`, does not inherit them.',
+    },
+  },
   playground: {
     part: 'Card.Root',
     defaults: {

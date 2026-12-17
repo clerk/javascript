@@ -1,5 +1,43 @@
 # @clerk/tanstack-react-start
 
+## 1.7.33
+
+### Patch Changes
+
+- Fix query parameters in Clerk redirects being JSON-quoted by TanStack Router. A redirect to `/dashboard?tab=1` previously arrived as `?tab=%221%22`; it now arrives as `?tab=1`. Clerk redirects are parsed by your router's `parseSearch` the same way as a URL loaded in the address bar, so routes with `validateSearch` receive the same values on a Clerk redirect as on a full page load (for example the number `1` rather than the string `"1"`). A route whose `validateSearch` turns such a value back into a string is still quoted by TanStack Router's default search serializer, as on any in-app navigation. ([#11293](https://github.com/clerk/javascript/pull/11293)) by [@brkalow](https://github.com/brkalow)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`cf2d54a`](https://github.com/clerk/javascript/commit/cf2d54a823919d88d14760d7699d215a91283548), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+  - @clerk/backend@3.39.1
+  - @clerk/react@6.22.2
+
+## 1.7.32
+
+### Patch Changes
+
+- Updated dependencies [[`d725d33`](https://github.com/clerk/javascript/commit/d725d337d72d1cdccc19f671cdd222e48571469c), [`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161), [`fef2c05`](https://github.com/clerk/javascript/commit/fef2c05e5f64273a82ba822d7ee0d408b3d143d7)]:
+  - @clerk/backend@3.39.0
+  - @clerk/shared@4.53.3
+  - @clerk/react@6.22.1
+
+## 1.7.31
+
+### Patch Changes
+
+- Updated dependencies [[`f68b298`](https://github.com/clerk/javascript/commit/f68b298561935941ad507775f6077b6f5861df1d), [`fe91546`](https://github.com/clerk/javascript/commit/fe91546bb5dc2feba8dd00c3d324cc9cfb48c9ce), [`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/react@6.22.0
+  - @clerk/shared@4.53.2
+  - @clerk/backend@3.38.1
+
+## 1.7.30
+
+### Patch Changes
+
+- Updated dependencies [[`688326d`](https://github.com/clerk/javascript/commit/688326d13c6c0f8801688f6c76e81e894c234735), [`1dbc513`](https://github.com/clerk/javascript/commit/1dbc5138d9c71df20d97b2319023714272b0e75c), [`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1)]:
+  - @clerk/backend@3.38.0
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+
 ## 1.7.29
 
 ### Patch Changes

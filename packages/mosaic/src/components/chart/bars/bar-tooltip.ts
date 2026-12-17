@@ -1,8 +1,8 @@
 import type { ActiveBar, BarIdentity, BarSection } from '../../../primitives/chart';
-import type { ChartSeries } from '../chart-series';
 import type { ChartTooltipData } from '../internal/chart-style';
 import type { SeriesBridge } from '../internal/series-bridge';
 import type { ChartFormat } from '../internal/use-chart-format';
+import type { SidedSeries } from './series-sides';
 
 /** The bars that keep full strength. A bar is active when it matches every field given. */
 export type BarChartHighlight = Readonly<{
@@ -50,18 +50,18 @@ export function barTooltip<TDatum>({
   format,
 }: Readonly<{
   active: ActiveBar<TDatum>;
-  series: readonly ChartSeries<TDatum>[];
+  series: readonly SidedSeries<TDatum>[];
   projection: Readonly<{ value: number; label?: string }> | undefined;
   format: ChartFormat;
 }>): ChartTooltipData<ActiveBar<TDatum>> | null {
   const positive = active.section === 'positive';
-  const inSection = series.flatMap(entry => {
+  const inSection = series.flatMap(({ series: entry, side }) => {
     const value = entry.value(active.datum);
     if (typeof value !== 'number' || !Number.isFinite(value)) {
       return [];
     }
     // A zero belongs to its series' side of the zero line, so a period lists every series it tracks.
-    const below = value < 0 || (value === 0 && entry.negative === true);
+    const below = value < 0 || (value === 0 && side === 'negative');
     if (below === positive) {
       return [];
     }

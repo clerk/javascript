@@ -2,7 +2,7 @@ import * as TextStories from './text.stories';
 
 # Text
 
-Text renders body copy in Mosaic. It renders as a `<p>` by default, forwards a ref to the underlying element, and themes its font-size and color through the `size` and `color` variants. Use the `render` prop when the copy belongs in a different element, such as a `<span>` inline.
+Text renders body copy in Mosaic. It renders as a `<p>` by default, forwards a ref to the underlying element, and themes its font-size and color through the `size` and `color` variants. Use [Span](/components/span) to keep the surrounding typography. Use `Text render={<span />}` when inline text needs its own size.
 
 ## Playground
 

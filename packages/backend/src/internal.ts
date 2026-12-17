@@ -1,5 +1,6 @@
 export { constants } from './constants';
 export { createRedirect } from './createRedirect';
+export { getPoppyResponse } from './getPoppyResponse';
 export type { RedirectFun } from './createRedirect';
 
 export type { CreateAuthenticateRequestOptions } from './tokens/factory';

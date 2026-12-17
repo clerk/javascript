@@ -4,6 +4,7 @@ const OVERFLOWING = '@container cl-middle-truncate (height > 1lh)' as const;
 
 export const styles = stylex.create({
   root: {
+    // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the inline clipping radius; the smallest nonzero radius token is larger.
     borderRadius: '2px',
     overflow: 'hidden',
     display: 'inline-flex',

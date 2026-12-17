@@ -4,8 +4,9 @@ import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
-import { useAutocompleteContext } from './autocomplete-context';
+import { AutocompleteContext } from './autocomplete-context';
 
 export type AutocompletePositionerProps = ComponentProps<'div'>;
 
@@ -13,7 +14,7 @@ export const AutocompletePositioner = React.forwardRef<HTMLDivElement, Autocompl
   function AutocompletePositioner(props, ref) {
     const { render, ...otherProps } = props;
     const { mounted, floatingContext, refs, floatingStyles, placement, getFloatingProps, elementsRef, labelsRef } =
-      useAutocompleteContext();
+      useRequiredContext(AutocompleteContext, 'Autocomplete.Root');
 
     const side = parsePlacement(placement).side;
 

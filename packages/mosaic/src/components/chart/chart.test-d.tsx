@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
 
-import { type ActiveBar, BarChart, type ChartSeries, type ChartTooltipData } from '.';
+import { type ActiveBar, BarChart, type ChartActive, type ChartSeries, type ChartTooltipData, LineChart } from '.';
 
 type Energy = { week: string; solar: number };
 type Growth = { week: string; signups: number };
@@ -81,6 +81,34 @@ test('the activate handler receives the typed active bar', () => {
       index={getWeek}
       series={sources}
       onActivate={bar => expectTypeOf(bar.datum).toEqualTypeOf<Energy>()}
+    />
+  );
+});
+
+test('a line chart takes the series of a bar chart and types its tooltip', () => {
+  void (
+    <LineChart.Root
+      aria-label='Energy'
+      data={energy}
+      index={getWeek}
+      series={sources}
+      tooltip={tooltip => {
+        expectTypeOf(tooltip).toEqualTypeOf<ChartTooltipData<ChartActive<Energy>>>();
+        return tooltip.active.datum.solar;
+      }}
+    />
+  );
+});
+
+test('a line chart draws no Canvas, so it takes no Canvas error handler', () => {
+  void (
+    <LineChart.Root
+      aria-label='Energy'
+      data={energy}
+      index={getWeek}
+      series={sources}
+      // @ts-expect-error Only a bar chart paints on Canvas.
+      onRenderError={() => {}}
     />
   );
 });

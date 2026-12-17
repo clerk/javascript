@@ -133,6 +133,15 @@ const BAR_STATE_ATTRIBUTES = ['data-series', 'data-inactive', 'data-projection']
 
 export type BarStyleElement = HTMLElement | SVGElement;
 
+export function subscribeToBarClass(bar: BarStyleElement | null, onChange: () => void) {
+  if (!bar) {
+    return () => {};
+  }
+  const observer = new MutationObserver(onChange);
+  observer.observe(bar, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
 function readPixels(value: string, fallback: number) {
   const pixels = Number.parseFloat(value);
   return value.trim().endsWith('px') && Number.isFinite(pixels) ? pixels : fallback;

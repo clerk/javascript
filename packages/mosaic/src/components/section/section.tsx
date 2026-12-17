@@ -15,7 +15,7 @@ import { sizes as typographySizes, styles as typographyStyles, truncationStyles 
 import { FeedbackBody, hasMessage, useHeldMessage, useMessageHeight } from '../../utils/feedback';
 import { withTruncatableLabel } from '../../utils/truncatable-label';
 import type { HeadingProps } from '../heading';
-import { Heading, useHeadingLevel } from '../heading';
+import { Heading, HeadingLevelContext } from '../heading';
 import { sectionNestedItemMarker } from './section.markers.stylex';
 import { styles } from './section.styles';
 
@@ -98,7 +98,7 @@ const Title = React.forwardRef<HTMLHeadingElement, SectionTitleProps>(function S
 ) {
   const setTitleId = React.useContext(SectionGroupContext);
   const generatedId = React.useId();
-  const level = useHeadingLevel();
+  const level = React.useContext(HeadingLevelContext);
   const id = idProp ?? (setTitleId ? `cl-section-${generatedId}-title` : undefined);
 
   useSafeLayoutEffect(() => {

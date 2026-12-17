@@ -19,6 +19,7 @@ beforeAll(async () => {
   const style = document.createElement('style');
   style.textContent = `
     .red { color: rgb(255, 0, 0); }
+    .capped { max-width: 32px; color: rgb(255, 0, 0); }
     .blue { color: rgb(0, 0, 255); }
     .series [data-series='value'], .series[data-series='value'] { color: rgb(0, 128, 0); }
     html.dark .themed { color: rgb(0, 0, 255); }
@@ -440,6 +441,38 @@ describe('resizing', () => {
 });
 
 describe('choosing a period with a pointer', () => {
+  it('keeps the cursor on a period with no values, without selecting it', async () => {
+    const onSelectionChange = vi.fn();
+    await render(
+      <Chart
+        data={months.map(month => (month.period === 'Feb' || month.period === 'Mar' ? { ...month, value: 0 } : month))}
+        onSelectionChange={onSelectionChange}
+        renderTooltip={active => active.category}
+      />,
+    );
+    const plot = surface().getBoundingClientRect();
+    const hover = (categoryIndex: number) =>
+      userEvent.hover(surface(), {
+        position: { x: centerOfCategory(categoryIndex).x - plot.left, y: plot.height / 2 },
+      });
+    const cursorCenter = () => {
+      const box = screen.queryByTestId('cursor')?.getBoundingClientRect();
+      return box ? Math.round(box.left + box.width / 2) : null;
+    };
+
+    await hover(0);
+    await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toEqual({ category: 'Jan', section: 'positive' });
+    for (const empty of [1, 2]) {
+      await hover(empty);
+      await expect.poll(cursorCenter).toBe(Math.round(centerOfCategory(empty).x));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(null);
+      await expect.poll(() => screen.queryByTestId('tooltip')).toBeNull();
+    }
+
+    await userEvent.unhover(surface());
+    await expect.poll(cursorCenter).toBeNull();
+  });
+
   it('selects the period under a mouse and clears it when the mouse leaves', async () => {
     const onSelectionChange = vi.fn<(selection: BarSelection | null) => void>();
     await render(<Chart onSelectionChange={onSelectionChange} />);
@@ -609,21 +642,49 @@ describe('the tooltip', () => {
     await expect.poll(() => screen.queryByTestId('tooltip')).toBeNull();
   });
 
-  it('opens on `side` at `sideOffset` from the period', async () => {
+  async function hoverPeriod(categoryIndex: number) {
+    const plot = surface().getBoundingClientRect();
+    await userEvent.hover(surface(), {
+      position: { x: centerOfCategory(categoryIndex).x - plot.left, y: plot.height - 4 },
+    });
+    await expect.poll(() => screen.queryByTestId('tooltip')?.style.visibility).toBe('');
+    return screen.getByTestId('tooltip');
+  }
+
+  function gapBeside(side: 'left' | 'right', bar: { left: number; right: number }, tooltip: Element) {
+    const box = tooltip.getBoundingClientRect();
+    return side === 'left' ? bar.left - box.right : box.left - bar.right;
+  }
+
+  it.each(['left', 'right'] as const)('opens on the %s at `sideOffset` from the side of the bar', async side => {
     await render(
       <Chart
-        width={800}
+        width={668}
+        barClassName='capped'
         renderTooltip={active => <div style={{ width: 120 }}>{active.category}</div>}
-        tooltip={{ side: 'left', sideOffset: 24 }}
+        tooltip={{ side, sideOffset: 24 }}
       />,
     );
-    const plot = surface().getBoundingClientRect();
-    await userEvent.hover(surface(), { position: { x: centerOfCategory(3).x - plot.left, y: plot.height - 4 } });
-    await expect.poll(() => screen.queryByTestId('tooltip')?.style.visibility).toBe('');
+    const tooltip = await hoverPeriod(3);
 
-    const tooltip = screen.getByTestId('tooltip');
-    expect(tooltip).toHaveAttribute('data-side', 'left');
-    expect(centerOfCategory(3).x - tooltip.getBoundingClientRect().right).toBeCloseTo(24, 0);
+    const center = centerOfCategory(3).x;
+    expect(tooltip).toHaveAttribute('data-side', side);
+    expect(gapBeside(side, { left: center - 16, right: center + 16 }, tooltip)).toBe(24);
+    await userEvent.unhover(surface());
+  });
+
+  it('opens 4px from the side of a bar that fills its band', async () => {
+    await render(
+      <Chart
+        width={668}
+        renderTooltip={active => <div style={{ width: 120 }}>{active.category}</div>}
+      />,
+    );
+    const tooltip = await hoverPeriod(3);
+
+    const center = centerOfCategory(3).x;
+    expect(tooltip).toHaveAttribute('data-side', 'right');
+    expect(gapBeside('right', { left: center - 36, right: center + 36 }, tooltip)).toBe(4);
     await userEvent.unhover(surface());
   });
 
@@ -676,20 +737,45 @@ describe('the tooltip', () => {
     );
   });
 
-  it('pins to the top of the boundary on a narrow plot', async () => {
-    await render(
-      <BoundedChart
-        width={380}
-        chartWidth={380}
-      />,
-    );
-    await focusPeriod(2);
+  describe('on a plot too narrow to fit it beside the selection', () => {
+    const barAt = (categoryIndex: number) => {
+      const band = (surface().getBoundingClientRect().width / months.length) * (1 - 0.28);
+      const { x } = centerOfCategory(categoryIndex);
+      return { left: x - band / 2, right: x + band / 2 };
+    };
 
-    const boundary = screen.getByTestId('boundary').getBoundingClientRect();
-    const tooltip = screen.getByTestId('tooltip').getBoundingClientRect();
-    expect(tooltip.left).toBe(boundary.left + 8);
-    expect(tooltip.top).toBe(boundary.top + 8);
-    expect(contains(boundary, tooltip)).toBe(true);
+    it.each([0, 1, 2, 3, 4, 5])('never covers the selected period, at position %i', async categoryIndex => {
+      await render(
+        <div style={{ paddingTop: 120 }}>
+          <BoundedChart
+            width={380}
+            chartWidth={380}
+          />
+        </div>,
+      );
+      const tooltip = await focusPeriod(categoryIndex);
+
+      const box = tooltip.getBoundingClientRect();
+      const bar = barAt(categoryIndex);
+      const boundary = screen.getByTestId('boundary').getBoundingClientRect();
+      const beside = box.right <= bar.left || box.left >= bar.right;
+      expect(beside || box.bottom <= surface().getBoundingClientRect().top).toBe(true);
+      expect(box.left).toBeGreaterThanOrEqual(boundary.left + 8);
+      expect(box.right).toBeLessThanOrEqual(boundary.right - 8);
+    });
+
+    it('goes below the plot without room above it', async () => {
+      await render(
+        <BoundedChart
+          width={380}
+          chartWidth={380}
+        />,
+      );
+      const tooltip = await focusPeriod(2);
+
+      expect(tooltip).toHaveAttribute('data-side', 'bottom');
+      expect(tooltip.getBoundingClientRect().top).toBeGreaterThanOrEqual(surface().getBoundingClientRect().bottom);
+    });
   });
 
   it('marks the tooltip as moving from the first change of period until it closes', async () => {

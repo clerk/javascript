@@ -2,9 +2,11 @@
 
 import React, { type CSSProperties } from 'react';
 
+import { DirectionContext, readingDirectionKeys } from '../direction-provider';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TableRowContext, type TableRowContextValue, useTableContext, useTableItem } from './table-context';
-import { focusIsInChildRows, isOwnClick, isRtl, openLink, type TableLink } from './table-dom';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, TableItemContext, TableRowContext, type TableRowContextValue } from './table-context';
+import { focusIsInChildRows, isOwnClick, openLink, type TableLink } from './table-dom';
 
 export interface TableRowProps extends ComponentProps<'tr'>, Partial<TableLink> {
   /** Removes the row from keyboard navigation, selection and its action. @default false */
@@ -15,20 +17,19 @@ export interface TableRowProps extends ComponentProps<'tr'>, Partial<TableLink> 
 
 export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(function TableRow(props, ref) {
   const { render, disabled = false, expandable = false, href, target, rel, download, onClick, ...otherProps } = props;
-  const table = useTableContext();
-  const item = useTableItem();
+  const direction = React.useContext(DirectionContext);
+  const table = useRequiredContext(TableContext, 'Table.Root');
+  const item = useRequiredContext(TableItemContext, 'Table.Body');
   const { value } = item;
   const { registerDisabled, registerInteractive } = table;
   const elementRef = React.useRef<HTMLTableRowElement | null>(null);
 
   const actionable = !disabled && (onClick !== undefined || href !== undefined);
   const canSelect = !disabled && table.selectionMode !== 'none';
-  const selected = table.selection.includes(value);
   const canExpand = table.tree && (item.hasChildren || expandable);
   const expanded = canExpand && table.expanded.includes(value);
   const hasSelection = table.selection.length > 0;
   const [rowHeaders, setRowHeaders] = React.useState<string[]>([]);
-  const rowHeaderIds = rowHeaders.length > 0 ? rowHeaders.join(' ') : undefined;
 
   const registerRowHeader = React.useCallback((id: string) => {
     setRowHeaders(ids => [...ids, id]);
@@ -38,13 +39,16 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
   React.useLayoutEffect(() => (actionable ? registerInteractive() : undefined), [actionable, registerInteractive]);
   React.useLayoutEffect(() => (disabled ? registerDisabled(value) : undefined), [disabled, value, registerDisabled]);
 
-  const toggleSelected = (options?: { range?: boolean }) => {
-    if (canSelect) {
-      table.toggleSelected(value, options);
-    }
-  };
+  const toggleSelected = React.useCallback(
+    (options?: { range?: boolean }) => {
+      if (canSelect) {
+        table.toggleSelected(value, options);
+      }
+    },
+    [canSelect, table, value],
+  );
 
-  const toggleExpanded = () => {
+  const toggleExpanded = React.useCallback(() => {
     if (!canExpand) {
       return;
     }
@@ -53,7 +57,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
       element.focus();
     }
     table.toggleExpanded(value);
-  };
+  }, [canExpand, expanded, table, value]);
 
   const runAction = (event: React.MouseEvent<HTMLTableRowElement>) => {
     onClick?.(event);
@@ -63,6 +67,33 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
   };
 
   const style: CSSProperties & Record<`--${string}`, number> = { '--table-row-depth': item.depth };
+
+  const rowContext = React.useMemo<TableRowContextValue>(
+    () => ({
+      disabled,
+      canSelect,
+      selected: table.selection.includes(value),
+      canExpand,
+      expanded,
+      toggleSelected,
+      toggleExpanded,
+      rowHeaderIds: rowHeaders.length > 0 ? rowHeaders.join(' ') : undefined,
+      registerRowHeader,
+    }),
+    [
+      disabled,
+      canSelect,
+      table.selection,
+      value,
+      canExpand,
+      expanded,
+      toggleSelected,
+      toggleExpanded,
+      rowHeaders,
+      registerRowHeader,
+    ],
+  );
+  const { selected, rowHeaderIds } = rowContext;
 
   const defaultProps = {
     'aria-labelledby': rowHeaderIds,
@@ -88,7 +119,6 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
         runAction(event);
       }
     },
-    // eslint-disable-next-line sonarjs/cognitive-complexity -- One pass over the row's keydown; each branch handles a separate key.
     onKeyDown: (event: React.KeyboardEvent<HTMLTableRowElement>) => {
       const element = event.currentTarget;
       const onRow = event.target === element;
@@ -107,7 +137,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
         event.preventDefault();
         toggleSelected({ range: event.shiftKey });
       } else if (onRow && canExpand) {
-        const [expandKey, collapseKey] = isRtl(element) ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+        const { nextKey: expandKey, previousKey: collapseKey } = readingDirectionKeys(direction);
         if ((event.key === expandKey && !expanded) || (event.key === collapseKey && expanded)) {
           event.preventDefault();
           toggleExpanded();
@@ -115,18 +145,6 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
       }
     },
   } satisfies DefaultProps<'tr'>;
-
-  const rowContext: TableRowContextValue = {
-    disabled,
-    canSelect,
-    selected,
-    canExpand,
-    expanded,
-    toggleSelected,
-    toggleExpanded,
-    rowHeaderIds,
-    registerRowHeader,
-  };
 
   const state = { selected, disabled, expanded, actionable };
 

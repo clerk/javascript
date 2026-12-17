@@ -46,19 +46,23 @@ export interface ChartSeries<TDatum> {
   label: string;
   /** A palette slot or a CSS color. There is no default by position. */
   color: ChartColor;
-  /** Reads the value from a row. Missing or non-finite values count as zero. */
+  /** Reads the value from a row. A missing or non-finite value counts as zero in a bar and leaves a gap in a line. */
   value: (datum: TDatum) => number | null | undefined;
   /** Shown in a tooltip on the legend item, which becomes focusable. */
   description?: string;
-  /**
-   * Drawn below the zero line, such as churn. The legend lists it after the series above zero, top
-   * to bottom as the bars draw, and the tooltip lists its zero values with the negative section.
-   * Default: `false`
-   */
-  negative?: boolean;
 }
 
-/** `square` mirrors a bar, `line` a line, `dashed` a projection. */
+export function assertUniqueKeys(series: readonly Readonly<{ key: string }>[]) {
+  const keys = new Set<string>();
+  for (const { key } of series) {
+    if (keys.has(key)) {
+      throw new Error(`Two chart series share the key "${key}". Give each series a unique key.`);
+    }
+    keys.add(key);
+  }
+}
+
+/** `square` mirrors a bar, `line` a line, `dashed` a projection or a dashed line. */
 export type ChartSwatch = 'square' | 'line' | 'dashed';
 
 /** What a legend shows. A `ChartSeries` is assignable to it. */

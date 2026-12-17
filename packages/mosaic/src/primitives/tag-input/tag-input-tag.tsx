@@ -5,7 +5,8 @@ import React, { useCallback, useEffect, useRef } from 'react';
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TagContext, useTagInputContext } from './tag-input-context';
+import { useRequiredContext } from '../utils/context';
+import { TagContext, TagInputContext } from './tag-input-context';
 
 export interface TagInputTagProps extends ComponentProps<'div'> {
   value: string;
@@ -14,7 +15,10 @@ export interface TagInputTagProps extends ComponentProps<'div'> {
 export const TagInputTag = React.forwardRef<HTMLDivElement, TagInputTagProps>(
   function TagInputTag(props, forwardedRef) {
     const { render, value: tagValue, ...otherProps } = props;
-    const { value, tags, disabled, remove, registerTag, onTagExited, navigateFromTag } = useTagInputContext();
+    const { value, tags, disabled, remove, registerTag, onTagExited, navigateFromTag } = useRequiredContext(
+      TagInputContext,
+      'TagInput.Root',
+    );
 
     const present = value.includes(tagValue);
     const invalid = tags.find(tag => tag.value === tagValue)?.invalid ?? false;

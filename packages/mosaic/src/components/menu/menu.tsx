@@ -276,6 +276,20 @@ export const MenuRadioItem = React.forwardRef<HTMLButtonElement, MenuRadioItemPr
   );
 });
 
+const INDICATOR_DEFAULTS = {
+  checked: {
+    enabled: { checked: true, disabled: false, readOnly: true, size: 'sm' },
+    disabled: { checked: true, disabled: true, readOnly: true, size: 'sm' },
+  },
+  unchecked: {
+    enabled: { checked: false, disabled: false, readOnly: true, size: 'sm' },
+    disabled: { checked: false, disabled: true, readOnly: true, size: 'sm' },
+  },
+} satisfies Record<
+  string,
+  Record<string, React.ContextType<typeof CheckboxContext> & React.ContextType<typeof RadioContext>>
+>;
+
 export type MenuCheckboxItemIndicatorProps = Omit<PrimitiveMenuCheckboxItemIndicatorProps, 'className' | 'style'> &
   MosaicStyleProps;
 
@@ -293,7 +307,9 @@ export const MenuCheckboxItemIndicator = React.forwardRef<HTMLSpanElement, MenuC
               {...props}
               {...inertProps(true)}
             >
-              <CheckboxContext.Provider value={{ checked, disabled, readOnly: true, size: 'sm' }}>
+              <CheckboxContext.Provider
+                value={INDICATOR_DEFAULTS[checked ? 'checked' : 'unchecked'][disabled ? 'disabled' : 'enabled']}
+              >
                 {props.children}
               </CheckboxContext.Provider>
             </span>
@@ -333,7 +349,9 @@ export const MenuRadioItemIndicator = React.forwardRef<HTMLSpanElement, MenuRadi
               {...props}
               {...inertProps(true)}
             >
-              <RadioContext.Provider value={{ checked, disabled, readOnly: true, size: 'sm' }}>
+              <RadioContext.Provider
+                value={INDICATOR_DEFAULTS[checked ? 'checked' : 'unchecked'][disabled ? 'disabled' : 'enabled']}
+              >
                 {props.children}
               </RadioContext.Provider>
             </span>

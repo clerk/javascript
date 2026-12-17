@@ -1,5 +1,37 @@
 # Change Log
 
+## 6.50.5
+
+### Patch Changes
+
+- Fix custom-scheme deep links (such as `myapp://callback?redirect=null`) losing the first occurrence of `null` when Clerk passes them to a custom `routerPush` or `routerReplace`. The router now receives the full URL unchanged. ([#11332](https://github.com/clerk/javascript/pull/11332)) by [@brkalow](https://github.com/brkalow)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+
+## 6.50.4
+
+### Patch Changes
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+
+## 6.50.3
+
+### Patch Changes
+
+- Updated dependencies [[`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/shared@4.53.2
+
+## 6.50.2
+
+### Patch Changes
+
+- Fix an issue where completing a sign-in or sign-up in a page without focus could send the user back to the sign-in page. It happened when the browser still held the context of an earlier session that had ended without a sign-out in that tab. ([#11202](https://github.com/clerk/javascript/pull/11202)) by [@mwickett](https://github.com/mwickett)
+
+- Updated dependencies [[`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3)]:
+  - @clerk/shared@4.53.1
+
 ## 6.50.1
 
 ### Patch Changes

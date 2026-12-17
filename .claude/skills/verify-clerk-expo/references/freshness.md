@@ -48,6 +48,8 @@ A remote lease runs a standalone Release build with the JS embedded, so there is
 
 `VERIFY_LOCAL_BUILD=standalone` makes a local lease build a standalone Release app in the working tree, with the JS embedded. `up` and `run` then start no watch build and no Metro, and the build key covers the JS inputs. Every JS edit then changes the key, so the next `up` or `run` builds again, and that build stops this worktree's Metro and watch build if a dev client left them running. Without `VERIFY_NATIVE_CACHE` it rebuilds the app natively. Unset, or set to `dev-client`, a local lease gets the dev client.
 
+`VERIFY_PREBUILT_APP=<path>` gives a local lease an app that is already built, a `.app` on iOS or an `.apk` on Android. When `up` or `run` needs a build, it copies that app in as the build and builds nothing, and it does not check that the app was built from the working tree. It fails with `NOT_READY` when the path does not exist. The `Expo E2E` workflow builds the standalone app once for each platform and passes it to the `up` of each test job this way.
+
 `VERIFY_NATIVE_CACHE=<directory>` keeps the app of a standalone build in `<directory>/<platform>-<fingerprint>/`. The fingerprint covers what decides the native build:
 
 - That platform's native inputs, listed under [What forces a native rebuild](#what-forces-a-native-rebuild).

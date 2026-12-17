@@ -1,36 +1,50 @@
 'use client';
 
-import { autoUpdate, flip, hide, offset, shift, size, useFloating } from '@floating-ui/react';
+import {
+  autoUpdate,
+  detectOverflow,
+  hide,
+  type Middleware,
+  offset,
+  type Placement,
+  shift,
+  size,
+  useFloating,
+} from '@floating-ui/react';
 import React from 'react';
 
 import { useTransition } from '../hooks/use-transition';
 import { Portal } from '../portal';
 import { type ComponentProps, type DefaultProps, Freeze, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { getWindow } from '../utils/dom';
 import { parsePlacement } from '../utils/side-offset';
-import { useChartContext, useSelectionContext } from './chart-context';
+import { ChartContext, SelectionContext } from './chart-context';
 import type { ChartActive } from './types';
 
-const PINNED_BELOW_PLOT_WIDTH = 416;
-
 type Side = 'left' | 'right';
+
+const opposite = { left: 'right', right: 'left' } as const;
 
 export type ChartTooltipProps<TActive extends ChartActive = ChartActive> = Omit<ComponentProps<'div'>, 'children'> & {
   /** Content for the selected category, such as an `ActiveBar` from a bar chart. Return null to hide the tooltip. */
   children: (active: TActive) => React.ReactNode;
-  /** The side tried first. The tooltip flips to the other side when this one does not fit. Default: 'right' */
+  /**
+   * The side tried first, then the other one. The tooltip goes above the plot when neither has room,
+   * or below it when there is no room above. Default: 'right'
+   */
   side?: Side;
-  /** Distance in px from the selected category's center. Default: 16 */
+  /** Gap in px between the selected marks and the tooltip. Default: 4 */
   sideOffset?: number;
   /** Space in px kept between the tooltip and the edges of `collisionBoundary`. Default: 8 */
   collisionPadding?: number;
   /** Element the tooltip stays inside. Default: the chart */
   collisionBoundary?: React.RefObject<HTMLElement | null>;
   /**
-   * Pins the tooltip to the top left of `collisionBoundary` instead of beside the selection.
-   * `'auto'` pins it while the plot is narrower than 416px. Default: 'auto'
+   * Pins the tooltip to the top left of `collisionBoundary`, where it can cover the selection.
+   * Default: false
    */
-  pinned?: boolean | 'auto';
+  pinned?: boolean;
 };
 
 type BoundaryRef = React.RefObject<HTMLElement | null>;
@@ -56,6 +70,31 @@ function boundaryReader(collisionBoundary: BoundaryRef | undefined, chartBoxRef:
   return () => collisionBoundary?.current ?? chartBoxRef.current ?? undefined;
 }
 
+/**
+ * Keeps the tooltip off the selected marks: beside them where the boundary has room, otherwise above
+ * the plot, or below it when the viewport has no room above.
+ */
+function clearOfSelection(getBoundary: () => Element | undefined, gap: number, padding: number): Middleware {
+  return {
+    name: 'clearOfSelection',
+    async fn(state) {
+      const { x, y, rects, placement, initialPlacement } = state;
+      const { reference, floating } = rects;
+      const inBoundary = await detectOverflow(state, { boundary: getBoundary(), padding });
+      const inViewport = await detectOverflow(state, { boundary: [], padding });
+      const fits = {
+        left: reference.x - gap - floating.width >= x + inBoundary.left,
+        right: reference.x + reference.width + gap + floating.width <= x + floating.width - inBoundary.right,
+      };
+      const preferred: Side = parsePlacement(initialPlacement).side === 'left' ? 'left' : 'right';
+      const side = [preferred, opposite[preferred]].find(candidate => fits[candidate]);
+      const above = reference.y - gap - floating.height >= y + inViewport.top;
+      const next: Placement = side ? `${side}-start` : above ? 'top' : 'bottom';
+      return next === placement ? {} : { reset: { placement: next } };
+    },
+  };
+}
+
 function tooltipMiddleware(
   getBoundary: () => Element | undefined,
   pinned: boolean,
@@ -64,8 +103,8 @@ function tooltipMiddleware(
 ) {
   return [
     offset(pinned ? 0 : sideOffset),
-    flip(() => ({ boundary: getBoundary(), padding, crossAxis: false })),
-    shift(() => ({ boundary: getBoundary(), padding, crossAxis: true })),
+    pinned ? null : clearOfSelection(getBoundary, sideOffset, padding),
+    shift(() => ({ boundary: getBoundary(), padding, crossAxis: pinned })),
     size(() => ({
       boundary: getBoundary(),
       padding,
@@ -86,15 +125,15 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   const {
     children,
     side = 'right',
-    sideOffset = 16,
+    sideOffset = 4,
     collisionPadding = 8,
     collisionBoundary,
-    pinned: pinnedProp = 'auto',
+    pinned = false,
     render,
     ...otherProps
   } = props;
-  const { registerTooltip, chartBoxRef } = useSelectionContext('Tooltip');
-  const { chart } = useChartContext('Tooltip');
+  const { registerTooltip, chartBoxRef } = useRequiredContext(SelectionContext, 'Chart.Selection');
+  const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
   const { plot, selected: active } = chart;
   const chartWidth = chart.size.width;
   const chartHeight = chart.size.height;
@@ -103,10 +142,11 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   const anchor = chart.tooltipAnchor;
   const content = active && anchor ? children(active) : null;
   const open = content !== null && content !== undefined;
-  const anchorX = anchor?.x;
+  const anchorLeft = anchor?.left;
+  const anchorRight = anchor?.right;
   const anchorY = anchor?.y;
+  const plotBottom = plot.y + plot.height;
 
-  const pinned = pinnedProp === 'auto' ? plot.width < PINNED_BELOW_PLOT_WIDTH : pinnedProp;
   const popupRef = React.useRef<HTMLDivElement | null>(null);
   const middleware = React.useMemo(
     () =>
@@ -138,7 +178,14 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
 
   React.useLayoutEffect(() => {
     const box = chartBoxRef.current;
-    if (anchorX === undefined || anchorY === undefined || !box || chartWidth <= 0 || chartHeight <= 0) {
+    if (
+      anchorLeft === undefined ||
+      anchorRight === undefined ||
+      anchorY === undefined ||
+      !box ||
+      chartWidth <= 0 ||
+      chartHeight <= 0
+    ) {
       return;
     }
     const getBoundingClientRect = () => {
@@ -147,11 +194,26 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
         const boundary = boundaryReader(collisionBoundary, chartBoxRef)()?.getBoundingClientRect() ?? chartRect;
         return new DOMRect(boundary.left + collisionPadding, boundary.top + collisionPadding, 0, 0);
       }
-      const x = Math.round((chartRect.left + (anchorX / chartWidth) * chartRect.width) * 2) / 2;
-      return new DOMRect(x, chartRect.top + (anchorY / chartHeight) * chartRect.height, 0, 0);
+      const scaleX = chartRect.width / chartWidth;
+      const left = chartRect.left + anchorLeft * scaleX;
+      const scaleY = chartRect.height / chartHeight;
+      const top = chartRect.top + anchorY * scaleY;
+      return new DOMRect(left, top, (anchorRight - anchorLeft) * scaleX, (plotBottom - anchorY) * scaleY);
     };
     refs.setReference({ getBoundingClientRect, contextElement: box });
-  }, [anchorX, anchorY, chartBoxRef, chartHeight, chartWidth, collisionBoundary, collisionPadding, pinned, refs]);
+  }, [
+    anchorLeft,
+    anchorRight,
+    anchorY,
+    chartBoxRef,
+    chartHeight,
+    chartWidth,
+    collisionBoundary,
+    collisionPadding,
+    pinned,
+    plotBottom,
+    refs,
+  ]);
 
   const { mounted, transitionProps } = useTransition({ open, ref: popupRef });
   const moving = useMoving(open, active?.datumIndex);

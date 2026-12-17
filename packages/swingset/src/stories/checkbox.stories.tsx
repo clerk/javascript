@@ -1,6 +1,7 @@
 import type { CheckboxProps } from '@clerk/mosaic/components/checkbox';
 import { Checkbox } from '@clerk/mosaic/components/checkbox';
 import { Field } from '@clerk/mosaic/components/field';
+import { Input } from '@clerk/mosaic/components/input';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -110,5 +111,26 @@ export function WithField() {
         </Field.Content>
       </Field.Root>
     </div>
+  );
+}
+
+export function RevealedContent() {
+  return (
+    <Field.Root orientation='horizontal'>
+      <Checkbox defaultChecked />
+      <Field.Content>
+        <Field.Label>Limit membership</Field.Label>
+        <Field.Description>Stop new members from joining once the limit is reached.</Field.Description>
+        <Field.Details>
+          <Field.Root>
+            <Field.Label>Maximum members</Field.Label>
+            <Input
+              type='number'
+              defaultValue={10}
+            />
+          </Field.Root>
+        </Field.Details>
+      </Field.Content>
+    </Field.Root>
   );
 }

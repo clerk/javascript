@@ -5,7 +5,7 @@ import type {
   ReferenceType,
   UseInteractionsReturn,
 } from '@floating-ui/react';
-import { createContext, type CSSProperties, type RefObject, useContext } from 'react';
+import { createContext, type CSSProperties, type RefObject } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 
@@ -49,33 +49,19 @@ export interface SelectContextValue {
   enabledValues: unknown[];
   /** Selects every enabled option, or clears them once all are selected. Disabled options keep their state. */
   toggleAll: () => void;
+  toggleAllDisabled: boolean;
   mounted: boolean;
   transitionProps: TransitionProps;
 }
 
 export const SelectContext = createContext<SelectContextValue | null>(null);
 
-export function useSelectContext() {
-  const ctx = useContext(SelectContext);
-  if (!ctx) {
-    throw new Error('Select compound components must be used within <Select.Root>');
-  }
-  return ctx;
-}
-
 export interface SelectHighlightContextValue {
   activeIndex: number | null;
   selectedValues: unknown[];
+  maxReached: boolean;
 }
 export const SelectHighlightContext = createContext<SelectHighlightContextValue | null>(null);
-
-export function useSelectHighlightContext() {
-  const ctx = useContext(SelectHighlightContext);
-  if (!ctx) {
-    throw new Error('Select.Item must be used within <Select>');
-  }
-  return ctx;
-}
 
 export interface SelectItemsContextValue {
   getItemProps: UseInteractionsReturn['getItemProps'];
@@ -89,11 +75,3 @@ export interface SelectItemsContextValue {
 }
 
 export const SelectItemsContext = createContext<SelectItemsContextValue | null>(null);
-
-export function useSelectItemsContext() {
-  const ctx = useContext(SelectItemsContext);
-  if (!ctx) {
-    throw new Error('Select.Item must be used within <Select.Root>');
-  }
-  return ctx;
-}

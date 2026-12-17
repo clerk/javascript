@@ -1,8 +1,8 @@
 import { logger } from '@clerk/shared/logger';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { MosaicLocation, SegmentParts } from './location';
-import type { Route, RouteParamsArgs, Router } from './router';
+import type { Route, RouteArgs, Router } from './router';
 import { createRouter } from './router';
 import type { RoutingConfig } from './router-adapter';
 import { useRoutingConfig } from './router-adapter';
@@ -11,9 +11,10 @@ import { isRouteName, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
 import type { SegmentCodec } from './url-location';
-import { createLinkCodec, createSegmentCodec, urlOf, urlWith } from './url-location';
+import { createLinkCodec, createSegmentCodec, urlOf, withParts } from './url-location';
+import { LINK_PREFIX, withReturnParams } from './url-params';
 import type { MosaicLocationOptions } from './use-mosaic-location';
-import { useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
+import { navigateTo, useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
 import { readWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
@@ -223,9 +224,44 @@ export function useRouter<Routes extends RouteTable = RouteTable>(): OwnerRouter
   );
 }
 
+// Takes params a flow has used up, such as an invitation's ticket, out of the page's query string.
+// It is one replace through the host's router, from where a write starts, so a router that keeps
+// its own location sees it; a `history.replaceState` from the feature would go around the adapter.
+// The other params and the hash are kept, and nothing is written when none of the names is in it.
+export function useRemoveQueryParams(): (names: ReadonlyArray<string>) => void {
+  const { replace, readUrl } = useRoutingConfig();
+  return useCallback(
+    names => {
+      navigateTo(
+        from => {
+          const params = new URLSearchParams(from.search);
+          const present = names.filter(name => params.has(name));
+          if (present.length === 0) {
+            return undefined;
+          }
+          present.forEach(name => params.delete(name));
+          return urlOf({ ...from, search: params.toString() });
+        },
+        true,
+        replace,
+        readUrl,
+      );
+    },
+    [replace, readUrl],
+  );
+}
+export interface ReturnUrlOptions {
+  // What the redirect has to bring back in the query string, such as the redirect URLs sign-up
+  // lands on afterwards. Where it goes depends on whose page the return opens, which the caller
+  // need not know. A path owner's return opens a page under its own base, so this is the whole
+  // query. In every other mode the return opens the host's page, so this is set on that page's
+  // query, and the params Clerk put on the page do not come back.
+  query?: URLSearchParams;
+}
+
 export interface ReturnUrl<Routes extends RouteTable> {
   (): string;
-  <Name extends RouteName<Routes>>(name: Name, ...args: RouteParamsArgs<Routes[Name]>): string;
+  <Name extends RouteName<Routes>>(name: Name, ...args: RouteArgs<Routes[Name], ReturnUrlOptions>): string;
 }
 
 function returnCodec(
@@ -249,21 +285,29 @@ export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUr
   );
 
   return useMemo<ReturnUrl<Routes>>(
-    () => (name?: string, params?: Record<string, string | undefined>) => {
-      const page = readWindowUrl();
-      if (page === undefined) {
-        throw new Error(
-          '[Clerk] A return URL needs a browser window: call the function useReturnUrl returns from an event handler, not while rendering on the server.',
-        );
-      }
-      const target = name ?? router?.route;
-      const parts =
-        router === undefined || target === undefined
-          ? undefined
-          : routeParts(router.table, target, name === undefined ? router.params : params);
-      const url = codec === undefined || parts === undefined ? undefined : urlWith(codec, page, parts);
-      return `${window.location.origin}${url ?? urlOf(page)}`;
-    },
-    [codec, router],
+    () =>
+      (name?: string, params?: Record<string, string | undefined>, { query }: ReturnUrlOptions = {}) => {
+        const page = readWindowUrl();
+        if (page === undefined) {
+          throw new Error(
+            '[Clerk] A return URL needs a browser window: call the function useReturnUrl returns from an event handler, not while rendering on the server.',
+          );
+        }
+        const target = name ?? router?.route;
+        const parts =
+          router === undefined || target === undefined
+            ? undefined
+            : routeParts(router.table, target, name === undefined ? router.params : params);
+        const url = (codec === undefined || parts === undefined ? undefined : withParts(codec, page, parts)) ?? page;
+        if (query === undefined) {
+          return `${window.location.origin}${urlOf(url)}`;
+        }
+        const search =
+          routing === 'path'
+            ? query.toString()
+            : withReturnParams(url.search, query, [LINK_PREFIX, config.linkPrefix, config.queryPrefix]);
+        return `${window.location.origin}${urlOf({ ...url, search })}`;
+      },
+    [codec, router, routing, config],
   );
 }

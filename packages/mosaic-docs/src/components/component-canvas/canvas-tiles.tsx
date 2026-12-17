@@ -166,8 +166,10 @@ export const canvasTiles: Record<CanvasSlug, CanvasTile> = {
     name: 'Banner',
     demo: (
       <Banner.Root color='negative'>
-        <Banner.Label>Your payment failed</Banner.Label>
-        <Banner.Description>Update your card to keep your plan.</Banner.Description>
+        <Banner.Content>
+          <Banner.Label>Your payment failed</Banner.Label>
+          <Banner.Description>Update your card to keep your plan.</Banner.Description>
+        </Banner.Content>
       </Banner.Root>
     ),
   },

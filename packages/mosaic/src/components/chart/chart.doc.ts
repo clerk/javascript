@@ -16,7 +16,7 @@ import type { ChartPlotProps } from './chart-root';
 export default {
   name: 'BarChart',
   description:
-    'Styled charts on the headless `Chart` primitive. `BarChart.Root` takes rows, a category key and series that each name a color. With no children it draws the whole chart: the legend, a dotted grid, the bars with their projection and zero line, both axes, and a tooltip with one row per series behind a hover band. Children replace that layout: `BarChart.Legend` goes anywhere, and `BarChart.Plot` holds the drawn layers. Each axis reserves its own room beside the plot. The chart sets each series color, reflects `data-chart` and `data-state` (`ready`, `empty` or `error`), shows the empty state and offers a retry when the Canvas fails. A series color is a palette slot `1` to `6`, which reads `--cl-color-chart-<n>`, or any CSS color. The default slots are grays mixed from `--cl-color-neutral`. Its styles and palette ship in `@clerk/mosaic/chart.css`, not `styles.css`. Import that sheet into the same cascade layer as `styles.css`.',
+    'A styled stacked bar chart on the headless `Chart` primitive. `BarChart.Root` takes rows, a category key and series that each name a color. With no children it draws the whole chart: the legend, a dotted grid, the bars with their projection and zero line, both axes, and a tooltip with one row per series behind a hover band. Children replace that layout: `BarChart.Legend` goes anywhere, and `BarChart.Plot` holds the drawn layers. Each axis reserves its own room beside the plot. The chart sets each series color, reflects `data-chart` and `data-state` (`ready`, `empty` or `error`), shows the empty state and offers a retry when the Canvas fails. A series color is a palette slot `1` to `6`, which reads `--cl-color-chart-<n>`, or any CSS color. The default slots are grays mixed from `--cl-color-neutral`. Its styles and palette ship in `@clerk/mosaic/chart.css`, not `styles.css`. Import that sheet into the same cascade layer as `styles.css`.',
   useFor: [
     'a stacked bar chart over a category or time axis',
     'bars with values above and below zero, such as sign-ups and churn',
@@ -84,7 +84,7 @@ export default {
         },
         series: {
           type: 'readonly ChartSeries<TDatum>[]',
-          doc: 'Stack order, bottom first: `{ key, label, color, value, description?, negative? }`. Define it at module level or memoize it.',
+          doc: 'Stack order, bottom first: `{ key, label, color, value, description? }`. Define it at module level or memoize it.',
         },
         'aria-label': { type: 'string', doc: 'Names the chart for assistive technology.' },
         highlight: {
@@ -147,7 +147,7 @@ export default {
     },
     'BarChart.Legend': {
       description:
-        'A `ul` of swatch and label pairs. Inside a chart it lists the chart series top to bottom as the bars draw (the stack above zero from its top, then `negative` series from the zero line down), then a labelled projection as a dashed entry, wherever the layout places it. Elsewhere it takes `items`, such as beside a skeleton. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
+        'A `ul` of swatch and label pairs. Inside a chart it lists the chart series top to bottom as the bars draw (the stack above zero from its top, then the series with no positive value from the zero line down), then a labelled projection as a dashed entry, wherever the layout places it. Elsewhere it takes `items`, such as beside a skeleton. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
       slot: 'cl-chart-legend',
       props: {
         items: {
@@ -246,7 +246,7 @@ export default {
       props: {
         cursor: { type: 'boolean', doc: 'Draws the hover band behind the bars.', default: 'true' },
         side: { type: "'left' | 'right'", doc: 'The side tried first.', default: "'right'" },
-        sideOffset: { type: 'number', doc: 'Distance in px from the period center.', default: '16' },
+        sideOffset: { type: 'number', doc: 'Gap in px between the selected bar and the tooltip.', default: '4' },
         collisionPadding: { type: 'number', doc: 'Space in px kept from the boundary edges.', default: '8' },
         collisionBoundary: {
           type: 'React.RefObject<HTMLElement | null>',
@@ -254,9 +254,9 @@ export default {
           default: 'the chart',
         },
         pinned: {
-          type: "boolean | 'auto'",
-          doc: 'Pins the tooltip to the top left of the boundary. `auto` below a 416px plot.',
-          default: "'auto'",
+          type: 'boolean',
+          doc: 'Pins the tooltip to the top left of the boundary, where it can cover the selection.',
+          default: 'false',
         },
       },
     },
@@ -287,7 +287,7 @@ export default {
       code: `
 const series: ChartSeries<Row>[] = [
   { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
-  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
+  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned },
 ];
 
 <BarChart.Root aria-label='Weekly growth' data={rows} index={getWeek} series={series} />
@@ -341,7 +341,7 @@ const series: ChartSeries<Row>[] = [
 `,
     },
   ],
-  related: ['Tooltip', 'EmptyState'],
+  related: ['LineChart', 'Tooltip', 'EmptyState'],
 } satisfies ComponentDoc<{
   'BarChart.Root': BarChartRootProps<unknown>;
   'BarChart.Plot': ChartPlotProps;

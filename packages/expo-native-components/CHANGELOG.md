@@ -1,5 +1,25 @@
 # @clerk/expo-native-components
 
+## 1.1.4
+
+### Patch Changes
+
+- `AuthView` uses `preferredEmailStrategy` for new sign-up email verifications when the instance enables that strategy for email verification. A verification already in progress keeps its current method. ([#11137](https://github.com/clerk/javascript/pull/11137)) by [@swolfand](https://github.com/swolfand)
+
+## 1.1.3
+
+### Patch Changes
+
+- Fix the Android `UserButton` profile closing right after it opens when the button was tapped before the native SDK finished loading. ([#11263](https://github.com/clerk/javascript/pull/11263)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Bump the bundled `clerk-ios` SDK from `1.8.0` to `1.8.1`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.8.1. ([#11259](https://github.com/clerk/javascript/pull/11259)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 1.1.2
+
+### Patch Changes
+
+- Stop removing the Clerk Android SDK's Kotlin standard library dependency. Gradle can now resolve the Kotlin standard library version the Clerk Android SDK requires, instead of the older version bundled with Expo and React Native. This prevents a `NoClassDefFoundError` crash at startup once the package moves to a Clerk Android SDK built with a newer Kotlin version. If your app forces an older `kotlin-stdlib` version, remove that override so the Clerk Android SDK gets the version it requires. ([#11222](https://github.com/clerk/javascript/pull/11222)) by [@seanperez29](https://github.com/seanperez29)
+
 ## 1.1.1
 
 ### Patch Changes

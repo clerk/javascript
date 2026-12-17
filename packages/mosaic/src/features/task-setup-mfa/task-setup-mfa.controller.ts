@@ -56,6 +56,7 @@ interface TaskContext {
   direction: FlowDirection;
   savedSetup?: AuthenticatorSetup;
   pending?: TaskAction;
+  frozenModel?: TaskSetupMfaReadyModel;
   resendSeconds: number;
   prepareAuthenticator: () => Promise<ResolvedFlow>;
   run: () => Promise<ResolvedFlow>;
@@ -70,7 +71,7 @@ type TaskEvent =
   | { type: 'EDIT_PHONE_NUMBER'; value: string }
   | { type: 'EDIT_CODE'; value: string }
   | { type: 'TICK' }
-  | { type: 'RUN'; key: TaskAction; run: () => Promise<ResolvedFlow> };
+  | { type: 'RUN'; key: TaskAction; model: TaskSetupMfaReadyModel; run: () => Promise<ResolvedFlow> };
 
 const { createMachine, assign, fromPromise } = setup<TaskContext, TaskEvent>();
 const REVERIFIABLE_ACTIONS: readonly TaskAction[] = ['sms', 'prepareAuthenticator'];
@@ -103,6 +104,7 @@ function settle(context: TaskContext, output: ResolvedFlow): Partial<TaskContext
     direction: 1,
     savedSetup: output.kind === 'authenticator' ? output.setup : context.savedSetup,
     pending: undefined,
+    frozenModel: undefined,
     resendSeconds: startsCountdown ? CODE_RESEND_SECONDS : context.resendSeconds,
   };
 }
@@ -110,9 +112,9 @@ function settle(context: TaskContext, output: ResolvedFlow): Partial<TaskContext
 function fail(context: TaskContext, error: unknown): Partial<TaskContext> {
   const flow = resolve(context);
   if (isReverificationCancelledError(error)) {
-    return { flow, pending: undefined };
+    return { flow, pending: undefined, frozenModel: undefined };
   }
-  return { flow: { ...flow, error: toLocalizableError(error) }, pending: undefined };
+  return { flow: { ...flow, error: toLocalizableError(error) }, pending: undefined, frozenModel: undefined };
 }
 
 const tick = { actions: assign(context => ({ resendSeconds: Math.max(0, context.resendSeconds - 1) })) };
@@ -210,7 +212,12 @@ const taskSetupMfaMachine = createMachine({
           target: 'busy',
           actions: assign((context, event) => {
             const flow = resolve(context);
-            return { flow: { ...flow, error: undefined }, pending: event.key, run: event.run };
+            return {
+              flow: { ...flow, error: undefined },
+              pending: event.key,
+              frozenModel: event.model,
+              run: event.run,
+            };
           }),
         },
       },
@@ -277,7 +284,7 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
 
   const run = (key: TaskAction, action: () => Promise<ResolvedFlow>) => {
     if (!isBusy) {
-      send({ type: 'RUN', key, run: action });
+      send({ type: 'RUN', key, model, run: action });
     }
   };
 
@@ -390,6 +397,7 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
     });
   };
 
+  const shown = context.frozenModel ?? model;
   const errorMessage = 'error' in flow && flow.error ? errorText(flow.error) : undefined;
   const sms = flow.kind === 'sms' ? flow : undefined;
   const authenticator = flow.kind === 'authenticator' ? flow : undefined;
@@ -401,7 +409,7 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
     applicationLogo: model.applicationLogo,
     reverification,
     select: {
-      methods: model.methods,
+      methods: shown.methods,
       pendingMethod: pending === 'prepareAuthenticator' ? 'authenticator' : undefined,
       errorMessage: flow.kind === 'select' ? errorMessage : undefined,
       onSelect: select,
@@ -409,7 +417,7 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
     sms: {
       step: sms?.step ?? 'select',
       direction: context.direction,
-      phoneNumbers: model.phones,
+      phoneNumbers: shown.phones,
       selectedPhoneId: sms?.selectedPhoneId ?? '',
       onSelectedPhoneIdChange: phoneId => send({ type: 'EDIT_PHONE_ID', value: phoneId }),
       onAddPhone: () => send({ type: 'ADD_PHONE' }),

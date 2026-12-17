@@ -9,11 +9,16 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { styles } from './flow.styles';
 
+type FlowAnimation = 'scale' | 'none';
+
+const FlowAnimationContext = React.createContext<FlowAnimation>('scale');
+
 export interface FlowRootProps<State> extends Omit<MosaicComponentProps<'div'>, 'children'> {
   /** Controlled value used to select the active step. */
   value: string;
   /** Direction of travel between steps. */
   direction?: FlowDirection;
+  animation?: FlowAnimation;
   /** Opaque state supplied to the active step. */
   state: State;
   children: (state: State) => React.ReactNode;
@@ -25,19 +30,25 @@ export interface FlowStepProps extends Omit<MosaicComponentProps<'div'>, 'id'> {
 }
 
 function FlowRoot<State>(
-  { value, direction, state, render, xstyle, children, ...rest }: FlowRootProps<State>,
+  { value, direction, animation = 'scale', state, render, xstyle, children, ...rest }: FlowRootProps<State>,
   ref: React.ForwardedRef<HTMLDivElement>,
 ): React.JSX.Element {
   return (
-    <HeadlessFlow.Root
-      {...mergeStyleProps(themeProps('flow-root', { value }), stylex.props(reset.base, styles.root, xstyle), rest)}
-      ref={ref}
-      render={render}
-      value={value}
-      direction={direction}
-    >
-      {children(state)}
-    </HeadlessFlow.Root>
+    <FlowAnimationContext.Provider value={animation}>
+      <HeadlessFlow.Root
+        {...mergeStyleProps(
+          themeProps('flow-root', { value, animation }),
+          stylex.props(reset.base, styles.root, animation === 'scale' && styles.rootScale, xstyle),
+          rest,
+        )}
+        ref={ref}
+        render={render}
+        value={value}
+        direction={direction}
+      >
+        {children(state)}
+      </HeadlessFlow.Root>
+    </FlowAnimationContext.Provider>
   );
 }
 
@@ -52,11 +63,12 @@ const Step = React.forwardRef<HTMLDivElement, FlowStepProps>(function FlowStep(
   { ids, render, xstyle, children, ...rest },
   ref,
 ) {
+  const animation = React.useContext(FlowAnimationContext);
   return (
     <HeadlessFlow.Step
       {...mergeStyleProps(
         themeProps('flow-step', { step: ids[0] }),
-        stylex.props(reset.base, styles.step, xstyle),
+        stylex.props(reset.base, styles.step, animation === 'scale' && styles.stepScale, xstyle),
         rest,
       )}
       ref={ref}

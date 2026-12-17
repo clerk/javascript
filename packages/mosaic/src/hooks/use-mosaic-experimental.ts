@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
 export interface MosaicExperimental {
   /**
@@ -8,12 +8,18 @@ export interface MosaicExperimental {
    * @default false
    */
   newProfiles?: boolean;
+  /**
+   * Opens Mosaic's own create organization modal from `OrganizationSwitcher`, instead of Clerk's.
+   *
+   * @default false
+   */
+  newCreateOrganization?: boolean;
+  /**
+   * Opens Mosaic's own invite members modal from `OrganizationSwitcher`, instead of Clerk's.
+   *
+   * @default false
+   */
+  newInviteMembers?: boolean;
 }
 
-const MosaicExperimentalContext = createContext<MosaicExperimental>({});
-
-export const MosaicExperimentalProvider = MosaicExperimentalContext.Provider;
-
-export function useMosaicExperimental(): MosaicExperimental {
-  return useContext(MosaicExperimentalContext);
-}
+export const MosaicExperimentalContext = createContext<MosaicExperimental>({});

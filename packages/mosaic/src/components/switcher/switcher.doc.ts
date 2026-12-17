@@ -57,7 +57,14 @@ export default {
       slot: 'cl-switcher-trigger',
       props: {
         avatar: { type: 'ReactNode', doc: "The lead's mark, such as a `Switcher.BadgedAvatar`." },
-        name: { type: 'string', doc: "The lead's name. Leave it out for the avatar-only trigger." },
+        name: {
+          type: 'string',
+          doc: "The lead's name. Leave it out for the avatar-only trigger, which draws no focus ring of its own: set `focusRing` on its avatar.",
+        },
+        description: {
+          type: 'string',
+          doc: 'A second line under the name, such as the organization the account is on. Needs `name`.',
+        },
         badge: { type: 'string', doc: 'A plan or status label beside the name.' },
         badgeId: { type: 'string', doc: 'Set as `data-badge-id` on the badge.' },
         shape: {
@@ -87,7 +94,14 @@ export default {
       props: {
         avatar: { type: 'ReactNode', doc: 'The leading mark.' },
         title: { type: 'string', doc: 'The name, on one line.' },
-        description: { type: 'string', doc: 'A second line, such as an email address.' },
+        titleBadge: {
+          type: 'ReactNode',
+          doc: 'A small mark beside the title, such as the avatar of the organization the account is on.',
+        },
+        description: {
+          type: 'ReactNode',
+          doc: 'A second line, such as an email address. It truncates at its end; pass a `MiddleTruncate` to keep the end of the line visible instead.',
+        },
       },
     },
     'Switcher.Avatar': {
@@ -98,16 +112,32 @@ export default {
         imageUrl: { type: 'string', doc: 'The image.' },
         shape: { type: "'circle' | 'square'", doc: 'Circle for a person, square for an organization.' },
         size: { type: "'xs' | 'sm' | 'md' | 'lg' | 'fit'", doc: 'Box size. `fit` fills the parent.' },
+        focusRing: {
+          type: 'boolean',
+          doc: 'Draws the keyboard focus ring around the avatar while the `Switcher.Trigger` it sits in has focus. Set it in a trigger with no `name`.',
+          default: 'false',
+        },
       },
     },
     'Switcher.BadgedAvatar': {
-      description: "An organization's square avatar with a person's round avatar cut into its corner.",
+      description:
+        "An organization's square avatar with a person's round avatar cut into its corner, or the other way round with `shape='circle'`.",
       slot: 'cl-switcher-avatar',
       props: {
         name: { type: 'string', doc: 'The lead name.' },
         imageUrl: { type: 'string', doc: 'The lead image.' },
-        badge: { type: '{ name: string; imageUrl?: string }', doc: 'The person in the corner.' },
+        badge: { type: '{ name: string; imageUrl?: string }', doc: 'The person or organization in the corner.' },
         size: { type: "'sm' | 'md'", doc: 'Box size.' },
+        shape: {
+          type: "'circle' | 'square'",
+          doc: "The lead's shape: `square` for an organization badged with a person, `circle` for a person badged with an organization.",
+          default: "'square'",
+        },
+        focusRing: {
+          type: 'boolean',
+          doc: 'Draws the keyboard focus ring around the lead avatar while the `Switcher.Trigger` it sits in has focus, with the badge over it. Set it in a trigger with no `name`.',
+          default: 'false',
+        },
       },
     },
     'Switcher.Group': {

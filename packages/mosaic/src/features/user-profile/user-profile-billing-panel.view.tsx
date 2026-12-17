@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { Panel } from '../../components/panel';
+import { useMessages } from '../../localization';
 import { themeProps } from '../../props';
 import type {
   UserProfileBillingHistoryItem,
@@ -46,10 +47,11 @@ export function UserProfileBillingPanelView({
   onBillingHistoryPageSizeChange,
   onViewInvoice,
 }: UserProfileBillingPanelViewProps): ReactElement {
+  const m = useMessages('userProfile');
   return (
     <Panel.Root render={<div {...themeProps('user-profile-billing-panel')} />}>
       <Panel.Body>
-        <Panel.Title>Billing</Panel.Title>
+        <Panel.Title>{m.pages.billing}</Panel.Title>
         <Panel.Sections>
           <UserProfileSubscriptionSectionView
             subscription={subscription}

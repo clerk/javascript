@@ -94,12 +94,17 @@ export const shapes = stylex.create({
 // size — the box and radius come from `mediaSizes`; font-size is ~0.4x the box, the ceiling at which
 // two initials still clear the circle's clip.
 export const sizes = stylex.create({
+  // eslint-disable-next-line mosaic/use-style-tokens -- Initials are sized to fit the avatar box, independently of the body text scale.
   xs: { fontSize: '0.625rem' },
+  // eslint-disable-next-line mosaic/use-style-tokens -- Initials are sized to fit the avatar box, independently of the body text scale.
   sm: { fontSize: '0.8125rem' },
+  // eslint-disable-next-line mosaic/use-style-tokens -- Initials are sized to fit the avatar box, independently of the body text scale.
   md: { fontSize: '0.9375rem' },
+  // eslint-disable-next-line mosaic/use-style-tokens -- Initials are sized to fit the avatar box, independently of the body text scale.
   lg: { fontSize: '1.125rem' },
   fit: {
     '--_cl-media-radius': radiusVars['--cl-radius-md'],
+    // eslint-disable-next-line mosaic/use-style-tokens -- Initials are sized to fit the avatar box, independently of the body text scale.
     fontSize: '0.75rem',
     height: '100%',
     width: '100%',

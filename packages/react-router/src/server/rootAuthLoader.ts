@@ -1,8 +1,9 @@
 import type { RequestState } from '@clerk/backend/internal';
 import type { LoaderFunctionArgs } from 'react-router';
+import { data } from 'react-router';
 
 import { invalidRootLoaderCallbackReturn } from '../utils/errors';
-import { authFnContext, requestStateContext } from './clerkMiddleware';
+import { requestStateContext } from './clerkMiddleware';
 import type {
   AdditionalStateOptions,
   LoaderFunctionArgsWithAuth,
@@ -42,9 +43,6 @@ async function processRootAuthLoader(
   additionalState: AdditionalStateOptions,
   handler?: RootAuthLoaderCallback,
 ): Promise<LoaderFunctionReturn> {
-  const hasMiddleware = IsOptIntoMiddleware(args.context) && !!args.context.get(authFnContext);
-  const includeClerkHeaders = !hasMiddleware;
-
   if (!handler) {
     // if the user did not provide a handler, simply inject requestState into an empty response
     const { clerkState } = getResponseClerkState(requestState, args.context, additionalState);
@@ -69,36 +67,19 @@ async function processRootAuthLoader(
       }
       // clone and try to inject requestState into all json-like responses
       // if this fails, the user probably didn't return a json object or a valid json string
-      return injectRequestStateIntoResponse(
-        handlerResult,
-        requestState,
-        args.context,
-        additionalState,
-        includeClerkHeaders,
-      );
+      return injectRequestStateIntoResponse(handlerResult, requestState, args.context, additionalState);
     } catch {
       throw new Error(invalidRootLoaderCallbackReturn);
     }
   }
+
+  // If the return value of the user's handler is null, a plain object or data(), return it with streaming support
+  const { clerkState } = getResponseClerkState(requestState, args.context, additionalState);
 
   if (isDataWithResponseInit(handlerResult)) {
-    try {
-      // clone and try to inject requestState into all json-like responses
-      // if this fails, the user probably didn't return a json object or a valid json string
-      return injectRequestStateIntoResponse(
-        new Response(JSON.stringify(handlerResult.data), handlerResult.init ?? undefined),
-        requestState,
-        args.context,
-        additionalState,
-        includeClerkHeaders,
-      );
-    } catch {
-      throw new Error(invalidRootLoaderCallbackReturn);
-    }
+    const handlerData = typeof handlerResult.data === 'object' ? handlerResult.data : null;
+    return data({ ...handlerData, ...clerkState }, handlerResult.init ?? undefined);
   }
-
-  // If the return value of the user's handler is null or a plain object, return plain object with streaming support
-  const { clerkState } = getResponseClerkState(requestState, args.context, additionalState);
 
   return {
     ...(handlerResult ?? {}),

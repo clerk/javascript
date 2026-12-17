@@ -1,145 +1,231 @@
-import type { Ref } from 'react';
+import type { SignInNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import type { ReactNode } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
-import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { FlowDirection } from '../../components/flow';
-import type { FieldFeedback, UseFormResult } from '../../components/form';
-import type { AuthFlowSubmitEvent, AuthFlowValues } from '../auth-flow/auth-flow.types';
-import type { SignUpFields, SignUpLegalConsent } from '../sign-up/sign-up.types';
+import type { UseFormResult } from '../../components/form';
+import type { SignInFactorOneModel, SignInFactorTwoModel } from './sign-in.model';
+import type { SignInRoute } from './sign-in.routes';
 
-export type SignInFactor =
-  | { id: string; stage: 'first'; strategy: 'password' }
-  | { id: string; stage: 'first' | 'second'; strategy: 'passkey' }
-  | { id: string; stage: 'first' | 'second'; strategy: 'email_code'; emailAddressId: string; identifier: string }
-  | { id: string; stage: 'first' | 'second'; strategy: 'email_link'; emailAddressId: string; identifier: string }
-  | { id: string; stage: 'first' | 'second'; strategy: 'phone_code'; phoneNumberId: string; identifier: string }
-  | { id: string; stage: 'second'; strategy: 'totp' | 'backup_code' }
-  | {
-      id: string;
-      stage: 'first';
-      strategy: 'reset_password_email_code' | 'reset_password_phone_code';
-      identifier: string;
-    };
+/** A first factor factor-one draws, with its identity, what its screen shows and what its requests send. */
+export type SignInMethod =
+  | { id: string; strategy: 'password' }
+  | { id: string; strategy: 'email_code'; emailAddressId: string; identifier: string }
+  | { id: string; strategy: 'phone_code'; phoneNumberId: string; identifier: string };
 
-export type SignInProvider = AuthProvider;
+export type SignInCodeMethod = Extract<SignInMethod, { strategy: 'email_code' | 'phone_code' }>;
 
-export type SignInValues = AuthFlowValues;
+/** A second factor factor-two or the new-device check draws, with its identity and what its requests send. */
+export type SignInFactorTwoMethod =
+  | { id: string; strategy: 'totp' }
+  | { id: string; strategy: 'backup_code' }
+  | SignInCodeMethod;
 
-export type SignInSubmitEvent = AuthFlowSubmitEvent;
+export type SignInStatus = SignInNextStep['type'];
 
-export type SignInActionBlockedDetails = AuthActionBlockedDetails;
+export type SignInResult = {
+  startingMethod: SignInMethod | null;
+  methods: readonly SignInMethod[];
+  /** True when the sign-in needs a first factor and FAPI listed none. A listed factor with no screen yet keeps it false. */
+  noMethods: boolean;
+  /**
+   * The second factors factor-two or the new-device check draws, in legacy's list order, the one they open on, and
+   * whether their cards say the sign-in comes from a new device.
+   */
+  factorTwo: {
+    startingMethod: SignInFactorTwoMethod | null;
+    methods: readonly SignInFactorTwoMethod[];
+    showsNewDeviceNotice: boolean;
+  };
+} & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 
-export type SignInEmailLinkStatus = AuthEmailLinkStatusValue;
+export type SignInNext =
+  | { type: 'route'; route: Exclude<SignInRoute, 'start'> }
+  | { type: 'finish'; sessionId: string }
+  | { type: 'stay' };
 
-export type SignInIdentifierField = 'email' | 'email-or-username' | 'username' | 'phone';
+/**
+ * Sign-in's screens: start, then factor-one's card for its method, or the method list, help or no-methods screen, then
+ * the same for factor-two and the new-device check, which share their screens. `loading` shows when a finished sign-in
+ * has no card to come back to.
+ */
+export type SignInScreen =
+  | 'start'
+  | 'password'
+  | 'code'
+  | 'methods'
+  | 'help'
+  | 'noMethods'
+  | 'factorTwoCode'
+  | 'factorTwoBackupCode'
+  | 'factorTwoMethods'
+  | 'factorTwoHelp'
+  | 'loading';
 
-export type SignInStep =
-  | {
-      kind: 'identifier';
-      field?: SignInIdentifierField;
-      nextField?: SignInIdentifierField;
-      lastUsed?: boolean;
-      password?: boolean;
-    }
-  | {
-      kind: 'identifier';
-      field: 'phone';
-      channel: SignInProvider;
-      flow?: 'sign-in' | 'sign-up';
-      legalConsent?: SignUpLegalConsent;
-    }
-  | { kind: 'credential'; credential: 'password'; identifier: string }
-  | { kind: 'credential'; credential: 'backup-code'; identifier: string; resetting?: boolean }
-  | { kind: 'credential'; credential: 'passkey'; identifier?: string }
-  | {
-      kind: 'code';
-      purpose:
-        | 'first-factor'
-        | 'second-factor'
-        | 'client-trust'
-        | 'sso-bypass'
-        | 'reset-password'
-        | 'verify-email'
-        | 'verify-phone';
-      channel: 'email' | 'phone' | 'totp';
-      identifier?: string;
-      provider?: string;
-      resetting?: boolean;
-    }
-  | {
-      kind: 'choice';
-      purpose: 'methods';
-      options: readonly SignInFactor[];
-      canGoBack?: boolean;
-    }
-  | { kind: 'choice'; purpose: 'reset-methods'; options: readonly SignInFactor[] }
-  | { kind: 'choice'; purpose: 'enterprise-connections'; options: readonly SignInProvider[] }
-  | { kind: 'choice'; purpose: 'accounts'; options: readonly SignInAccount[] }
-  | { kind: 'choice'; purpose: 'wallets'; options: readonly SignInProvider[]; loading?: boolean }
-  | { kind: 'notice'; purpose: 'help' }
-  | { kind: 'notice'; purpose: 'forgot-password'; identifier: string }
-  | { kind: 'notice'; purpose: 'no-methods' | 'password-compromised' | 'enterprise-sso' | 'start-over' | 'loading' }
-  | { kind: 'notice'; purpose: 'protect-check'; challenge: boolean }
-  | { kind: 'notice'; purpose: 'action-blocked'; details?: SignInActionBlockedDetails }
-  | { kind: 'notice'; purpose: 'email-link'; identifier: string; newDevice?: boolean }
-  | { kind: 'notice'; purpose: 'email-link-status'; status: SignInEmailLinkStatus; flow: 'sign-in' | 'sign-up' }
-  | { kind: 'notice'; purpose: 'verify-email-link'; identifier: string }
-  | { kind: 'notice'; purpose: 'restricted' | 'waitlist' }
-  | { kind: 'new-password'; reason: 'forgot' | 'required' }
-  | {
-      kind: 'sign-up';
-      purpose?: 'start' | 'continue';
-      fields: SignUpFields;
-      nextField?: 'emailAddress' | 'phoneNumber';
-      legalConsent?: SignUpLegalConsent;
-    };
+/** The screens that open over a factor's card. */
+export type SignInOverlay = 'methods' | 'help';
 
-export interface SignInAccount {
-  id: string;
-  name: string;
+export type SignInIdentifierField = 'email' | 'username' | 'email-or-username';
+
+export interface SignInScreenFlow {
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onSubmit: () => void;
+  onNext: (result: SignInResult) => void;
+}
+
+/** What the flow gives factor-one's cards. A card shows Use another method or Get help only when it gets the callback. */
+export interface SignInFactorOneFlow extends SignInScreenFlow {
+  onEditIdentifier: () => void;
+  onUseAnotherMethod?: () => void;
+  onShowHelp?: () => void;
+  /** The code method whose code the sign-in holds, or null while a send is out. */
+  preparedMethodId: string | null;
+  /** Sends a code for the method once any earlier send settles. Absent once the sign-in is complete. */
+  sendCode?: (method: SignInCodeMethod) => Promise<void>;
+}
+
+/** Everything a factor-one card takes: the flow's callbacks and factor-one's part of the model. */
+export interface SignInFactorOneScreen extends SignInFactorOneFlow {
+  factorOne: SignInFactorOneModel;
+  applicationName: string;
+}
+
+/**
+ * What the flow gives factor-two's cards, on `factor-two` and on the new-device check. A card shows Use another method
+ * only when it gets the callback.
+ */
+export interface SignInFactorTwoFlow extends SignInScreenFlow {
+  onUseAnotherMethod?: () => void;
+  /** Leaves the sign-in for start. */
+  onExit: () => void;
+  /** The code method whose second-factor code the sign-in holds, or null while a send is out. */
+  preparedMethodId: string | null;
+  /** Whether the card says the sign-in comes from a new device, as the sign-in said when the second factor started. */
+  showsNewDeviceNotice: boolean;
+  /** Sends a code for the method once any earlier send settles. Absent once the sign-in is complete. */
+  sendCode?: (method: SignInCodeMethod) => Promise<void>;
+}
+
+/** Everything a factor-two card takes: the flow's callbacks and factor-two's part of the model. */
+export interface SignInFactorTwoScreen extends SignInFactorTwoFlow {
+  factorTwo: SignInFactorTwoModel;
+  applicationName: string;
+}
+
+export interface SignInStartValues {
   identifier: string;
-  imageUrl?: string;
+}
+
+export interface SignInFactorOnePasswordValues {
+  password: string;
+}
+
+export interface SignInStartViewProps {
+  applicationName: string;
+  identifierField: SignInIdentifierField;
+  form: UseFormResult<SignInStartValues>;
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onSignUp?: () => void;
+  onJoinWaitlist?: () => void;
+}
+
+export interface SignInFactorOnePasswordViewProps {
+  identifier: string;
+  form: UseFormResult<SignInFactorOnePasswordValues>;
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onEditIdentifier: () => void;
+  onUseAnotherMethod?: () => void;
+  onShowHelp?: () => void;
+}
+
+export interface SignInCodeValues {
+  code: string;
+}
+
+export interface SignInFactorOneCodeViewProps {
+  method: SignInCodeMethod;
+  applicationName: string;
+  form: UseFormResult<SignInCodeValues>;
+  isPending: boolean;
+  canEditIdentifier: boolean;
+  globalErrorMessage?: string;
+  onResend: () => void;
+  canResend: boolean;
+  resendRemainingSeconds?: number;
+  onEditIdentifier: () => void;
+  onUseAnotherMethod?: () => void;
+}
+
+export interface SignInFactorOneMethodsViewProps {
+  methods: readonly SignInMethod[];
+  onSelectMethod: (id: string) => void;
+  onShowHelp: () => void;
+  onBack: () => void;
+}
+
+export interface SignInFactorOneHelpViewProps {
+  onEmailSupport: () => void;
+  onBack: () => void;
+}
+
+export interface SignInFactorTwoTotpViewProps {
+  form: UseFormResult<SignInCodeValues>;
+  isPending: boolean;
+  /** Says the sign-in comes from a new device, above the form. */
+  showsNewDeviceNotice: boolean;
+  globalErrorMessage?: string;
+  onUseAnotherMethod?: () => void;
+  onExit: () => void;
+}
+
+export interface SignInFactorTwoCodeViewProps {
+  method: SignInCodeMethod;
+  applicationName: string;
+  form: UseFormResult<SignInCodeValues>;
+  isPending: boolean;
+  canExit: boolean;
+  /** Says the sign-in comes from a new device, above the form. */
+  showsNewDeviceNotice: boolean;
+  globalErrorMessage?: string;
+  onResend: () => void;
+  canResend: boolean;
+  resendRemainingSeconds?: number;
+  onUseAnotherMethod?: () => void;
+  onExit: () => void;
+}
+
+export interface SignInFactorTwoBackupCodeViewProps {
+  form: UseFormResult<SignInCodeValues>;
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onUseAnotherMethod?: () => void;
+}
+
+export interface SignInFactorTwoMethodsViewProps {
+  methods: readonly SignInFactorTwoMethod[];
+  onSelectMethod: (id: string) => void;
+  onShowHelp: () => void;
+  onBack: () => void;
 }
 
 export interface SignInViewProps {
-  step: SignInStep;
-  direction?: FlowDirection;
-  applicationName: string;
-  /** The application's logo, from `applicationLogo(displayConfig)`. */
+  screen: SignInScreen;
+  direction: FlowDirection;
+  start: ReactNode;
+  password: ReactNode;
+  code: ReactNode;
+  methods: SignInFactorOneMethodsViewProps;
+  help: SignInFactorOneHelpViewProps;
+  noMethods: SignInFactorOneHelpViewProps;
+  factorTwoCode: ReactNode;
+  factorTwoBackupCode: ReactNode;
+  factorTwoMethods: SignInFactorTwoMethodsViewProps;
+  // Factor-two's help is drawn by factor-one's view and typed with its props, where `docs/features.md` keeps a screen's
+  // view in the screen's folder. The card is the same for both factors, Email support and Back.
+  factorTwoHelp: SignInFactorOneHelpViewProps;
   applicationLogo?: ApplicationLogoProps;
-  combined: boolean;
-  socialProviders: readonly SignInProvider[];
-  pendingProviderId?: string;
-  lastUsedProviderId?: string;
-  onSelectProvider: (id: string) => void;
-  onPasskey?: () => void;
-  form: UseFormResult<SignInValues>;
-  onSubmit: (event?: SignInSubmitEvent) => void;
-  onCodeComplete: (code: string) => void;
-  isPending: boolean;
-  isDisabled: boolean;
-  errorMessage?: string;
-  globalErrorMessage?: string;
-  newPasswordFeedback?: FieldFeedback;
-  onEditIdentifier: () => void;
-  onSwitchField?: () => void;
-  onSignUp?: () => void;
-  onJoinWaitlist?: () => void;
-  onForgotPassword?: () => void;
-  onCancel?: () => void;
-  onShowHelp: () => void;
-  onBack: () => void;
-  onStartOver: () => void;
-  onRetry?: () => void;
-  protectCheckRef?: Ref<HTMLDivElement>;
-  onEmailSupport: () => void;
-  pendingFactorId?: string;
-  onSelectFactor: (id: string) => void;
-  pendingAccountId?: string;
-  onSelectAccount: (id: string) => void;
-  onAddAccount?: () => void;
-  onSignOutAll?: () => void;
-  onResend?: () => void;
-  canResend: boolean;
-  resendRemainingSeconds?: number;
+  renderBranding: boolean;
 }
