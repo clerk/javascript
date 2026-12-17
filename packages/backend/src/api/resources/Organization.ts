@@ -37,6 +37,8 @@ export class Organization {
     readonly membersCount?: number,
     /** The ID of the user who created the Organization. */
     readonly createdBy?: string,
+    /** Whether the Organization lacks a member with elevated permissions. Populated when `includeMissingMemberWithElevatedPermissions` is `true`. */
+    readonly missingMemberWithElevatedPermissions?: boolean,
   ) {}
 
   static fromJSON(data: OrganizationJSON): Organization {
@@ -54,6 +56,7 @@ export class Organization {
       data.admin_delete_enabled,
       data.members_count,
       data.created_by,
+      data.missing_member_with_elevated_permissions,
     );
     res._raw = data;
     return res;

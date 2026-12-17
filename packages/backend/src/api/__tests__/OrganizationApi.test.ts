@@ -269,7 +269,7 @@ describe('OrganizationAPI', () => {
               { scope: 'private', key: 'trial', match: 'exists', negate: true },
             ]);
             return HttpResponse.json({
-              data: [{ ...mockOrgResponse, members_count: 4 }],
+              data: [{ ...mockOrgResponse, members_count: 4, missing_member_with_elevated_permissions: true }],
               cursor: {
                 starting_after: 'org_next',
                 ending_before: null,
@@ -289,7 +289,7 @@ describe('OrganizationAPI', () => {
         userId: ['user_1', 'user_2'],
         includeMembersCount: true,
         includeMissingMemberWithElevatedPermissions: true,
-        filterBy: ['missing_member_with_elevated_permissions'],
+        filterBy: 'missing_member_with_elevated_permissions',
         createdAtBefore: 1730333164378,
         createdAtAfter: 1700000000000,
         name: 'Acme Inc',
@@ -304,13 +304,14 @@ describe('OrganizationAPI', () => {
       expect(data[0].id).toBe(organizationId);
       expect(data[0].name).toBe('Test Org');
       expect(data[0].membersCount).toBe(4);
+      expect(data[0].missingMemberWithElevatedPermissions).toBe(true);
       expect(cursor).toEqual({
         startingAfter: 'org_next',
         hasNextPage: true,
       });
     });
 
-    it('sends false boolean flags as strings instead of dropping them', async () => {
+    it('sends false boolean flags and zero timestamps as strings instead of dropping them', async () => {
       server.use(
         http.get(
           `https://api.clerk.test/v1/organizations`,
@@ -319,8 +320,13 @@ describe('OrganizationAPI', () => {
             expect(url.searchParams.get('pagination')).toBe('cursor');
             expect(url.searchParams.get('include_members_count')).toBe('false');
             expect(url.searchParams.get('include_missing_member_with_elevated_permissions')).toBe('false');
+            expect(url.searchParams.get('created_at_before')).toBe('0');
+            expect(url.searchParams.get('created_at_after')).toBe('0');
             return HttpResponse.json({
-              data: [],
+              data: [
+                { ...mockOrgResponse, missing_member_with_elevated_permissions: false },
+                { ...mockOrgResponse, id: 'org_456' },
+              ],
               cursor: { starting_after: null, ending_before: null, has_next_page: false },
             });
           }),
@@ -330,9 +336,13 @@ describe('OrganizationAPI', () => {
       const { data, cursor } = await apiClient.organizations.searchOrganizations({
         includeMembersCount: false,
         includeMissingMemberWithElevatedPermissions: false,
+        createdAtBefore: 0,
+        createdAtAfter: 0,
       });
 
-      expect(data).toEqual([]);
+      expect(data).toHaveLength(2);
+      expect(data[0].missingMemberWithElevatedPermissions).toBe(false);
+      expect(data[1].missingMemberWithElevatedPermissions).toBeUndefined();
       expect(cursor).toEqual({ startingAfter: null, hasNextPage: false });
     });
 

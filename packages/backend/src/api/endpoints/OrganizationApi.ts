@@ -39,7 +39,7 @@ export type GetOrganizationListParams = ClerkPaginationRequest<{
 }>;
 
 /**
- * A filter on Organization metadata. An Organization matches when the filter's `match` holds for the value at `key` in the metadata named by `scope`.
+ * A filter that matches Organizations by their public or private metadata.
  */
 export type OrganizationSearchMetadataFilter = {
   /** The metadata to match against. */
@@ -50,27 +50,39 @@ export type OrganizationSearchMetadataFilter = {
   match: 'exists' | 'equals';
   /** The value to compare against. Required for `equals` and not allowed for `exists`. */
   value?: string;
-  /** If `true`, `exists` matches Organizations that do not hold the key, and `equals` matches Organizations that hold the key with a different value. */
+  /**
+   * If `true`, `exists` matches Organizations that do not hold the key, and `equals` matches Organizations that hold the key with a different value.
+   * @default false
+   */
   negate?: boolean;
 };
 
 /** @generateWithEmptyComment */
 export type OrganizationSearchParams = Omit<GetOrganizationListParams, 'limit' | 'offset' | 'orderBy'> & {
-  /** Maximum number of Organizations returned per page. Must be an integer greater than zero and less than `501`. Defaults to `10`. */
+  /**
+   * The maximum number of Organizations per page. Accepts integers from 1 to 500.
+   * @default 10
+   */
   limit?: number;
   /** The `cursor.startingAfter` of the previous page. Omit it for the first page, and keep every other parameter the same across pages. */
   startingAfter?: string;
-  /** Filters Organizations in a particular order. Cursor pagination requires ordering by `created_at`: `'created_at'`, `'+created_at'`, or `'-created_at'`. Defaults to `'-created_at'`. */
+  /**
+   * Sorts Organizations by creation date. Use `+created_at` for ascending order or `-created_at` for descending order.
+   * @default '-created_at'
+   */
   orderBy?: WithSign<'created_at'>;
   /** Filters Organizations that include any of the specified user IDs as members. Prepend `+` or `-` to an ID to include or exclude it. */
   userId?: string[];
-  /** Whether to include whether each Organization is missing a member with elevated permissions. */
+  /**
+   * Whether to indicate if each Organization lacks a member with elevated permissions.
+   * @default false
+   */
   includeMissingMemberWithElevatedPermissions?: boolean;
-  /** Filters Organizations by predefined criteria. */
-  filterBy?: Array<'missing_member_with_elevated_permissions' | 'without_sso_connections'>;
-  /** Filters Organizations created before the given date (with millisecond precision). */
+  /** Filters Organizations by a predefined criterion. `'missing_member_with_elevated_permissions'` requires `includeMissingMemberWithElevatedPermissions` to be `true`. */
+  filterBy?: 'missing_member_with_elevated_permissions' | 'without_sso_connections';
+  /** Filters Organizations created before the given Unix timestamp in milliseconds. */
   createdAtBefore?: number;
-  /** Filters Organizations created after the given date (with millisecond precision). */
+  /** Filters Organizations created after the given Unix timestamp in milliseconds. */
   createdAtAfter?: number;
   /** Filters Organizations with names that match the given query, via case-insensitive partial match. */
   name?: string;
@@ -371,21 +383,58 @@ export class OrganizationAPI extends AbstractAPI {
   }
 
   /**
-   * Retrieves one page of the Organizations in your instance that match the given filters, or of all Organizations when none are given. By default, the page is returned in descending order by creation date (newest first).
+   * Retrieves a page of Organizations that match the specified filters.
+   * By default, Organizations are sorted by creation date, newest first.
    *
-   * Pages are linked forward-only by the `cursor` in the response. Pass `cursor.startingAfter` as `startingAfter` to get the next page, until `cursor.hasNextPage` is `false`. Cursor pagination requires ordering by `created_at` (the default) and does not slow down on later pages.
-   * @returns A `data` property that contains an array of [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization) objects, and a `cursor` property with the position of the next page. There is no `totalCount`.
+   * To retrieve the next page, pass `cursor.startingAfter` as `startingAfter`
+   * and keep all other parameters unchanged. Continue until
+   * `cursor.hasNextPage` is `false`. Only forward pagination is supported.
+   *
+   * Results are eventually consistent. Recently created, updated, or deleted
+   * Organizations may not be reflected immediately.
+   *
+   * @returns An object containing an array of [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization)
+   * objects in `data` and pagination information in `cursor`. The response
+   * does not include `totalCount`.
+   *
+   * @example
+   * ### Filter Organizations by metadata and paginate forward
+   *
+   * Retrieves Organizations whose `publicMetadata.plan` equals `'pro'` and fetches the next page when available.
+   *
+   * ```ts
+   * const { data, cursor } = await clerkClient.organizations.searchOrganizations({
+   *   metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
+   * });
+   *
+   * // Next page: keep the same filters and pass the cursor
+   * if (cursor.hasNextPage && cursor.startingAfter) {
+   *   await clerkClient.organizations.searchOrganizations({
+   *     metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
+   *     startingAfter: cursor.startingAfter,
+   *   });
+   * }
+   * ```
    */
-  public async searchOrganizations(params: OrganizationSearchParams = {}): Promise<OrganizationSearchResponse> {
-    const { metadata, includeMembersCount, includeMissingMemberWithElevatedPermissions, ...queryParams } = params;
+  public async searchOrganizations(params?: OrganizationSearchParams): Promise<OrganizationSearchResponse> {
+    const {
+      metadata,
+      includeMembersCount,
+      includeMissingMemberWithElevatedPermissions,
+      createdAtBefore,
+      createdAtAfter,
+      ...queryParams
+    } = params ?? {};
     const { data, cursor } = await this.request<{ data: Organization[]; cursor: PaginationCursorJSON }>({
       method: 'GET',
       path: basePath,
       queryParams: {
         ...queryParams,
-        // The request drops falsy query params, so `false` is sent as a string.
+        // The request drops falsy query params, so `false` and `0` are sent as strings.
         includeMembersCount: includeMembersCount?.toString(),
         includeMissingMemberWithElevatedPermissions: includeMissingMemberWithElevatedPermissions?.toString(),
+        createdAtBefore: createdAtBefore?.toString(),
+        createdAtAfter: createdAtAfter?.toString(),
         metadata: metadata?.map(filter => JSON.stringify(filter)),
         // GET /v1/organizations returns a cursor only in this mode.
         pagination: 'cursor',
