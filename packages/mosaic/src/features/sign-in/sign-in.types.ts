@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { FlowDirection } from '../../components/flow';
-import type { UseFormResult } from '../../components/form';
-import type { SignInFactorOneModel, SignInFactorTwoModel } from './sign-in.model';
+import type { FieldFeedback, UseFormResult } from '../../components/form';
+import type { SignInFactorOneModel, SignInFactorTwoModel, SignInResetPasswordModel } from './sign-in.model';
 import type { SignInRoute } from './sign-in.routes';
 
 /** A first factor factor-one draws, with its identity, what its screen shows and what its requests send. */
@@ -14,6 +14,17 @@ export type SignInMethod =
   | { id: string; strategy: 'phone_code'; phoneNumberId: string; identifier: string };
 
 export type SignInCodeMethod = Extract<SignInMethod, { strategy: 'email_code' | 'phone_code' }>;
+
+/**
+ * A code that lets the user set a new password. Only the lists for a forgotten or breached password open it, so it is
+ * never a starting method or in a method list.
+ */
+export type SignInResetMethod =
+  | { id: string; strategy: 'reset_password_email_code'; emailAddressId: string; identifier: string }
+  | { id: string; strategy: 'reset_password_phone_code'; phoneNumberId: string; identifier: string };
+
+/** The first factors whose card takes a code sent to an email address or a phone number. */
+export type SignInFactorOneCodeMethod = SignInCodeMethod | SignInResetMethod;
 
 /** A second factor factor-two or the new-device check draws, with its identity and what its requests send. */
 export type SignInFactorTwoMethod =
@@ -28,6 +39,10 @@ export type SignInResult = {
   methods: readonly SignInMethod[];
   /** True when the sign-in needs a first factor and FAPI listed none. A listed factor with no screen yet keeps it false. */
   noMethods: boolean;
+  /** The reset code the forgot-password list offers: the first one FAPI lists, as `ui`'s `useResetPasswordFactor` finds. */
+  resetMethod: SignInResetMethod | null;
+  /** True once a reset code is verified, so a second factor and the end of the sign-in say a password is being reset. */
+  isResettingPassword: boolean;
   /**
    * The second factors factor-two or the new-device check draws, in legacy's list order, the one they open on, and
    * whether their cards say the sign-in comes from a new device.
@@ -40,30 +55,47 @@ export type SignInResult = {
 } & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 
 export type SignInNext =
-  | { type: 'route'; route: Exclude<SignInRoute, 'start'> }
-  | { type: 'finish'; sessionId: string }
+  | { type: 'route'; route: Exclude<SignInRoute, 'start'>; replace: boolean }
+  /** `afterReset` shows the reset success message before the session activates, as `ui`'s reset success screen does. */
+  | { type: 'finish'; sessionId: string; afterReset: boolean }
   | { type: 'stay' };
 
 /**
  * Sign-in's screens: start, then factor-one's card for its method, or the method list, help or no-methods screen, then
- * the same for factor-two and the new-device check, which share their screens. `loading` shows when a finished sign-in
- * has no card to come back to.
+ * the same for factor-two and the new-device check, which share their screens, and the new password form. The reset
+ * success message shows on the route the reset finished on. `loading` shows when a finished sign-in has no card to come
+ * back to.
  */
 export type SignInScreen =
   | 'start'
   | 'password'
   | 'code'
   | 'methods'
+  | 'forgotPassword'
+  | 'passwordPwned'
+  | 'passwordCompromised'
   | 'help'
   | 'noMethods'
   | 'factorTwoCode'
   | 'factorTwoBackupCode'
   | 'factorTwoMethods'
   | 'factorTwoHelp'
+  | 'resetPassword'
+  | 'resetPasswordSuccess'
   | 'loading';
 
 /** The screens that open over a factor's card. */
 export type SignInOverlay = 'methods' | 'help';
+
+/** Factor-one's lists for a password the user cannot use: forgotten, found in a breach, or marked compromised. */
+export type SignInPasswordOverlay = 'forgotPassword' | 'passwordPwned' | 'passwordCompromised';
+
+/** Why FAPI refused a right password, which opens a list of the other ways in. */
+export type SignInPasswordRejection = 'pwned' | 'compromised';
+
+export type SignInPasswordOutcome =
+  | { type: 'next'; result: SignInResult }
+  | { type: 'rejected'; reason: SignInPasswordRejection };
 
 export type SignInIdentifierField = 'email' | 'username' | 'email-or-username';
 
@@ -74,15 +106,20 @@ export interface SignInScreenFlow {
   onNext: (result: SignInResult) => void;
 }
 
-/** What the flow gives factor-one's cards. A card shows Use another method or Get help only when it gets the callback. */
+/**
+ * What the flow gives factor-one's cards. A card shows Use another method, Get help or Forgot password? only when it
+ * gets the callback.
+ */
 export interface SignInFactorOneFlow extends SignInScreenFlow {
   onEditIdentifier: () => void;
   onUseAnotherMethod?: () => void;
   onShowHelp?: () => void;
+  onForgotPassword?: () => void;
+  onPasswordRejected: (reason: SignInPasswordRejection) => void;
   /** The code method whose code the sign-in holds, or null while a send is out. */
   preparedMethodId: string | null;
   /** Sends a code for the method once any earlier send settles. Absent once the sign-in is complete. */
-  sendCode?: (method: SignInCodeMethod) => Promise<void>;
+  sendCode?: (method: SignInFactorOneCodeMethod) => Promise<void>;
 }
 
 /** Everything a factor-one card takes: the flow's callbacks and factor-one's part of the model. */
@@ -113,6 +150,42 @@ export interface SignInFactorTwoScreen extends SignInFactorTwoFlow {
   applicationName: string;
 }
 
+/** What the flow gives the new password form. */
+export interface SignInResetPasswordFlow extends SignInScreenFlow {
+  /** Leaves the sign-in for start. */
+  onBack: () => void;
+  /** Returns to the second factor a set new password waits on. */
+  onContinue: () => void;
+}
+
+export interface SignInResetPasswordScreen extends SignInResetPasswordFlow {
+  resetPassword: SignInResetPasswordModel;
+}
+
+export interface SignInResetPasswordValues {
+  password: string;
+  confirmPassword: string;
+  signOutOfOtherSessions: boolean;
+}
+
+export interface SignInResetPasswordViewProps {
+  identifier: string;
+  form: UseFormResult<SignInResetPasswordValues>;
+  isPending: boolean;
+  /** Hides the checkbox, which then stays on, as `ui`'s does when the sign-in requires a new password. */
+  isRequired: boolean;
+  globalErrorMessage?: string;
+  passwordFeedback?: FieldFeedback;
+  onBack: () => void;
+}
+
+export interface SignInResetPasswordWaitingViewProps {
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onContinue: () => void;
+  onBack: () => void;
+}
+
 export interface SignInStartValues {
   identifier: string;
 }
@@ -139,6 +212,7 @@ export interface SignInFactorOnePasswordViewProps {
   onEditIdentifier: () => void;
   onUseAnotherMethod?: () => void;
   onShowHelp?: () => void;
+  onForgotPassword?: () => void;
 }
 
 export interface SignInCodeValues {
@@ -146,7 +220,7 @@ export interface SignInCodeValues {
 }
 
 export interface SignInFactorOneCodeViewProps {
-  method: SignInCodeMethod;
+  method: SignInFactorOneCodeMethod;
   applicationName: string;
   form: UseFormResult<SignInCodeValues>;
   isPending: boolean;
@@ -160,10 +234,16 @@ export interface SignInFactorOneCodeViewProps {
 }
 
 export interface SignInFactorOneMethodsViewProps {
+  /** `methods` for Use another method, or the list for a password the user cannot use. */
+  list: 'methods' | SignInPasswordOverlay;
   methods: readonly SignInMethod[];
+  /** Opens the reset code card. A list for a password leads with it when the sign-in has a reset code. */
+  onResetPassword?: () => void;
+  /** Why the list opened, above it. */
+  globalErrorMessage?: string;
   onSelectMethod: (id: string) => void;
   onShowHelp: () => void;
-  onBack: () => void;
+  onBack?: () => void;
 }
 
 export interface SignInFactorOneHelpViewProps {
@@ -173,6 +253,8 @@ export interface SignInFactorOneHelpViewProps {
 
 export interface SignInFactorTwoTotpViewProps {
   form: UseFormResult<SignInCodeValues>;
+  /** Gives the card the reset copy. */
+  isResettingPassword: boolean;
   isPending: boolean;
   /** Says the sign-in comes from a new device, above the form. */
   showsNewDeviceNotice: boolean;
@@ -189,6 +271,8 @@ export interface SignInFactorTwoCodeViewProps {
   canExit: boolean;
   /** Says the sign-in comes from a new device, above the form. */
   showsNewDeviceNotice: boolean;
+  /** Gives the card the reset copy. */
+  isResettingPassword: boolean;
   globalErrorMessage?: string;
   onResend: () => void;
   canResend: boolean;
@@ -199,6 +283,8 @@ export interface SignInFactorTwoCodeViewProps {
 
 export interface SignInFactorTwoBackupCodeViewProps {
   form: UseFormResult<SignInCodeValues>;
+  /** Gives the card the reset copy. */
+  isResettingPassword: boolean;
   isPending: boolean;
   globalErrorMessage?: string;
   onUseAnotherMethod?: () => void;
@@ -218,6 +304,9 @@ export interface SignInViewProps {
   password: ReactNode;
   code: ReactNode;
   methods: SignInFactorOneMethodsViewProps;
+  forgotPassword: SignInFactorOneMethodsViewProps;
+  passwordPwned: SignInFactorOneMethodsViewProps;
+  passwordCompromised: SignInFactorOneMethodsViewProps;
   help: SignInFactorOneHelpViewProps;
   noMethods: SignInFactorOneHelpViewProps;
   factorTwoCode: ReactNode;
@@ -226,6 +315,7 @@ export interface SignInViewProps {
   // Factor-two's help is drawn by factor-one's view and typed with its props, where `docs/features.md` keeps a screen's
   // view in the screen's folder. The card is the same for both factors, Email support and Back.
   factorTwoHelp: SignInFactorOneHelpViewProps;
+  resetPassword: ReactNode;
   applicationLogo?: ApplicationLogoProps;
   renderBranding: boolean;
 }

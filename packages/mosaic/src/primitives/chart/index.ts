@@ -20,6 +20,7 @@ export type {
   ChartYTickProps,
   UseBarChartOptions,
   UseLineChartOptions,
+  UseZoomOptions,
 } from './parts';
 export type {
   CartesianChartInstance,
@@ -37,6 +38,8 @@ export type {
   ChartSize,
   ChartTick,
   ChartTooltipAnchor,
+  ChartRange,
+  ChartZoom,
   XTick,
   XTickMode,
   XTicksOptions,

@@ -16,6 +16,8 @@ export type FakeSignInFirstFactor =
   | 'email_code'
   | 'email_link'
   | 'phone_code'
+  | 'reset_password_email_code'
+  | 'reset_password_phone_code'
   | 'oauth_google';
 
 export type FakeSignInSecondFactor = 'totp' | 'backup_code' | 'phone_code' | 'email_code' | 'email_link' | 'passkey';
@@ -50,6 +52,10 @@ export interface FakeSignInUser {
   emails?: readonly string[];
   /** The number the `phone_code` factor sends to. Default `+15555550100`. A second factor lists it masked. */
   phoneNumber?: string;
+  /** Set when FAPI refuses the right password: found in a breach, or marked compromised. */
+  passwordRejection?: 'pwned' | 'compromised';
+  /** Set for a user whose right password answers `needs_new_password`, as FAPI does for old user rows only. */
+  requiresNewPassword?: boolean;
 }
 
 export interface FakeSignInSeed {
@@ -67,6 +73,8 @@ export interface FakeSignInState {
   secondFactorAttempts: Array<{ signInId: string; strategy: string }>;
   /** Every code `prepare_second_factor` sent, with the id of the email address or phone number it went to. */
   secondFactorPreparations: Array<{ signInId: string; strategy: string; identificationId: string }>;
+  /** Every `reset_password` body this family answered, with the sign-in it was sent to. */
+  passwordResets: Array<{ signInId: string; password: string; signOutOfOtherSessions: string | null }>;
 }
 
 export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
@@ -77,6 +85,7 @@ export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
     preparations: [],
     secondFactorAttempts: [],
     secondFactorPreparations: [],
+    passwordResets: [],
   };
 }
 
@@ -87,7 +96,23 @@ const PHONE_ID = 'idn_sign_in_phone';
 const CODE_PARAM: Partial<Record<string, 'email_address_id' | 'phone_number_id'>> = {
   email_code: 'email_address_id',
   phone_code: 'phone_number_id',
+  reset_password_email_code: 'email_address_id',
+  reset_password_phone_code: 'phone_number_id',
 };
+
+const PASSWORD_REJECTION = {
+  pwned: {
+    code: 'form_password_pwned',
+    message: 'Password has been found in an online data breach. For account safety, please reset your password.',
+  },
+  compromised: {
+    code: 'form_password_compromised',
+    message:
+      'Your password may be compromised. To protect your account, please continue with an alternative sign-in method. You will be required to reset your password after signing in.',
+  },
+} as const;
+
+const MIN_PASSWORD_LENGTH = 8;
 
 function rejected(code: string, message: string, status: number, meta: Record<string, unknown>) {
   return HttpResponse.json({ errors: [{ code, message, long_message: message, meta }] }, { status });
@@ -124,7 +149,10 @@ function firstFactorsFor(
       primary: index === 0,
     }));
   }
-  if (strategy === 'phone_code') {
+  if (strategy === 'reset_password_email_code') {
+    return [{ strategy, email_address_id: EMAIL_ID, safe_identifier: user.emails?.[0] ?? identifier, primary: true }];
+  }
+  if (strategy === 'phone_code' || strategy === 'reset_password_phone_code') {
     return [
       { strategy, phone_number_id: PHONE_ID, safe_identifier: user.phoneNumber ?? '+15555550100', primary: true },
     ];
@@ -210,6 +238,10 @@ function signedInAs(client: ClientJSON, identifier: string) {
   );
 }
 
+function isResetCode(strategy: string): boolean {
+  return strategy === 'reset_password_email_code' || strategy === 'reset_password_phone_code';
+}
+
 function needsSecondFactor(signIn: SignInJSON): boolean {
   return signIn.status === 'needs_second_factor' || signIn.status === 'needs_client_trust';
 }
@@ -221,9 +253,11 @@ const invalidStrategy = () =>
 
 /**
  * Sign-in with an identifier, then a password or an email or SMS code, then a second factor or the new-device check
- * when the user has one, as FAPI answers it with enumeration protection off. The right code is `VERIFICATION_CODE`,
- * and the right backup code is `BACKUP_CODE`. It answers only once `users` is seeded, and leaves every other sign-in
- * request to the sign-up family's wallet, One Tap and transfer handlers.
+ * when the user has one, as FAPI answers it with enumeration protection off. A reset code answers `needs_new_password`,
+ * and `reset_password` holds the new password until the sign-in creates its session, as FAPI does, and moves on to the
+ * second factor or a session; it never asks for the new-device check, as FAPI does not after a reset. The right code
+ * is `VERIFICATION_CODE`, and the right backup code is `BACKUP_CODE`. It answers only once `users` is seeded, and
+ * leaves every other sign-in request to the sign-up family's wallet, One Tap and transfer handlers.
  */
 export function signInHandlers(
   state: { client: ClientJSON; signIn: FakeSignInState },
@@ -234,7 +268,28 @@ export function signInHandlers(
     typeof id === 'string' && id.startsWith(ID_PREFIX) && state.client.sign_in?.id === id
       ? state.client.sign_in
       : undefined;
+  const afterFirstFactor = (signIn: SignInJSON, user: FakeSignInUser) => {
+    if (!user.secondFactors?.length) {
+      return completed(signIn);
+    }
+    const next: SignInJSON = {
+      ...signIn,
+      status: user.newDevice ?? 'needs_second_factor',
+      ...(user.newDevice ? { client_trust_state: 'new' as const } : {}),
+      supported_second_factors: user.secondFactors.flatMap(secondFactor =>
+        secondFactorsFor(secondFactor, signIn.identifier, user),
+      ),
+    };
+    state.client = { ...state.client, sign_in: next };
+    return envelope(next, state.client);
+  };
+  const newPasswords = new Map<string, string>();
   const completed = (signIn: SignInJSON) => {
+    const user = state.signIn.users[signIn.identifier];
+    const password = newPasswords.get(signIn.id);
+    if (user && password !== undefined) {
+      state.signIn.users = { ...state.signIn.users, [signIn.identifier]: { ...user, password } };
+    }
     const session = fapiSession({ id: `sess_${signIn.id}`, user: userFor(signIn.identifier) });
     const complete = {
       ...signIn,
@@ -313,28 +368,57 @@ export function signInHandlers(
           param_name: 'password',
         });
       }
+      if (strategy === 'password' && user.passwordRejection) {
+        const { code, message } = PASSWORD_REJECTION[user.passwordRejection];
+        return rejected(code, message, 422, { param_name: 'password' });
+      }
       if (strategy !== 'password' && signIn.first_factor_verification?.strategy !== strategy) {
         return rejected('verification_missing', 'This verification is missing.', 400, {});
+      }
+      if (strategy !== 'password' && signIn.first_factor_verification?.status === 'verified') {
+        return rejected('verification_already_verified', 'This verification has already been verified.', 400, {});
       }
       const target = state.signIn.preparations.findLast(preparation => preparation.signInId === signIn.id);
       if (strategy !== 'password' && body.get('code') !== signInCodeFor(target?.identificationId ?? '')) {
         return rejected('form_code_incorrect', 'Incorrect code', 422, { param_name: 'code' });
       }
-      const verified = fapiVerification(strategy, { status: 'verified' });
-      if (user.secondFactors?.length) {
-        const needsSecondFactor: SignInJSON = {
-          ...signIn,
-          status: user.newDevice ?? 'needs_second_factor',
-          ...(user.newDevice ? { client_trust_state: 'new' as const } : {}),
-          first_factor_verification: verified,
-          supported_second_factors: user.secondFactors.flatMap(secondFactor =>
-            secondFactorsFor(secondFactor, signIn.identifier, user),
-          ),
-        };
-        state.client = { ...state.client, sign_in: needsSecondFactor };
-        return envelope(needsSecondFactor, state.client);
+      const verified: SignInJSON = {
+        ...signIn,
+        first_factor_verification: fapiVerification(strategy, { status: 'verified' }),
+      };
+      if (isResetCode(strategy) || (strategy === 'password' && user.requiresNewPassword)) {
+        const needsNewPassword: SignInJSON = { ...verified, status: 'needs_new_password' };
+        state.client = { ...state.client, sign_in: needsNewPassword };
+        return envelope(needsNewPassword, state.client);
       }
-      return completed({ ...signIn, first_factor_verification: verified });
+      return afterFirstFactor(verified, user);
+    }),
+    http.post(fapiUrl('/v1/client/sign_ins/:id/reset_password'), async ({ params, request }) => {
+      const signIn = current(params.id);
+      if (!signIn) {
+        return isSeeded() ? missing() : undefined;
+      }
+      const body = new URLSearchParams(await request.text());
+      const password = body.get('password') ?? '';
+      state.signIn.passwordResets.push({
+        signInId: signIn.id,
+        password,
+        signOutOfOtherSessions: body.get('sign_out_of_other_sessions'),
+      });
+      const user = state.signIn.users[signIn.identifier];
+      if (!user || signIn.status !== 'needs_new_password') {
+        return rejected('verification_missing', 'This verification is missing.', 400, {});
+      }
+      if (password.length < MIN_PASSWORD_LENGTH) {
+        return rejected(
+          'form_password_length_too_short',
+          `Passwords must be ${MIN_PASSWORD_LENGTH} characters or more.`,
+          422,
+          { param_name: 'password' },
+        );
+      }
+      newPasswords.set(signIn.id, password);
+      return afterFirstFactor(signIn, { ...user, newDevice: undefined });
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_second_factor'), async ({ params, request }) => {
       const signIn = current(params.id);

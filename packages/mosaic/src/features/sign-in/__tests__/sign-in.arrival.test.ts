@@ -45,6 +45,24 @@ describe('signInArrival', () => {
     ],
     ['visits factor-two signed out with no sign-in', 'none', false, 'factorTwo', 'identifier', 'visit'],
     ['visits factor-two while its session is activating', 'activating', false, 'factorTwo', 'complete', 'visit'],
+    ['leaves the new password form signed in with no sign-in', 'active', false, 'resetPassword', 'identifier', 'leave'],
+    [
+      'visits the new password form signed in with a new password pending',
+      'active',
+      false,
+      'resetPassword',
+      'new_password',
+      'visit',
+    ],
+    ['visits the new password form signed out with no sign-in', 'none', false, 'resetPassword', 'identifier', 'visit'],
+    [
+      'visits the new password form signed in with a finished sign-in',
+      'active',
+      false,
+      'resetPassword',
+      'complete',
+      'visit',
+    ],
   ])('%s', (_name, session, isSingleSession, route, status, intent) => {
     expect(
       signInArrival({ session: { type: session } as AuthSessionPhase<never>, isSingleSession, route, status }),

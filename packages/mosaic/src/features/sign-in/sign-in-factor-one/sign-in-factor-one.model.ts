@@ -1,19 +1,47 @@
-import type { AttemptFirstFactorParams } from '@clerk/shared/types';
+import { isPasswordCompromisedError, isPasswordPwnedError } from '@clerk/shared/error';
+import type { PrepareFirstFactorParams } from '@clerk/shared/types';
 
+import { save } from '../../../utils/errors';
 import type { SignInFactorOneModel } from '../sign-in.model';
 import type { SignInModelScope } from '../sign-in.scope.model';
 import { saved } from '../sign-in.scope.model';
-import type { SignInMethod } from '../sign-in.types';
+import type { SignInFactorOneCodeMethod, SignInPasswordOutcome, SignInPasswordRejection } from '../sign-in.types';
 import type { FactorVerificationState } from '../sign-in.utils';
 import { initialPreparedMethodId, needsCodeSent } from '../sign-in.utils';
 
-function attemptParams(method: SignInMethod, value: string): AttemptFirstFactorParams {
+function passwordRejection(cause: unknown): SignInPasswordRejection | null {
+  if (isPasswordPwnedError(cause)) {
+    return 'pwned';
+  }
+  return isPasswordCompromisedError(cause) ? 'compromised' : null;
+}
+
+async function verifyPassword(scope: SignInModelScope, password: string): Promise<SignInPasswordOutcome> {
+  const { clerk, result, next } = scope;
+  let outcome: SignInPasswordOutcome = { type: 'next', result };
+  await save(async () => {
+    try {
+      const attempted = await clerk.client.signIn.attemptFirstFactor({ strategy: 'password', password });
+      outcome = { type: 'next', result: next(attempted.__internal_future) };
+    } catch (cause) {
+      const reason = passwordRejection(cause);
+      if (!reason) {
+        throw cause;
+      }
+      outcome = { type: 'rejected', reason };
+    }
+  }, ['password']);
+  return outcome;
+}
+
+function prepareParams(method: SignInFactorOneCodeMethod): PrepareFirstFactorParams {
   switch (method.strategy) {
-    case 'password':
-      return { strategy: 'password', password: value };
     case 'email_code':
+    case 'reset_password_email_code':
+      return { strategy: method.strategy, emailAddressId: method.emailAddressId };
     case 'phone_code':
-      return { strategy: method.strategy, code: value };
+    case 'reset_password_phone_code':
+      return { strategy: method.strategy, phoneNumberId: method.phoneNumberId };
   }
 }
 
@@ -30,26 +58,25 @@ export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
     startingMethod: result.startingMethod,
     methods: result.methods,
     noMethods: result.noMethods,
+    resetMethod: result.resetMethod,
     initialPreparedMethodId: initialPreparedMethodId(result.startingMethod, result.methods, verification),
     needsCode: (method, preparedMethodId) => needsCodeSent(method, verification, preparedMethodId),
     send: async method => {
-      await clerk.client.signIn.prepareFirstFactor(
-        method.strategy === 'email_code'
-          ? { strategy: 'email_code', emailAddressId: method.emailAddressId }
-          : { strategy: 'phone_code', phoneNumberId: method.phoneNumberId },
-      );
+      await clerk.client.signIn.prepareFirstFactor(prepareParams(method));
     },
-    verify: (method, value) =>
+    verify: (method, code) =>
       result.status === 'complete'
         ? Promise.resolve(result)
         : saved(
             scope,
             async () => {
-              const attempted = await clerk.client.signIn.attemptFirstFactor(attemptParams(method, value));
+              const attempted = await clerk.client.signIn.attemptFirstFactor({ strategy: method.strategy, code });
               return next(attempted.__internal_future);
             },
-            method.strategy === 'password' ? 'password' : 'code',
+            'code',
           ),
+    verifyPassword: password =>
+      result.status === 'complete' ? Promise.resolve({ type: 'next', result }) : verifyPassword(scope, password),
     supportEmail,
   };
 }

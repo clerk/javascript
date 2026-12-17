@@ -1079,6 +1079,19 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByTestId('actions')).toHaveClass('cl-card-actions');
   });
 
+  it('exposes the divider to themes only when requested', () => {
+    const { rerender } = render(<Card.Actions data-testid='actions' />);
+    expect(screen.getByTestId('actions')).not.toHaveAttribute('data-divider');
+
+    rerender(
+      <Card.Actions
+        data-testid='actions'
+        showDivider
+      />,
+    );
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-divider', '');
+  });
+
   it('makes buttons full width by default', () => {
     render(
       <Card.Actions>
