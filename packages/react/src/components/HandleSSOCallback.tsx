@@ -30,31 +30,20 @@ export interface HandleSSOCallbackProps {
  *
  * @example
  * ```tsx
- * import { HandleSSOCallback } from '@clerk/react';
+ * import { HandleSSOCallback, useClerk } from '@clerk/react';
  * import { useNavigate } from 'react-router';
  *
  * export default function Page() {
+ *   const clerk = useClerk();
  *   const navigate = useNavigate();
  *
  *   return (
  *     <HandleSSOCallback
  *       navigateToApp={({ session, decorateUrl }) => {
- *         if (session?.currentTask) {
- *           const destination = decorateUrl(`/onboarding/${session?.currentTask.key}`);
- *           if (destination.startsWith('http')) {
- *             window.location.href = destination;
- *             return;
- *           }
- *           navigate(destination);
- *           return;
- *         }
- *
- *         const destination = decorateUrl('/dashboard');
- *         if (destination.startsWith('http')) {
- *           window.location.href = destination;
- *           return;
- *         }
- *         navigate(destination);
+ *         const destination = session?.currentTask
+ *           ? `/onboarding/${session.currentTask.key}`
+ *           : '/dashboard';
+ *         return clerk.navigate(decorateUrl(destination));
  *       }}
  *       navigateToSignIn={() => {
  *         navigate('/sign-in');
