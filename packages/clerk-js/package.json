@@ -1,6 +1,6 @@
 {
   "name": "@clerk/clerk-js",
-  "version": "6.50.5",
+  "version": "6.50.6",
   "description": "Clerk JS library",
   "keywords": [
     "clerk",
