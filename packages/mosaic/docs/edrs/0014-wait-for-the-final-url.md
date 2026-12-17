@@ -39,9 +39,9 @@ Rejected:
 Waiting is each component's own, and the provider tells it when the hash has been dealt with.
 
 - `useUrlWait` in `src/routing/use-url.ts` is the wait, behind `useRouterScope` and `useUrlReady`. In a layout effect it looks at the hash. With nothing there for the component it is ready at once, before the browser paints.
-- A hash holds something for a component when it carries a route for its slot, or Clerk's params beside a route, `#/…?redirect_url=…`. Clerk's params belong to the page, so every component waits for them.
+- A hash holds something for a component when it carries a route for its slot that the component has or may turn out to have, or Clerk's params beside a route, `#/…?redirect_url=…`. Clerk's params belong to the page, so every component waits for them.
 - Otherwise it waits for the `LinkConsumer`, which hands over once the hash has changed, and a routed component then also until the segment it renders is the one in the URL, `hasRendered` on its location. A host router that moves its hooks later than the address bar is covered by that.
-- Each component stops waiting after a second, whatever went wrong: a router that never applies the change or throws, a read that stays suspended. It then renders from the URL as it is.
+- Each component stops waiting a second after it knows its routes, whatever went wrong: a router that never applies the change or throws, a read that stays suspended. It then renders from the URL as it is.
 - Once ready a component stays ready. A link followed while it is mounted moves as any navigation does.
 - `useSearchParams()` returns the whole query. Its value is the address bar's, or `readUrl`'s, and the adapter's `useSearchParams` is called so that the host's navigations re-render it. The address bar is never behind the host once a component is ready, while the hook can be: Next's returns an empty query until the Pages Router is ready. Outside production it throws while nothing on the page has finished waiting.
 

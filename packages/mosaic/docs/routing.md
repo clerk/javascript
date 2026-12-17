@@ -32,7 +32,7 @@ The same component code runs in every mode. The host, not the component, decides
 
 A page has one default slot, and the routed component without a `routingKey` uses it: the pathname under `path`, `#/security`, `?route=/security`, or in virtual mode nothing, with returns from a redirect coming back through `#/security`. A page with one routed component needs nothing more, and its URLs look as they did with the legacy components.
 
-Every other routed component on the page takes a `routingKey` and keeps its segment under it, `#billing=/plans` or `?billing=/plans`. In virtual mode a key names its segment in memory and its returns, `#billing=/plans`. Two components in the default slot, or two with one key, share one route, so navigating in one can move the other, and Mosaic warns with both their names. That holds in virtual mode too: nothing shows in the URL, but the two would share one segment, and a link or a return from a redirect uses the key to open the right one. A key starts with a letter or digit and holds only letters, digits, `.`, `-` and `_`; it cannot be a param Clerk's own URLs carry, such as `redirect_url`, the initial values or anything starting with `__clerk_`, or the provider's `queryParam`. Path mode takes no key: the pathname under `path` is the component's own.
+Every other routed component on the page takes a `routingKey` and keeps its segment under it, `#billing=/plans` or `?billing=/plans`. In virtual mode a key names its segment in memory and its returns, `#billing=/plans`. Two components in the default slot, or two with one key, share one route, so navigating in one can move the other, and Mosaic warns with both their names. That holds in virtual mode too: nothing shows in the URL, but a link or a return from a redirect uses the key to open the right one. A key starts with a letter or digit and holds only letters, digits, `.`, `-` and `_`; it cannot be a param Clerk's own URLs carry, such as `redirect_url`, the initial values or anything starting with `__clerk_`, or the provider's `queryParam`. Path mode takes no key: the pathname under `path` is the component's own.
 
 ## URL modes
 
@@ -173,12 +173,14 @@ Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on t
 
 The hash addresses a component from outside, in every mode. `#/security` opens the component in the page's default slot on Security, whether it routes in memory, the pathname, the hash or the query string. It is the format Clerk's URL builders and the legacy components already use, `/sign-up#/continue?redirect_url=…`, so links Clerk builds reach a Mosaic component unchanged. `#billing=/plans` opens the virtual component keyed `billing` on Plans. A virtual modal comes back from a redirect the same way, through its own key, but that form is Mosaic's and not one to link with.
 
-- Once the owner is on the page, the route moves to where the owner keeps it, in one replace: under `path` in path mode, into its param in query mode, into memory in virtual mode. A hash-mode owner reads it where it is.
+- A component takes a route it has. One it doesn't have may be the host's, and stays in the hash. A component in path mode takes any, since the page is its own.
+- Once the owner is on the page and knows its routes, the route moves to where the owner keeps it, in one replace: under `path` in path mode, into its param in query mode, into memory in virtual mode. A hash-mode owner reads it where it is.
 - Clerk's params in the hash, such as `redirect_url` or `email_address`, move into the query string with the default slot's route, replacing a param of the same name in place. The host's own params stay in the hash. Clerk's params belong to the page, not to a component: without a route, `#/?email_address=…`, they move for any component that uses the URL, with or without a `routingKey`.
 - A route that would leave a path-mode component's `path` is not moved, and stays in the hash with its params.
 - The route stays in the hash until its owner mounts, so a component that appears later on the same page, behind a tab or once its data loads, still opens on it. With no owner, the hash is the host's and nothing touches it.
 - Mosaic reads the hash inside a `Suspense` boundary of its own, so a host needs nothing for it. The server never sees the hash, so a component renders its `fallback` until the hash has been dealt with ([Wait for the URL](#wait-for-the-url)).
-- A host that routes with the hash owns the page's default slot. Its Mosaic components take a `routingKey`.
+- A host that routes with the hash keeps its own routes, except one that shares a name with a page of a component in the default slot. Give the components a `routingKey` to rule that out.
+- In hash and query mode, components that take turns on a page, behind tabs for example, open on the page the URL names. Give them a `routingKey` each if they should not share it.
 
 ### Returning after a redirect
 
