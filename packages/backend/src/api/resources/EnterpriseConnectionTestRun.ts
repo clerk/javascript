@@ -10,6 +10,7 @@ import type {
 
 /**
  * The user information Clerk parsed from the Identity Provider (IdP) response during an {@link EnterpriseConnectionTestRun}.
+ * @inline
  */
 export class EnterpriseConnectionTestRunParsedUserInfo {
   constructor(
@@ -35,6 +36,7 @@ export class EnterpriseConnectionTestRunParsedUserInfo {
 
 /**
  * A log entry captured during an {@link EnterpriseConnectionTestRun}.
+ * @inline
  */
 export class EnterpriseConnectionTestRunLog {
   constructor(
@@ -55,6 +57,7 @@ export class EnterpriseConnectionTestRunLog {
 
 /**
  * The raw SAML payloads exchanged during an {@link EnterpriseConnectionTestRun} against a SAML connection.
+ * @inline
  */
 export class EnterpriseConnectionTestRunSamlPayload {
   constructor(
@@ -73,6 +76,7 @@ export class EnterpriseConnectionTestRunSamlPayload {
 
 /**
  * The raw OAuth (OIDC) payloads exchanged during an {@link EnterpriseConnectionTestRun} against an OIDC connection.
+ * @inline
  */
 export class EnterpriseConnectionTestRunOauthPayload {
   constructor(
