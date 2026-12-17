@@ -16,6 +16,12 @@ Lines: `Chart.useLineChart` lays out one monotone curve per series, and `Chart.L
 - Axes, a grid, reference lines, a cursor or a tooltip for a chart built with a chart-type hook.
 - A decorative placeholder chart: leave out `Chart.Selection`.
 
+## Horizontal zoom
+
+Create `const zoom = Chart.useZoom()` and pass `zoom` to either chart hook. Charts with the same ordered category keys can share it. Drag across at least two categories in either direction. Escape cancels. Draw the preview from `chart.brush`, whose `left` and `width` are relative to the plot. Its `start` and `end` are category keys.
+
+Call `zoom.setRange({ start, end })` with inclusive category keys. Pass `{ replace: true }` as the second argument to skip adding a history entry. `zoom.range` is `{ start, end }` or `null` for the full dataset. Pass `defaultRange` for an initial selection or `range` and `onRangeChange` to control it. A chart missing either endpoint shows all rows. `chart.zoom?.window` is the resolved pair of inclusive row positions, or null when all rows are visible. Use `zoom.range` for reset and `zoom.canGoBack` for a previous level distinct from reset. Call `zoom.back()` or `zoom.reset()` from your own controls. Provide a non-drag way to choose a range. The Y domain stays fixed and marks retain their original `datumIndex`.
+
 ## Usage
 
 ```tsx

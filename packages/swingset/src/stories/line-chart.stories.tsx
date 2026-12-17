@@ -1,11 +1,16 @@
 'use client';
 
+import { Button } from '@clerk/mosaic/components/button';
 import {
+  BarChart,
+  Chart,
   type ChartFormatPlace,
+  type ChartRange,
   type ChartSeries,
   LineChart,
   type LineChartSeries,
 } from '@clerk/mosaic/components/chart';
+import { Select } from '@clerk/mosaic/components/select';
 import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -42,6 +47,129 @@ export function Default() {
       series={usersByDay}
       formatCategory={formatDay}
     />
+  );
+}
+
+export function Zoom() {
+  const zoom = Chart.useZoom();
+  return (
+    <LineChart.Root
+      aria-label='Active users by day'
+      zoom={zoom}
+      data={dailyUsers}
+      index={getDay}
+      series={usersByDay}
+      formatCategory={formatDay}
+    >
+      <LineChart.Plot />
+      <Chart.Overview />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <Button
+          size='sm'
+          variant='outline'
+          onClick={() => zoom.setRange({ start: '2026-11-19', end: '2026-11-25' })}
+        >
+          Last 7 days
+        </Button>
+        {zoom.canGoBack ? (
+          <Button
+            size='sm'
+            variant='ghost'
+            onClick={zoom.back}
+          >
+            Back
+          </Button>
+        ) : null}
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={zoom.range === null}
+          onClick={zoom.reset}
+        >
+          All days
+        </Button>
+      </div>
+    </LineChart.Root>
+  );
+}
+
+const changes = dailyUsers.map(({ day, users }, i) => ({ day, change: users - (dailyUsers[i - 1]?.users ?? users) }));
+const changeByDay: ChartSeries<(typeof changes)[number]>[] = [
+  { key: 'change', label: 'Daily change', color: 3, value: row => row.change },
+];
+const getChangeDay = (row: (typeof changes)[number]) => row.day;
+
+export function ZoomLayout() {
+  const [range, setRange] = useState<ChartRange | null>(null);
+  const days = dailyUsers.map(({ day }) => ({ value: day, label: formatDay(day, 'axis') }));
+  const first = days[0]?.value;
+  const last = days.at(-1)?.value;
+  const zoom = Chart.useZoom({
+    range,
+    onRangeChange: next => setRange(next && next.start === first && next.end === last ? null : next),
+  });
+  if (!first || !last) {
+    return null;
+  }
+  const start = range?.start ?? first;
+  const end = range?.end ?? last;
+  return (
+    <div style={{ display: 'grid', gap: 12, width: '100%' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <Select.Root<string>
+          items={days.filter(day => day.value < end)}
+          value={start}
+          onValueChange={from => zoom.setRange({ start: from, end })}
+        >
+          <Select.Trigger aria-label='Start day' />
+          <Select.Popup />
+        </Select.Root>
+        <span>to</span>
+        <Select.Root<string>
+          items={days.filter(day => day.value > start)}
+          value={end}
+          onValueChange={to => zoom.setRange({ start, end: to })}
+        >
+          <Select.Trigger aria-label='End day' />
+          <Select.Popup />
+        </Select.Root>
+        {zoom.canGoBack ? (
+          <Button
+            size='sm'
+            variant='ghost'
+            onClick={zoom.back}
+          >
+            Back
+          </Button>
+        ) : null}
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={zoom.range === null}
+          onClick={zoom.reset}
+        >
+          All days
+        </Button>
+      </div>
+      <LineChart.Root
+        aria-label='Daily active users'
+        zoom={zoom}
+        data={dailyUsers}
+        index={getDay}
+        series={usersByDay}
+        formatCategory={formatDay}
+        height={200}
+      />
+      <BarChart.Root
+        aria-label='Daily change in active users'
+        zoom={zoom}
+        data={changes}
+        index={getChangeDay}
+        series={changeByDay}
+        formatCategory={formatDay}
+        height={200}
+      />
+    </div>
   );
 }
 

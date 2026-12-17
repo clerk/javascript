@@ -4,6 +4,7 @@ import React from 'react';
 
 import { useChartFrame, useChartInstance } from '../internal/use-chart-instance';
 import type { ChartOptions } from '../types';
+import { resolveZoom } from '../use-zoom';
 import { type BarStyleElement, getBarGeometrySnapshot, parseBarGeometry, subscribeToBarClass } from './bar-canvas';
 import { BAR_LAYOUT, type BarChartInstance } from './bar-context';
 import { prepareStackedBars, projectStackedBars } from './bar-layout';
@@ -67,9 +68,14 @@ export function useBarChart<TDatum>(options: UseBarChartOptions<TDatum>): BarCha
   const projectionIndex = projection?.datumIndex;
   const projectionValue = projection?.value;
   const prepared = React.useMemo(() => prepareStackedBars({ data, series, index }), [data, index, series]);
+  const zoom = React.useMemo(() => resolveZoom(options.zoom, prepared.indexes), [options.zoom, prepared.indexes]);
+  const start = zoom?.window?.start;
+  const end = zoom?.window?.end;
   const layout = React.useMemo(
     () =>
       projectStackedBars(prepared, {
+        start,
+        end,
         size,
         margin,
         categoryGap,
@@ -78,7 +84,7 @@ export function useBarChart<TDatum>(options: UseBarChartOptions<TDatum>): BarCha
             ? undefined
             : { datumIndex: projectionIndex, value: projectionValue },
       }),
-    [categoryGap, margin, prepared, projectionIndex, projectionValue, size],
+    [categoryGap, start, end, margin, prepared, projectionIndex, projectionValue, size],
   );
   const {
     vertical = DEFAULT_BAR_MESSAGES.vertical,
@@ -119,7 +125,7 @@ export function useBarChart<TDatum>(options: UseBarChartOptions<TDatum>): BarCha
       vertical,
     ],
   );
-  const instance = useChartInstance({ frame, layout, model, options });
+  const instance = useChartInstance({ frame, layout, model, options, zoom });
 
   return {
     ...instance,

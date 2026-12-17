@@ -104,6 +104,17 @@ The `tooltip` prop renders the tooltip body from `{ active, heading, metrics, ro
   storyModule={ChartStories}
 />
 
+### Horizontal zoom
+
+Create a zoom with `Chart.useZoom()` from `@clerk/mosaic/components/chart` and pass it
+to either chart's `zoom` prop. Drag across at least two periods to zoom. Press Escape to cancel.
+The Y axis keeps its scale. Use your own controls to offer the same operation without dragging.
+
+<Story
+  name='Zoom'
+  storyModule={ChartStories}
+/>
+
 ### Few bars
 
 Bars stop at a maximum width, so three months stay bars rather than blocks. `formatCategory` names
@@ -240,6 +251,40 @@ Besides `data`, `index` and `series`, the chart takes `tooltip`, `formatValue`, 
 `margin`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `height` and
 `renderEmptyState`. Each has the same meaning as on `BarChart.Root`.
 
+### Zoom with an overview
+
+Place `Chart.Overview` beside `LineChart.Plot` or `BarChart.Plot` to show the full series while
+zoomed in. Drag the window or focus it and use the arrow keys to pan.
+
+<Story
+  name='Zoom'
+  storyModule={LineChartStories}
+/>
+
+### Custom zoom controls
+
+Pass the same zoom to charts with matching category keys in the same order. Controls can live
+outside both roots. Here two Mosaic selects change the start and end dates for both charts.
+Use `Chart.useZoom()` for local state, `Chart.useZoom({ defaultRange })` for an initial selection,
+or `Chart.useZoom({ range, onRangeChange })` to control it from a parent.
+`zoom.range` is `null` after reset. Its `start` and `end` are inclusive category keys.
+A chart missing either endpoint shows all rows without clearing the shared range. Panning in the overview
+keeps the same number of rows and adds no history entry. For a custom slider, use
+`zoom.setRange(range, { replace: true })` while dragging.
+
+```tsx
+const zoom = Chart.useZoom();
+
+<Button onClick={() => zoom.setRange({ start: '2026-10-27', end: '2026-11-02' })}>First week</Button>
+{zoom.canGoBack && <Button onClick={zoom.back}>Back</Button>}
+<Button disabled={zoom.range === null} onClick={zoom.reset}>Reset</Button>
+```
+
+<Story
+  name='ZoomLayout'
+  storyModule={LineChartStories}
+/>
+
 ### Multiple series
 
 Each series is one line. The first series paints on top, and the legend and tooltip keep the order of
@@ -357,6 +402,13 @@ selected day, and the latest day otherwise.
 | `LineChart.XAxis`          | `.cl-chart-x-axis`          | Category labels (`LineChart.XTick`, `.cl-chart-x-tick`).                                                                                                           |
 | `LineChart.Tooltip`        | `.cl-chart-tooltip`         | Pointer and keyboard selection (`.cl-chart-selection`), a rule at the selected period (`.cl-chart-cursor`) and the tooltip surface. Takes the bar tooltip's props. |
 | `LineChart.TooltipContent` | `.cl-chart-tooltip-content` | Heading, metrics, rows and a footer, as on the bar chart.                                                                                                          |
+
+### Shared zoom parts
+
+`Chart.Brush` (`.cl-chart-brush`) draws the selected interval during a drag. The default plot
+includes it when you pass a zoom. Include it alongside the marks in a custom plot.
+`Chart.Overview` (`.cl-chart-overview`) draws the full series and a draggable window.
+Both parts are also available on `LineChart` and `BarChart`.
 
 ## Styling
 

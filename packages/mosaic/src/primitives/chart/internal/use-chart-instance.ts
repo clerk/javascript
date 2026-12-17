@@ -35,6 +35,7 @@ import {
   toPublicSelection,
   type VerticalMove,
 } from './selection';
+import { useChartBrush } from './use-chart-brush';
 import { useChartSize } from './use-chart-size';
 import { selectXTicks } from './x-ticks';
 
@@ -129,8 +130,10 @@ export function useChartInstance<
   frame,
   layout,
   model,
+  zoom,
   options,
 }: Readonly<{
+  zoom: ChartInstance['zoom'];
   frame: ChartFrame;
   layout: ChartLayout<TCategory>;
   model: SelectionModel<TSelection, TActive, TCategory>;
@@ -191,7 +194,7 @@ export function useChartInstance<
     valid?.selection && currentCategory && selected ? model.anchor(valid.selection, currentCategory) : null;
 
   const lastIndexRef = React.useRef(0);
-  const selectedIndex = valid ? currentCategory?.datumIndex : undefined;
+  const selectedIndex = valid && currentCategory ? currentCategory.datumIndex - (zoom?.window?.start ?? 0) : undefined;
   React.useLayoutEffect(() => {
     if (selectedIndex !== undefined) {
       lastIndexRef.current = selectedIndex;
@@ -229,15 +232,41 @@ export function useChartInstance<
     dispatchRef.current({ type: 'clear' });
   }, []);
 
+  const currentSelection = valid?.selection ?? null;
+
+  const pointerHit = (clientX: number, clientY: number) => {
+    const bounds = rootElementRef.current?.getBoundingClientRect();
+    if (!bounds || bounds.width <= 0 || bounds.height <= 0) {
+      return null;
+    }
+    const point = {
+      x: ((clientX - bounds.left) / bounds.width) * size.width,
+      y: ((clientY - bounds.top) / bounds.height) * size.height,
+    };
+    return model.hitTest(point, pointerUpdates.pending() ?? currentSelection);
+  };
+
+  const { disabled = false } = options;
+  const brush = useChartBrush(disabled ? undefined : zoom, plot, clear, event => {
+    const hit = pointerHit(event.clientX, event.clientY);
+    return hit ? categoryByKey.get(hit.category) : undefined;
+  });
+  const cancelBrush = brush.cancel;
   const surfaceRef = React.useRef<HTMLElement | null>(null);
   // A removed surface fires no pointerleave or blur, so its removal ends what the user selected on it.
-  const attachSurface = React.useCallback((element: HTMLElement | null) => {
-    surfaceRef.current = element;
-    const state = stateRef.current;
-    if (!element && state.status === 'selected' && state.source !== 'external') {
-      dispatchRef.current({ type: 'clear' });
-    }
-  }, []);
+  const attachSurface = React.useCallback(
+    (element: HTMLElement | null) => {
+      surfaceRef.current = element;
+      if (!element) {
+        cancelBrush();
+      }
+      const state = stateRef.current;
+      if (!element && state.status === 'selected' && state.source !== 'external') {
+        dispatchRef.current({ type: 'clear' });
+      }
+    },
+    [cancelBrush],
+  );
 
   // A tap fires no pointerleave or blur, so a tap anywhere else dismisses.
   const hasPointerSelection = valid?.source === 'pointer';
@@ -254,20 +283,6 @@ export function useChartInstance<
     document.addEventListener('pointerdown', dismissOutside, true);
     return () => document.removeEventListener('pointerdown', dismissOutside, true);
   }, [clear, hasPointerSelection]);
-
-  const currentSelection = valid?.selection ?? null;
-
-  const pointerHit = (clientX: number, clientY: number) => {
-    const bounds = rootElementRef.current?.getBoundingClientRect();
-    if (!bounds || bounds.width <= 0 || bounds.height <= 0) {
-      return null;
-    }
-    const point = {
-      x: ((clientX - bounds.left) / bounds.width) * size.width,
-      y: ((clientY - bounds.top) / bounds.height) * size.height,
-    };
-    return model.hitTest(point, pointerUpdates.pending() ?? currentSelection);
-  };
 
   const selectKeyboardIndex = (target: number, move: VerticalMove | undefined, from: TSelection | null) => {
     const category = categories[Math.max(0, Math.min(categories.length - 1, target))];
@@ -293,10 +308,10 @@ export function useChartInstance<
     }
   };
 
-  const { disabled = false } = options;
   const reads = options.selection !== undefined || !!options.onSelectionChange || !!onActivate;
   const handlers = (): React.HTMLAttributes<HTMLElement> => ({
     onPointerDown: event => {
+      brush.down(event);
       event.preventDefault();
       // A tap fires no pointermove, so touch selects on contact and survives the pointerleave that
       // follows the finger lifting.
@@ -306,15 +321,22 @@ export function useChartInstance<
       pointerUpdates.cancel();
       dispatch({ type: 'pointer', hit: pointerHit(event.clientX, event.clientY) });
     },
+    onPointerUp: brush.up,
+    onLostPointerCapture: brush.cancel,
     onPointerLeave: event => {
       if (event.pointerType !== 'touch') {
         dispatch({ type: 'clear' });
       }
     },
     onPointerCancel: () => {
+      brush.cancel();
       dispatch({ type: 'clear' });
     },
     onPointerMove: event => {
+      brush.move(event);
+      if (brush.dragging()) {
+        return;
+      }
       pointerUpdates.schedule(pointerHit(event.clientX, event.clientY), hit => dispatch({ type: 'pointer', hit }));
     },
     onFocus: () => {
@@ -324,6 +346,9 @@ export function useChartInstance<
       dispatch({ type: 'clear' });
     },
     onClick: event => {
+      if (event.detail > 0 && brush.suppressClick()) {
+        return;
+      }
       // Assistive technology activates the chart with a synthetic click that has no coordinates.
       if (event.detail === 0 && event.clientX === 0 && event.clientY === 0) {
         activateKeyboardSelection(event);
@@ -363,6 +388,8 @@ export function useChartInstance<
 
   return {
     rootRef,
+    zoom,
+    brush: brush.brush,
     size,
     plot,
     categories,

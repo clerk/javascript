@@ -32,6 +32,8 @@ type ProjectOptions = Readonly<{
   margin: ChartMargin;
   categoryGap: number;
   projection?: BarProjection;
+  start?: number;
+  end?: number;
 }>;
 
 /** Bar geometry read from `Chart.Bar`'s computed style. */
@@ -178,8 +180,9 @@ function projectMarksAndPaintInsets<TDatum>(
 
   // Gap insets affect paint only, so stack endpoints stay on the Y scale. Internal neighbours split
   // the gap; marks beside zero take the full clearance.
+  const offset = categories[0]?.datumIndex ?? 0;
   for (const point of layout.prepared.points) {
-    const category = categories[point.datumIndex];
+    const category = categories[point.datumIndex - offset];
     if (category === undefined) {
       continue;
     }
@@ -288,6 +291,7 @@ function projectCategories(
   { indexes, points }: PreparedStackedBars<unknown>,
   projection: ReturnType<typeof projectOptionalProjection>,
   { band }: StackedBarScales,
+  start: number,
 ): BarCategory[] {
   const positive = new Set<number>();
   const negative = new Set<number>();
@@ -295,7 +299,8 @@ function projectCategories(
     (point.positive ? positive : negative).add(point.datumIndex);
   }
   const projected = projection && projection.width > 0 && projection.height > 0 ? projection.datumIndex : undefined;
-  return indexes.map((key, datumIndex) => {
+  return indexes.map((key, position) => {
+    const datumIndex = start + position;
     const bandX = band.x(key) ?? 0;
     return {
       key,
@@ -323,11 +328,13 @@ function projectCategories(
  */
 export function projectStackedBars<TDatum>(
   prepared: PreparedStackedBars<TDatum>,
-  { size, margin, categoryGap, projection }: ProjectOptions,
+  { size, margin, categoryGap, projection, start = 0, end = prepared.indexes.length - 1 }: ProjectOptions,
 ) {
+  const indexes =
+    start === 0 && end === prepared.indexes.length - 1 ? prepared.indexes : prepared.indexes.slice(start, end + 1);
   const acceptedProjection = acceptProjection(projection, prepared);
   const scales = createStackedBarScales({
-    indexes: prepared.indexes,
+    indexes,
     preparedDomain: prepared.domain,
     size,
     margin,
@@ -340,7 +347,7 @@ export function projectStackedBars<TDatum>(
   return {
     prepared,
     scaleY,
-    categories: projectCategories(prepared, projectedBar, scales),
+    categories: projectCategories({ ...prepared, indexes }, projectedBar, scales, start),
     zeroY: scaleY(0),
     yTicks,
     plot,

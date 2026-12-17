@@ -1,3 +1,4 @@
+export * as Chart from './chart.parts';
 export * as BarChart from './bar-chart.parts';
 export * as LineChart from './line-chart.parts';
 export type { BarChartRootProps } from './bars/bar-chart-root';
@@ -36,4 +37,8 @@ export type {
   ChartActive,
   ChartLineItem,
   ChartSelection,
+  ChartRange,
+  ChartZoom,
+  UseZoomOptions,
 } from '../../primitives/chart';
+export type { ChartBrushProps, ChartOverviewProps } from './chart-zoom';
