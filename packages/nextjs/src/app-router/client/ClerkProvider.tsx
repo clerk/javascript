@@ -6,9 +6,7 @@ import React from 'react';
 
 import { useSafeLayoutEffect } from '../../client-boundary/hooks/useSafeLayoutEffect';
 import { ClerkNextOptionsProvider, useClerkNextOptions } from '../../client-boundary/NextOptionsContext';
-import { errorThrower } from '../../server/errorThrower';
 import type { NextClerkProviderProps } from '../../types';
-import { canUseKeyless } from '../../utils/feature-flags';
 import { mergeNextClerkPropsWithEnv } from '../../utils/mergeNextClerkPropsWithEnv';
 import { RouterTelemetry } from '../../utils/router-telemetry';
 import { invalidateCacheAction } from '../server-actions';
@@ -85,11 +83,8 @@ const NextClientClerkProvider = <TUi extends Ui = Ui>(props: NextClerkProviderPr
   );
 };
 
-export const ClientClerkProvider = <TUi extends Ui = Ui>(
-  props: NextClerkProviderProps<TUi> & { disableKeyless?: boolean },
-) => {
-  const { children, disableKeyless = false, ...rest } = props;
-  const safePublishableKey = mergeNextClerkPropsWithEnv(rest).publishableKey;
+export const ClientClerkProvider = <TUi extends Ui = Ui>(props: NextClerkProviderProps<TUi>) => {
+  const { children, ...rest } = props;
 
   // Avoid rendering nested ClerkProviders by checking for the existence of the ClerkNextOptions context provider
   const isNested = Boolean(useClerkNextOptions());
@@ -101,9 +96,5 @@ export const ClientClerkProvider = <TUi extends Ui = Ui>(
     return children;
   }
 
-  if (safePublishableKey || !canUseKeyless || disableKeyless) {
-    return <NextClientClerkProvider {...rest}>{children}</NextClientClerkProvider>;
-  }
-
-  return errorThrower.throwMissingPublishableKeyError();
+  return <NextClientClerkProvider {...rest}>{children}</NextClientClerkProvider>;
 };

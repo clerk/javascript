@@ -15,7 +15,6 @@ export default defineConfig(overrideOptions => {
       '!./src/**/*.test.{ts,tsx}',
       '!./src/**/*.test-d.{ts,tsx}',
       '!./src/**/server-actions.ts',
-      '!./src/**/keyless-actions.ts',
       '!./src/vendor/**',
     ],
     // We want to preserve original file structure
@@ -50,13 +49,13 @@ export default defineConfig(overrideOptions => {
    */
   const serverActionsEsm: Options = {
     ...esm,
-    entry: ['./src/**/server-actions.ts', './src/**/keyless-actions.ts'],
+    entry: ['./src/**/server-actions.ts'],
     sourcemap: false,
   };
 
   const serverActionsCjs: Options = {
     ...cjs,
-    entry: ['./src/**/server-actions.ts', './src/**/keyless-actions.ts'],
+    entry: ['./src/**/server-actions.ts'],
     sourcemap: false,
   };
 
@@ -91,8 +90,6 @@ export default defineConfig(overrideOptions => {
   // Happy to improve this if there is a better way
   const moveServerActions = (format: 'esm' | 'cjs') =>
     `mv ./dist/${format}/server-actions.js ./dist/${format}/app-router`;
-  const moveKeylessActions = (format: 'esm' | 'cjs') =>
-    `mv ./dist/${format}/keyless-actions.js ./dist/${format}/app-router`;
 
   return runAfterLast([
     'pnpm build:declarations',
@@ -100,8 +97,6 @@ export default defineConfig(overrideOptions => {
     copyPackageJson('cjs'),
     moveServerActions('esm'),
     moveServerActions('cjs'),
-    moveKeylessActions('esm'),
-    moveKeylessActions('cjs'),
     shouldPublish && 'pkglab pub --ping',
   ])(esm, cjs, serverActionsEsm, serverActionsCjs, vendorsEsm, vendorsCjs);
 });

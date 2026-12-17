@@ -3,12 +3,10 @@ import type { InitialState, Without } from '@clerk/shared/types';
 import React, { Suspense } from 'react';
 
 import { getDynamicAuthData } from '../../server/buildClerkProps';
-import { errorThrower } from '../../server/errorThrower';
 import type { NextClerkProviderProps } from '../../types';
 import { mergeNextClerkPropsWithEnv } from '../../utils/mergeNextClerkPropsWithEnv';
 import { ClientClerkProvider } from '../client/ClerkProvider';
 import { DynamicClerkScripts } from './DynamicClerkScripts';
-import { getKeylessStatus, KeylessProvider } from './keyless-provider';
 import { buildRequestLike } from './utils';
 
 const getDynamicClerkState = React.cache(async function getDynamicClerkState() {
@@ -32,8 +30,6 @@ export async function ClerkProvider<TUi extends Ui = Ui>(
     initialState: statePromiseOrValue as InitialState | undefined,
   });
 
-  const { shouldRunAsKeyless, runningWithClaimedKeys } = await getKeylessStatus(propsWithEnvs);
-
   // When dynamic mode is enabled, render scripts in a Suspense boundary to isolate
   // the nonce fetching (which calls headers()) from the rest of the page.
   // This allows the page to remain statically renderable / use PPR.
@@ -51,21 +47,6 @@ export async function ClerkProvider<TUi extends Ui = Ui>(
       />
     </Suspense>
   ) : undefined;
-
-  if (shouldRunAsKeyless) {
-    if (!propsWithEnvs.publishableKey) {
-      errorThrower.throwMissingPublishableKeyError();
-    }
-    return (
-      <KeylessProvider
-        rest={propsWithEnvs}
-        runningWithClaimedKeys={runningWithClaimedKeys}
-        __internal_scriptsSlot={scriptsSlot}
-      >
-        {children}
-      </KeylessProvider>
-    );
-  }
 
   return (
     <ClientClerkProvider

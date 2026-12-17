@@ -19,8 +19,6 @@ vi.mock('../ClerkScripts', () => ({ ClerkScripts: () => null }));
 
 vi.mock('../../../utils/router-telemetry', () => ({ RouterTelemetry: () => null }));
 
-vi.mock('../../../utils/feature-flags', () => ({ canUseKeyless: false }));
-
 import { ClientClerkProvider } from '../ClerkProvider';
 
 describe('ClientClerkProvider __internal_onBeforeSetActive', () => {

@@ -7,7 +7,6 @@ import { handleValueOrFn, isProductionEnvironment } from '@clerk/shared/utils';
 import { NextResponse } from 'next/server';
 
 import { constants as nextConstants } from '../constants';
-import { canUseKeyless } from '../utils/feature-flags';
 import { AES, HmacSHA1, Utf8 } from '../vendor/crypto-es';
 import { DOMAIN, ENCRYPTION_KEY, IS_SATELLITE, PROXY_URL, SECRET_KEY, SIGN_IN_URL } from './constants';
 import {
@@ -53,7 +52,6 @@ export function decorateRequest(
   res: Response,
   requestState: RequestState,
   requestData: AuthenticateRequestOptions,
-  keylessMode: Pick<AuthenticateRequestOptions, 'publishableKey' | 'secretKey'>,
   machineAuthObject: AuthObject | null,
 ): Response {
   const { reason, message, status, token } = requestState;
@@ -89,13 +87,13 @@ export function decorateRequest(
   }
 
   if (rewriteURL) {
-    const clerkRequestData = encryptClerkRequestData(requestData, keylessMode, machineAuthObject);
+    const clerkRequestData = encryptClerkRequestData(requestData, machineAuthObject);
 
     setRequestHeadersOnNextResponse(res, req, {
       [constants.Headers.AuthStatus]: status,
       [constants.Headers.AuthToken]: token || '',
       [constants.Headers.AuthSignature]: token
-        ? createTokenSignature(token, requestData?.secretKey || SECRET_KEY || keylessMode.secretKey || '')
+        ? createTokenSignature(token, requestData?.secretKey || SECRET_KEY || '')
         : '',
       [constants.Headers.AuthMessage]: message || '',
       [constants.Headers.AuthReason]: reason || '',
@@ -200,15 +198,12 @@ export function assertTokenSignature(token: string, key: string, signature?: str
   }
 }
 
-const KEYLESS_ENCRYPTION_KEY = 'clerk_keyless_dummy_key';
-
 /**
  * Encrypt request data propagated between server requests.
  * @internal
  **/
 export function encryptClerkRequestData(
   requestData: Partial<AuthenticateRequestOptions>,
-  keylessModeKeys: Pick<AuthenticateRequestOptions, 'publishableKey' | 'secretKey'>,
   machineAuthObject: AuthObject | null,
 ) {
   const isEmpty = (obj: Record<string, any> | undefined) => {
@@ -218,7 +213,7 @@ export function encryptClerkRequestData(
     return !Object.values(obj).some(v => v !== undefined);
   };
 
-  if (isEmpty(requestData) && isEmpty(keylessModeKeys) && !machineAuthObject) {
+  if (isEmpty(requestData) && !machineAuthObject) {
     return;
   }
 
@@ -226,13 +221,11 @@ export function encryptClerkRequestData(
     throw new Error(encryptionKeyMissing);
   }
 
-  const maybeKeylessEncryptionKey = isProductionEnvironment()
-    ? ENCRYPTION_KEY || assertKey(SECRET_KEY, () => errorThrower.throwMissingSecretKeyError())
-    : ENCRYPTION_KEY || SECRET_KEY || KEYLESS_ENCRYPTION_KEY;
+  const encryptionKey = ENCRYPTION_KEY || assertKey(SECRET_KEY, () => errorThrower.throwMissingSecretKeyError());
 
   return AES.encrypt(
-    JSON.stringify({ ...keylessModeKeys, ...requestData, machineAuthObject: machineAuthObject ?? undefined }),
-    maybeKeylessEncryptionKey,
+    JSON.stringify({ ...requestData, machineAuthObject: machineAuthObject ?? undefined }),
+    encryptionKey,
   ).toString();
 }
 
@@ -247,26 +240,11 @@ export function decryptClerkRequestData(
     return {};
   }
 
-  const maybeKeylessEncryptionKey = isProductionEnvironment()
-    ? ENCRYPTION_KEY || SECRET_KEY
-    : ENCRYPTION_KEY || SECRET_KEY || KEYLESS_ENCRYPTION_KEY;
+  const encryptionKey = ENCRYPTION_KEY || SECRET_KEY;
 
   try {
-    return decryptData(encryptedRequestData, maybeKeylessEncryptionKey);
+    return decryptData(encryptedRequestData, encryptionKey);
   } catch {
-    /**
-     * There is a great chance when running in Keyless mode that the above fails,
-     * because the keys hot-swapped and the Next.js dev server has not yet fully rebuilt middleware and routes.
-     *
-     * Attempt one more time with the default dummy value.
-     */
-    if (canUseKeyless) {
-      try {
-        return decryptData(encryptedRequestData, KEYLESS_ENCRYPTION_KEY);
-      } catch {
-        throwInvalidEncryptionKey();
-      }
-    }
     throwInvalidEncryptionKey();
   }
 }

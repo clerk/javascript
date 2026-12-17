@@ -17,7 +17,6 @@ vi.mock(import('../constants.js'), async importOriginal => {
 describe('clerkMiddleware when Clerk env vars are missing', () => {
   beforeEach(() => {
     vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('NEXT_PUBLIC_CLERK_KEYLESS_DISABLED', undefined);
     automatedEnvironmentVariables.forEach(name => {
       vi.stubEnv(name, undefined);
       vi.stubGlobal(name, undefined);
