@@ -105,33 +105,30 @@ it('follows the pointer with the dragged row and cancels on Escape before releas
 });
 
 it('lets a new touch pick up the same row immediately after a canceled drag', async () => {
-  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-  try {
-    const onAction = vi.fn();
-    render(<Requests onAction={onAction} />);
-    const table = screen.getByRole('grid');
-    table.style.setProperty('--cl-layout-duration', '150ms');
-    const handle = screen.getByRole('button', { name: 'Move Alpha' });
-    const { left, width, top, height } = handle.getBoundingClientRect();
-    const x = left + width / 2;
-    const y = screen.getByRole('row', { name: 'Charlie' }).getBoundingClientRect().bottom - 4;
-    const drag = async () => {
-      await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: top + height / 2 }] });
+  const onAction = vi.fn();
+  render(<Requests onAction={onAction} />);
+  const table = screen.getByRole('grid');
+  table.style.setProperty('--cl-layout-duration', '150ms');
+  const handle = screen.getByRole('button', { name: 'Move Alpha' });
+  const { left, width, top, height } = handle.getBoundingClientRect();
+  const x = left + width / 2;
+  const y = screen.getByRole('row', { name: 'Charlie' }).getBoundingClientRect().bottom - 4;
+  const drag = async (end: 'touchCancel' | 'touchEnd') => {
+    await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: top + height / 2 }] });
+    try {
       await cdp().send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
       await expect.poll(() => preview()?.textContent).toContain('Alpha');
-    };
+    } finally {
+      await cdp().send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
+    }
+  };
 
-    await drag();
-    await cdp().send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-    await expect.poll(preview).toBeNull();
-    expect(document.elementFromPoint(x, top + height / 2)).toBe(handle);
-    await drag();
-    await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect.poll(names).toEqual(['Bravo', 'Charlie', 'Alpha']);
-    expect(onAction).not.toHaveBeenCalled();
-  } finally {
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
-  }
+  await drag('touchCancel');
+  await expect.poll(preview).toBeNull();
+  expect(document.elementFromPoint(x, top + height / 2)).toBe(handle);
+  await drag('touchEnd');
+  await expect.poll(names).toEqual(['Bravo', 'Charlie', 'Alpha']);
+  expect(onAction).not.toHaveBeenCalled();
 });
 
 it('previews the keyboard order without committing until drop', async () => {
