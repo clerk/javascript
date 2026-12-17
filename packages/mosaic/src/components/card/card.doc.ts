@@ -86,6 +86,11 @@ export default {
         "The card's buttons. In `column` and `row` they default to `fullWidth`; in `row-end` they keep their own width. Carries `data-layout`.",
       slot: 'cl-card-actions',
       props: {
+        showDivider: {
+          type: 'boolean',
+          doc: 'Draws a full-width line above the actions and sets `data-divider`.',
+          default: 'false',
+        },
         layout: {
           type: "'column' | 'row' | 'row-end'",
           doc: 'How the buttons lay out.',
