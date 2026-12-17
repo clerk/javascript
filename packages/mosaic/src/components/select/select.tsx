@@ -16,7 +16,9 @@ import type {
   SelectSingleProps as PrimitiveSelectSingleProps,
 } from '../../primitives/select';
 import { Select as Primitive } from '../../primitives/select';
+import { SelectContext } from '../../primitives/select/select-context';
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -232,6 +234,7 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(fu
   ref,
 ) {
   const items = React.useContext(ItemsContext);
+  const { alignItemWithTrigger } = useRequiredContext(SelectContext, 'Select.Root');
 
   return (
     <Primitive.Portal root={portalRoot}>
@@ -242,7 +245,13 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(fu
           ref={ref}
           {...mergeStyleProps(
             themeProps('select-popup'),
-            stylex.props(reset.base, scrollAreaRoot, slots.popup.base, xstyle),
+            stylex.props(
+              reset.base,
+              scrollAreaRoot,
+              slots.popup.base,
+              !alignItemWithTrigger && slots.popup.scale,
+              xstyle,
+            ),
             rest,
           )}
         >
