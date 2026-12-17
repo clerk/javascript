@@ -8,7 +8,7 @@ import type { EventHandler } from 'h3';
 import { appendResponseHeader, createError, eventHandler, useRuntimeConfig } from '#imports';
 
 import { canUseKeyless } from '../utils/feature-flags';
-import { clerkClient, createClerkClientForEvent } from './clerkClient';
+import { createClerkClientForEvent } from './clerkClient';
 import { resolveKeysWithKeylessFallback } from './keyless/utils';
 import type { AuthFn, AuthOptions } from './types';
 import { createInitialState, toWebRequest } from './utils';
@@ -136,7 +136,7 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]) => {
       }
     }
 
-    const requestState = await clerkClient(event).authenticateRequest(clerkRequest, {
+    const requestState = await createClerkClientForEvent(event, options).authenticateRequest(clerkRequest, {
       ...options,
       acceptsToken: 'any',
     });

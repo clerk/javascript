@@ -253,8 +253,8 @@ describe('clerkMiddleware', () => {
       expect(mockCreateClerkClient).toHaveBeenCalledWith(expect.objectContaining({ apiVersion: 'v2' }));
     });
 
-    it('does not call createClerkClient at construction when apiUrl/apiVersion are not set', () => {
-      authenticateAndDecorateRequest({ secretKey: 'sk_test_....' });
+    it('does not call createClerkClient at construction when secretKey/apiUrl/apiVersion are not set', () => {
+      authenticateAndDecorateRequest({ publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k' });
 
       expect(mockCreateClerkClient).not.toHaveBeenCalled();
     });
