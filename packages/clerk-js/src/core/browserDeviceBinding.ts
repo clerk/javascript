@@ -416,7 +416,22 @@ export function attachBrowserDeviceBinding(
     const binding = client.deviceBinding;
     if (!binding) {
       pendingCb = false;
-      tryGlobal(() => sessionStorage.removeItem(`${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${frontendApi}`));
+      tryGlobal(() => {
+        const key = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${frontendApi}`;
+        const raw = sessionStorage.getItem(key);
+        if (!raw) {
+          return;
+        }
+        const keep = tryGlobal(() => {
+          const parsed = JSON.parse(raw) as { handoff?: unknown; phase?: unknown; expiresAt?: unknown };
+          return (
+            parsed?.handoff === true && parsed.phase === 'awaiting_approval' && Number(parsed.expiresAt) >= signer.now()
+          );
+        });
+        if (!keep) {
+          sessionStorage.removeItem(key);
+        }
+      });
       return;
     }
     if (!navigate) {

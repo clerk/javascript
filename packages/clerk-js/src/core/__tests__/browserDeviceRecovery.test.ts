@@ -2395,7 +2395,7 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
 
       try {
         const firstB = openTab(`${ADMIN}/settings?k=1#sec`, '', { tab: 'b' });
-        await expect(new Clerk(PUBLISHABLE_KEY).load()).rejects.toMatchObject({ status: 401 });
+        await expect(new Clerk(PUBLISHABLE_KEY).load()).resolves.toBeUndefined();
         expect(firstB.locationObj.href).toBe(`${APP}/#__clerk_key_ticket=ticket_for_a`);
 
         calls.length = 0;

@@ -1132,6 +1132,9 @@ class SignUpFuture implements SignUpFutureResource {
         });
         routes.redirectUrl = wrappedRoutes.redirectCallbackUrl;
         routes.actionCompleteRedirectUrl = wrappedRoutes.redirectUrl;
+      } else {
+        routes.actionCompleteRedirectUrl =
+          (await SignUp.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete)) ?? redirectUrlComplete;
       }
 
       const authenticateFn = () => {

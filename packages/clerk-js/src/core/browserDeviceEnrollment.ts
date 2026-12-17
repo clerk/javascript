@@ -78,6 +78,7 @@ export type BrowserDeviceEnrollmentTabState = {
   readonly jkt: string;
   readonly returnUrl: string;
   readonly clientId?: string;
+  readonly handoff?: true;
   readonly hasHistoryState?: boolean;
   readonly historyState?: unknown;
   readonly phase: BrowserDeviceEnrollmentPhase;
@@ -417,13 +418,25 @@ export function createBrowserDeviceEnrollmentController(
       if (!raw) {
         return undefined;
       }
-      const { state, origin, jkt, returnUrl, clientId, hasHistoryState, historyState, phase, createdAt, expiresAt } =
-        JSON.parse(raw) as Record<string, unknown>;
+      const {
+        state,
+        origin,
+        jkt,
+        returnUrl,
+        clientId,
+        handoff,
+        hasHistoryState,
+        historyState,
+        phase,
+        createdAt,
+        expiresAt,
+      } = JSON.parse(raw) as Record<string, unknown>;
       return [state, origin, jkt, returnUrl, phase].every(isStr) &&
         SAFE_TOKEN_RE.test(state as string) &&
         Number.isFinite(createdAt) &&
         Number.isFinite(expiresAt) &&
         PHASES.test(phase as string) &&
+        (handoff === undefined || handoff === true) &&
         (hasHistoryState === undefined || typeof hasHistoryState === 'boolean')
         ? ({
             state,
@@ -431,6 +444,7 @@ export function createBrowserDeviceEnrollmentController(
             jkt,
             returnUrl,
             ...(isStr(clientId) ? { clientId } : {}),
+            ...(handoff === true ? { handoff: true } : {}),
             ...(hasHistoryState
               ? { hasHistoryState: true, ...(historyState !== undefined ? { historyState } : {}) }
               : {}),
@@ -566,6 +580,7 @@ export function createBrowserDeviceEnrollmentController(
     jkt: string,
     hist: { v: unknown },
     clientId?: string,
+    handoff?: true,
   ): BrowserDeviceEnrollmentTabState | null => {
     const ts = now();
     const tab: BrowserDeviceEnrollmentTabState = {
@@ -574,6 +589,7 @@ export function createBrowserDeviceEnrollmentController(
       jkt,
       returnUrl: parseCb(url.href)?.cleanUrl ?? url.href,
       ...(clientId ? { clientId } : {}),
+      ...(handoff ? { handoff: true } : {}),
       hasHistoryState: true,
       ...(hist.v !== undefined ? { historyState: hist.v } : {}),
       phase,
@@ -729,7 +745,7 @@ export function createBrowserDeviceEnrollmentController(
             sp.get(STATE_PARAM) === state &&
             sp.get('jkt') === loaded[1] &&
             SAFE_TOKEN_RE.test(sp.get('__clerk_key_handoff') || '') &&
-            saveTab('awaiting_approval', state, liveUrl, loaded[1], hist)
+            saveTab('awaiting_approval', state, liveUrl, loaded[1], hist, undefined, true)
           ) {
             signer.handoffNavigating = true;
             if (!t(() => (navigate(url, { replace: true }), 1))) {
@@ -792,7 +808,8 @@ export function createBrowserDeviceEnrollmentController(
     }
     const binding = client.deviceBinding;
     if (!binding) {
-      if (readState()) {
+      const stored = readState();
+      if (stored && !(stored.handoff && stored.phase === 'awaiting_approval' && now() <= stored.expiresAt)) {
         removeState();
       }
       return;
@@ -865,13 +882,16 @@ export function createBrowserDeviceEnrollmentController(
       return;
     }
     const stored = readState();
+    const awaiting = stored?.phase === 'awaiting_sponsor' || stored?.phase === 'awaiting_approval';
     if (
       stored &&
+      !stored.handoff &&
+      (!awaiting || now() <= stored.expiresAt) &&
       stored.origin === currentUrl.origin &&
       stored.jkt === jkt &&
       (!stored.clientId || !startClientId || stored.clientId === startClientId)
     ) {
-      if (stored.phase === 'awaiting_sponsor' || stored.phase === 'awaiting_approval') {
+      if (awaiting) {
         writeState({ ...stored, phase: 'failed' });
       }
       return;
@@ -926,6 +946,7 @@ export function createBrowserDeviceEnrollmentController(
       const fail = () => writeState({ ...tabState, phase: 'failed' });
       if (actionResult.action === 'approve') {
         const { approveUrl } = actionResult;
+        signer.handoffNavigating = true;
         if (
           !t(() => {
             approveUrl.searchParams.set('jkt', jkt);
@@ -935,6 +956,7 @@ export function createBrowserDeviceEnrollmentController(
             return 1;
           })
         ) {
+          signer.handoffNavigating = false;
           fail();
         }
         return;
@@ -959,31 +981,21 @@ export function createBrowserDeviceEnrollmentController(
         return;
       }
       const r = ticketRes.ok && ticketRes.result.action === 'sponsor' ? ticketRes.result : null;
-      const validatedSponsor = r?.ticket ? checkSponsor(r.sponsorOrigin, fapiUrl, navUrl) : null;
-      if (!validatedSponsor || !r?.ticket) {
+      const ticket = r?.ticket;
+      const validatedSponsor = ticket ? checkSponsor(r.sponsorOrigin, fapiUrl, navUrl) : null;
+      if (!validatedSponsor || !ticket) {
         fail();
         return;
       }
-      const rawHome = options.getHomeUrl?.();
-      const home = rawHome ? tryOr(() => new URL(rawHome), null) : null;
-      const sponsorBase =
-        home &&
-        home.origin === validatedSponsor &&
-        !home.username &&
-        !home.password &&
-        home.pathname.startsWith('/') &&
-        !INVALID_PATH_RE.test(home.pathname)
-          ? `${validatedSponsor}${home.pathname}`
-          : `${validatedSponsor}/`;
       signer.handoffNavigating = true;
       if (
-        !tryOr(() => {
-          navigate(new URL(`${sponsorBase}#${TICKET_PARAM}=${encodeURIComponent(r.ticket!)}`));
-          return true;
-        }, false)
+        !t(() => {
+          navigate(new URL(`${validatedSponsor}/#${TICKET_PARAM}=${encodeURIComponent(ticket)}`));
+          return 1;
+        })
       ) {
         signer.handoffNavigating = false;
-        setPhase(tabState);
+        fail();
       }
     } finally {
       inFlight = false;
@@ -1229,6 +1241,7 @@ export function createBrowserDeviceEnrollmentController(
         origin: current.origin,
         jkt: loaded[1],
         returnUrl: returnUrl.href,
+        handoff: true,
         phase: 'awaiting_approval',
         createdAt: ts,
         expiresAt: ts + 600_000,

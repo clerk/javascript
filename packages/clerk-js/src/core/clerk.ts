@@ -3870,10 +3870,20 @@ export class Clerk implements ClerkInterface {
             isError(e, 'requires_captcha') ||
             (isError(e, 'device_binding_credential_invalid') && (await this.#browserDeviceSignerPromise))
           ) {
-            await initClient();
+            try {
+              await initClient();
+            } catch (retryErr) {
+              if (this.#browserDeviceSigner?.handoffNavigating) {
+                return;
+              }
+              throw retryErr;
+            }
           } else {
             throw e;
           }
+        }
+        if (this.#browserDeviceSigner?.handoffNavigating) {
+          return;
         }
 
         await (

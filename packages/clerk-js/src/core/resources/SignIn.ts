@@ -1413,6 +1413,10 @@ class SignInFuture implements SignInFutureResource {
         });
         routes.redirectUrl = wrappedRoutes.redirectCallbackUrl;
         routes.actionCompleteRedirectUrl = wrappedRoutes.redirectUrl;
+      } else {
+        routes.actionCompleteRedirectUrl =
+          (await SignIn.clerk.__internal_prepareBrowserOAuthHandoff?.(actionCompleteRedirectUrl)) ??
+          actionCompleteRedirectUrl;
       }
 
       // Reuse the existing sign-in by default so any state already attached to it carries

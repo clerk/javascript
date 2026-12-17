@@ -3464,6 +3464,52 @@ describe('SignIn', () => {
         });
       });
 
+      it('prepares browser OAuth handoff for non-popup sso redirects', async () => {
+        vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
+
+        const prepareHandoff = vi
+          .fn()
+          .mockResolvedValue('https://example.com/complete?__clerk_key_oauth_state=state123');
+        SignIn.clerk = {
+          buildUrlWithAuth: vi.fn().mockReturnValue('https://example.com/sso-callback'),
+          __internal_windowNavigate: vi.fn(),
+          __internal_prepareBrowserOAuthHandoff: prepareHandoff,
+          __internal_environment: {
+            displayConfig: {
+              captchaOauthBypass: [],
+            },
+          },
+        } as any;
+
+        const mockFetch = vi.fn().mockResolvedValue({
+          client: null,
+          response: {
+            id: 'signin_123',
+            first_factor_verification: {
+              status: 'unverified',
+              external_verification_redirect_url: 'https://sso.example.com/auth',
+            },
+          },
+        });
+        BaseResource._fetch = mockFetch;
+
+        const signIn = new SignIn();
+        await signIn.__internal_future.sso({
+          strategy: 'oauth_google',
+          redirectUrl: '/complete',
+          redirectCallbackUrl: '/sso-callback',
+        });
+
+        expect(prepareHandoff).toHaveBeenCalledWith('https://example.com/complete');
+        expect(mockFetch).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              actionCompleteRedirectUrl: 'https://example.com/complete?__clerk_key_oauth_state=state123',
+            }),
+          }),
+        );
+      });
+
       it('reuses an existing ticket sign-in when preparing enterprise SSO', async () => {
         vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
 
