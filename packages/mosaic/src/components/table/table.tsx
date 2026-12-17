@@ -8,12 +8,14 @@ import { ChevronDown } from '../../icons/glyphs/chevron-down';
 import { ChevronRight } from '../../icons/glyphs/chevron-right';
 import { ChevronUp } from '../../icons/glyphs/chevron-up';
 import { ChevronUpDown } from '../../icons/glyphs/chevron-up-down';
+import { Grip } from '../../icons/glyphs/grip';
 import { MagnifyingGlass } from '../../icons/glyphs/magnifying-glass';
 import { X } from '../../icons/glyphs/x';
 import type {
   TableBodyProps as HeadlessTableBodyProps,
   TableCellProps as HeadlessTableCellProps,
   TableColumnProps as HeadlessTableColumnProps,
+  TableDragHandleProps as HeadlessTableDragHandleProps,
   TableExpandButtonProps as HeadlessTableExpandButtonProps,
   TableHeaderProps as HeadlessTableHeaderProps,
   TableRootProps as HeadlessTableRootProps,
@@ -27,6 +29,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { Button } from '../button';
+import { styles as buttonStyles } from '../button/button.styles';
 import { Checkbox } from '../checkbox';
 import { Icon } from '../icon';
 import type { InputProps } from '../input';
@@ -35,7 +38,7 @@ import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
 import { tableStateMarker } from './table.markers.stylex';
 import { aligns, columnWidth, layouts, sortIcons, stickySides, styles, tableMinWidth } from './table.styles';
 
-export type { TableSelectionMode, TableSort } from '../../primitives/table';
+export type { TableDragMessages, TableReorderEvent, TableSelectionMode, TableSort } from '../../primitives/table';
 
 type StyledProps<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
 
@@ -76,6 +79,8 @@ export interface TableSelectionColumnProps extends Omit<
 }
 
 export type TableSelectionCellProps = TableSelectionColumnProps;
+
+export type TableDragHandleProps = StyledProps<HeadlessTableDragHandleProps>;
 
 export interface TableExpandButtonProps extends StyledProps<Omit<HeadlessTableExpandButtonProps, 'aria-label'>> {
   'aria-label': string;
@@ -263,7 +268,7 @@ function BodyImpl<Item>(
             )
           : undefined
       }
-      {...mergeStyleProps(themeProps('table-body'), stylex.props(reset.base, xstyle), rest)}
+      {...mergeStyleProps(themeProps('table-body'), stylex.props(reset.base, styles.body, xstyle), rest)}
     />
   );
 }
@@ -274,7 +279,7 @@ const Row = React.forwardRef<HTMLTableRowElement, TableRowProps>(function Mosaic
       ref={ref}
       {...mergeStyleProps(
         themeProps('table-row'),
-        stylex.props(reset.base, styles.row, focusOutline.visible, styles.focusRing, xstyle),
+        stylex.props(reset.base, styles.row, tableStateMarker, focusOutline.visible, styles.focusRing, xstyle),
         rest,
       )}
     />
@@ -342,6 +347,31 @@ const SelectionCell = React.forwardRef<HTMLInputElement, TableSelectionCellProps
   },
 );
 
+const DragHandle = React.forwardRef<HTMLButtonElement, TableDragHandleProps>(function MosaicTableDragHandle(
+  { children, xstyle, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.DragHandle
+      ref={ref}
+      {...mergeStyleProps(
+        themeProps('table-drag-handle'),
+        stylex.props(
+          reset.base,
+          buttonStyles.touchTarget,
+          buttonStyles.touchTargetIcon,
+          styles.dragHandle,
+          focusOutline.visible,
+          xstyle,
+        ),
+        rest,
+      )}
+    >
+      {children ?? <Icon glyph={Grip} />}
+    </Primitive.DragHandle>
+  );
+});
+
 const ExpandButton = React.forwardRef<HTMLButtonElement, TableExpandButtonProps>(function MosaicTableExpandButton(
   { xstyle, ...rest },
   ref,
@@ -374,5 +404,6 @@ export {
   Cell as TableCell,
   SelectionColumn as TableSelectionColumn,
   SelectionCell as TableSelectionCell,
+  DragHandle as TableDragHandle,
   ExpandButton as TableExpandButton,
 };

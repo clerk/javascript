@@ -120,6 +120,49 @@ export function Default() {
   );
 }
 
+export function Reordering() {
+  const [items, setItems] = useState(() => LOGS.map(log => log.message));
+
+  return (
+    <Table.Root
+      aria-label='Reorder requests'
+      className='not-prose w-full border-collapse text-sm'
+    >
+      <Table.Header className='text-muted-foreground'>
+        <Table.Column className={`${CELL} w-12`}>
+          <span className='sr-only'>Move</span>
+        </Table.Column>
+        <Table.Column
+          rowHeader
+          className={`${CELL} font-medium`}
+        >
+          Request
+        </Table.Column>
+      </Table.Header>
+      <Table.Body
+        className='before:top-(--cl-drop-offset) before:h-(--cl-drop-height) before:bg-primary/10 relative before:pointer-events-none before:absolute before:inset-x-0'
+        items={items}
+        itemToStringValue={message => message}
+        onReorder={({ items }) => setItems(items)}
+      >
+        {message => (
+          <Table.Row className='focus-visible:outline-ring data-dragging:bg-muted data-drag-preview:bg-background data-drag-preview:z-10 data-drag-preview:shadow-lg data-drag-preview:scale-[.98] relative focus-visible:outline-2 focus-visible:-outline-offset-2'>
+            <Table.Cell className={CELL}>
+              <Table.DragHandle
+                aria-label='Move'
+                className='size-7 cursor-grab rounded text-lg active:cursor-grabbing'
+              >
+                ≡
+              </Table.DragHandle>
+            </Table.Cell>
+            <Table.Cell className={CELL}>{message}</Table.Cell>
+          </Table.Row>
+        )}
+      </Table.Body>
+    </Table.Root>
+  );
+}
+
 function sortLogs(logs: Log[], sort: TableSort): Log[] {
   const sign = sort.direction === 'ascending' ? 1 : -1;
   return [...logs]

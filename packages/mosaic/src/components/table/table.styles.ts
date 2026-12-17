@@ -8,6 +8,7 @@ import {
   fontWeightVars,
   radiusVars,
   scrollFadeVars,
+  shadowVars,
   space,
   typeScaleVars,
 } from '../../tokens.stylex';
@@ -57,6 +58,35 @@ export const styles = stylex.create({
     '--_cl-table-surface': colorVars['--cl-color-surface-subtle'],
     backgroundColor: colorVars['--cl-color-surface-subtle'],
   },
+  body: {
+    position: { default: null, ':has(> [data-drag-preview])': 'relative' },
+    '::after': {
+      borderRadius: radiusVars['--cl-radius-lg'],
+      insetInline: space['1.5'],
+      backgroundColor: colorVars['--cl-color-surface'],
+      boxShadow: `0 0 0 1px ${colorVars['--cl-color-border']}, ${shadowVars['--cl-shadow-lg']}`,
+      content: { default: null, ':has(> [data-drag-preview])': '""' },
+      insetBlockStart: space['1'],
+      pointerEvents: 'none',
+      position: 'absolute',
+      translate: '0 var(--cl-drag-offset)',
+      zIndex: 2,
+      height: `calc(var(--cl-drag-height) - ${space['2']})`,
+    },
+    '::before': {
+      insetInline: 0,
+      backgroundColor: {
+        default: colorVars['--cl-color-brand-alpha-300'],
+        '@media (forced-colors: active)': 'Highlight',
+      },
+      content: { default: null, ':has(> [data-drag-preview])': '""' },
+      forcedColorAdjust: 'none',
+      insetBlockStart: 'var(--cl-drop-offset, 0px)',
+      pointerEvents: 'none',
+      position: 'absolute',
+      height: 'var(--cl-drop-height, 0px)',
+    },
+  },
   row: {
     '--_cl-table-row-tint': {
       default: null,
@@ -67,17 +97,27 @@ export const styles = stylex.create({
           colorVars['--cl-color-surface-subtle'],
       },
     },
+    '--cl-layout-duration': durationVars['--cl-duration-base'],
+    '--cl-layout-easing': easingVars['--cl-ease-enter'],
     backgroundColor: {
       default: null,
-      ':where([data-selected])': colorVars['--cl-color-neutral-alpha-100'],
+      ':where([data-dragging]:not([data-drag-preview]))': colorVars['--cl-color-brand-alpha-200'],
+      ':where([data-selected]:not([data-dragging]))': colorVars['--cl-color-neutral-alpha-100'],
       '@media (hover: hover)': {
         default: null,
-        ':where([data-actionable]:not([data-selected]):hover:not(:disabled, [data-disabled], [aria-disabled="true"]))':
+        ':where([data-actionable]:not([data-selected], [data-dragging]):hover:not(:disabled, [data-disabled], [aria-disabled="true"]))':
           colorVars['--cl-color-surface-subtle'],
       },
     },
     cursor: { default: null, ':where([data-actionable])': 'pointer' },
     position: 'relative',
+    transitionDuration: { default: null, ':where([data-drag-shift])': durationVars['--cl-duration-base'] },
+    transitionProperty: {
+      default: null,
+      ':where([data-drag-shift])': 'translate',
+      '@media (prefers-reduced-motion: reduce)': { default: null, ':where([data-drag-shift])': 'none' },
+    },
+    transitionTimingFunction: { default: null, ':where([data-drag-shift])': easingVars['--cl-ease-enter'] },
   },
   column: {
     paddingBlock: space['2.5'],
@@ -116,9 +156,61 @@ export const styles = stylex.create({
     verticalAlign: 'middle',
   },
   divider: {
-    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartColor: {
+      default: colorVars['--cl-color-border-subtle'],
+      [stylex.when.ancestor('[data-drag-preview]', tableStateMarker)]: 'transparent',
+    },
     borderBlockStartStyle: 'solid',
     borderBlockStartWidth: '1px',
+  },
+  dragHandle: {
+    borderRadius: radiusVars['--cl-radius-sm'],
+    borderWidth: 0,
+    alignItems: 'center',
+    backgroundColor: {
+      default: 'transparent',
+      [stylex.when.ancestor('[data-dragging]', tableStateMarker)]: colorVars['--cl-color-brand-subtle'],
+      '@media (hover: hover)': {
+        default: null,
+        ':hover:not(:active):not([data-disabled])': colorVars['--cl-color-neutral-alpha-100'],
+      },
+    },
+    color: {
+      default: colorVars['--cl-color-foreground-secondary'],
+      [stylex.when.ancestor('[data-dragging]', tableStateMarker)]: colorVars['--cl-color-foreground'],
+    },
+    cursor: {
+      default: 'grab',
+      [stylex.when.ancestor('[data-dragging]', tableStateMarker)]: 'grabbing',
+      ':where([data-disabled])': 'not-allowed',
+    },
+    display: 'inline-flex',
+    justifyContent: 'center',
+    opacity: { default: null, ':where([data-disabled])': 0.5 },
+    position: 'relative',
+    userSelect: 'none',
+    verticalAlign: 'middle',
+    height: space['6'],
+    width: space['6'],
+    '::before': {
+      borderRadius: radiusVars['--cl-radius-full'],
+      paddingInline: space['1'],
+      alignItems: 'center',
+      backgroundColor: colorVars['--cl-color-brand'],
+      boxShadow: `0 0 0 2px ${colorVars['--cl-color-surface']}`,
+      color: colorVars['--cl-color-brand-foreground'],
+      content: { default: null, ':where([data-drag-count])': 'attr(data-drag-count)' },
+      display: 'flex',
+      fontSize: typeScaleVars['--cl-text-xs-size'],
+      fontWeight: fontWeightVars['--cl-font-semibold'],
+      insetBlockStart: '-0.5rem',
+      insetInlineEnd: '-0.5rem',
+      justifyContent: 'center',
+      pointerEvents: 'none',
+      position: 'absolute',
+      height: space['5'],
+      minWidth: space['5'],
+    },
   },
   selectCell: {
     boxSizing: 'content-box',
@@ -143,7 +235,7 @@ export const styles = stylex.create({
   },
   focusRing: {
     outlineOffset: { default: null, ':focus-visible': `calc(-1 * ${focusVars['--cl-focus-outline-width']})` },
-    zIndex: { default: null, ':focus-visible': 2 },
+    zIndex: { default: null, ':focus-visible': 2, ':where([data-drag-preview])': 3 },
   },
   empty: {
     insetInlineStart: 0,

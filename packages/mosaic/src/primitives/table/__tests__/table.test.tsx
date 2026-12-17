@@ -6,7 +6,14 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DirectionProvider } from '../../direction-provider';
 import { Menu } from '../../menu';
 import { axe } from '../../test-utils/axe';
-import { Table, type TableRootProps, type TableRowProps, type TableSort } from '../index';
+import {
+  Table,
+  type TableBodyProps,
+  type TableReorderEvent,
+  type TableRootProps,
+  type TableRowProps,
+  type TableSort,
+} from '../index';
 
 afterEach(() => cleanup());
 
@@ -44,15 +51,18 @@ function LogsTable({
   tree = false,
   rowProps,
   renderEmptyState,
+  onReorder,
+  dragMessages,
   sortable = false,
   ...rootProps
-}: TableRootProps & {
-  items?: Log[];
-  tree?: boolean;
-  rowProps?: (log: Log) => TableRowProps;
-  renderEmptyState?: () => ReactNode;
-  sortable?: boolean;
-}) {
+}: TableRootProps &
+  Pick<TableBodyProps<Log>, 'onReorder' | 'dragMessages'> & {
+    items?: Log[];
+    tree?: boolean;
+    rowProps?: (log: Log) => TableRowProps;
+    renderEmptyState?: () => ReactNode;
+    sortable?: boolean;
+  }) {
   const selectable = (rootProps.selectionMode ?? 'none') !== 'none';
   return (
     <>
@@ -79,6 +89,8 @@ function LogsTable({
         <Table.Body
           items={items}
           itemToStringValue={toValue}
+          onReorder={onReorder}
+          dragMessages={dragMessages}
           itemToChildren={tree ? toChildren : undefined}
           renderEmptyState={renderEmptyState}
         >
@@ -94,7 +106,11 @@ function LogsTable({
                 {log.message}
               </Table.Cell>
               <Table.Cell>
-                <button type='button'>{`Copy ${log.message}`}</button>
+                {onReorder ? (
+                  <Table.DragHandle aria-label='Move' />
+                ) : (
+                  <button type='button'>{`Copy ${log.message}`}</button>
+                )}
               </Table.Cell>
             </Table.Row>
           )}
@@ -880,6 +896,214 @@ describe('Table', () => {
     });
   });
 
+  describe('reordering', () => {
+    const handle = (name: string) => screen.getByRole('button', { name: `Move ${name}` });
+    const names = () => screen.getAllByRole('rowheader').map(cell => cell.textContent);
+
+    it('uses the current body callback and messages and returns to a plain table when reordering is removed', async () => {
+      const user = userEvent.setup();
+      const initial = vi.fn();
+      const current = vi.fn();
+      const { rerender } = render(<LogsTable onReorder={initial} />);
+      rerender(
+        <LogsTable
+          onReorder={current}
+          dragMessages={{ instructions: 'Move a log' }}
+        />,
+      );
+
+      expect(screen.getByRole('grid')).toBeInTheDocument();
+      expect(handle('Alpha')).toHaveAccessibleDescription('Move a log');
+      await user.click(handle('Alpha'));
+      await user.keyboard('{End}{Enter}');
+      expect(current).toHaveBeenCalledOnce();
+      expect(initial).not.toHaveBeenCalled();
+
+      rerender(<LogsTable />);
+      expect(screen.getByRole('table')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('announces a keyboard move and resumes grid navigation from the moved handle', async () => {
+      const user = userEvent.setup();
+      function Controlled() {
+        const [items, setItems] = useState(FLAT_LOGS);
+        return (
+          <LogsTable
+            items={items}
+            onReorder={({ items }) => setItems(items)}
+          />
+        );
+      }
+      render(<Controlled />);
+      const status = screen.getByRole('status');
+
+      await tabIntoTable(user);
+      await user.keyboard('{ArrowLeft}');
+      expect(handle('Alpha')).toHaveFocus();
+      expect(handle('Alpha')).toHaveAccessibleDescription(/arrow/i);
+      await user.keyboard('{Enter}');
+      expect(status).toHaveTextContent(/arrow/i);
+      await user.keyboard('{ArrowDown}');
+      expect(status).toHaveTextContent(/Bravo/);
+      expect(row('Bravo')).toHaveAttribute('data-drop-position', 'after');
+      expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+      await user.keyboard(' ');
+      expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
+      expect(status).toHaveTextContent(/moved|dropped/i);
+      expect(handle('Alpha')).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(handle('Bravo')).toHaveFocus();
+    });
+
+    it('cancels with Escape before clearing the selection', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      render(
+        <LogsTable
+          selectionMode='multiple'
+          defaultSelection={['c']}
+          onReorder={onReorder}
+        />,
+      );
+
+      await tabIntoTable(user);
+      await user.keyboard('{End}{ArrowLeft} {Home}');
+      expect(row('Alpha')).toHaveAttribute('data-drop-position', 'before');
+      await user.keyboard('{Escape}');
+      expect(screen.getByRole('status')).toHaveTextContent(/cancel/i);
+      expect(handle('Charlie')).toHaveFocus();
+      expect(checkbox('Charlie')).toBeChecked();
+      expect(onReorder).not.toHaveBeenCalled();
+      await user.keyboard('{Escape}');
+      expect(checkbox('Charlie')).not.toBeChecked();
+    });
+
+    it('moves the enabled selection together in display order', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      const delta = { id: 'd', message: 'Delta' };
+      render(
+        <LogsTable
+          items={[...FLAT_LOGS, delta]}
+          rowProps={log => ({ disabled: log.id === 'b' })}
+          selectionMode='multiple'
+          defaultSelection={['c', 'b', 'a']}
+          onReorder={onReorder}
+        />,
+      );
+
+      expect(handle('Bravo')).toBeDisabled();
+      await tabIntoTable(user);
+      await user.keyboard('{ArrowLeft} {End}{Enter}');
+      expect(onReorder).toHaveBeenCalledExactlyOnceWith({
+        keys: ['a', 'c'],
+        target: { key: 'd', dropPosition: 'after' },
+        order: ['b', 'd', 'a', 'c'],
+        items: [FLAT_LOGS[1], delta, FLAT_LOGS[0], FLAT_LOGS[2]],
+      });
+    });
+
+    it('returns the current records by reference when their contents change during a move', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn<(event: TableReorderEvent<Log>) => void>();
+      const { rerender } = render(<LogsTable onReorder={onReorder} />);
+      await user.click(handle('Alpha'));
+      const updated = FLAT_LOGS.map(log => ({ ...log, message: log.message.toUpperCase() }));
+      rerender(
+        <LogsTable
+          items={updated}
+          onReorder={onReorder}
+        />,
+      );
+      await user.keyboard('{End}{Enter}');
+
+      const reordered = onReorder.mock.calls[0]?.[0].items;
+      expect(reordered?.[0]).toBe(updated[1]);
+      expect(reordered?.[1]).toBe(updated[2]);
+      expect(reordered?.[2]).toBe(updated[0]);
+    });
+
+    it('lets two clicks move an unselected row and leaves the order up to the caller', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      render(
+        <LogsTable
+          selectionMode='multiple'
+          defaultSelection={['b']}
+          onReorder={onReorder}
+        />,
+      );
+
+      await user.click(handle('Charlie'));
+      await user.click(screen.getByRole('button', { name: /before Alpha/i }));
+      expect(onReorder).toHaveBeenCalledExactlyOnceWith({
+        keys: ['c'],
+        target: { key: 'a', dropPosition: 'before' },
+        order: ['c', 'a', 'b'],
+        items: [FLAT_LOGS[2], FLAT_LOGS[0], FLAT_LOGS[1]],
+      });
+      expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+      expect(checkbox('Bravo')).toBeChecked();
+      expect(handle('Charlie')).toHaveFocus();
+    });
+
+    it('offers the insertion point after a disabled row and before the next enabled row', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      render(
+        <LogsTable
+          rowProps={log => ({ disabled: log.id === 'b' })}
+          onReorder={onReorder}
+        />,
+      );
+      await user.click(handle('Alpha'));
+      await user.keyboard('{ArrowDown}{Enter}');
+
+      expect(onReorder).toHaveBeenCalledExactlyOnceWith({
+        keys: ['a'],
+        target: { key: 'c', dropPosition: 'before' },
+        order: ['b', 'a', 'c'],
+        items: [FLAT_LOGS[1], FLAT_LOGS[0], FLAT_LOGS[2]],
+      });
+    });
+
+    it('cancels an active move when the available rows change', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      const { rerender } = render(<LogsTable onReorder={onReorder} />);
+      await user.click(handle('Alpha'));
+      await user.keyboard('{End}');
+      rerender(
+        <LogsTable
+          items={FLAT_LOGS.slice(0, 2)}
+          onReorder={onReorder}
+        />,
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent(/cancel/i);
+      expect(handle('Alpha')).toHaveFocus();
+      expect(onReorder).not.toHaveBeenCalled();
+    });
+
+    it('ignores a drop in the original position without running the row action', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      const onClick = vi.fn();
+      render(
+        <LogsTable
+          rowProps={() => ({ onClick })}
+          onReorder={onReorder}
+        />,
+      );
+
+      await user.click(handle('Alpha'));
+      await user.keyboard('{Enter}');
+      expect(onReorder).not.toHaveBeenCalled();
+      expect(onClick).not.toHaveBeenCalled();
+    });
+  });
+
   describe('sorting', () => {
     const header = (name: string) => screen.getByRole('columnheader', { name });
 
@@ -1384,6 +1608,7 @@ describe('Table', () => {
       ['sortable table', { sortable: true, defaultSort: { column: 'message', direction: 'ascending' as const } }],
       ['empty table', { items: [], renderEmptyState: () => 'No logs', selectionMode: 'multiple' as const }],
       ['grid with actions', { rowProps: () => ({ href: '/logs' }) }],
+      ['reorderable grid', { onReorder: vi.fn() }],
     ])('has no axe violations as a %s', async (_, props) => {
       const { container } = render(<LogsTable {...props} />);
 

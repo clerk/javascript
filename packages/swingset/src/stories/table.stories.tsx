@@ -273,6 +273,78 @@ export function Selection() {
   );
 }
 
+export function Reordering() {
+  const [items, setItems] = React.useState(apiKeys);
+
+  return (
+    <Table.Root
+      aria-label='Reorder API keys'
+      selectionMode='multiple'
+    >
+      <Table.Header>
+        <Table.Column width='4rem'>
+          <VisuallyHidden>Move</VisuallyHidden>
+        </Table.Column>
+        <Table.SelectionColumn aria-label='Select all keys' />
+        <Table.Column rowHeader>Name</Table.Column>
+        <Table.Column>Environment</Table.Column>
+      </Table.Header>
+      <Table.Body
+        items={items}
+        itemToStringValue={keyValue}
+        onReorder={({ items }) => setItems(items)}
+      >
+        {key => (
+          <Table.Row>
+            <Table.Cell>
+              <Table.DragHandle aria-label='Move' />
+            </Table.Cell>
+            <Table.SelectionCell aria-label='Select' />
+            <Table.Cell>{key.name}</Table.Cell>
+            <Table.Cell>{key.environment}</Table.Cell>
+          </Table.Row>
+        )}
+      </Table.Body>
+    </Table.Root>
+  );
+}
+
+export function ReorderingWithOverflow() {
+  const [builds, setBuilds] = React.useState(() => Array.from({ length: 24 }, (_, index) => `Build #${1201 + index}`));
+
+  return (
+    <div style={{ width: '100%', maxHeight: 280, overflowY: 'auto', overscrollBehaviorY: 'contain' }}>
+      <Table.Root
+        aria-label='Build queue'
+        selectionMode='multiple'
+      >
+        <Table.Header>
+          <Table.Column width='4rem'>
+            <VisuallyHidden>Move</VisuallyHidden>
+          </Table.Column>
+          <Table.SelectionColumn aria-label='Select all builds' />
+          <Table.Column rowHeader>Build queue</Table.Column>
+        </Table.Header>
+        <Table.Body
+          items={builds}
+          itemToStringValue={build => build}
+          onReorder={({ items }) => setBuilds(items)}
+        >
+          {build => (
+            <Table.Row>
+              <Table.Cell>
+                <Table.DragHandle aria-label='Move' />
+              </Table.Cell>
+              <Table.SelectionCell aria-label='Select' />
+              <Table.Cell>{build}</Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table.Root>
+    </div>
+  );
+}
+
 export function Empty() {
   return (
     <Table.Root aria-label='API keys'>
