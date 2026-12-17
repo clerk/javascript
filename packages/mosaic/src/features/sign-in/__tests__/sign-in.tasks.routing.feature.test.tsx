@@ -11,9 +11,12 @@ import {
   passwordHeading,
   renderSignIn,
   RESET_BY_EMAIL,
+  RESET_PASSWORD_TASK,
   RESET_SUCCESS,
+  resetTaskHeading,
   resetToNewPassword,
   returnFromGoogle,
+  setNewPassword,
   signInToTask,
   startHeading,
   startWithGoogle,
@@ -33,6 +36,7 @@ function expectHeldTask(heading = 'Create organization') {
 
 const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
 const TASK_PATH = '/sign-in/tasks/choose-organization';
+const RESET_TASK_PATH = '/sign-in/tasks/reset-password';
 
 const pendingSession = fapiSession({
   id: 'sess_pending',
@@ -163,5 +167,79 @@ describe('opening the task route signed out, in path routing', () => {
     expect(await startHeading()).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
     expect(window.history.length).toBe(entries);
+  });
+});
+
+describe('the password task in path routing', () => {
+  it('shows the task at /sign-in/tasks/reset-password and navigates nowhere', async () => {
+    const { navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, RESET_PASSWORD_TASK);
+
+    expect(await resetTaskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(RESET_TASK_PATH));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('moves to the organization task route once the new password is saved', async () => {
+    const { user } = await signInToTask('/sign-in', PATH_ROUTING, undefined, [
+      ...RESET_PASSWORD_TASK,
+      ...CHOOSE_ORGANIZATION_TASK,
+    ]);
+
+    await resetTaskHeading();
+    await setNewPassword(user);
+
+    expect(await taskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
+  });
+
+  it('moves to the password task route once an organization is created', async () => {
+    const { user } = await signInToTask('/sign-in', PATH_ROUTING, undefined, [
+      ...CHOOSE_ORGANIZATION_TASK,
+      ...RESET_PASSWORD_TASK,
+    ]);
+
+    await taskHeading();
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
+    await user.click(screen.getByRole('button', { name: 'Create organization' }));
+
+    expect(await resetTaskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(RESET_TASK_PATH));
+  });
+
+  it('keeps the task and its route while the browser leaves after signing out', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, RESET_PASSWORD_TASK);
+    await resetTaskHeading();
+    holdNavigation(navigate);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expectHeldTask('Reset your password');
+    expect(window.location.pathname).toBe(RESET_TASK_PATH);
+  });
+});
+
+describe('opening the password task from sign-up\u2019s hand-off link, in path routing', () => {
+  const passwordTaskSession = fapiSession({
+    id: 'sess_reset',
+    user: fapiUser({ id: 'user_reset' }),
+    status: 'pending',
+    tasks: RESET_PASSWORD_TASK,
+  });
+
+  it('shows the task and lands on the after-sign-up URL the link carries once the new password is saved', async () => {
+    visit('/sign-in#/tasks/reset-password?sign_in_force_redirect_url=%2Fafter-sign-up');
+    const { user, navigate } = await renderSignIn(
+      { client: fapiClient([passwordTaskSession]) },
+      { ...PATH_ROUTING, fallbackRedirectUrl: '/welcome' },
+    );
+
+    await resetTaskHeading();
+    await waitFor(() => expect(window.location.pathname).toBe(RESET_TASK_PATH));
+    await setNewPassword(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-sign-up'));
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 });

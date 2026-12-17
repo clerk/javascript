@@ -155,6 +155,8 @@ export function signInScreen(
       return 'loading';
     case 'taskChooseOrganization':
       return 'taskChooseOrganization';
+    case 'taskResetPassword':
+      return 'taskResetPassword';
   }
 }
 

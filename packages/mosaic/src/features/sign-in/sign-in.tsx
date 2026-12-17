@@ -6,15 +6,22 @@ import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
+import type { AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import {
   TaskChooseOrganizationContent,
   taskChooseOrganizationStatus,
   useTaskChooseOrganizationFlow,
 } from '../task-choose-organization';
+import {
+  TaskResetPasswordContent,
+  taskResetPasswordStatus,
+  useTaskResetPasswordFlow,
+} from '../task-reset-password/task-reset-password';
 import { useSignInController } from './sign-in.controller';
 import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
+import type { SignInTaskKey } from './sign-in.routes';
 import { signInRoutes } from './sign-in.routes';
 import type { SignInProviderProps } from './sign-in.scope.model';
 import { isCodeMethod } from './sign-in.utils';
@@ -109,11 +116,20 @@ function SignInContent({
 }
 
 function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignInRouter }): ReactElement | null {
-  const task = useTaskChooseOrganizationFlow({
+  const chooseOrganization = useTaskChooseOrganizationFlow({
     redirectUrlComplete: model.afterSignInUrl,
-    enabled: model.session.type === 'task',
+    hostsTask: model.hostsTask,
+    enabled: model.session.type === 'task' && model.session.key === 'choose-organization',
   });
-  const controller = useSignInController(model, { router, task: taskChooseOrganizationStatus(task) });
+  const passwordTask = useTaskResetPasswordFlow({
+    redirectUrlComplete: model.afterSignInUrl,
+    hostsTask: model.hostsTask,
+  });
+  const task = hostedTaskStatus(model.session, {
+    'choose-organization': taskChooseOrganizationStatus(chooseOrganization),
+    'reset-password': taskResetPasswordStatus(passwordTask),
+  });
+  const controller = useSignInController(model, { router, task });
 
   if (controller.status === 'hidden') {
     return null;
@@ -193,9 +209,23 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
           resetPassword={resetPassword}
         />
       }
-      taskChooseOrganization={<TaskChooseOrganizationContent controller={task} />}
+      taskChooseOrganization={<TaskChooseOrganizationContent controller={chooseOrganization} />}
+      taskResetPassword={<TaskResetPasswordContent flow={passwordTask} />}
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />
   );
+}
+
+// The card shows the task the session names. An action on a task, such as signing out, can drop that session while it
+// runs, so once the session names no task a busy task still holds the card. A task that hands off to the next one in the
+// card holds until the page changes, and the next task's route is that change.
+function hostedTaskStatus(
+  session: SignInReadyModel['session'],
+  statuses: Record<SignInTaskKey, AuthTaskStatus>,
+): AuthTaskStatus {
+  if (session.type === 'task') {
+    return statuses[session.key];
+  }
+  return Object.values(statuses).includes('busy') ? 'busy' : 'ready';
 }

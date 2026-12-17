@@ -22,9 +22,12 @@ import {
   passwordHeading,
   renderSignIn,
   RESET_BY_EMAIL,
+  RESET_PASSWORD_TASK,
   RESET_SUCCESS,
+  resetTaskHeading,
   resetToNewPassword,
   returnFromGoogle,
+  setNewPassword,
   signInToTask,
   socialEnvironment,
   startHeading,
@@ -362,4 +365,100 @@ describe('arriving with the organization task pending', () => {
     memberships.release();
     expect(await taskHeading()).toBeInTheDocument();
   });
+});
+
+describe('finishing a sign-in whose session has the password task', () => {
+  it('shows the task in the card and navigates nowhere', async () => {
+    const { navigate } = await signInToTask('/sign-in', {}, undefined, RESET_PASSWORD_TASK);
+
+    expect(await resetTaskHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('lands on the after-sign-in URL once the new password is saved', async () => {
+    const { user, navigate, container } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      RESET_PASSWORD_TASK,
+    );
+
+    await resetTaskHeading();
+    await setNewPassword(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it('goes on to the organization task in the card once the new password is saved', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
+      ...RESET_PASSWORD_TASK,
+      ...CHOOSE_ORGANIZATION_TASK,
+    ]);
+
+    await resetTaskHeading();
+    await setNewPassword(user);
+
+    expect(await taskHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes on to the password task in the card once an organization is created', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
+      ...CHOOSE_ORGANIZATION_TASK,
+      ...RESET_PASSWORD_TASK,
+    ]);
+
+    await taskHeading();
+    await createOrganization(user);
+
+    expect(await resetTaskHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the task up, pending, while signing out, after the sign-out settles, until the page changes', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, RESET_PASSWORD_TASK);
+    await resetTaskHeading();
+    const signOut = holdRequests('post', '/v1/client/sessions');
+    holdNavigation(navigate);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(signOut.requests).toHaveLength(1));
+    expectHeldTask('Reset your password');
+    signOut.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expectHeldTask('Reset your password');
+  });
+
+  it('keeps the task up, pending, after the sign-out navigation settles on the same page', async () => {
+    const { user, clerk } = await signInToTask('/sign-in', {}, undefined, RESET_PASSWORD_TASK);
+    await resetTaskHeading();
+    const signOut = vi.spyOn(clerk, 'signOut');
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await act(() => signOut.mock.results[0]?.value);
+
+    expectHeldTask('Reset your password');
+  });
+
+  it('shows start, usable, once the page has changed after signing out', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/' }, RESET_PASSWORD_TASK);
+    await resetTaskHeading();
+    navigate.mockImplementation(to => {
+      window.history.pushState(null, '', to);
+      return Promise.resolve();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(continueButton()).not.toBeDisabled();
+  });
+
+  // Sign-up's hand-off link, `#/tasks/reset-password?sign_in_force_redirect_url=…`, opens the task, but only path
+  // routing reads its redirect today. MEDR-0013 moves Clerk's parameters out of the hash in every routing mode.
+  it.todo('lands on the after-sign-up URL that sign-up\u2019s hand-off link carries');
 });

@@ -4,11 +4,13 @@ import type { ReactElement } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { CardContext } from '../../components/card';
-import type { TaskResetPasswordReadyModel } from './task-reset-password.controller';
+import type { AuthTaskStatus } from '../auth-flow/auth-flow.types';
+import type { TaskResetPasswordHold, TaskResetPasswordReadyModel } from './task-reset-password.controller';
 import { useTaskResetPasswordController, useTaskResetPasswordHold } from './task-reset-password.controller';
+import type { TaskResetPasswordModelOptions } from './task-reset-password.model';
 import { useTaskResetPasswordModel } from './task-reset-password.model';
 import type { TaskResetPasswordProps } from './task-reset-password.types';
-import { TaskResetPasswordView } from './task-reset-password.view';
+import { TaskResetPasswordSteps, TaskResetPasswordView } from './task-reset-password.view';
 
 /**
  * A card where a user who must change their password enters and confirms a new one, chooses whether
@@ -28,8 +30,7 @@ export function TaskResetPassword({
   elevation,
   ...options
 }: TaskResetPasswordProps = {}): ReactElement | null {
-  const liveModel = useTaskResetPasswordModel(options);
-  const model = useTaskResetPasswordHold(liveModel);
+  const { model, isSigningOut } = useTaskResetPasswordFlow(options);
   const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
   const [signedInOnLoad, setSignedInOnLoad] = useState<boolean>();
 
@@ -50,23 +51,41 @@ export function TaskResetPassword({
       <StartedTaskResetPassword
         key={`${model.userId}:${model.sessionId}`}
         model={model}
+        isSigningOut={isSigningOut}
       />
     </CardContext.Provider>
   );
 }
 
-function StartedTaskResetPassword({ model }: { model: TaskResetPasswordReadyModel }) {
+function StartedTaskResetPassword({
+  model,
+  isSigningOut,
+}: {
+  model: TaskResetPasswordReadyModel;
+  isSigningOut: boolean;
+}) {
   const [startedOnTask] = useState(model.isOnTask);
 
   if (!startedOnTask) {
     return <Leave onLeave={model.onLeave} />;
   }
 
-  return <ReadyTaskResetPassword model={model} />;
+  return (
+    <ReadyTaskResetPassword
+      model={model}
+      isSigningOut={isSigningOut}
+    />
+  );
 }
 
-function ReadyTaskResetPassword({ model }: { model: TaskResetPasswordReadyModel }) {
-  const controller = useTaskResetPasswordController(model);
+function ReadyTaskResetPassword({
+  model,
+  isSigningOut,
+}: {
+  model: TaskResetPasswordReadyModel;
+  isSigningOut: boolean;
+}) {
+  const controller = useTaskResetPasswordController(model, { isSigningOut });
   return <TaskResetPasswordView {...controller} />;
 }
 
@@ -74,4 +93,40 @@ function Leave({ onLeave }: { onLeave: () => void }) {
   const [leave] = useState(() => onLeave);
   useEffect(() => leave(), [leave]);
   return null;
+}
+
+/** The task as another flow hosts it in its own card: the model, held across a reset or a sign-out. */
+export function useTaskResetPasswordFlow(options: TaskResetPasswordModelOptions): TaskResetPasswordHold {
+  return useTaskResetPasswordHold(useTaskResetPasswordModel(options));
+}
+
+export function taskResetPasswordStatus({ model, isHolding }: TaskResetPasswordHold): AuthTaskStatus {
+  if (model.status === 'loading') {
+    return 'loading';
+  }
+  return isHolding ? 'busy' : 'ready';
+}
+
+export function TaskResetPasswordContent({ flow }: { flow: TaskResetPasswordHold }): ReactElement | null {
+  return flow.model.status === 'ready' ? (
+    <ReadyTaskResetPasswordSteps
+      model={flow.model}
+      isSigningOut={flow.isSigningOut}
+    />
+  ) : null;
+}
+
+function ReadyTaskResetPasswordSteps({
+  model,
+  isSigningOut,
+}: {
+  model: TaskResetPasswordReadyModel;
+  isSigningOut: boolean;
+}) {
+  const {
+    renderBranding: _renderBranding,
+    applicationLogo: _applicationLogo,
+    ...steps
+  } = useTaskResetPasswordController(model, { isSigningOut });
+  return <TaskResetPasswordSteps {...steps} />;
 }

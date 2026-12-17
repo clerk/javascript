@@ -6,7 +6,7 @@ import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { logger } from '@clerk/shared/logger';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
-import type { DecorateUrl, SessionResource, UserResource } from '@clerk/shared/types';
+import type { DecorateUrl, SessionResource, SessionTask, UserResource } from '@clerk/shared/types';
 import { useMemo } from 'react';
 
 import { applicationLogo } from '../../blocks/application-logo';
@@ -25,7 +25,13 @@ import type {
   TaskResetPasswordValue,
 } from './task-reset-password.types';
 
-export type TaskResetPasswordModelOptions = Pick<TaskResetPasswordProps, 'redirectUrlComplete'>;
+export type TaskResetPasswordModelOptions = Pick<TaskResetPasswordProps, 'redirectUrlComplete'> & {
+  /**
+   * Whether the flow that draws this task in its card also draws the session's next task. When it does, finishing this
+   * task leaves the next one to that flow and does not navigate to the next task's URL.
+   */
+  hostsTask?: (task: SessionTask) => boolean;
+};
 
 const TASK_KEY = 'reset-password';
 const ABSOLUTE_URL = /^https?:\/\//;
@@ -75,6 +81,9 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
 
   const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl) => {
     const nextTask = next.currentTask;
+    if (nextTask && options.hostsTask?.(nextTask)) {
+      return;
+    }
     if (nextTask) {
       await router.navigate(
         clerk.__internal_getOption('taskUrls')?.[nextTask.key] ??
