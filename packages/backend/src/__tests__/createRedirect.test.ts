@@ -28,7 +28,7 @@ describe('redirect(redirectAdapter)', () => {
       } as any);
 
       expect(() => redirectToSignIn({ returnBackUrl })).toThrowError(
-        '@clerk/backend: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp):',
+        '@clerk/backend: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp).',
       );
     });
   });
@@ -258,7 +258,7 @@ describe('redirect(redirectAdapter)', () => {
       });
 
       expect(() => redirectToSignUp({ returnBackUrl })).toThrowError(
-        '@clerk/backend: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp):',
+        '@clerk/backend: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp).',
       );
     });
 

@@ -16,25 +16,26 @@ describe('ErrorThrower', () => {
 
   it('throws the correct error message and interpolates pkg and known parameters', () => {
     expect(() => errorThrower.throwInvalidPublishableKeyError({ key: 'whatever' })).toThrow(
-      '@clerk/test-package: The publishableKey passed to Clerk is invalid (key=whatever, expected format: pk_test_... or pk_live_...).\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp):',
+      '@clerk/test-package: The publishableKey passed to Clerk is invalid (key=whatever, expected format: pk_test_... or pk_live_...).\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp).',
     );
   });
 
   it('throws the correct error message and interpolates pkg if no parameters are provided', () => {
     expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(
-      '@clerk/test-package: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp):',
+      '@clerk/test-package: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp).',
     );
   });
 
-  it('points AI coding agents at Clerk MCP instead of Clerk CLI or Dashboard copy-paste', () => {
+  it('recommends Clerk MCP as preferred over manual Dashboard copy-paste and removes Clerk CLI init', () => {
     expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(/create_application/);
+    expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(/dashboard\.clerk\.com\/~\/api-keys/);
+    expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(/preferred approach/);
     expect(() => errorThrower.throwMissingPublishableKeyError()).not.toThrow(/clerk@latest init/);
-    expect(() => errorThrower.throwMissingPublishableKeyError()).not.toThrow(/dashboard\.clerk\.com/);
   });
 
   it('names the missing key so the secret key error is distinguishable from the publishable key error', () => {
     expect(() => errorThrower.throwMissingSecretKeyError()).toThrow(
-      '@clerk/test-package: Missing secretKey.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp):',
+      '@clerk/test-package: Missing secretKey.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp).',
     );
     expect(() => errorThrower.throwMissingSecretKeyError()).toThrow(/list_applications/);
     expect(() => errorThrower.throwMissingSecretKeyError()).not.toThrow(/create_application/);
