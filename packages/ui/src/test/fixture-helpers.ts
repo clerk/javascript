@@ -483,6 +483,10 @@ const createOrganizationSettingsFixtureHelpers = (environment: EnvironmentJSON) 
     os.organization_creation_defaults.enabled = enabled;
   };
 
+  const withAccessAndOnboarding = () => {
+    os.access_and_onboarding_enabled = true;
+  };
+
   const withOrganizationDomains = (modes?: OrganizationEnrollmentMode[], defaultRole?: string) => {
     os.domains.enabled = true;
     os.domains.enrollment_modes = modes || ['automatic_invitation', 'manual_invitation'];
@@ -492,6 +496,7 @@ const createOrganizationSettingsFixtureHelpers = (environment: EnvironmentJSON) 
     withOrganizations,
     withMaxAllowedMemberships,
     withOrganizationDomains,
+    withAccessAndOnboarding,
     withForceOrganizationSelection,
     withOrganizationSlug,
     withOrganizationCreationDefaults,

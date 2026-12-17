@@ -26,22 +26,3 @@ export function getSnapPointSwipeMovement(baseOffset: number, movementValue: num
   }
   return -dampen(-nextOffset) - baseOffset;
 }
-
-/**
- * Pointer capture that tolerates environments/states where it is unavailable.
- * happy-dom may not implement `set/releasePointerCapture` (calling an absent
- * method would throw `TypeError`), and releasing a pointer that was never
- * captured throws `NotFoundError`; both are swallowed.
- */
-export function safeCapture(el: Element, id: number, method: 'setPointerCapture' | 'releasePointerCapture'): void {
-  if (typeof el[method] !== 'function') {
-    return;
-  }
-  try {
-    el[method](id);
-  } catch (e) {
-    if (!(e instanceof DOMException && e.name === 'NotFoundError')) {
-      throw e;
-    }
-  }
-}

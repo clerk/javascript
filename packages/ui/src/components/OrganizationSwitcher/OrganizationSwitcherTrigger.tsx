@@ -4,6 +4,7 @@ import { forwardRef } from 'react';
 import { OrganizationPreview } from '@/ui/elements/OrganizationPreview';
 import { PersonalWorkspacePreview } from '@/ui/elements/PersonalWorkspacePreview';
 import { withAvatarShimmer } from '@/ui/elements/withAvatarShimmer';
+import { membershipRequestsEnabled } from '@/ui/utils/membershipRequests';
 
 import { NotificationCountBadge, useProtect } from '../../common';
 import { useEnvironment, useOrganizationSwitcherContext } from '../../contexts';
@@ -103,9 +104,9 @@ const NotificationCountBadgeSwitcherTrigger = () => {
   const canAcceptRequests = useProtect({
     permission: 'org:sys_memberships:manage',
   });
-  const isDomainsEnabled = organizationSettings?.domains?.enabled;
+  const isMembershipRequestsEnabled = membershipRequestsEnabled(organizationSettings);
   const { membershipRequests } = useOrganization({
-    membershipRequests: (isDomainsEnabled && canAcceptRequests) || undefined,
+    membershipRequests: (isMembershipRequestsEnabled && canAcceptRequests) || undefined,
   });
 
   const notificationCount =

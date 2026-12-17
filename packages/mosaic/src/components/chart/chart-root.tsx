@@ -15,6 +15,7 @@ import { EmptyState } from '../empty-state';
 import { ChartLegend } from './chart';
 import { ChartGrid, ChartTooltip, ChartXAxis, ChartYAxis } from './chart-parts';
 import { rootStyles } from './chart-root.styles';
+import { ChartBrush, ZoomMarks } from './chart-zoom';
 import {
   type ChartAxis,
   ChartPlotContext,
@@ -62,6 +63,8 @@ const PlotStateContext = React.createContext<PlotState | null>(null);
 type FrameProps = ChartFrameProps &
   Readonly<{
     chart: ChartInstance;
+    overview: React.ReactNode;
+    disabled?: boolean;
     chartStyle: ChartStyle;
     registerAxis: (axis: ChartAxis) => () => void;
     forwardedRef: React.ForwardedRef<HTMLDivElement>;
@@ -74,6 +77,8 @@ type FrameProps = ChartFrameProps &
 export function ChartFrame({
   chart,
   chartStyle: style,
+  overview,
+  disabled = false,
   registerAxis,
   forwardedRef,
   'aria-label': ariaLabel,
@@ -87,8 +92,15 @@ export function ChartFrame({
   const [renderError, setRenderError] = React.useState<Error | null>(null);
   const [attempt, setAttempt] = React.useState(0);
   const context = React.useMemo(
-    (): ChartStyleContextValue => ({ chart, style, ariaLabel, registerAxis }),
-    [ariaLabel, chart, registerAxis, style],
+    (): ChartStyleContextValue => ({
+      chart,
+      style,
+      ariaLabel,
+      registerAxis,
+      disabled,
+      overview: renderError ? null : overview,
+    }),
+    [ariaLabel, chart, disabled, overview, registerAxis, renderError, style],
   );
   const plotState = React.useMemo(
     (): PlotState => ({
@@ -196,10 +208,20 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
               {children ?? (
                 <>
                   <ChartGrid />
-                  <Marks />
+                  {chart.zoom ? (
+                    <ZoomMarks
+                      chart={chart}
+                      zoom={chart.zoom}
+                    >
+                      <Marks />
+                    </ZoomMarks>
+                  ) : (
+                    <Marks />
+                  )}
                   <ChartYAxis />
                   <ChartXAxis />
                   <ChartTooltip />
+                  {chart.zoom ? <ChartBrush /> : null}
                 </>
               )}
             </Primitive.Root>

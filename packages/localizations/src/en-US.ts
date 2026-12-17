@@ -1901,6 +1901,8 @@ export const enUS: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Loading…',
+      referenceLabel: 'Reference',
+      restartButton: 'Start over',
       retryButton: 'Try again',
       subtitle: 'Please wait while we verify your request.',
       title: 'Verifying your request',
@@ -2022,6 +2024,8 @@ export const enUS: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Loading…',
+      referenceLabel: 'Reference',
+      restartButton: 'Start over',
       retryButton: 'Try again',
       subtitle: 'Please wait while we verify your request.',
       title: 'Verifying your request',

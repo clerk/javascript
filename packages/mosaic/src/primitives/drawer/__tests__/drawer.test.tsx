@@ -6,9 +6,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { Dialog } from '../../dialog/index';
 import { Select } from '../../select/index';
 import { axe } from '../../test-utils/axe';
+import { safeCapture } from '../../utils/dom';
 import { OPEN_GRACE_PERIOD } from '../constants';
 import { DrawerCssVars } from '../css-vars';
-import { getSnapPointSwipeMovement, safeCapture } from '../helpers';
+import { getSnapPointSwipeMovement } from '../helpers';
 import { Drawer } from '../index';
 
 // happy-dom does not implement pointer capture; the engine's safeCapture already

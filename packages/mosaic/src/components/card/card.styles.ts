@@ -246,6 +246,12 @@ export const content = stylex.create({
 });
 
 export const actions = stylex.create({
+  divider: {
+    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: '1px',
+    paddingBlockStart: GAP,
+  },
   pinned: { marginBlockStart: 'auto' },
   base: {
     gap: space['2'],

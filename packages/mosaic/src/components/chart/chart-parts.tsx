@@ -19,6 +19,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { cursorStyles, partStyles, yLineStyles } from './chart-parts.styles';
+import { zoomStyles } from './chart-zoom.styles';
 import { type ChartAxis, ChartPlotContext, type ChartType } from './internal/chart-style';
 
 type Styled<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
@@ -187,21 +188,27 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   { cursor = true, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useRequiredContext(ChartPlotContext, 'Plot');
+  const { style, chart, disabled } = useRequiredContext(ChartPlotContext, 'Plot');
+  const brush = chart.brush;
   return (
     <Primitive.Selection
       {...mergeStyleProps(
         themeProps('chart-selection'),
-        stylex.props(partStyles.selection, focusOutline.within, style.activatable && partStyles.activatable),
+        stylex.props(
+          partStyles.selection,
+          focusOutline.within,
+          style.activatable && partStyles.activatable,
+          !disabled && chart.zoom && chart.categories.length > 2 && zoomStyles.selectable,
+        ),
       )}
     >
-      {cursor ? <ChartCursor type={style.type} /> : null}
+      {cursor && !brush ? <ChartCursor type={style.type} /> : null}
       <Primitive.Tooltip
         ref={ref}
         sideOffset={TOOLTIP_OFFSET[style.type]}
         {...mergeStyleProps(themeProps('chart-tooltip'), stylex.props(reset.base, partStyles.tooltip, xstyle), rest)}
       >
-        {() => style.tooltip}
+        {() => (brush ? null : style.tooltip)}
       </Primitive.Tooltip>
     </Primitive.Selection>
   );

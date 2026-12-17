@@ -3,7 +3,7 @@ import type {
   SignInFactorOnePasswordValues,
   SignInFactorOnePasswordViewProps,
   SignInFactorOneScreen,
-  SignInResult,
+  SignInPasswordOutcome,
 } from '../sign-in.types';
 
 export function useSignInFactorOnePasswordController({
@@ -15,14 +15,16 @@ export function useSignInFactorOnePasswordController({
   onEditIdentifier,
   onUseAnotherMethod,
   onShowHelp,
+  onForgotPassword,
+  onPasswordRejected,
 }: SignInFactorOneScreen): SignInFactorOnePasswordViewProps {
-  const form = useForm<SignInFactorOnePasswordValues, SignInResult>({
+  const form = useForm<SignInFactorOnePasswordValues, SignInPasswordOutcome>({
     initialValues: { password: '' },
     onSubmit: ({ password }) => {
       onSubmit();
-      return factorOne.verify({ id: 'password', strategy: 'password' }, password);
+      return factorOne.verifyPassword(password);
     },
-    onSuccess: onNext,
+    onSuccess: outcome => (outcome.type === 'next' ? onNext(outcome.result) : onPasswordRejected(outcome.reason)),
   });
 
   return {
@@ -33,5 +35,6 @@ export function useSignInFactorOnePasswordController({
     onEditIdentifier,
     onUseAnotherMethod,
     onShowHelp,
+    onForgotPassword,
   };
 }

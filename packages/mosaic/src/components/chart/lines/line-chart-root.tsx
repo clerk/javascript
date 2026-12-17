@@ -3,8 +3,9 @@
 import React from 'react';
 
 import { renderTooltipContent } from '../chart';
-import { ChartFrame, type ChartFrameProps } from '../chart-root';
+import { ChartFrame, type ChartFrameProps, ChartPlot } from '../chart-root';
 import { useAxisGutters } from '../internal/chart-style';
+import { ChartLines } from './chart-lines';
 import { type LineChartOptions, useLineChart } from './use-line-chart';
 
 export type LineChartRootProps<TDatum> = Omit<ChartFrameProps, 'onRenderError'> & LineChartOptions<TDatum>;
@@ -15,7 +16,7 @@ export type LineChartRootProps<TDatum> = Omit<ChartFrameProps, 'onRenderError'> 
  */
 // eslint-disable-next-line typescript/consistent-type-assertions -- The ref wrapper drops the row type parameter, which `data` sets for `series` and `tooltip`.
 export const LineChartRoot = React.forwardRef<HTMLDivElement, LineChartRootProps<unknown>>(
-  function LineChartRoot(props, ref) {
+  function LineChartRootImpl(props, ref) {
     const {
       data,
       index,
@@ -29,6 +30,7 @@ export const LineChartRoot = React.forwardRef<HTMLDivElement, LineChartRootProps
       onSelectionChange,
       onActivate,
       disabled,
+      zoom,
       ...frame
     } = props;
     const { x, y, registerAxis } = useAxisGutters();
@@ -45,6 +47,7 @@ export const LineChartRoot = React.forwardRef<HTMLDivElement, LineChartRootProps
         onSelectionChange,
         onActivate,
         disabled,
+        zoom,
       },
       { x, y },
       tooltip,
@@ -52,6 +55,22 @@ export const LineChartRoot = React.forwardRef<HTMLDivElement, LineChartRootProps
     return (
       <ChartFrame
         {...frame}
+        overview={
+          chart.zoom && data.length > 0 ? (
+            <LineChartRoot
+              aria-label={frame['aria-label']}
+              data={data}
+              index={index}
+              series={series}
+              height='100%'
+            >
+              <ChartPlot>
+                <ChartLines />
+              </ChartPlot>
+            </LineChartRoot>
+          ) : null
+        }
+        disabled={disabled}
         chart={chart}
         chartStyle={style}
         registerAxis={registerAxis}

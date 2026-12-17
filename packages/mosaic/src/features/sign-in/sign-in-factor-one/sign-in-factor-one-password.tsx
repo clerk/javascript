@@ -23,6 +23,7 @@ export function SignInFactorOnePasswordView({
   onEditIdentifier,
   onUseAnotherMethod,
   onShowHelp,
+  onForgotPassword,
 }: SignInFactorOnePasswordViewProps) {
   const m = useMessages('signIn');
   const { ref: fieldRef, ...password } = form.register('password');
@@ -60,6 +61,17 @@ export function SignInFactorOnePasswordView({
           >
             <Field.Header>
               <Field.Label>{m.password.label}</Field.Label>
+              {onForgotPassword ? (
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='link'
+                  disabled={isPending}
+                  onClick={onForgotPassword}
+                >
+                  {m.password.forgotPassword}
+                </Button>
+              ) : null}
             </Field.Header>
             <PasswordInput
               ref={ref}
