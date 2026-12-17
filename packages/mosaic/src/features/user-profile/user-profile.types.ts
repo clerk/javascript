@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { FormSubmitError } from '../../components/form';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing';
 import type { APIKeysPageProps } from '../api-keys/api-keys.types';
 import type { UserProfileConnectedAccountsSectionProps } from './user-profile-connected-accounts-section/user-profile-connected-accounts-section.types';
 

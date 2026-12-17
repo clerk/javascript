@@ -8,8 +8,8 @@ import { onTestFinished } from 'vitest';
 import { type FakeFapiSeed, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import type { RouterAdapter } from '../../../routing';
 import { useVirtualWrite } from '../../../routing/owner-registry';
-import type { RouterAdapter } from '../../../routing/router-adapter';
 import { DEFAULT_SLOT, virtualId } from '../../../routing/slot';
 import { SignUp, type SignUpProps } from '../sign-up';
 

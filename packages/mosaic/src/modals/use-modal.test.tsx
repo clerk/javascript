@@ -15,8 +15,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 
 import type { MosaicProviderProps } from '../mosaic-provider';
 import { MosaicProvider } from '../mosaic-provider';
+import { useRouterScope } from '../routing';
 import { useVirtualSegment, useVirtualWrite } from '../routing/owner-registry';
-import { useRouterScope } from '../routing/use-router';
 import { markSettled } from '../routing/window-location';
 import { defineModalSurface } from './define-modal-surface';
 import type { ModalContentProps, ModalHandle, ModalSurface, ModalSurfaces } from './modal.types';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing';
 import type { APIKeysPageProps } from '../api-keys/api-keys.types';
 import type { OrganizationProfileDangerSectionProps } from './organization-profile-danger-section/organization-profile-danger-section.types';
 

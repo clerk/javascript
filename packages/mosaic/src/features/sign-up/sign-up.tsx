@@ -4,12 +4,8 @@ import type { ReactElement } from 'react';
 import { useMemo, useState } from 'react';
 
 import { CardContext } from '../../components/card';
-import { MosaicRoutingScope } from '../../routing/routing-scope';
-import { mountPath } from '../../routing/slot';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
-import type { RouterScope } from '../../routing/use-router';
-import { useRouterScope } from '../../routing/use-router';
-import { useSearchParams } from '../../routing/use-url';
+import type { RouterScope, RoutingMode } from '../../routing';
+import { MosaicRoutingScope, mountPath, useRouterScope, useSearchParams } from '../../routing';
 import {
   isTaskChooseOrganizationReady,
   TaskChooseOrganizationContent,

@@ -2,9 +2,8 @@
 
 import type { ReactNode } from 'react';
 
-import { MosaicRoutingScope } from '../../routing/routing-scope';
-import { mountPath } from '../../routing/slot';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing';
+import { MosaicRoutingScope, mountPath } from '../../routing';
 import type { APIKeysPageProps } from '../api-keys/api-keys.types';
 import { organizationProfilePageIds } from '../organization-profile/organization-profile.layout';
 import { useOrganizationProfileModel } from '../organization-profile/organization-profile.model';

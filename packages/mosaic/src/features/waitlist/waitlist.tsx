@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 
 import { CardContext } from '../../components/card';
-import { useUrlReady } from '../../routing/use-url';
+import { useUrlReady } from '../../routing';
 import type { WaitlistReadyModel } from './waitlist.controller';
 import { useWaitlistController } from './waitlist.controller';
 import { useWaitlistModel } from './waitlist.model';

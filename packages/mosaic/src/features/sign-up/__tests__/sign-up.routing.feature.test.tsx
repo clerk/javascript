@@ -7,7 +7,7 @@ import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { MosaicProvider } from '../../../mosaic-provider';
-import type { RoutingMode } from '../../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../../routing';
 import { SignUp, type SignUpProps } from '../sign-up';
 import {
   codeSent,

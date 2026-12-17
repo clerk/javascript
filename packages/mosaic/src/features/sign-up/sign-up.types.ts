@@ -6,7 +6,7 @@ import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { CardElevationProps } from '../../components/card';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing';
 import type { AuthFlowSubmitEvent, AuthFlowValues } from '../auth-flow/auth-flow.types';
 import type {
   SignUpCreateResult,

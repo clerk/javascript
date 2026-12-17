@@ -8,11 +8,16 @@ import { useMessages } from '../localization';
 import { useActor } from '../machine/use-machine';
 import { PortalProvider } from '../primitives/portal';
 import type { PortalContextValue } from '../primitives/portal/portal';
-import type { MosaicLocation } from '../routing/location';
-import { useOwnerRegistry } from '../routing/owner-registry';
-import { useRoutingConfig } from '../routing/router-adapter';
-import { ModalSlotContext } from '../routing/slot';
-import { useFixedRoutingMode, useHostPathname, useMosaicLocation, useSlot } from '../routing/use-mosaic-location';
+import type { MosaicLocation } from '../routing/modals';
+import {
+  ModalSlotContext,
+  useFixedRoutingMode,
+  useHostPathname,
+  useMosaicLocation,
+  useOwnerRegistry,
+  useRoutingConfig,
+  useSlot,
+} from '../routing/modals';
 import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
 import { ModalCloseGuardContext } from './use-modal-close-guard';
 

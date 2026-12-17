@@ -2,11 +2,8 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
-import { MosaicRoutingScope } from '../../routing/routing-scope';
-import { mountPath } from '../../routing/slot';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
-import type { RouterScope } from '../../routing/use-router';
-import { useRouterScope } from '../../routing/use-router';
+import type { RouterScope, RoutingMode } from '../../routing';
+import { MosaicRoutingScope, mountPath, useRouterScope } from '../../routing';
 import { useSignInController } from './sign-in.controller';
 import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';

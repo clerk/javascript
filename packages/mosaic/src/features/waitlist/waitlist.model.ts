@@ -2,7 +2,7 @@ import { useClerk } from '@clerk/shared/react';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
-import { useSearchParams } from '../../routing/use-url';
+import { useSearchParams } from '../../routing';
 import { save } from '../../utils/errors';
 import type { WaitlistField, WaitlistModel, WaitlistProps } from './waitlist.types';
 

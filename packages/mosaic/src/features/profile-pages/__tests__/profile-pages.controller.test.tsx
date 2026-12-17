@@ -3,7 +3,8 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { OwnerRegistryProvider, useVirtualSegment } from '../../../routing/owner-registry';
+import { OwnerRegistryProvider } from '../../../routing';
+import { useVirtualSegment } from '../../../routing/owner-registry';
 import { useProfilePagesController } from '../profile-pages.controller';
 
 const wrapper = ({ children }: { children: ReactNode }) => <OwnerRegistryProvider>{children}</OwnerRegistryProvider>;

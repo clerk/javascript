@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { MosaicRoutingScope } from '../../routing/routing-scope';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
-import { useRouterScope } from '../../routing/use-router';
+import type { RoutingMode } from '../../routing';
+import { MosaicRoutingScope, useRouterScope } from '../../routing';
 
 const routes = { root: '' } as const;
 

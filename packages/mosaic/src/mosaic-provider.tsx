@@ -20,9 +20,8 @@ import { ModalHost } from './modals/modal-host';
 import type { TextDirection } from './primitives/direction-provider';
 import { DirectionProvider } from './primitives/direction-provider';
 import { Provider } from './primitives/utils/context';
-import { OwnerRegistryProvider } from './routing/owner-registry';
-import type { RoutingOptions } from './routing/router-adapter';
-import { RoutingConfigProvider } from './routing/router-adapter';
+import type { RoutingOptions } from './routing';
+import { OwnerRegistryProvider, RoutingConfigProvider } from './routing';
 
 export interface MosaicProviderProps {
   /** Your app, or the part of it that renders Clerk's UI components. */

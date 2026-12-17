@@ -2,7 +2,7 @@
 
 import { Switcher } from '@clerk/mosaic/features/switcher/switcher';
 import { MosaicProvider } from '@clerk/mosaic/mosaic-provider';
-import type { RoutingOptions } from '@clerk/mosaic/routing/router-adapter';
+import type { RoutingOptions } from '@clerk/mosaic/routing';
 import { useUser } from '@clerk/nextjs';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';

@@ -3,7 +3,7 @@
 import { Button } from '@clerk/mosaic/components/button';
 import { SignUp, type SignUpProps } from '@clerk/mosaic/features/sign-up';
 import { MosaicProvider } from '@clerk/mosaic/mosaic-provider';
-import type { RoutingOptions } from '@clerk/mosaic/routing/router-adapter';
+import type { RoutingOptions } from '@clerk/mosaic/routing';
 import { useAuth, useClerk, useSignUp } from '@clerk/nextjs';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';

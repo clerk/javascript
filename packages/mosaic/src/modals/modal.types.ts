@@ -2,8 +2,7 @@ import type { ComponentType, Context, ReactNode } from 'react';
 
 import type { DialogVariant } from '../components/dialog/dialog';
 import type { PortalContextValue } from '../primitives/portal/portal';
-import type { SegmentParts } from '../routing/location';
-import type { ModalRoutingMode } from '../routing/router-adapter';
+import type { ModalRoutingMode, SegmentParts } from '../routing';
 import type { ModalContentLoader } from './modal-content-loader';
 
 export type { ModalRoutingMode };

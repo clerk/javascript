@@ -1,6 +1,6 @@
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 
-import type { RouteName } from '../../routing/routes';
+import type { RouteName } from '../../routing';
 import type { AuthSessionOverride } from '../auth-flow/auth-flow.types';
 
 export type SignUpTaskKey = 'choose-organization';
