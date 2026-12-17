@@ -1,4 +1,3 @@
-import { logger } from '@clerk/shared/logger';
 import React from 'react';
 
 import { Dialog } from '../components/dialog';
@@ -11,14 +10,14 @@ import { PortalProvider } from '../primitives/portal';
 import type { PortalContextValue } from '../primitives/portal/portal';
 import { useOwnerRegistry } from '../routing/owner-registry';
 import { useRoutingConfig } from '../routing/router-adapter';
-import { isUsableKey, KEY_PATTERN, ModalSlotContext } from '../routing/slot';
+import { ModalSlotContext } from '../routing/slot';
 import {
   useFixedRoutingMode,
   useHostPathname,
   useMosaicLocation,
   useMosaicLocationWriter,
 } from '../routing/use-mosaic-location';
-import type { ModalHandle, ModalHostSurface, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
+import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
 import { ModalCloseGuardContext } from './use-modal-close-guard';
 
 // The open modals in the order they opened. Modals are hosted side by side rather than inside
@@ -68,13 +67,12 @@ export function ModalSurfaceHost<Options>({
   surface: ModalSurface<Options>;
   children: React.ReactNode;
 }): React.ReactElement {
-  const { modals, modalKeys, queryParam } = useRoutingConfig();
-  const routing = useFixedRoutingMode(modals ?? 'virtual', {
+  const { modals = 'virtual' } = useRoutingConfig();
+  const routing = useFixedRoutingMode(surface.canBeInUrl ? modals : 'virtual', {
     name: '"routing.modals"',
     remount: 'Remount the provider to change it.',
   });
-  const keys: Partial<Record<string, string>> = modalKeys;
-  const routingKey = useModalKey(surface, keys[surface.id], queryParam);
+  const routingKey = surface.key;
   const name = `the ${surface.id} modal`;
   const writer = useMosaicLocationWriter({ routing, routingKey, modal: true, name });
   const { own } = useOwnerRegistry();
@@ -268,22 +266,6 @@ function ModalSlot<Options>({
       {dialog}
     </PortalProvider>
   );
-}
-
-function useModalKey(surface: ModalHostSurface, requested: string | undefined, queryParam: string): string {
-  if (requested !== undefined && isUsableKey(requested, queryParam)) {
-    return requested;
-  }
-  let fallback = KEY_PATTERN.test(surface.key) ? surface.key : 'modal';
-  while (!isUsableKey(fallback, queryParam)) {
-    fallback = `${fallback}-modal`;
-  }
-  if (requested !== undefined || fallback !== surface.key) {
-    logger.warnOnce(
-      `[Clerk] The key "${requested ?? surface.key}" can't hold the ${surface.id} modal: a key has to start with a letter or digit, hold only letters, digits, ".", "-" and "_", and not be the name of a param Clerk's own URLs carry or routing.queryParam. "${fallback}" will be used instead.`,
-    );
-  }
-  return fallback;
 }
 
 function LoadFailed() {

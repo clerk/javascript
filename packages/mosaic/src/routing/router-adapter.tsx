@@ -76,27 +76,15 @@ export interface RoutingOptions {
    */
   queryParam?: string;
   /**
-   * Where Mosaic's own modals keep their segment: in memory, or in the hash or the query string, so a
-   * modal survives a reload and Back closes it. In every mode a modal closes when the host moves to
-   * another pathname. Changing it needs the provider remounted.
+   * Where the profile modals keep their segment: in memory, or in the hash or the query string, so a
+   * modal can be linked to, survives a reload and closes on Back. Mosaic's other modals never use the
+   * URL. In every mode a modal closes when the host moves to another pathname. Changing it needs the
+   * provider remounted.
    *
    * @default 'virtual'
    */
   modals?: ModalRoutingMode;
-  /**
-   * The key each of Mosaic's modals keeps its segment under, as in `?modal.user-profile=/security` in query
-   * routing. Set one when it clashes with a param of your own or another component's `routingKey`.
-   *
-   * @default { profile: 'modal.profile', userProfile: 'modal.user-profile', organizationProfile: 'modal.organization-profile' }
-   */
-  modalKeys?: ModalKeys;
 }
-
-export type ModalKeys = {
-  profile?: string;
-  userProfile?: string;
-  organizationProfile?: string;
-};
 
 export type AdapterRead = NonNullable<RouterAdapter['usePathname' | 'useSearchParams' | 'useHash']>;
 
@@ -114,7 +102,6 @@ export interface RoutingConfig {
   readUrl: RouterAdapter['readUrl'];
   queryParam: string;
   modals: ModalRoutingMode | undefined;
-  modalKeys: ModalKeys;
 }
 
 const defaultConfig: RoutingConfig = {
@@ -125,7 +112,6 @@ const defaultConfig: RoutingConfig = {
   readUrl: undefined,
   queryParam: 'route',
   modals: undefined,
-  modalKeys: {},
 };
 
 const RoutingConfigContext = createContext<RoutingConfig>(defaultConfig);
@@ -161,7 +147,6 @@ export function RoutingConfigProvider({
   adapter,
   queryParam: requestedQueryParam,
   modals,
-  modalKeys = defaultConfig.modalKeys,
   children,
 }: RoutingOptions & { children: ReactNode }) {
   const [{ reads, has, shape, push, replace, readUrl }] = useState(() => ({
@@ -181,10 +166,6 @@ export function RoutingConfigProvider({
     queueMicrotask(markSettled);
   }, []);
   const queryParam = queryParamFor(requestedQueryParam);
-  const [stableModalKeys, setStableModalKeys] = useState(modalKeys);
-  if (JSON.stringify(stableModalKeys) !== JSON.stringify(modalKeys)) {
-    setStableModalKeys(modalKeys);
-  }
   const value = useMemo(
     () => ({
       reads,
@@ -194,9 +175,8 @@ export function RoutingConfigProvider({
       readUrl,
       queryParam,
       modals,
-      modalKeys: stableModalKeys,
     }),
-    [reads, has, push, replace, readUrl, queryParam, modals, stableModalKeys],
+    [reads, has, push, replace, readUrl, queryParam, modals],
   );
   return <RoutingConfigContext.Provider value={value}>{children}</RoutingConfigContext.Provider>;
 }

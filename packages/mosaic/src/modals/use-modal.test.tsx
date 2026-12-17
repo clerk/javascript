@@ -41,7 +41,7 @@ function StubContent({ options }: ModalContentProps<StubOptions>) {
 }
 
 function stubSurface(id = 'stub', load = () => Promise.resolve({ default: StubContent })) {
-  return defineModalSurface<StubOptions>({ id, variant: 'card', load: vi.fn(load) });
+  return defineModalSurface<StubOptions>({ id, variant: 'card', canBeInUrl: true, load: vi.fn(load) });
 }
 
 const flush = () =>
@@ -241,6 +241,7 @@ describe('useModal', () => {
     const other = defineModalSurface<StubOptions>({
       id: 'other',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: OtherContent }),
     });
     let otherHandle: ModalHandle<StubOptions> | undefined;
@@ -270,6 +271,7 @@ describe('useModal', () => {
     const other = defineModalSurface<StubOptions>({
       id: 'other',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: OtherContent }),
     });
     let stubHandle: ModalHandle<StubOptions> | undefined;
@@ -639,6 +641,7 @@ describe('a modal surface that routes', () => {
     return defineModalSurface<StubOptions>({
       id: 'routed',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: StubContent }),
       key: 'stub',
       initialParts: options => (options?.page ? options.page.split('/') : []),
@@ -740,6 +743,7 @@ describe('a modal surface that routes', () => {
       return defineModalSurface<StubOptions>({
         id: 'routing',
         variant: 'card',
+        canBeInUrl: true,
         load: () => Promise.resolve({ default: RoutingContent }),
         key: 'stub',
         initialParts: options => (options?.page ? options.page.split('/') : []),
@@ -927,6 +931,7 @@ describe('a modal surface that routes', () => {
     const surface = defineModalSurface<StubOptions>({
       id: 'based',
       variant: 'card',
+      canBeInUrl: true,
       load: () =>
         Promise.resolve({
           default: ({ routingKey }: ModalContentProps<StubOptions>) => <output data-testid='base'>{routingKey}</output>,
@@ -964,6 +969,7 @@ describe('a modal surface in query mode', () => {
     return defineModalSurface<StubOptions>({
       id: 'queried',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: QueryContent }),
       key: 'stub',
       initialParts: options => (options?.page ? [options.page] : []),
@@ -1001,31 +1007,29 @@ describe('a modal surface in query mode', () => {
     warn.mockRestore();
   });
 
-  it("keeps its segment under the key the provider's modalKeys gives it", async () => {
-    const surface = defineModalSurface<StubOptions>({
-      id: 'userProfile',
-      variant: 'card',
-      load: () => Promise.resolve({ default: QueryContent }),
-      key: 'user-profile',
-      initialParts: options => (options?.page ? [options.page] : []),
-    });
-    const { ref } = renderCaller(surface, { routing: { modals: 'query', modalKeys: { userProfile: 'account' } } });
-    act(() => ref.handle?.open({ page: 'security' }));
-    await flush();
+  it.each(['query', 'hash'] as const)(
+    'stays out of the URL in %s mode when its surface cannot be in it',
+    async modals => {
+      const surface = defineModalSurface<StubOptions>({
+        id: 'action',
+        variant: 'card',
+        canBeInUrl: false,
+        load: () => Promise.resolve({ default: QueryContent }),
+        initialParts: options => (options?.page ? [options.page] : []),
+      });
+      const before = window.location.href;
+      const { ref } = renderCaller(surface, { routing: { modals } });
+      act(() => ref.handle?.open({ page: 'security' }));
+      await flush();
 
-    expect(window.location.search).toBe('?q=1&account=/security');
-  });
+      expect(screen.getByTestId('route').textContent).toBe('security');
+      expect(window.location.href).toBe(before);
 
-  it('moves to another key, and warns, when its own is the query param of the component without a key', async () => {
-    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-    const { ref } = renderCaller(querySurface(), { routing: { modals: 'query', queryParam: 'stub' } });
-    act(() => ref.handle?.open({ page: 'security' }));
-    await flush();
-
-    expect(window.location.search).toBe('?q=1&stub-modal=/security');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"stub-modal" will be used instead'));
-    warn.mockRestore();
-  });
+      act(() => ref.handle?.close());
+      await flush();
+      expect(isRouted()).toBe(false);
+    },
+  );
 
   it('hides as soon as the host leaves the page, before a slow router has removed the param', async () => {
     const replace = vi.fn<(url: string) => void>();
@@ -1160,6 +1164,7 @@ describe('a modal surface in hash mode', () => {
     return defineModalSurface<StubOptions>({
       id: 'hashed',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: StubContent }),
       key: 'stub',
       initialParts: options => (options?.page ? [options.page] : []),

@@ -52,6 +52,7 @@ const route = (id = 'default') => screen.getByTestId(`route ${id}`).textContent;
 const linkedModal = defineModalSurface({
   id: 'linked',
   variant: 'card',
+  canBeInUrl: true,
   load: () => Promise.resolve({ default: () => <h2>Linked modal</h2> }),
 });
 

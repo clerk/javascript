@@ -18,9 +18,9 @@ export interface ModalContentProps<Options> {
 export interface ModalSurfaceConfig<Options> {
   id: string;
   variant: DialogVariant;
+  canBeInUrl: boolean;
   load: () => Promise<{ default: ComponentType<ModalContentProps<Options>> }>;
-  // The key of the segment that keeps the modal open, the id by default. The provider's
-  // `routing.modalKeys` can replace it.
+  // The key of the segment that keeps the modal open, the id by default.
   key?: string;
   // The parts written on open, derived from the open options; an empty segment by default.
   initialParts?: (options: Options | undefined) => SegmentParts;

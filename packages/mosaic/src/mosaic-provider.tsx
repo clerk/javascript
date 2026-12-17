@@ -103,7 +103,6 @@ export function MosaicProvider({
             adapter={routing?.adapter}
             queryParam={routing?.queryParam}
             modals={routing?.modals}
-            modalKeys={routing?.modalKeys}
           >
             <OwnerRegistryProvider>
               <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>

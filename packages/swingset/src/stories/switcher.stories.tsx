@@ -309,6 +309,7 @@ function FixtureUserProfile({ options }: ModalContentProps<FixtureProfileOptions
 const fixtureUserProfileModal = defineModalSurface<FixtureProfileOptions>({
   id: 'fixtureUserProfile',
   variant: 'profile',
+  canBeInUrl: true,
   load: () => Promise.resolve({ default: FixtureUserProfile }),
 });
 

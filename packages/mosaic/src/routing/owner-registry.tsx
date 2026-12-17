@@ -209,7 +209,7 @@ function describe(owner: Owner): string {
 
 function fixFor(clash: readonly [Owner, Owner], slot: string): string {
   if (clash.some(owner => owner.modal)) {
-    return "Give the modal its own key through the provider's routing.modalKeys, or the component its own routingKey.";
+    return 'Give the component a different routingKey.';
   }
   if (clash.every(owner => owner.mode === 'path')) {
     return 'Mount them at paths that are not inside one another.';
