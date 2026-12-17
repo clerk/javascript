@@ -1,7 +1,7 @@
 import { logger } from '@clerk/shared/logger';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useInsertionEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OwnerRegistryProvider } from '../owner-registry';
@@ -280,6 +280,32 @@ describe('virtual components without a routingKey', () => {
     expect(route('User')).toBe('security');
     expect(route('Organization')).toBe('general');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('User and Organization on this page share a route'));
+  });
+});
+
+describe('a host router that changes the URL after rendering the page, as Next does', () => {
+  function Host({ url: to, children }: { url: string; children: ReactNode }) {
+    useInsertionEffect(() => window.history.pushState(null, '', to), [to]);
+    return <Page>{children}</Page>;
+  }
+
+  it('opens the page a link names without showing the first page before it', async () => {
+    const seen: string[] = [];
+    const view = render(<Host url='/'>{null}</Host>);
+    await flush();
+    view.rerender(
+      <Host url='/app#/security'>
+        <Routed
+          name='User'
+          pages={['account', 'security']}
+          seen={seen}
+        />
+      </Host>,
+    );
+    await flush();
+
+    expect(seen).toEqual(['security']);
+    expect(url()).toBe('/app');
   });
 });
 

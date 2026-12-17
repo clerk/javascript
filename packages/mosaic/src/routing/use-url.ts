@@ -37,26 +37,19 @@ export function useUrlWait({
 
   useSafeLayoutEffect(() => {
     const hash = currentUrl(readUrl)?.hash ?? '';
-    if (!holdsParams(hash) && !holdsRoute(hash)) {
+    if (handedOver ? hasRendered() : !holdsParams(hash) && !holdsRoute(hash)) {
       finish();
     }
-  }, [holdsRoute, readUrl, finish]);
-
-  useSafeLayoutEffect(() => {
-    if (handedOver && hasRendered()) {
-      finish();
-    }
-  }, [handedOver, hasRendered, finish]);
-
-  useEffect(() => addUrlUser({ settled, onHandedOver: () => setHandedOver(true) }), [addUrlUser, settled, table]);
+  }, [handedOver, hasRendered, holdsRoute, readUrl, finish]);
 
   useEffect(() => {
-    if (ready || !settled) {
-      return undefined;
-    }
-    const giveUp = setTimeout(finish, GIVE_UP_AFTER_MS);
-    return () => clearTimeout(giveUp);
-  }, [ready, settled, finish]);
+    const leave = addUrlUser({ settled, onHandedOver: () => setHandedOver(true) });
+    const giveUp = settled ? setTimeout(finish, GIVE_UP_AFTER_MS) : undefined;
+    return () => {
+      clearTimeout(giveUp);
+      leave();
+    };
+  }, [addUrlUser, settled, table, finish]);
 
   return ready;
 }

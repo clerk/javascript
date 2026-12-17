@@ -1,5 +1,4 @@
 import { logger } from '@clerk/shared/logger';
-import { useSafeLayoutEffect } from '@clerk/shared/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { HasRoute, MosaicLocation, SegmentParts } from './location';
@@ -178,7 +177,7 @@ export function useRouterScope<const Routes extends RouteTable>(
     return other !== undefined && isRouteName(table, other);
   };
   const latestAnswer = useRef<HasRoute>(answer);
-  useSafeLayoutEffect(() => {
+  useEffect(() => {
     latestAnswer.current = answer;
   });
   const hasRoute = useCallback<HasRoute>(parts => latestAnswer.current(parts), []);
