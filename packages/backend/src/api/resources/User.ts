@@ -163,7 +163,9 @@ export class User {
   }
 
   /**
-   * Sends a transactional email to the user's primary email address. Works on users returned by the Backend API client, such as `currentUser()` or `clerkClient.users.getUser()`. The same as `clerkClient.users.sendEmail(user.id, params, options)`.
+   * Sends a transactional email to the user's primary email address. The same as `clerkClient.users.sendEmail(user.id, params, options)`.
+   *
+   * Only works on the `User` object the Backend API client returned, such as from `currentUser()` or `clerkClient.users.getUser()`. Copies (spread, `structuredClone`) and users read from a cache can't send; use `clerkClient.users.sendEmail(user.id, ...)` for those.
    *
    * @param params - The sender, subject, and content of the email.
    * @param options - Optional request settings, including an idempotency key.
