@@ -202,7 +202,7 @@ Typedoc output is embedded in `clerk-docs` files with the `<Typedoc />` componen
 
 Read more about this in the [`clerk-docs` CONTRIBUTING.md](https://github.com/clerk/clerk-docs/blob/main/contributing/CONTRIBUTING.md#typedoc-).
 
-The rolling TypeDoc PR has a Vercel preview where you can see how the `<Typedoc />` component renders. Or to get local previews set up, see the [section in `clerk/clerk` about setting up local docs](https://github.com/clerk/clerk?tab=readme-ov-file#5-optional-set-up-local-docs).
+The rolling Typedoc PR has a Vercel preview where you can see how the `<Typedoc />` component renders. To preview locally instead, [set up local Typedoc docs](https://github.com/clerk/clerk?tab=readme-ov-file#5-optional-set-up-local-typedoc-docs).
 
 ### Experimental and internal APIs
 
