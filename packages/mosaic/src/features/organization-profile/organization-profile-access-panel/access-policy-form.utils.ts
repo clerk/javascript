@@ -60,6 +60,15 @@ export function toPolicyFormValues(policy?: AccessPolicy): AccessPolicyFormValue
   };
 }
 
+export function toConnectionsOnlyValues(values: AccessPolicyFormValues): AccessPolicyFormValues {
+  return {
+    ...values,
+    authKind: 'sso',
+    ssoProvisioning: values.directoryId ? 'directory' : 'jit',
+    fallback: 'blocked',
+  };
+}
+
 export function getTakenResourceIds(policies: AccessPolicy[], currentPolicyId?: string) {
   const connectionIds = new Set<string>();
   const directoryIds = new Set<string>();
@@ -90,17 +99,28 @@ export function getAvailableSsoConnections(
   );
 }
 
+export function isStandaloneDirectory(
+  directory: Pick<AccessDirectoryConnection, 'enterpriseConnectionId'>,
+  connections: AccessConnection[],
+): boolean {
+  return !connections.some(
+    connection => connection.kind === 'sso' && connection.id === directory.enterpriseConnectionId,
+  );
+}
+
 export function getAvailableDirectories(
   connections: AccessConnection[],
   takenDirectoryIds: Set<string>,
   selectedConnectionIds: string[],
+  { includeStandalone = false }: { includeStandalone?: boolean } = {},
 ): AccessDirectoryConnection[] {
   const selectedSet = new Set(selectedConnectionIds.filter(Boolean));
   return connections.filter(
     (connection): connection is AccessDirectoryConnection =>
       connection.kind === 'directory' &&
       !takenDirectoryIds.has(connection.id) &&
-      selectedSet.has(connection.enterpriseConnectionId),
+      (selectedSet.has(connection.enterpriseConnectionId) ||
+        (includeStandalone && isStandaloneDirectory(connection, connections))),
   );
 }
 
@@ -132,6 +152,7 @@ export function canSavePolicy(
   values: AccessPolicyFormValues,
   status: AccessPolicyStatus,
   connections: AccessConnection[],
+  { ssoOptional = false }: { ssoOptional?: boolean } = {},
 ): boolean {
   if (values.domains.length === 0) {
     return false;
@@ -143,7 +164,7 @@ export function canSavePolicy(
     return false;
   }
   const chosenConnections = selectedConnectionIds(values);
-  if (chosenConnections.length === 0) {
+  if (chosenConnections.length === 0 && !(ssoOptional && values.directoryId)) {
     return false;
   }
   if (values.ssoProvisioning === 'directory' && !values.directoryId) {
@@ -160,13 +181,14 @@ export function reconcilePolicyDraft(
   connections: AccessConnection[],
   taken: { connectionIds: Set<string>; directoryIds: Set<string> },
   ownedDomainSet: Set<string>,
+  options?: { includeStandalone?: boolean },
 ): AccessPolicyFormValues {
   const availableSsoIds = new Set(
     getAvailableSsoConnections(connections, taken.connectionIds, []).map(connection => connection.id),
   );
   const connectionIds = draft.connectionIds.filter(id => !id || availableSsoIds.has(id));
   const availableDirectoryIds = new Set(
-    getAvailableDirectories(connections, taken.directoryIds, connectionIds).map(directory => directory.id),
+    getAvailableDirectories(connections, taken.directoryIds, connectionIds, options).map(directory => directory.id),
   );
   const directoryId = draft.directoryId && availableDirectoryIds.has(draft.directoryId) ? draft.directoryId : '';
 
@@ -241,7 +263,7 @@ export function buildPolicyParams(
       connectionIds,
       directoryIds,
       provisioning: values.ssoProvisioning,
-      connectionRequired: true,
+      connectionRequired: connectionIds.length > 0,
       ...(directoryIds.length > 0 ? { fallback: values.fallback } : null),
     },
   };

@@ -243,6 +243,7 @@ import {
   Overlay as OrganizationProfileOverlay,
 } from '../stories/organization-profile.stories';
 import {
+  ConnectionsOnly as OrganizationProfileAccessPanelConnectionsOnly,
   ConnectionsTab as OrganizationProfileAccessPanelConnectionsTab,
   Default as OrganizationProfileAccessPanelDefault,
   Empty as OrganizationProfileAccessPanelEmpty,
@@ -1576,6 +1577,7 @@ const signInModule: StoryModule = {
 const organizationProfileAccessPanelModule: StoryModule = {
   meta: organizationProfileAccessPanelMeta,
   Default: OrganizationProfileAccessPanelDefault,
+  ConnectionsOnly: OrganizationProfileAccessPanelConnectionsOnly,
   Paginated: OrganizationProfileAccessPanelPaginated,
   ConnectionsTab: OrganizationProfileAccessPanelConnectionsTab,
   ReadOnly: OrganizationProfileAccessPanelReadOnly,

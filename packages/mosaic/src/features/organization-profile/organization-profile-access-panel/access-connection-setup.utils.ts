@@ -59,9 +59,12 @@ export function isSsoMetadataValid(
     : isHttpUrl(values.signOnUrl) && Boolean(values.issuer.trim() && hasCertificate);
 }
 
-export function isDirectoryConfigValid(values: DirectorySetupValues): boolean {
+export function isDirectoryConfigValid(
+  values: DirectorySetupValues,
+  { requiresSso = true }: { requiresSso?: boolean } = {},
+): boolean {
   return (
-    Boolean(values.name.trim() && values.enterpriseConnectionId) &&
+    Boolean(values.name.trim() && (values.enterpriseConnectionId || !requiresSso)) &&
     (values.provider !== 'google' ||
       Boolean(values.serviceAccountFile && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.subjectEmail.trim())))
   );
@@ -254,6 +257,19 @@ const DIRECTORY_TO_SSO_PROVIDER: Record<DirectorySyncProvider, OrganizationEnter
   google: 'saml_google',
   custom: 'saml_custom',
 };
+
+export function directoryProviderForSso(provider: string): DirectorySyncProvider {
+  switch (provider) {
+    case 'saml_okta':
+      return 'okta';
+    case 'saml_microsoft':
+      return 'entra';
+    case 'saml_google':
+      return 'google';
+    default:
+      return 'custom';
+  }
+}
 
 export function findMatchingSsoConnections(
   connections: AccessConnection[],

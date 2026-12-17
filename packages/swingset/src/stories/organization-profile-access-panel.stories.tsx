@@ -400,10 +400,11 @@ function useStorySetupModels(
     canManageRoles: true,
     onConfigure: values => {
       const id = `dir_story_${items.length + 1}`;
+      const enterpriseConnectionId = values.enterpriseConnectionId || id;
       const createdDirectory: AccessConnection = {
         kind: 'directory',
         id,
-        enterpriseConnectionId: values.enterpriseConnectionId,
+        enterpriseConnectionId,
         name: values.name,
         provider: values.provider,
         enabled: false,
@@ -411,7 +412,7 @@ function useStorySetupModels(
         canManage: true,
       };
       setItems(prev => {
-        const parentIndex = prev.findIndex(item => item.kind === 'sso' && item.id === values.enterpriseConnectionId);
+        const parentIndex = prev.findIndex(item => item.kind === 'sso' && item.id === enterpriseConnectionId);
         if (parentIndex === -1) {
           return [...prev, createdDirectory];
         }
@@ -419,10 +420,10 @@ function useStorySetupModels(
       });
       return Promise.resolve({
         id,
-        enterpriseConnectionId: values.enterpriseConnectionId,
+        enterpriseConnectionId,
         provider: values.provider,
         name: values.name,
-        endpointUrl: `https://scim.clerk.acme.com/v2/${values.enterpriseConnectionId}`,
+        endpointUrl: `https://scim.clerk.acme.com/v2/${enterpriseConnectionId}`,
         apiKey: values.provider === 'google' ? null : 'scim_live_demo_token_8a9f2c',
       });
     },
@@ -794,6 +795,42 @@ export function Default() {
 
   return (
     <AccessPanelContent
+      data={{
+        activePolicies: {
+          items: activeList,
+          page: 1,
+          pageSize: 10,
+          totalCount: activeList.length,
+          onPageChange: noop,
+        },
+        draftPolicies: {
+          items: draftList,
+          page: 1,
+          pageSize: 10,
+          totalCount: draftList.length,
+          onPageChange: noop,
+        },
+        connections: { items },
+        policyManage,
+        ssoSetup,
+        ssoManage,
+        directorySetup,
+        directoryManage,
+      }}
+    />
+  );
+}
+
+export function ConnectionsOnly() {
+  const [items, setItems] = useState<AccessConnection[]>([]);
+  const [activeList, setActiveList] = useState<AccessPolicy[]>([defaultPolicy]);
+  const [draftList, setDraftList] = useState<AccessPolicy[]>([]);
+  const { ssoSetup, ssoManage, directorySetup, directoryManage } = useStorySetupModels(items, setItems);
+  const policyManage = useStoryPolicyModel(items, activeList, setActiveList, draftList, setDraftList);
+
+  return (
+    <AccessPanelContent
+      mode='connections'
       data={{
         activePolicies: {
           items: activeList,

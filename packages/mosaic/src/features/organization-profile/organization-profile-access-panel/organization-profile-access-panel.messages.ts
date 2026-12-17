@@ -221,6 +221,7 @@ export const organizationProfileAccessPanelMessages = {
     deleteSsoTitle: 'Delete SSO connection',
     deleteSsoDescription: 'Users will no longer be able to sign in with this SSO connection.',
     deleteDirectoryTitle: 'Delete Directory Sync',
+    deleteDirectoryProvisioningDescription: 'Provisioning will stop.',
     deleteDirectoryDescription: 'Provisioning will stop. Previously provisioned members keep their memberships.',
     deleteError: 'Could not delete the connection. Try again.',
   },

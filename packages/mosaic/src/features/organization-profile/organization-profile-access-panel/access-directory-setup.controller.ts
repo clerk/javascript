@@ -283,22 +283,24 @@ function stepProgressFor(state: DirectorySetupState, includeRoles: boolean): { s
 export function useDirectorySetupController({
   model,
   connections,
+  initialProvider = 'okta',
   onComplete,
   onClose,
 }: {
   model: DirectorySetupModel;
   connections: AccessConnection[];
+  initialProvider?: DirectorySyncProvider;
   onComplete?: () => void;
   onClose: () => void;
 }) {
   const m = useMessages('organizationProfile').access.setup;
   const errorText = useErrorText();
-  const initialMatches = findMatchingSsoConnections(connections, 'okta');
+  const initialMatches = findMatchingSsoConnections(connections, initialProvider);
 
   const form = useForm<DirectorySetupValues>({
     initialValues: {
-      provider: 'okta',
-      name: m.providers.samlOkta,
+      provider: initialProvider,
+      name: directoryProviderLabel(initialProvider, m.providers),
       enterpriseConnectionId: initialMatches.length === 1 ? (initialMatches[0]?.id ?? '') : '',
       subjectEmail: '',
       serviceAccountFile: null,
@@ -346,11 +348,13 @@ export function useDirectorySetupController({
     form.values.provider,
     configured?.enterpriseConnectionId,
   );
+  const isMissingSso = !model.isSsoOptional && matchingSsoConnections.length === 0;
   const serviceAccountInvalid = form.fields.serviceAccountFile.feedback?.type === 'error';
   const isConfigValid =
-    isDirectoryConfigValid(form.values) && !serviceAccountInvalid && !form.fields.serviceAccountFile.isValidating;
-  const stepValid =
-    state === 'provider' ? matchingSsoConnections.length > 0 : state === 'configure' ? isConfigValid : true;
+    isDirectoryConfigValid(form.values, { requiresSso: !model.isSsoOptional || matchingSsoConnections.length > 0 }) &&
+    !serviceAccountInvalid &&
+    !form.fields.serviceAccountFile.isValidating;
+  const stepValid = state === 'provider' ? !isMissingSso : state === 'configure' ? isConfigValid : true;
 
   const submitEvent: DirectorySetupEvent = { type: 'SUBMIT', valid: stepValid };
   const configureEvent: DirectorySetupEvent = { type: 'CONFIGURE', valid: isConfigValid };
@@ -429,6 +433,7 @@ export function useDirectorySetupController({
     roles: model.roles,
     defaultRoleName: model.defaultRoleName,
     matchingSsoConnections,
+    isMissingSso,
     ...stepProgressFor(state, canShowRoles),
     isSaved: state === 'saved' || state === 'done',
     pending,

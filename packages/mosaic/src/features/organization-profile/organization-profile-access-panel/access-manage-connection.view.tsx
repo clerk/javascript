@@ -257,10 +257,16 @@ export function AccessManageDirectoryStatusView({
 export interface AccessManageDirectoryViewProps {
   controller: ManageDirectoryController;
   backLabel?: string;
+  connectionsOnly?: boolean;
   onBack: () => void;
 }
 
-export function AccessManageDirectoryView({ controller, backLabel, onBack }: AccessManageDirectoryViewProps) {
+export function AccessManageDirectoryView({
+  controller,
+  backLabel,
+  connectionsOnly = false,
+  onBack,
+}: AccessManageDirectoryViewProps) {
   const access = useMessages('organizationProfile').access;
   const m = access.setup;
   const { form, pending, snapshot } = controller;
@@ -382,7 +388,9 @@ export function AccessManageDirectoryView({ controller, backLabel, onBack }: Acc
                     </Button>
                   }
                   title={m.deleteDirectoryTitle}
-                  description={m.deleteDirectoryDescription}
+                  description={
+                    connectionsOnly ? m.deleteDirectoryProvisioningDescription : m.deleteDirectoryDescription
+                  }
                   actionLabel={m.deleteConnection}
                   cancelLabel={m.cancel}
                 />

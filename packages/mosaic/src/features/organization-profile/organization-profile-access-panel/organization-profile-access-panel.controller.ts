@@ -26,7 +26,7 @@ export type CreatedDirectoryTarget = { id: string; enterpriseConnectionId: strin
 
 export type ActiveSetupModal =
   | { kind: 'sso'; onCreated?: (connectionId: string) => void }
-  | { kind: 'directory'; onCreated?: (directory: CreatedDirectoryTarget) => void };
+  | { kind: 'directory'; onCreated?: (directory: CreatedDirectoryTarget) => void; connectionIds?: string[] };
 
 function resolveStep(
   managed: ManagedTarget | null,
@@ -204,10 +204,10 @@ export function useAccessPanelController({
     capabilities.canManageSso,
     (id, draft) => navigateForward({ kind: 'sso', id, returnTo: withPolicyDraft(returnTo, draft) }),
   );
-  const onAddDirectoryFromPolicy = fallbackHandler<[onCreated: (directory: CreatedDirectoryTarget) => void]>(
-    overrides?.onAddDirectoryConnection,
-    capabilities.canSetupDirectory,
-    onCreated => setActiveModal({ kind: 'directory', onCreated }),
+  const onAddDirectoryFromPolicy = fallbackHandler<
+    [onCreated: (directory: CreatedDirectoryTarget) => void, connectionIds: string[]]
+  >(overrides?.onAddDirectoryConnection, capabilities.canSetupDirectory, (onCreated, connectionIds) =>
+    setActiveModal({ kind: 'directory', onCreated, connectionIds }),
   );
   const onManageDirectoryFromPolicy = fallbackHandler<
     [directory: AccessDirectoryConnection, draft: AccessPolicyFormValues]

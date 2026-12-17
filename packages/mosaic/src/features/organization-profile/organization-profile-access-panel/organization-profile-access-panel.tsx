@@ -1,4 +1,5 @@
 import { useDirectorySetupModel, useSsoSetupModel } from './access-connection-setup.model';
+import { directoryProviderForSso } from './access-connection-setup.utils';
 import { useDirectorySetupController } from './access-directory-setup.controller';
 import { AccessDirectorySetupView } from './access-directory-setup.view';
 import type { ReadyDirectoryManageModel } from './access-manage-connection.controller';
@@ -28,6 +29,7 @@ import type {
   AccessPolicyFormValues,
   DirectoryManageScreenModel,
   DirectorySetupModel,
+  DirectorySyncProvider,
   PolicyManageModel,
   SsoManageConnection,
   SsoManageScreenModel,
@@ -44,6 +46,7 @@ function AccessPolicyForm({
   model,
   verifiedOwnedDomains,
   onDomainOwned,
+  connectionsOnly,
   onBack,
   onPolicyUpdated,
   onAddSso,
@@ -59,11 +62,12 @@ function AccessPolicyForm({
   model: PolicyManageModel;
   verifiedOwnedDomains?: string[];
   onDomainOwned?: (domain: string) => void;
+  connectionsOnly?: boolean;
   onBack: () => void;
   onPolicyUpdated?: (updated: AccessPolicy) => void;
   onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
-  onAddDirectory?: (onCreated: (directory: CreatedDirectoryTarget) => void) => void;
+  onAddDirectory?: (onCreated: (directory: CreatedDirectoryTarget) => void, connectionIds: string[]) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const controller = useAccessPolicyFormController({
@@ -75,6 +79,7 @@ function AccessPolicyForm({
     model,
     verifiedOwnedDomains,
     onDomainOwned,
+    connectionsOnly,
     onBack,
     onPolicyUpdated,
   });
@@ -174,10 +179,12 @@ function ConnectedManageSso({
 function AccessManageDirectoryReady({
   model,
   backLabel,
+  connectionsOnly,
   onBack,
 }: {
   model: ReadyDirectoryManageModel;
   backLabel?: string;
+  connectionsOnly?: boolean;
   onBack: () => void;
 }) {
   const controller = useManageDirectoryController({ model, onBack });
@@ -185,6 +192,7 @@ function AccessManageDirectoryReady({
     <AccessManageDirectoryView
       controller={controller}
       backLabel={backLabel}
+      connectionsOnly={connectionsOnly}
       onBack={onBack}
     />
   );
@@ -193,10 +201,12 @@ function AccessManageDirectoryReady({
 function AccessManageDirectory({
   model,
   backLabel,
+  connectionsOnly,
   onBack,
 }: {
   model: DirectoryManageScreenModel;
   backLabel?: string;
+  connectionsOnly?: boolean;
   onBack: () => void;
 }) {
   if (model.status === 'loading') {
@@ -222,6 +232,7 @@ function AccessManageDirectory({
     <AccessManageDirectoryReady
       model={model}
       backLabel={backLabel}
+      connectionsOnly={connectionsOnly}
       onBack={onBack}
     />
   );
@@ -283,15 +294,17 @@ function ConnectedSsoSetup({
 function AccessDirectorySetup({
   model,
   connections,
+  initialProvider,
   onComplete,
   onClose,
 }: {
   model: DirectorySetupModel;
   connections: AccessConnection[];
+  initialProvider?: DirectorySyncProvider;
   onComplete?: () => void;
   onClose: () => void;
 }) {
-  const controller = useDirectorySetupController({ model, connections, onComplete, onClose });
+  const controller = useDirectorySetupController({ model, connections, initialProvider, onComplete, onClose });
   return <AccessDirectorySetupView controller={controller} />;
 }
 
@@ -394,9 +407,34 @@ function buildFixtureManageDirectoryModel(
 export interface AccessPanelContentProps {
   data: AccessPanelData;
   defaultTab?: 'policies' | 'connections';
+  mode?: 'full' | 'connections';
 }
 
-export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPanelContentProps) {
+function toConnectionsOnlyData(data: AccessPanelData): AccessPanelData {
+  return {
+    ...data,
+    directorySetup: data.directorySetup && { ...data.directorySetup, canManageRoles: false, isSsoOptional: true },
+    directoryManage: data.directoryManage && { ...data.directoryManage, canManageRoles: false },
+  };
+}
+
+function getDirectorySetupScope(
+  connections: AccessConnection[],
+  activeModal: ActiveSetupModal | null,
+  connectionsOnly: boolean,
+): { connections: AccessConnection[]; initialProvider?: DirectorySyncProvider } {
+  const scopeIds = connectionsOnly && activeModal?.kind === 'directory' ? activeModal.connectionIds : undefined;
+  if (!scopeIds) {
+    return { connections };
+  }
+  const scoped = connections.filter(item => item.kind === 'directory' || scopeIds.includes(item.id));
+  const sso = scoped.find(item => item.kind === 'sso');
+  return { connections: scoped, initialProvider: sso ? directoryProviderForSso(sso.provider) : undefined };
+}
+
+export function AccessPanelContent({ data: source, defaultTab = 'policies', mode = 'full' }: AccessPanelContentProps) {
+  const connectionsOnly = mode === 'connections';
+  const data = connectionsOnly ? toConnectionsOnlyData(source) : source;
   const capabilities: AccessPanelCapabilities = {
     canManagePolicy: Boolean(data.policyManage),
     canSetupSso: Boolean(data.ssoSetup),
@@ -421,6 +459,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
 
   const ssoSetupModel = buildFixtureSsoSetupModel(data, controller.sessionOwnedDomains, controller.activeModal);
   const directorySetupModel = buildFixtureDirectorySetupModel(data, controller.activeModal);
+  const directorySetupScope = getDirectorySetupScope(data.connections.items, controller.activeModal, connectionsOnly);
   const ssoManage = data.ssoManage;
   const managedSso = controller.managedSso;
   const managedSsoModel: SsoManageScreenModel | null =
@@ -443,6 +482,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
       step={controller.step}
       direction={controller.direction}
       {...controller.overview}
+      connectionsOnly={connectionsOnly}
       addPolicySlot={
         data.policyManage ? (
           <AccessPolicyForm
@@ -453,6 +493,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
             model={data.policyManage}
             verifiedOwnedDomains={controller.sessionOwnedDomains}
             onDomainOwned={controller.onDomainOwned}
+            connectionsOnly={connectionsOnly}
             onBack={controller.onBackFromPolicy}
             {...controller.policyHandlers}
           />
@@ -470,6 +511,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
             model={data.policyManage}
             verifiedOwnedDomains={controller.sessionOwnedDomains}
             onDomainOwned={controller.onDomainOwned}
+            connectionsOnly={connectionsOnly}
             onBack={controller.onBackFromPolicy}
             onPolicyUpdated={controller.onPolicyUpdated}
             {...controller.policyHandlers}
@@ -491,6 +533,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
           <AccessManageDirectory
             key={controller.managedDirectoryId}
             model={managedDirectoryModel}
+            connectionsOnly={connectionsOnly}
             backLabel={controller.connectionBackLabel}
             onBack={controller.onBackFromConnection}
           />
@@ -505,7 +548,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
         ) : controller.activeModal?.kind === 'directory' && directorySetupModel ? (
           <AccessDirectorySetup
             model={directorySetupModel}
-            connections={data.connections.items}
+            {...directorySetupScope}
             onClose={controller.onCloseModal}
           />
         ) : null

@@ -179,6 +179,7 @@ export interface DirectoryRoleOption {
 }
 
 export interface DirectorySetupModel {
+  isSsoOptional?: boolean;
   roles: DirectoryRoleOption[];
   defaultRoleName?: string;
   canManageRoles: boolean;
