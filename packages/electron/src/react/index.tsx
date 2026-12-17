@@ -1,8 +1,10 @@
 import type { ClerkProviderProps as ReactClerkProviderProps } from '@clerk/react';
 import { InternalClerkProvider as ReactClerkProvider } from '@clerk/react/internal';
+import { ClerkRuntimeError } from '@clerk/shared/error';
 import { isVirtualRouterPath } from '@clerk/shared/internal/clerk-js/url';
 import { ALLOWED_PROTOCOLS } from '@clerk/shared/internal/clerk-js/windowNavigate';
-import { loadClerkUIScript } from '@clerk/shared/loadClerkJsScript';
+import { buildClerkUIScriptAttributes, clerkUIScriptUrl } from '@clerk/shared/loadClerkJsScript';
+import { loadScript } from '@clerk/shared/loadScript';
 import type { ClerkUIConstructor } from '@clerk/shared/ui';
 import type { ReactNode } from 'react';
 
@@ -52,21 +54,41 @@ function loadClerkUI(publishableKey: string, props: Partial<ClerkProviderProps>)
     __internal_clerkUIVersion?: string;
   };
 
-  const promise = loadClerkUIScript({
+  const options = {
     publishableKey,
     proxyUrl: typeof props.proxyUrl === 'string' ? props.proxyUrl : undefined,
     domain: typeof props.domain === 'string' ? props.domain : undefined,
     nonce: props.nonce,
     __internal_clerkUIUrl,
     __internal_clerkUIVersion,
-  }).then(() => {
-    if (!window.__internal_ClerkUICtor) {
-      throw new Error(
-        'Clerk: Failed to load Clerk UI from the CDN. Ensure your Content Security Policy allows the Clerk Frontend API host in `script-src`. Contact support@clerk.com.',
-      );
-    }
-    return window.__internal_ClerkUICtor;
-  });
+  };
+
+  // `loadClerkUIScript` gives up after 15 seconds. This settles with the script itself, so a late script still loads Clerk.
+  const promise = loadScript(clerkUIScriptUrl(options), {
+    async: true,
+    crossOrigin: 'anonymous',
+    nonce: options.nonce,
+    beforeLoad: script => {
+      for (const [name, value] of Object.entries(buildClerkUIScriptAttributes(options))) {
+        script.setAttribute(name, value);
+      }
+    },
+  }).then(
+    () => {
+      if (!window.__internal_ClerkUICtor) {
+        throw new Error(
+          'Clerk: Failed to load Clerk UI from the CDN. Ensure your Content Security Policy allows the Clerk Frontend API host in `script-src`. Contact support@clerk.com.',
+        );
+      }
+      return window.__internal_ClerkUICtor;
+    },
+    (cause: Error) => {
+      throw new ClerkRuntimeError(`Failed to load Clerk UI, ${cause.message}`, {
+        code: 'failed_to_load_clerk_ui',
+        cause,
+      });
+    },
+  );
 
   cachedClerkUI = { promise, publishableKey };
   return promise;
