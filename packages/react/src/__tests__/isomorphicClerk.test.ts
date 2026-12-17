@@ -944,4 +944,54 @@ describe('isomorphicClerk', () => {
       expect(warnSpy).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('getEntryChunks with already-loaded Clerk', () => {
+    it('syncs appearance and localization when clerk.loaded is already true', async () => {
+      const updateProps = vi.fn().mockResolvedValue(undefined);
+      const mockClerk = {
+        loaded: true,
+        addListener: vi.fn(),
+        __internal_updateProps: updateProps,
+      };
+      (global as any).Clerk = mockClerk;
+
+      const appearance = { variables: { colorPrimary: '#111' } };
+      const localization = { locale: 'fr-FR' } as any;
+      const clerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        appearance,
+        localization,
+      });
+
+      await (clerk as any).getEntryChunks();
+
+      expect(updateProps).toHaveBeenCalledWith({ appearance });
+      expect(updateProps).toHaveBeenCalledWith({
+        options: expect.objectContaining({ appearance, localization }),
+      });
+    });
+
+    it('does not call __internal_updateProps when clerk.loaded is false', async () => {
+      const updateProps = vi.fn().mockResolvedValue(undefined);
+      const mockLoad = vi.fn().mockResolvedValue(undefined);
+      const mockClerk = {
+        loaded: false,
+        load: mockLoad,
+        addListener: vi.fn(),
+        __internal_updateProps: updateProps,
+      };
+      (global as any).Clerk = mockClerk;
+
+      const clerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        appearance: { variables: { colorPrimary: '#111' } },
+        localization: { locale: 'fr-FR' } as any,
+      });
+
+      await (clerk as any).getEntryChunks();
+
+      expect(mockLoad).toHaveBeenCalled();
+      expect(updateProps).not.toHaveBeenCalled();
+    });
+  });
 });

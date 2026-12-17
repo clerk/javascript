@@ -606,8 +606,9 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
 
     try {
       const clerk = await this.getClerkJsEntryChunk();
+      const wasAlreadyLoaded = clerk.loaded;
 
-      if (!clerk.loaded) {
+      if (!wasAlreadyLoaded) {
         this.beforeLoad(clerk);
         // Load UI when:
         // - standard browser and no pre-created Clerk instance (normal CDN path), OR
@@ -619,6 +620,14 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
       }
       if (clerk.loaded) {
         this.replayInterceptedInvocations(clerk);
+        if (wasAlreadyLoaded) {
+          if (this.options.appearance !== undefined) {
+            void this.__internal_updateProps({ appearance: this.options.appearance });
+          }
+          if (this.options.localization !== undefined) {
+            void this.__internal_updateProps({ options: this.options });
+          }
+        }
       }
     } catch (err) {
       const error = err as Error;

@@ -361,5 +361,29 @@ describe('ClerkProvider', () => {
 
       unmount();
     });
+
+    it('calls __internal_updateProps on mount when IsomorphicClerk is already loaded', () => {
+      const appearance = { variables: { colorPrimary: '#000' } };
+      const instance = IsomorphicClerk.getOrCreateInstance({} as any);
+      (instance as any).loaded = true;
+
+      const { unmount } = render(
+        <ClerkProvider
+          publishableKey={pk}
+          appearance={appearance}
+          localization={enUS}
+        >
+          <div />
+        </ClerkProvider>,
+      );
+
+      expect(instance.__internal_updateProps).toHaveBeenCalledTimes(2);
+      expect(instance.__internal_updateProps).toHaveBeenCalledWith({ appearance });
+      expect(instance.__internal_updateProps).toHaveBeenCalledWith({
+        options: expect.objectContaining({ localization: enUS }),
+      });
+
+      unmount();
+    });
   });
 });
