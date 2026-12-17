@@ -21,6 +21,7 @@ import React from 'react';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import type { ClerkProviderProps as GenericClerkProviderProps, Ui } from '../../types';
+import { IsomorphicClerk } from '../../isomorphicClerk';
 import { ClerkProvider } from '../ClerkProvider';
 
 vi.mock('../../isomorphicClerk', () => {
@@ -291,6 +292,74 @@ describe('ClerkProvider', () => {
         ),
       ).not.toThrow();
       first.unmount();
+    });
+  });
+
+  describe('prop updates', () => {
+    const pk = 'pk_test_Y2xlcmsuY2xlcmsuZGV2JA';
+
+    it('does not call __internal_updateProps on initial mount', () => {
+      const { unmount } = render(
+        <ClerkProvider
+          publishableKey={pk}
+          appearance={{ variables: { colorPrimary: '#000' } }}
+          localization={enUS}
+        >
+          <div />
+        </ClerkProvider>,
+      );
+
+      const instance = IsomorphicClerk.getOrCreateInstance({} as any);
+      expect(instance.__internal_updateProps).not.toHaveBeenCalled();
+      unmount();
+    });
+
+    it('calls __internal_updateProps when appearance or localization changes after mount', () => {
+      const initialAppearance = { variables: { colorPrimary: '#000' } };
+      const updatedAppearance = { variables: { colorPrimary: '#fff' } };
+
+      const { rerender, unmount } = render(
+        <ClerkProvider
+          publishableKey={pk}
+          appearance={initialAppearance}
+          localization={enUS}
+        >
+          <div />
+        </ClerkProvider>,
+      );
+
+      const instance = IsomorphicClerk.getOrCreateInstance({} as any);
+      expect(instance.__internal_updateProps).not.toHaveBeenCalled();
+
+      rerender(
+        <ClerkProvider
+          publishableKey={pk}
+          appearance={updatedAppearance}
+          localization={enUS}
+        >
+          <div />
+        </ClerkProvider>,
+      );
+
+      expect(instance.__internal_updateProps).toHaveBeenCalledTimes(1);
+      expect(instance.__internal_updateProps).toHaveBeenCalledWith({ appearance: updatedAppearance });
+
+      rerender(
+        <ClerkProvider
+          publishableKey={pk}
+          appearance={updatedAppearance}
+          localization={frFR}
+        >
+          <div />
+        </ClerkProvider>,
+      );
+
+      expect(instance.__internal_updateProps).toHaveBeenCalledTimes(2);
+      expect(instance.__internal_updateProps).toHaveBeenLastCalledWith({
+        options: expect.objectContaining({ localization: frFR }),
+      });
+
+      unmount();
     });
   });
 });
