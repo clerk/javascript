@@ -15,11 +15,12 @@ interface OrganizationListMachineContext<M> {
   pendingKey: string | null;
   frozenModel: M | null;
   run: () => Promise<unknown>;
+  leaves: boolean;
   error: ErrorDescription | undefined;
 }
 
 type OrganizationListMachineEvent<M> =
-  | { type: 'RUN'; key: string; frozenModel: M; run: () => Promise<unknown> }
+  | { type: 'RUN'; key: string; frozenModel: M; run: () => Promise<unknown>; leaves: boolean }
   | { type: 'DISMISS' };
 
 function createOrganizationListMachine<M>() {
@@ -36,6 +37,7 @@ function createOrganizationListMachine<M>() {
       pendingKey: null,
       frozenModel: null,
       run: () => Promise.resolve(),
+      leaves: false,
       error: undefined,
     },
     states: {
@@ -47,6 +49,7 @@ function createOrganizationListMachine<M>() {
               pendingKey: event.key,
               frozenModel: event.frozenModel,
               run: event.run,
+              leaves: event.leaves,
               error: undefined,
             })),
           },
@@ -55,18 +58,24 @@ function createOrganizationListMachine<M>() {
       },
       busy: {
         invoke: fromPromise(context => context.run(), {
-          onDone: { target: 'idle', actions: assign(() => settled) },
+          onDone: [
+            { target: 'left', guard: context => context.leaves },
+            { target: 'idle', actions: assign(() => settled) },
+          ],
           onError: {
             target: 'idle',
             actions: assign((_, event) => ({ ...settled, error: toLocalizableError(event.error) })),
           },
         }),
       },
+      // Signing out has emptied the session the live model reads, and a host router can settle its navigation before
+      // the next page renders, so the card stays as the click left it until the browser leaves.
+      left: {},
     },
   });
 }
 
-type OrganizationListActions = 'onSelectOrganization' | 'onAcceptInvitation' | 'onAcceptSuggestion';
+type OrganizationListActions = 'onSelectOrganization' | 'onAcceptInvitation' | 'onAcceptSuggestion' | 'onSignOut';
 
 export type OrganizationListController<M extends OrganizationListReadyModel = OrganizationListReadyModel> =
   | { status: 'loading' }
@@ -79,6 +88,7 @@ export type OrganizationListController<M extends OrganizationListReadyModel = Or
       onSelectOrganization: (organizationId: string | null) => void;
       onAcceptInvitation: (invitationId: string) => void;
       onAcceptSuggestion: (suggestionId: string) => void;
+      onSignOut?: () => void;
     });
 
 export type OrganizationListReadyController<M extends OrganizationListReadyModel = OrganizationListReadyModel> =
@@ -99,11 +109,22 @@ export function useOrganizationListController<M extends OrganizationListReadyMod
   }
 
   const runAction =
-    <Args extends unknown[]>(keyFor: (...args: Args) => string, fn: (...args: Args) => Promise<unknown>) =>
+    <Args extends unknown[]>(
+      keyFor: (...args: Args) => string,
+      fn: (...args: Args) => Promise<unknown>,
+      { leaves = false }: { leaves?: boolean } = {},
+    ) =>
     (...args: Args) =>
-      send({ type: 'RUN', key: keyFor(...args), frozenModel: resolvedModel, run: () => fn(...args) });
+      send({ type: 'RUN', key: keyFor(...args), frozenModel: resolvedModel, run: () => fn(...args), leaves });
 
-  const { status: _status, onSelectOrganization, onAcceptInvitation, onAcceptSuggestion, ...data } = resolvedModel;
+  const {
+    status: _status,
+    onSelectOrganization,
+    onAcceptInvitation,
+    onAcceptSuggestion,
+    onSignOut,
+    ...data
+  } = resolvedModel;
 
   return {
     status: 'ready',
@@ -114,6 +135,7 @@ export function useOrganizationListController<M extends OrganizationListReadyMod
     onSelectOrganization: runAction(organizationListBusyKeys.selectOrganization, onSelectOrganization),
     onAcceptInvitation: runAction(organizationListBusyKeys.acceptInvitation, onAcceptInvitation),
     onAcceptSuggestion: runAction(organizationListBusyKeys.acceptSuggestion, onAcceptSuggestion),
+    onSignOut: onSignOut && runAction(organizationListBusyKeys.signOut, onSignOut, { leaves: true }),
   };
 }
 

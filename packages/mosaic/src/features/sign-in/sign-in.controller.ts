@@ -10,7 +10,7 @@ import { useMachine } from '../../machine/use-machine';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
-import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus, AuthSessionOverride, AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignInArrival } from './sign-in.arrival';
@@ -582,7 +582,7 @@ type SignInController =
 
 export function useSignInController(
   liveModel: SignInReadyModel,
-  { router: { route, go }, isTaskLoaded }: { router: RouterScope<typeof signInRoutes>; isTaskLoaded: boolean },
+  { router: { route, go }, task }: { router: RouterScope<typeof signInRoutes>; task: AuthTaskStatus },
 ): SignInController {
   const errorText = useErrorText();
   const arrival = useArrival(route, () =>
@@ -652,7 +652,7 @@ export function useSignInController(
       isShowingResult: false,
       finalizeStatus: FINALIZE_STATUS[snapshot.value],
       isSingleSession: liveModel.isSingleSession,
-      isTaskLoaded,
+      task,
       isSignedOutOnly: true,
     });
   const isHolding = override.type === 'hold';

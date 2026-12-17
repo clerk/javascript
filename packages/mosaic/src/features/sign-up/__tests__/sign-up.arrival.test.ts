@@ -17,7 +17,7 @@ function facts(overrides: Partial<SignUpArrivalFacts> = {}): SignUpArrivalFacts 
     step: start,
     session: { type: 'none' },
     isSingleSession: true,
-    isTaskLoaded: false,
+    task: 'loading',
     hasTicket: false,
     hasReturnError: false,
     emailLinkResult: () => ({ type: 'email_link_status', status: 'failed' }),

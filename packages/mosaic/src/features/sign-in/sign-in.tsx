@@ -7,8 +7,8 @@ import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
 import {
-  isTaskChooseOrganizationReady,
   TaskChooseOrganizationContent,
+  taskChooseOrganizationStatus,
   useTaskChooseOrganizationFlow,
 } from '../task-choose-organization';
 import { useSignInController } from './sign-in.controller';
@@ -113,7 +113,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
     redirectUrlComplete: model.afterSignInUrl,
     enabled: model.session.type === 'task',
   });
-  const controller = useSignInController(model, { router, isTaskLoaded: isTaskChooseOrganizationReady(task) });
+  const controller = useSignInController(model, { router, task: taskChooseOrganizationStatus(task) });
 
   if (controller.status === 'hidden') {
     return null;

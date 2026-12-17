@@ -1,5 +1,5 @@
 import { useSession } from '@clerk/shared/react';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -279,6 +279,19 @@ describe('TaskChooseOrganization', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       expect(fapi.client.sessions).toHaveLength(0);
+    });
+
+    it('keeps the card up, pending, after the sign-out settles, until the page changes', async () => {
+      const { navigate } = await renderTask();
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+      await act(() => Promise.resolve());
+
+      expect(screen.getByText('Signed in as alice@example.com')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Acme' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
     });
   });
 });

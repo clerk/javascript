@@ -44,7 +44,7 @@ export function signInArrival({
     isShowingResult: false,
     finalizeStatus: 'idle',
     isSingleSession,
-    isTaskLoaded: true,
+    task: 'ready',
     isSignedOutOnly: true,
   });
   // Sign-up's arrival takes `leave` from `sessionOverride` alone. This rule sits beside it because the override reads

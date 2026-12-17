@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react';
 import { ApplicationLogo } from '../../blocks/application-logo';
 import { Card, CardContext } from '../../components/card';
 import { fill, useMessages } from '../../localization';
+import type { AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
 import { CreateOrganizationSteps } from '../create-organization/create-organization.view';
@@ -81,8 +82,11 @@ export function useTaskChooseOrganizationFlow(
   return controller;
 }
 
-export function isTaskChooseOrganizationReady(controller: TaskChooseOrganizationFlowController): boolean {
-  return controller.status !== 'loading' && !(controller.status === 'ready' && controller.organizationsLoading);
+export function taskChooseOrganizationStatus(controller: TaskChooseOrganizationFlowController): AuthTaskStatus {
+  if (controller.status === 'loading' || (controller.status === 'ready' && controller.organizationsLoading)) {
+    return 'loading';
+  }
+  return controller.status === 'ready' && controller.pendingKey !== null ? 'busy' : 'ready';
 }
 
 export function TaskChooseOrganizationContent({

@@ -13,7 +13,7 @@ import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
 import { REDIRECT_HOLD_MS } from '../../utils/redirect';
-import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus, AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignUpArrival } from './sign-up.arrival';
@@ -449,14 +449,14 @@ type SignUpControllerResult =
 
 export function useSignUpController(
   liveModel: SignUpReadyModel,
-  { router: { route, go }, isTaskLoaded }: { router: RouterScope<typeof signUpRoutes>; isTaskLoaded: boolean },
+  { router: { route, go }, task }: { router: RouterScope<typeof signUpRoutes>; task: AuthTaskStatus },
 ): SignUpControllerResult {
   const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
   const sessionFacts = {
     session: liveModel.session,
     isSingleSession: liveModel.instance.isSingleSession,
-    isTaskLoaded,
+    task,
   };
   const ticketFacts = (model: SignUpReadyModel) => ({
     route,

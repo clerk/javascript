@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
@@ -70,6 +70,18 @@ describe('finishing a sign-in whose session has the organization task', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
     expect(navigate).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it('keeps the task up, pending, while signing out, after the sign-out settles, until the page changes', async () => {
+    const { user, navigate } = await signInWithPassword('/sign-in');
+    await taskHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('lands on redirect_url once an organization is created', async () => {

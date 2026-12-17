@@ -49,6 +49,7 @@ export const organizationListBusyKeys = {
   selectOrganization: (organizationId: string | null) => `select-org:${organizationId ?? 'personal'}`,
   acceptInvitation: (invitationId: string) => `accept-invitation:${invitationId}`,
   acceptSuggestion: (suggestionId: string) => `accept-suggestion:${suggestionId}`,
+  signOut: () => 'sign-out',
 } as const;
 
 export interface OrganizationListProps extends CardElevationProps {
