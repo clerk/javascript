@@ -31,7 +31,7 @@ The adapter is a plain object on `MosaicProvider`, with per-method fallback to `
 - To route, a component calls only the adapter hook for the field its mode owns: `usePathname` in path mode, `useSearchParams` in query mode, `useHash` in hash mode. A missing hook is filled with a no-op hook by the provider, so the call is unconditional and `window` fills in for what comes back empty.
 - `usePathname` and `useHash` return the URL percent-encoded, with or without the leading `#`. `useSearchParams` returns the query string with or without its `?`, or a `URLSearchParams`, or `undefined` where it cannot read, and that read falls back to `window`. The hash from `useHash` is ignored until the page has hydrated: a server has no hash, and a client that read one through the adapter hydrated onto a different page than the server rendered.
 - A write composes from the address bar, whoever performs it, so the adapter's reads never reach a write and a `URLSearchParams` read cannot respell the host's params. `readUrl`, a plain synchronous function returning `{ pathname, search, hash }`, is for a router whose location is not the address bar, a memory router: with it, a write through `push` or `replace` composes from the router's own location. It is paired with `push` and `replace`, since a write that lands in `history` composes from `history`; that pairing is documented, not enforced. A write through `push` or `replace` is seen through the adapter's hooks, and through `window.location` for a field the adapter does not read, read right after the call returns.
-- The provider's other routing options, `queryParam`, `modals` and `modalKeys`, name and place the slots of [MEDR-0012](./0012-one-default-slot-per-page.md). There is no key prefix: a component that needs to stay apart from the host's params takes a `routingKey`.
+- The provider's other routing options, `queryParam` and `modals`, name and place the slots of [MEDR-0012](./0012-one-default-slot-per-page.md). There is no key prefix: a component that needs to stay apart from the host's params takes a `routingKey`.
 
 ## Consequences
 
@@ -58,5 +58,5 @@ The adapter is a plain object on `MosaicProvider`, with per-method fallback to `
 - **2026-11-25**: Amended: the whole adapter is taken from the first render; one hook per mode; writes compose from the address bar or `readUrl`; `readUrl` added.
 - **2026-11-30**: Amended: the query prefix no longer names links; Mosaic's own reads sit in boundaries of their own; a link applies after hydration.
 - **2026-12-01**: Amended: `keyPrefix.link` names links; a prefix cannot contain a dot; hash mode reads the adapter's `useHash`.
-- **2026-12-10**: Amended: `keyPrefix` is gone; the provider's `queryParam`, `modals` and `modalKeys` place the slots of MEDR-0012.
+- **2026-12-10**: Amended: `keyPrefix` is gone; the provider's `queryParam` and `modals` place the slots of MEDR-0012.
 - **2026-12-16**: Amended: the server renders the `fallback` in every mode; Mosaic's own `useSearchParams` calls the adapter's in every mode, in the browser only.

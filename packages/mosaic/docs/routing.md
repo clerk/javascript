@@ -114,10 +114,13 @@ With nothing in the hash for it, a component is ready before the browser paints.
 
 A modal surface declares a `key`, its id by default; the modal is open exactly while its slot has a segment. A modal on its root keeps `key=/`, since the entry being there is what keeps it open. `open(options)` writes `initialParts(options)` and the content mounts reading it; `close()` removes the segment. Content receives `routing` and `routingKey` and routes in the modal's slot like any owner. A modal never takes the page's default slot.
 
+Every definition says whether the modal `canBeInUrl`. Say `true` when an app could want to link to it, as with a profile, and `false` for an action, such as inviting members, which then stays in memory whatever the app configures. Its key is an address an app can come to depend on once it can be in the URL, so when in doubt say `false`.
+
 ```ts
 export const userProfileModal = defineModalSurface<UserProfileModalOptions>({
   id: 'userProfile',
   variant: 'profile',
+  canBeInUrl: true,
   load: () => import('./user-profile.modal-content'),
   key: 'modal.user-profile',
   initialParts: options => pageParts(options?.page),
@@ -126,11 +129,11 @@ export const userProfileModal = defineModalSurface<UserProfileModalOptions>({
 
 `useModal(userProfileModal).open({ page: 'security' })` opens a profile on a page. A segment written from outside, by a route in the hash or a URL, opens the modal too, and its content loads whenever it is open. The handle has `open`, `close` and `preload` and nothing that reads: a modal's reads and its dialog render beside the app in a `Suspense` boundary of their own, so a modal never holds up the page. Content that suspends needs a boundary of its own inside the modal.
 
-Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on the provider puts them in the query string, `'hash'` in the hash, for every modal at once. The profiles' keys are `modal.profile`, `modal.user-profile` and `modal.organization-profile`, and the create organization and invite members modals use `modal.create-organization` and `modal.invite-members`; `routing={{ modalKeys: { userProfile: 'account' } }}` renames a profile's when it clashes with the host's params or another component's `routingKey`. In the URL modes opening pushes a history entry and closing replaces it, so Back closes the modal and a URL with its entry opens it. Modals never use the pathname. In every mode a modal closes when the host moves to another pathname, even when the navigation carries its entry along; a change of the query string or the hash alone leaves it open. A URL in hash or query mode can carry segments for more than one modal, so two can be open at once; the host keeps them in opening order and an outside press or Escape closes the one on top only.
+Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on the provider puts the ones that can be in the URL in the query string, `'hash'` in the hash. Those are the profiles, under `modal.profile`, `modal.user-profile` and `modal.organization-profile`. An app that wants to link to a modal picks one of these modes; a virtual modal has no address an app can rely on. In the URL modes opening pushes a history entry and closing replaces it, so Back closes the modal and a URL with its entry opens it. Modals never use the pathname. In every mode a modal closes when the host moves to another pathname, even when the navigation carries its entry along; a change of the query string or the hash alone leaves it open. A URL in hash or query mode can carry segments for more than one modal, so two can be open at once; the host keeps them in opening order and an outside press or Escape closes the one on top only.
 
 ## Routes in the hash
 
-The hash addresses a component from outside, in every mode. `#/security` opens the component in the page's default slot on Security, whether it routes in memory, the pathname, the hash or the query string. It is the format Clerk's URL builders and the legacy components already use, `/sign-up#/continue?redirect_url=…`, so links Clerk builds reach a Mosaic component unchanged. `#billing=/plans` opens the virtual component keyed `billing` on Plans, and `#modal.user-profile=/security` the profile modal.
+The hash addresses a component from outside, in every mode. `#/security` opens the component in the page's default slot on Security, whether it routes in memory, the pathname, the hash or the query string. It is the format Clerk's URL builders and the legacy components already use, `/sign-up#/continue?redirect_url=…`, so links Clerk builds reach a Mosaic component unchanged. `#billing=/plans` opens the virtual component keyed `billing` on Plans. A virtual modal comes back from a redirect the same way, through its own key, but that form is Mosaic's and not one to link with.
 
 - Once the owner is on the page, the route moves to where the owner keeps it, in one replace: under `path` in path mode, into its param in query mode, into memory in virtual mode. A hash-mode owner reads it where it is.
 - Clerk's params in the hash, such as `redirect_url` or `email_address`, move into the query string with the default slot's route, replacing a param of the same name in place. The host's own params stay in the hash. Clerk's params belong to the page, not to a component: without a route, `#/?email_address=…`, they move for any component that uses the URL, with or without a `routingKey`.
