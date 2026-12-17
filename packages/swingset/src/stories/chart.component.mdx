@@ -253,8 +253,9 @@ Besides `data`, `index` and `series`, the chart takes `tooltip`, `formatValue`, 
 
 ### Zoom with an overview
 
-Place `Chart.Overview` beside `LineChart.Plot` or `BarChart.Plot` to show the full series while
-zoomed in. Drag the window or focus it and use the arrow keys to pan.
+Place `Chart.Overview` beside `LineChart.Plot` or `BarChart.Plot` to keep the full series
+visible without resizing the plot on zoom. Once zoomed in, drag the window or focus it and
+use the arrow keys to pan. Include a reset button to return to the full series.
 
 <Story
   name='Zoom'
@@ -410,7 +411,6 @@ selected day, and the latest day otherwise.
 `Chart.Brush` (`.cl-chart-brush`) draws the selected interval during a drag. The default plot
 includes it when you pass a zoom. Include it alongside the marks in a custom plot.
 `Chart.Overview` (`.cl-chart-overview`) draws the full series and a draggable window.
-Both parts are also available on `LineChart` and `BarChart`.
 
 ## Styling
 

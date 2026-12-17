@@ -2,6 +2,7 @@
 
 import React from 'react';
 
+import { safeCapture } from '../../utils/dom';
 import type { ChartCategory, ChartInstance, ChartPlot } from '../types';
 
 type Drag = {
@@ -30,9 +31,7 @@ export function useChartBrush(
     }
     drag.current = null;
     active.cleanup();
-    if (active.element.hasPointerCapture(active.id)) {
-      active.element.releasePointerCapture(active.id);
-    }
+    safeCapture(active.element, active.id, 'releasePointerCapture');
     setBrush(undefined);
   }, []);
   const keys = zoom?.keys;
@@ -104,10 +103,11 @@ export function useChartBrush(
       return;
     }
     const element = event.currentTarget;
-    element.setPointerCapture(event.pointerId);
+    safeCapture(element, event.pointerId, 'setPointerCapture');
     const escape = (key: KeyboardEvent) => {
       if (key.key === 'Escape') {
         key.preventDefault();
+        key.stopPropagation();
         suppressClick.current = true;
         cancel();
       }

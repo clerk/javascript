@@ -188,7 +188,7 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   { cursor = true, xstyle, ...rest },
   ref,
 ) {
-  const { style, chart } = useRequiredContext(ChartPlotContext, 'Plot');
+  const { style, chart, disabled } = useRequiredContext(ChartPlotContext, 'Plot');
   const brush = chart.brush;
   return (
     <Primitive.Selection
@@ -198,7 +198,7 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
           partStyles.selection,
           focusOutline.within,
           style.activatable && partStyles.activatable,
-          chart.zoom && chart.categories.length > 2 && zoomStyles.selectable,
+          !disabled && chart.zoom && chart.categories.length > 2 && zoomStyles.selectable,
         ),
       )}
     >

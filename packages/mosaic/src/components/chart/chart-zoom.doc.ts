@@ -18,7 +18,7 @@ export default {
     },
     'Chart.Overview': {
       description:
-        'Shows the full series when zoomed. Place it inside the root beside the plot. Move the window with a pointer or the arrow keys.',
+        'Keeps the full series visible before and after zooming. Place it inside the root beside the plot. Move the window with a pointer or the arrow keys.',
       slot: 'cl-chart-overview',
       props: { 'aria-label': { type: 'string', doc: 'Names the slider.', default: 'Move visible range' } },
     },
@@ -30,6 +30,10 @@ export default {
     },
   },
   practices: [
+    {
+      do: true,
+      text: 'Pair zoom with a reset control that calls `zoom.reset()`. The overview pans within the series and Back only visits earlier ranges.',
+    },
     {
       do: true,
       text: 'Provide a way to choose a range without dragging, such as a pair of date fields that call `zoom.setRange`.',

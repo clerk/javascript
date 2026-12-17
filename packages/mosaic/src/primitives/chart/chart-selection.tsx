@@ -101,7 +101,10 @@ export const SelectionSurface = React.forwardRef<HTMLDivElement, SurfaceProps>(f
             width: plot.width,
             height: plot.height,
             pointerEvents: 'auto',
-            touchAction: chart.zoom && !interaction['aria-disabled'] ? 'pan-y pinch-zoom' : undefined,
+            touchAction:
+              chart.zoom && chart.categories.length > 2 && !interaction['aria-disabled']
+                ? 'pan-y pinch-zoom'
+                : undefined,
           }}
           aria-describedby={keyboardInstructionsId}
           aria-label={focusable || surfaceProps['aria-disabled'] ? ariaLabel : undefined}

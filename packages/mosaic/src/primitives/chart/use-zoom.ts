@@ -30,7 +30,7 @@ export function useZoom({ range: controlled, defaultRange, onRangeChange }: UseZ
   });
 
   const changed = !sameRange(current.range, range);
-  let accepted = range ? requests.findIndex(step => step.range === range) : -1;
+  let accepted = requests.findIndex(step => step.range === range);
   if (changed && accepted < 0) {
     accepted = requests.findIndex(step => sameRange(step.range, range));
   }

@@ -62,7 +62,7 @@ export const BarChartRoot = React.forwardRef<HTMLDivElement, BarChartRootProps<u
       <ChartFrame
         {...frame}
         overview={
-          chart.zoom?.window ? (
+          chart.zoom && data.length > 0 ? (
             <BarChartRoot
               aria-label={frame['aria-label']}
               data={data}

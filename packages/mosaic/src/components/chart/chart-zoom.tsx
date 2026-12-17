@@ -27,12 +27,23 @@ export function ZoomMarks({
   const end = zoom.window?.end ?? zoom.keys.length - 1;
   const { x, width } = chart.plot;
   const bands = chart.categories[0]?.width ? 1 : 0;
-  const previous = React.useRef({ start, end });
+  const { keys } = zoom;
+  const previous = React.useRef({ start, end, keys });
   React.useLayoutEffect(() => {
     const before = previous.current;
-    previous.current = { start, end };
+    previous.current = { start, end, keys };
     const element = layer.current;
-    if (!element || start < before.start || end > before.end || (start === before.start && end === before.end)) {
+    const span = before.end - before.start + bands;
+    if (
+      !element ||
+      end <= start ||
+      span <= 0 ||
+      start < before.start ||
+      end > before.end ||
+      (start === before.start && end === before.end) ||
+      keys.length !== before.keys.length ||
+      (keys !== before.keys && keys.some((key, i) => key !== before.keys[i]))
+    ) {
       return;
     }
     const style = getComputedStyle(element);
@@ -40,7 +51,6 @@ export function ZoomMarks({
     if (!duration) {
       return;
     }
-    const span = before.end - before.start + bands;
     const scale = (end - start + bands) / span;
     const offset = x * (1 - scale) + (width * (start - before.start)) / span;
     const animation = element.animate(
@@ -48,7 +58,7 @@ export function ZoomMarks({
       { duration, easing: style.animationTimingFunction },
     );
     return () => animation.cancel();
-  }, [start, end, bands, x, width]);
+  }, [start, end, keys, bands, x, width]);
   return (
     <div
       ref={layer}
@@ -89,13 +99,11 @@ export const ChartOverview = React.forwardRef<HTMLDivElement, ChartOverviewProps
   const { chart, style, disabled, overview } = useRequiredContext(ChartStyleContext, 'Root');
   const { zoom } = chart;
   const text = useMessages('chart');
-  if (!zoom?.window || !overview) {
+  if (!zoom || !overview) {
     return null;
   }
-  const {
-    keys,
-    window: { start, end },
-  } = zoom;
+  const { keys } = zoom;
+  const { start, end } = zoom.window ?? { start: 0, end: keys.length - 1 };
   const label = [keys[start], keys[end]].map(key => style.format.category(key ?? '', 'axis')).join(' – ');
   const count = end - start + 1;
   return (
@@ -113,25 +121,27 @@ export const ChartOverview = React.forwardRef<HTMLDivElement, ChartOverviewProps
       >
         {overview}
       </div>
-      <input
-        dir='ltr'
-        type='range'
-        min={0}
-        max={keys.length - count}
-        value={start}
-        aria-label={ariaLabel ?? text.zoomPan}
-        aria-valuetext={label}
-        disabled={disabled}
-        onChange={event => {
-          const from = event.currentTarget.valueAsNumber;
-          const first = keys[from];
-          const last = keys[from + count - 1];
-          if (first !== undefined && last !== undefined) {
-            zoom.setRange({ start: first, end: last }, { replace: true });
-          }
-        }}
-        {...stylex.props(zoomStyles.slider, zoomStyles.span((count / keys.length) * 100))}
-      />
+      {zoom.window ? (
+        <input
+          dir='ltr'
+          type='range'
+          min={0}
+          max={keys.length - count}
+          value={start}
+          aria-label={ariaLabel ?? text.zoomPan}
+          aria-valuetext={label}
+          disabled={disabled}
+          onChange={event => {
+            const from = event.currentTarget.valueAsNumber;
+            const first = keys[from];
+            const last = keys[from + count - 1];
+            if (first !== undefined && last !== undefined) {
+              zoom.setRange({ start: first, end: last }, { replace: true });
+            }
+          }}
+          {...stylex.props(zoomStyles.slider, zoomStyles.span((count / keys.length) * 100))}
+        />
+      ) : null}
     </div>
   );
 });

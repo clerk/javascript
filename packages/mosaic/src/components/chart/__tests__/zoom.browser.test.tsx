@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 
+import { Dialog } from '../../dialog';
 import { BarChart, Chart, type ChartRange, type ChartSeries, LineChart } from '..';
 
 const data = [1000, 3, 5, 1, 6, 7, 2, 8, 9, 4, 2];
@@ -76,12 +77,14 @@ describe('Horizontal zoom', () => {
         );
         const surface = await screen.findByRole('button', { name: 'Users' });
         const ticks = () => Array.from(document.querySelectorAll('.cl-chart-y-tick'), tick => tick.textContent);
+        const height = surface.getBoundingClientRect().height;
         const original = ticks();
         expect(original.length).toBeGreaterThan(1);
         await drag(surface, 0.8, 0.2);
         const slider = await screen.findByRole('slider', { name: 'Move visible range' });
         expect(slider).toHaveAttribute('aria-valuetext', 'Day 2 – Day 8');
         expect(ticks()).toEqual(original);
+        expect(surface.getBoundingClientRect().height).toBe(height);
         expect(activate).not.toHaveBeenCalled();
         slider.focus();
         await userEvent.keyboard('{ArrowRight}');
@@ -149,6 +152,95 @@ describe('Horizontal zoom', () => {
     expect(slider).toHaveAttribute('aria-valuetext', 'Day 3 – Day 7');
     expect(screen.getByText('Day 3 to Day 7')).toBeVisible();
     expect(screen.getAllByText('Day 3')).toHaveLength(2);
+  });
+
+  it('cancels the brush before Escape can dismiss a dialog', async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog.Root
+        defaultOpen
+        onOpenChange={onOpenChange}
+      >
+        <Dialog.Popup
+          aria-label='Report'
+          height={400}
+        >
+          <div style={{ width: 400 }}>
+            <Dashboard />
+          </div>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    );
+    const surface = await screen.findByRole('group', { name: 'Users' });
+    await drag(surface, 0.2, 0.7, async () => {
+      await waitFor(() => expect(document.querySelector('.cl-chart-brush')).toBeVisible());
+      await userEvent.keyboard('{Escape}');
+    });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('slider')).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalled();
+  });
+
+  it('does not animate filtering, replacing or emptying the dataset as a zoom', async () => {
+    function Filtered({ rows }: { rows: number[] }) {
+      const zoom = Chart.useZoom();
+      return (
+        <LineChart.Root
+          aria-label='Rows'
+          data={rows}
+          index={String}
+          series={series}
+          zoom={zoom}
+        />
+      );
+    }
+    const view = render(<Filtered rows={[1, 2, 3, 4, 5]} />);
+    await screen.findByRole('group', { name: 'Rows' });
+    const animate = vi.spyOn(HTMLElement.prototype, 'animate');
+    try {
+      view.rerender(<Filtered rows={[2, 3, 4]} />);
+      view.rerender(<Filtered rows={[3]} />);
+      view.rerender(<Filtered rows={[]} />);
+      expect(animate).not.toHaveBeenCalled();
+    } finally {
+      animate.mockRestore();
+    }
+  });
+
+  it('allows native touch gestures on disabled and two-category plots', async () => {
+    function Limited({ disabled }: { disabled: boolean }) {
+      const zoom = Chart.useZoom({ range: { start: 'Day 1', end: disabled ? 'Day 4' : 'Day 2' } });
+      return (
+        <LineChart.Root
+          aria-label='Rows'
+          disabled={disabled}
+          data={data}
+          index={index}
+          series={series}
+          zoom={zoom}
+        >
+          <LineChart.Plot />
+          <Chart.Overview />
+        </LineChart.Root>
+      );
+    }
+    const view = render(<Limited disabled />);
+    const surface = await screen.findByRole('group', { name: 'Rows' });
+    expect(getComputedStyle(surface).cursor).not.toBe('crosshair');
+    expect(getComputedStyle(screen.getByRole('slider')).cursor).toBe('not-allowed');
+    view.rerender(<Limited disabled={false} />);
+    expect(getComputedStyle(surface).touchAction).toBe('auto');
+  });
+
+  it('handles a synthetic pointer without native capture', async () => {
+    render(<Dashboard />);
+    const surface = await screen.findByRole('group', { name: 'Users' });
+    const { left, top, width } = surface.getBoundingClientRect();
+    const pointer = { bubbles: true, isPrimary: true, pointerId: 42, pointerType: 'mouse', clientY: top + 10 };
+    surface.dispatchEvent(new PointerEvent('pointerdown', { ...pointer, clientX: left + width * 0.2 }));
+    surface.dispatchEvent(new PointerEvent('pointerup', { ...pointer, clientX: left + width * 0.8 }));
+    expect(await screen.findByRole('slider')).toHaveAttribute('aria-valuetext', 'Day 2 – Day 8');
   });
 
   it('cancels a drag without activating, and keeps a click available', async () => {
@@ -366,6 +458,18 @@ describe('Horizontal zoom', () => {
     expect(result.current.canGoBack).toBe(true);
     act(() => result.current.back());
     expect(onRangeChange).toHaveBeenLastCalledWith(first);
+  });
+
+  it('discards requests before a controlled reset that returns to null', () => {
+    const initialProps: { range: ChartRange | null } = { range: null };
+    const { result, rerender } = renderHook(({ range }) => Chart.useZoom({ range }), { initialProps });
+    act(() => {
+      result.current.setRange({ start: 'a', end: 'c' });
+      result.current.setRange({ start: 'b', end: 'c' });
+      result.current.reset();
+    });
+    rerender({ range: { start: 'b', end: 'c' } });
+    expect(result.current.canGoBack).toBe(false);
   });
 
   it('reports batched requests without committing a controlled range', () => {

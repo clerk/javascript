@@ -56,7 +56,7 @@ export const LineChartRoot = React.forwardRef<HTMLDivElement, LineChartRootProps
       <ChartFrame
         {...frame}
         overview={
-          chart.zoom?.window ? (
+          chart.zoom && data.length > 0 ? (
             <LineChartRoot
               aria-label={frame['aria-label']}
               data={data}
