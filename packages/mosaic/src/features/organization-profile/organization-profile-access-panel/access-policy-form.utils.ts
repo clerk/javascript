@@ -93,14 +93,10 @@ export function getAvailableSsoConnections(
 export function getAvailableDirectories(
   connections: AccessConnection[],
   takenDirectoryIds: Set<string>,
-  selectedConnectionIds: string[],
 ): AccessDirectoryConnection[] {
-  const selectedSet = new Set(selectedConnectionIds.filter(Boolean));
   return connections.filter(
     (connection): connection is AccessDirectoryConnection =>
-      connection.kind === 'directory' &&
-      !takenDirectoryIds.has(connection.id) &&
-      selectedSet.has(connection.enterpriseConnectionId),
+      connection.kind === 'directory' && !takenDirectoryIds.has(connection.id),
   );
 }
 
@@ -166,7 +162,7 @@ export function reconcilePolicyDraft(
   );
   const connectionIds = draft.connectionIds.filter(id => !id || availableSsoIds.has(id));
   const availableDirectoryIds = new Set(
-    getAvailableDirectories(connections, taken.directoryIds, connectionIds).map(directory => directory.id),
+    getAvailableDirectories(connections, taken.directoryIds).map(directory => directory.id),
   );
   const directoryId = draft.directoryId && availableDirectoryIds.has(draft.directoryId) ? draft.directoryId : '';
 

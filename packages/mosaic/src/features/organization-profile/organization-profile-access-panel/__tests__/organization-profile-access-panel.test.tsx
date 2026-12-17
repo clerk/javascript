@@ -6,9 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { AccessPanelContent } from '../organization-profile-access-panel';
 import type {
-  AccessConnection,
   AccessDirectoryConnection,
+  AccessDirectoryConnectionListPage,
   AccessPolicy,
+  AccessSsoConnection,
+  AccessSsoConnectionListPage,
   ConnectionTestRun,
 } from '../organization-profile-access-panel.types';
 
@@ -22,8 +24,34 @@ const defaultPolicy: AccessPolicy = {
   canEdit: false,
 };
 
+function ssoPage(
+  items: AccessSsoConnection[] = [],
+  overrides: Partial<AccessSsoConnectionListPage> = {},
+): AccessSsoConnectionListPage {
+  return {
+    items,
+    page: 1,
+    pageSize: 10,
+    totalCount: items.length,
+    ...overrides,
+  };
+}
+
+function directoryPage(
+  items: AccessDirectoryConnection[] = [],
+  overrides: Partial<AccessDirectoryConnectionListPage> = {},
+): AccessDirectoryConnectionListPage {
+  return {
+    items,
+    page: 1,
+    pageSize: 10,
+    totalCount: items.length,
+    ...overrides,
+  };
+}
+
 describe('OrganizationProfileAccessPanelView', () => {
-  it('renders blended connections, the Add dropdown menu, and row action menus', async () => {
+  it('renders separate SSO and Directory Sync tables, Add buttons, and row action menus', async () => {
     const user = userEvent.setup();
     const onAddPolicy = vi.fn();
     const onManagePolicy = vi.fn();
@@ -51,7 +79,6 @@ describe('OrganizationProfileAccessPanelView', () => {
     const engineeringDirectory: AccessDirectoryConnection = {
       kind: 'directory',
       id: 'dir_scim_1',
-      enterpriseConnectionId: 'ent_okta_1',
       name: 'Engineering directory',
       provider: 'okta',
       enabled: true,
@@ -62,7 +89,6 @@ describe('OrganizationProfileAccessPanelView', () => {
     const pausedDirectory: AccessDirectoryConnection = {
       kind: 'directory',
       id: 'dir_google_1',
-      enterpriseConnectionId: 'ent_google_1',
       name: 'Google Workspace directory',
       provider: 'google',
       enabled: true,
@@ -86,30 +112,27 @@ describe('OrganizationProfileAccessPanelView', () => {
               pageSize: 10,
               totalCount: 0,
             },
-            connections: {
-              items: [
-                {
-                  kind: 'sso',
-                  id: 'ent_okta_1',
-                  name: 'Okta Workforce',
-                  provider: 'saml_okta',
-                  active: true,
-                  logoPublicUrl: null,
-                  canManage: true,
-                },
-                engineeringDirectory,
-                {
-                  kind: 'sso',
-                  id: 'ent_entra_1',
-                  name: 'Microsoft Entra ID',
-                  provider: 'saml_microsoft',
-                  active: false,
-                  logoPublicUrl: null,
-                  canManage: true,
-                },
-                pausedDirectory,
-              ],
-            },
+            ssoConnections: ssoPage([
+              {
+                kind: 'sso',
+                id: 'ent_okta_1',
+                name: 'Okta Workforce',
+                provider: 'saml_okta',
+                active: true,
+                logoPublicUrl: null,
+                canManage: true,
+              },
+              {
+                kind: 'sso',
+                id: 'ent_entra_1',
+                name: 'Microsoft Entra ID',
+                provider: 'saml_microsoft',
+                active: false,
+                logoPublicUrl: null,
+                canManage: true,
+              },
+            ]),
+            directories: directoryPage([engineeringDirectory, pausedDirectory]),
             onAddPolicy,
             onManagePolicy,
             onAddSsoConnection,
@@ -130,15 +153,17 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Connections' }));
 
-    const connectionsTable = screen.getByRole('table', { name: 'Connections' });
-    expect(within(connectionsTable).getByText('Okta Workforce')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Engineering directory')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Microsoft Entra ID')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Google Workspace directory')).toBeInTheDocument();
-    expect(within(connectionsTable).getAllByText('SSO')).toHaveLength(2);
-    expect(within(connectionsTable).getAllByText('Directory Sync')).toHaveLength(2);
-    expect(within(connectionsTable).getByText('Paused')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Inactive')).toBeInTheDocument();
+    const ssoTable = screen.getByRole('table', { name: 'SSO' });
+    expect(within(ssoTable).getByText('Okta Workforce')).toBeInTheDocument();
+    expect(within(ssoTable).getByText('Microsoft Entra ID')).toBeInTheDocument();
+    expect(within(ssoTable).getByText('Active')).toBeInTheDocument();
+    expect(within(ssoTable).getByText('Inactive')).toBeInTheDocument();
+
+    const directoryTable = screen.getByRole('table', { name: 'Directory Sync' });
+    expect(within(directoryTable).getByText('Engineering directory')).toBeInTheDocument();
+    expect(within(directoryTable).getByText('Google Workspace directory')).toBeInTheDocument();
+    expect(within(directoryTable).getByText('Active')).toBeInTheDocument();
+    expect(within(directoryTable).getByText('Paused')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Manage Okta Workforce' }));
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
@@ -148,13 +173,61 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
     expect(onManageDirectoryConnection).toHaveBeenCalledWith(engineeringDirectory);
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add SSO connection' }));
+    await user.click(screen.getByRole('button', { name: 'Add SSO connection' }));
     expect(onAddSsoConnection).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add Directory Sync' }));
+    await user.click(screen.getByRole('button', { name: 'Add Directory Sync' }));
     expect(onAddDirectoryConnection).toHaveBeenCalledTimes(1);
+  });
+
+  it('paginates SSO and Directory Sync tables independently and isolates errors to the failing table', async () => {
+    const user = userEvent.setup();
+    const onSsoPageChange = vi.fn();
+    const onDirectoryPageChange = vi.fn();
+    const onDirectoryRetry = vi.fn();
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          defaultTab='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            ssoConnections: ssoPage(
+              [
+                {
+                  kind: 'sso',
+                  id: 'ent_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ],
+              { page: 1, pageSize: 1, totalCount: 2, onPageChange: onSsoPageChange },
+            ),
+            directories: directoryPage([], {
+              page: 1,
+              pageSize: 1,
+              totalCount: 2,
+              isError: true,
+              onPageChange: onDirectoryPageChange,
+              onRetry: onDirectoryRetry,
+            }),
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    const ssoTable = screen.getByRole('table', { name: 'SSO' });
+    expect(within(ssoTable).getByText('Okta Workforce')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next SSO connections page' }));
+    expect(onSsoPageChange).toHaveBeenCalledWith(2);
+
+    expect(screen.getByText('Could not load Directory Sync connections.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onDirectoryRetry).toHaveBeenCalledTimes(1);
   });
 
   it('renders empty states and hides Add controls when callbacks are omitted', async () => {
@@ -175,7 +248,8 @@ describe('OrganizationProfileAccessPanelView', () => {
               pageSize: 10,
               totalCount: 0,
             },
-            connections: { items: [] },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
           }}
         />
       </MosaicProvider>,
@@ -186,8 +260,10 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(screen.queryByRole('button', { name: 'Add policy' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Connections' }));
-    expect(screen.getByText('No connections')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument();
+    expect(screen.getByText('No SSO connections')).toBeInTheDocument();
+    expect(screen.getByText('No Directory Sync connections')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add SSO connection' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Directory Sync' })).not.toBeInTheDocument();
   });
 
   it('shows Inactive when a directory is disabled even if paused, and renders a permission empty state when canReadPolicies is false', async () => {
@@ -209,19 +285,17 @@ describe('OrganizationProfileAccessPanelView', () => {
               pageSize: 10,
               totalCount: 0,
             },
-            connections: {
-              items: [
-                {
-                  kind: 'directory',
-                  id: 'dir_disabled_paused',
-                  enterpriseConnectionId: 'ent_okta_1',
-                  name: 'Disabled paused directory',
-                  provider: 'okta',
-                  enabled: false,
-                  paused: true,
-                },
-              ],
-            },
+            ssoConnections: ssoPage(),
+            directories: directoryPage([
+              {
+                kind: 'directory',
+                id: 'dir_disabled_paused',
+                name: 'Disabled paused directory',
+                provider: 'okta',
+                enabled: false,
+                paused: true,
+              },
+            ]),
             onAddPolicy: vi.fn(),
           }}
         />
@@ -236,10 +310,10 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(screen.queryByText('Everyone')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Connections' }));
-    const connectionsTable = screen.getByRole('table', { name: 'Connections' });
-    expect(within(connectionsTable).getByText('Disabled paused directory')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Inactive')).toBeInTheDocument();
-    expect(within(connectionsTable).queryByText('Paused')).not.toBeInTheDocument();
+    const directoryTable = screen.getByRole('table', { name: 'Directory Sync' });
+    expect(within(directoryTable).getByText('Disabled paused directory')).toBeInTheDocument();
+    expect(within(directoryTable).getByText('Inactive')).toBeInTheDocument();
+    expect(within(directoryTable).queryByText('Paused')).not.toBeInTheDocument();
   });
 
   it('runs the Add SSO connection modal flow including the redesigned test results screen', async () => {
@@ -248,7 +322,6 @@ describe('OrganizationProfileAccessPanelView', () => {
       id: 'ent_new_1',
       provider: 'saml_okta',
       name: 'Okta workforce',
-      domains: ['acme.com'],
       acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_new_1',
       spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_new_1',
     });
@@ -256,11 +329,10 @@ describe('OrganizationProfileAccessPanelView', () => {
       id: 'ent_new_1',
       provider: 'saml_okta',
       name: 'Okta workforce',
-      domains: ['acme.com'],
       acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_new_1',
       spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_new_1',
     });
-    const onStartTest = vi.fn().mockResolvedValue('https://clerk.example.com/v1/enterprise_connections/ent_new_1/test');
+    const onStartTest = vi.fn().mockResolvedValue('https://clerk.example.com/v1/sso_connections/ent_new_1/test');
     const onGetTestRuns = vi
       .fn()
       .mockResolvedValueOnce([
@@ -302,9 +374,9 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: { items: [] },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
             ssoSetup: {
-              eligibleDomains: ['acme.com'],
               onCreate,
               onSaveMetadata,
               onStartTest,
@@ -316,8 +388,7 @@ describe('OrganizationProfileAccessPanelView', () => {
       </MosaicProvider>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add SSO connection' }));
+    await user.click(screen.getByRole('button', { name: 'Add SSO connection' }));
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('New SSO connection')).toBeInTheDocument();
@@ -334,7 +405,6 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(onCreate).toHaveBeenCalledWith({
       provider: 'saml_okta',
       name: 'Okta workforce',
-      domain: 'acme.com',
     });
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
@@ -358,7 +428,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(onStartTest).toHaveBeenCalledWith('ent_new_1');
     expect(within(dialog).getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
       'href',
-      'https://clerk.example.com/v1/enterprise_connections/ent_new_1/test',
+      'https://clerk.example.com/v1/sso_connections/ent_new_1/test',
     );
     expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
 
@@ -398,10 +468,9 @@ describe('OrganizationProfileAccessPanelView', () => {
     const user = userEvent.setup();
     const onConfigure = vi.fn().mockResolvedValue({
       id: 'dir_new_1',
-      enterpriseConnectionId: 'ent_okta_1',
       provider: 'okta',
       name: 'Okta workforce',
-      endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
+      endpointUrl: 'https://scim.clerk.example.com/v2/dir_new_1',
       apiKey: 'scim_secret_123',
     });
     const onTest = vi.fn().mockResolvedValue({
@@ -430,19 +499,8 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: {
-              items: [
-                {
-                  kind: 'sso',
-                  id: 'ent_okta_1',
-                  name: 'Okta Workforce',
-                  provider: 'saml_okta',
-                  active: true,
-                  logoPublicUrl: null,
-                  canManage: true,
-                },
-              ],
-            },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
             directorySetup: {
               roles: [
                 { key: 'org:admin', name: 'Admin' },
@@ -460,8 +518,7 @@ describe('OrganizationProfileAccessPanelView', () => {
       </MosaicProvider>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add Directory Sync' }));
+    await user.click(screen.getByRole('button', { name: 'Add Directory Sync' }));
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('New Directory Sync connection')).toBeInTheDocument();
@@ -505,10 +562,9 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await within(dialog).findByText('Directory Sync saved')).toBeInTheDocument();
     expect(onSave).toHaveBeenCalledWith(
-      'ent_okta_1',
+      'dir_new_1',
       expect.objectContaining({
         syncGroups: true,
-        enterpriseConnectionId: 'ent_okta_1',
         roleMappings: [
           { groupId: 'grp_eng', roleKey: 'org:member' },
           { groupId: 'grp_leads', roleKey: 'org:admin' },
@@ -523,9 +579,7 @@ describe('OrganizationProfileAccessPanelView', () => {
   it('opens Manage SSO connection, updates settings, tests, and deletes the connection', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
-    const onStartTest = vi
-      .fn()
-      .mockResolvedValue('https://clerk.example.com/v1/enterprise_connections/ent_okta_1/test');
+    const onStartTest = vi.fn().mockResolvedValue('https://clerk.example.com/v1/sso_connections/ent_okta_1/test');
     const onDelete = vi.fn().mockResolvedValue(undefined);
 
     function Harness() {
@@ -537,26 +591,24 @@ describe('OrganizationProfileAccessPanelView', () => {
             data={{
               activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
               draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-              connections: {
-                items: [
-                  {
-                    kind: 'sso',
-                    id: 'ent_okta_1',
-                    name: 'Okta Workforce',
-                    provider: 'saml_okta',
-                    active: true,
-                    logoPublicUrl: null,
-                    canManage: true,
-                  },
-                ],
-              },
+              ssoConnections: ssoPage([
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ]),
+              directories: directoryPage(),
               ssoManage: {
                 connections: [
                   {
                     id: 'ent_okta_1',
                     provider: 'saml_okta',
                     name: 'Okta Workforce',
-                    domains: ['acme.com'],
                     acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
                     spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
                     active: true,
@@ -617,7 +669,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(screen.getByRole('button', { name: 'Test connection' }));
     expect(await screen.findByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
       'href',
-      'https://clerk.example.com/v1/enterprise_connections/ent_okta_1/test',
+      'https://clerk.example.com/v1/sso_connections/ent_okta_1/test',
     );
     await user.click(screen.getByRole('button', { name: 'Refresh results' }));
     await screen.findByText('Passed');
@@ -641,20 +693,18 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: {
-              items: [
-                {
-                  kind: 'directory',
-                  id: 'dir_scim_1',
-                  enterpriseConnectionId: 'ent_okta_1',
-                  name: 'Engineering directory',
-                  provider: 'okta',
-                  enabled: true,
-                  paused: false,
-                  canManage: true,
-                },
-              ],
-            },
+            ssoConnections: ssoPage(),
+            directories: directoryPage([
+              {
+                kind: 'directory',
+                id: 'dir_scim_1',
+                name: 'Engineering directory',
+                provider: 'okta',
+                enabled: true,
+                paused: false,
+                canManage: true,
+              },
+            ]),
             directoryManage: {
               roles: [
                 { key: 'org:admin', name: 'Admin' },
@@ -667,10 +717,9 @@ describe('OrganizationProfileAccessPanelView', () => {
                 snapshot: {
                   directory: {
                     id: 'dir_scim_1',
-                    enterpriseConnectionId: 'ent_okta_1',
                     provider: 'okta',
                     name: 'Engineering directory',
-                    endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
+                    endpointUrl: 'https://scim.clerk.example.com/v2/dir_scim_1',
                     apiKey: null,
                   },
                   enabled: true,
@@ -708,11 +757,11 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(screen.getByRole('button', { name: 'Manage Engineering directory' }));
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
 
-    expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/ent_okta_1')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/dir_scim_1')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Generate new token' }));
     expect(await screen.findByDisplayValue('scim_rotated_999')).toBeInTheDocument();
-    expect(onRotateToken).toHaveBeenCalledWith('ent_okta_1');
+    expect(onRotateToken).toHaveBeenCalledWith('dir_scim_1');
 
     const roleTable = screen.getByRole('table', { name: 'Role mapping' });
     const reorderLeads = within(roleTable).getByRole('button', { name: 'Reorder Engineering Leads' });
@@ -722,7 +771,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(screen.getByRole('switch', { name: 'Sync roles' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledWith(
-      'ent_okta_1',
+      'dir_scim_1',
       expect.objectContaining({
         enabled: true,
         syncGroups: true,
@@ -752,7 +801,8 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: { items: [] },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
             policyManage: {
               canManageDomains: true,
               canConfigureSso: true,
@@ -829,19 +879,18 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: {
-              items: [
-                {
-                  kind: 'sso',
-                  id: 'ent_okta_1',
-                  name: 'Okta Workforce',
-                  provider: 'saml_okta',
-                  active: true,
-                  logoPublicUrl: null,
-                  canManage: true,
-                },
-              ],
-            },
+            ssoConnections: ssoPage([
+              {
+                kind: 'sso',
+                id: 'ent_okta_1',
+                name: 'Okta Workforce',
+                provider: 'saml_okta',
+                active: true,
+                logoPublicUrl: null,
+                canManage: true,
+              },
+            ]),
+            directories: directoryPage(),
             policyManage: {
               canManageDomains: true,
               canConfigureSso: true,
@@ -928,7 +977,8 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [existingPolicy, defaultPolicy], page: 1, pageSize: 10, totalCount: 2 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: { items: [] },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
             policyManage: {
               canManageDomains: true,
               canConfigureSso: true,
@@ -999,19 +1049,18 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: {
-              items: [
-                {
-                  kind: 'sso',
-                  id: 'ent_okta_1',
-                  name: 'Okta Workforce',
-                  provider: 'saml_okta',
-                  active: true,
-                  logoPublicUrl: null,
-                  canManage: true,
-                },
-              ],
-            },
+            ssoConnections: ssoPage([
+              {
+                kind: 'sso',
+                id: 'ent_okta_1',
+                name: 'Okta Workforce',
+                provider: 'saml_okta',
+                active: true,
+                logoPublicUrl: null,
+                canManage: true,
+              },
+            ]),
+            directories: directoryPage(),
             policyManage: {
               canManageDomains: true,
               canConfigureSso: true,
@@ -1030,7 +1079,6 @@ describe('OrganizationProfileAccessPanelView', () => {
                   id: 'ent_okta_1',
                   provider: 'saml_okta',
                   name: 'Okta Workforce',
-                  domains: ['enterprise.io'],
                   acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
                   spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
                   active: true,
@@ -1097,26 +1145,24 @@ describe('OrganizationProfileAccessPanelView', () => {
             data={{
               activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
               draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-              connections: {
-                items: [
-                  {
-                    kind: 'sso',
-                    id: 'ent_okta_1',
-                    name: 'Okta Workforce',
-                    provider: 'saml_okta',
-                    active: true,
-                    logoPublicUrl: null,
-                    canManage: true,
-                  },
-                ],
-              },
+              ssoConnections: ssoPage([
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ]),
+              directories: directoryPage(),
               ssoManage: {
                 connections: [
                   {
                     id: 'ent_okta_1',
                     provider: 'saml_okta',
                     name: 'Okta Workforce',
-                    domains: ['acme.com'],
                     acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
                     spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
                     active: true,
@@ -1165,28 +1211,27 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: {
-              items: [
-                {
-                  kind: 'sso',
-                  id: 'ent_okta_1',
-                  name: 'Okta Workforce',
-                  provider: 'saml_okta',
-                  active: true,
-                  logoPublicUrl: null,
-                  canManage: true,
-                },
-                {
-                  kind: 'sso',
-                  id: 'ent_oidc_1',
-                  name: 'Custom OIDC',
-                  provider: 'oidc_custom',
-                  active: true,
-                  logoPublicUrl: null,
-                  canManage: true,
-                },
-              ],
-            },
+            ssoConnections: ssoPage([
+              {
+                kind: 'sso',
+                id: 'ent_okta_1',
+                name: 'Okta Workforce',
+                provider: 'saml_okta',
+                active: true,
+                logoPublicUrl: null,
+                canManage: true,
+              },
+              {
+                kind: 'sso',
+                id: 'ent_oidc_1',
+                name: 'Custom OIDC',
+                provider: 'oidc_custom',
+                active: true,
+                logoPublicUrl: null,
+                canManage: true,
+              },
+            ]),
+            directories: directoryPage(),
             policyManage: {
               canManageDomains: true,
               canConfigureSso: true,
@@ -1235,14 +1280,15 @@ describe('OrganizationProfileAccessPanelView', () => {
     const user = userEvent.setup();
 
     function Harness() {
-      const [items, setItems] = useState<AccessConnection[]>([]);
+      const [ssoItems, setSsoItems] = useState<AccessSsoConnection[]>([]);
       return (
         <MosaicProvider>
           <AccessPanelContent
             data={{
               activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
               draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-              connections: { items },
+              ssoConnections: ssoPage(ssoItems),
+              directories: directoryPage(),
               policyManage: {
                 canManageDomains: true,
                 canConfigureSso: true,
@@ -1256,10 +1302,9 @@ describe('OrganizationProfileAccessPanelView', () => {
                 onAttemptAffiliationVerification: vi.fn(),
               },
               ssoSetup: {
-                eligibleDomains: ['enterprise.io'],
                 onCreate: values => {
                   const id = 'ent_created_1';
-                  setItems(prev => [
+                  setSsoItems(prev => [
                     ...prev,
                     {
                       kind: 'sso',
@@ -1275,7 +1320,6 @@ describe('OrganizationProfileAccessPanelView', () => {
                     id,
                     provider: values.provider,
                     name: values.name,
-                    domains: [values.domain],
                     acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_created_1',
                     spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_created_1',
                   });
@@ -1313,24 +1357,25 @@ describe('OrganizationProfileAccessPanelView', () => {
     const user = userEvent.setup();
 
     function Harness() {
-      const [items, setItems] = useState<AccessConnection[]>([
-        {
-          kind: 'sso',
-          id: 'ent_okta_1',
-          name: 'Okta Workforce',
-          provider: 'saml_okta',
-          active: true,
-          logoPublicUrl: null,
-          canManage: true,
-        },
-      ]);
+      const [directoryItems, setDirectoryItems] = useState<AccessDirectoryConnection[]>([]);
       return (
         <MosaicProvider>
           <AccessPanelContent
             data={{
               activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
               draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-              connections: { items },
+              ssoConnections: ssoPage([
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ]),
+              directories: directoryPage(directoryItems),
               policyManage: {
                 canManageDomains: true,
                 canConfigureSso: true,
@@ -1352,12 +1397,11 @@ describe('OrganizationProfileAccessPanelView', () => {
                 canManageRoles: true,
                 onConfigure: values => {
                   const id = 'dir_created_1';
-                  setItems(prev => [
+                  setDirectoryItems(prev => [
                     ...prev,
                     {
                       kind: 'directory',
                       id,
-                      enterpriseConnectionId: values.enterpriseConnectionId,
                       name: values.name,
                       provider: values.provider,
                       enabled: true,
@@ -1367,10 +1411,9 @@ describe('OrganizationProfileAccessPanelView', () => {
                   ]);
                   return Promise.resolve({
                     id,
-                    enterpriseConnectionId: values.enterpriseConnectionId,
                     provider: values.provider,
                     name: values.name,
-                    endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
+                    endpointUrl: 'https://scim.clerk.example.com/v2/dir_created_1',
                     apiKey: 'scim_secret_123',
                   });
                 },
@@ -1418,7 +1461,8 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: { items: [] },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
             policyManage: {
               canManageDomains: true,
               canConfigureSso: true,
@@ -1469,7 +1513,8 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: { items: [] },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
             policyManage: {
               canManageDomains: true,
               canConfigureSso: true,
@@ -1535,7 +1580,8 @@ describe('OrganizationProfileAccessPanelView', () => {
             data={{
               activePolicies: { items: [policy, defaultPolicy], page: 1, pageSize: 10, totalCount: 2 },
               draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-              connections: { items: [] },
+              ssoConnections: ssoPage(),
+              directories: directoryPage(),
               policyManage: {
                 canManageDomains: true,
                 canConfigureSso: false,
@@ -1586,7 +1632,6 @@ describe('OrganizationProfileAccessPanelView', () => {
       id: 'ent_sso_new',
       provider: 'saml_okta' as const,
       name: 'Okta workforce',
-      domains: ['acme.com'],
       acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_sso_new',
       spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_sso_new',
     };
@@ -1611,9 +1656,9 @@ describe('OrganizationProfileAccessPanelView', () => {
           data={{
             activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
             draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
-            connections: { items: [] },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
             ssoSetup: {
-              eligibleDomains: ['acme.com'],
               onCreate,
               onSaveMetadata,
               onStartTest,
@@ -1625,8 +1670,7 @@ describe('OrganizationProfileAccessPanelView', () => {
       </MosaicProvider>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add SSO connection' }));
+    await user.click(screen.getByRole('button', { name: 'Add SSO connection' }));
 
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));

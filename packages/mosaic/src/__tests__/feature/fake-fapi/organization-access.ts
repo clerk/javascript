@@ -29,27 +29,22 @@ const PROVIDER_TO_DIRECTORY: Record<string, DirectorySyncProvider> = {
   saml_google: 'google',
 };
 
-function syncConnectionDirectorySummary(state: FakeFapiState, connectionId: string, directory: DirectorySyncJSON) {
-  state.enterpriseConnections = state.enterpriseConnections.map(connection =>
-    connection.id === connectionId
-      ? {
-          ...connection,
-          directory: {
-            id: directory.id,
-            name: directory.name,
-            provider: directory.provider,
-            enabled: directory.enabled,
-            paused: false,
-          },
-        }
-      : connection,
-  );
+function findDirectoryEntry(
+  state: FakeFapiState,
+  idOrConnectionId: string,
+): [string, FakeDirectorySyncRecord] | undefined {
+  const direct = state.directories[idOrConnectionId];
+  if (direct) {
+    return [idOrConnectionId, direct];
+  }
+  return Object.entries(state.directories).find(([, record]) => record.directory.id === idOrConnectionId);
 }
 
 function buildCreatedConnection(
   organizationId: string,
   connectionId: string,
   body: URLSearchParams,
+  object: 'enterprise_connection' | 'sso_connection' = 'enterprise_connection',
 ): EnterpriseConnectionJSON {
   const provider = body.get('provider') ?? 'saml_okta';
   const name = body.get('name') ?? 'Enterprise Connection';
@@ -58,6 +53,7 @@ function buildCreatedConnection(
   const now = Date.now();
 
   return fapiEnterpriseConnection({
+    object,
     id: connectionId,
     name,
     provider,
@@ -472,9 +468,6 @@ export function organizationAccessHandlers(state: FakeFapiState, fapiUrl: (path:
             return missing();
           }
           delete state.directories[connectionId];
-          state.enterpriseConnections = state.enterpriseConnections.map(connection =>
-            connection.id === connectionId ? { ...connection, directory: null } : connection,
-          );
           return envelope({ object: 'directory', id: record.directory.id, deleted: true }, null);
         }
 
@@ -492,7 +485,6 @@ export function organizationAccessHandlers(state: FakeFapiState, fapiUrl: (path:
             updated_at: Date.now(),
           };
           state.directories[connectionId] = { ...record, directory: updated };
-          syncConnectionDirectorySummary(state, connectionId, updated);
           return envelope({ ...updated, api_key: null }, null);
         }
 
@@ -523,7 +515,6 @@ export function organizationAccessHandlers(state: FakeFapiState, fapiUrl: (path:
           ...existing,
           directory: created,
         };
-        syncConnectionDirectorySummary(state, connectionId, created);
         return envelope(created, null);
       },
     ),
@@ -652,6 +643,286 @@ export function organizationAccessHandlers(state: FakeFapiState, fapiUrl: (path:
         return envelope({ data: mappings, total_count: mappings.length, default_role: state.roles[0] ?? null }, null);
       },
     ),
+
+    http.get(fapiUrl('/v1/organizations/:organizationId/sso_connections'), ({ params, request }) => {
+      const url = new URL(request.url);
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const limit = Number(url.searchParams.get('limit') ?? 10);
+      const orgConnections = state.enterpriseConnections
+        .filter(item => !item.organization_id || item.organization_id === params.organizationId)
+        .map(item => ({ ...item, object: 'sso_connection' as const }));
+      return envelope(fapiPage(orgConnections.slice(offset, offset + limit), orgConnections.length), null);
+    }),
+
+    http.post(fapiUrl('/v1/organizations/:organizationId/sso_connections'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.text());
+      if (body.getAll('domains').length > 0) {
+        return HttpResponse.json(
+          {
+            errors: [
+              {
+                code: 'form_param_unknown',
+                message: 'is not a valid parameter for this request',
+                long_message: 'domains is not a valid parameter for this request.',
+                meta: { param_name: 'domains' },
+              },
+            ],
+          },
+          { status: 422 },
+        );
+      }
+      createdCount += 1;
+      const connection = buildCreatedConnection(
+        String(params.organizationId),
+        `ent_created_${createdCount}`,
+        body,
+        'sso_connection',
+      );
+      state.enterpriseConnections = [...state.enterpriseConnections, connection];
+      return envelope(connection, null);
+    }),
+
+    http.post(
+      fapiUrl('/v1/organizations/:organizationId/sso_connections/:connectionId'),
+      async ({ params, request }) => {
+        const method = new URL(request.url).searchParams.get('_method');
+        const connectionId = String(params.connectionId);
+        const connection = state.enterpriseConnections.find(item => item.id === connectionId);
+        if (!connection) {
+          return missing();
+        }
+        if (method === 'DELETE') {
+          state.enterpriseConnections = state.enterpriseConnections.filter(item => item.id !== connectionId);
+          return envelope({ object: 'sso_connection', id: connectionId, deleted: true }, null);
+        }
+        if (method !== 'PATCH') {
+          return undefined;
+        }
+        const body = new URLSearchParams(await request.text());
+        if (body.getAll('domains').length > 0) {
+          return HttpResponse.json(
+            {
+              errors: [
+                {
+                  code: 'form_param_unknown',
+                  message: 'is not a valid parameter for this request',
+                  long_message: 'domains is not a valid parameter for this request.',
+                  meta: { param_name: 'domains' },
+                },
+              ],
+            },
+            { status: 422 },
+          );
+        }
+        const updated = { ...patchConnection(connection, body), object: 'sso_connection' as const };
+        state.enterpriseConnections = state.enterpriseConnections.map(item =>
+          item.id === updated.id ? updated : item,
+        );
+        return envelope(updated, null);
+      },
+    ),
+
+    http.post(fapiUrl('/v1/organizations/:organizationId/sso_connections/:connectionId/test_runs'), ({ params }) =>
+      envelope({ url: `https://clerk.example.com/v1/sso_connections/${String(params.connectionId)}/test` }, null),
+    ),
+
+    http.get(fapiUrl('/v1/organizations/:organizationId/sso_connections/:connectionId/test_runs'), ({ params }) => {
+      const runs = state.enterpriseTestRuns[String(params.connectionId)] ?? [];
+      return envelope(fapiPage(runs, runs.length), null);
+    }),
+
+    http.get(fapiUrl('/v1/organizations/:organizationId/directories'), ({ params, request }) => {
+      const url = new URL(request.url);
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const limit = Number(url.searchParams.get('limit') ?? 10);
+      const orgDirectories = Object.values(state.directories)
+        .map(record => record.directory)
+        .filter(directory => !directory.organization_id || directory.organization_id === params.organizationId)
+        .map(directory => ({ ...directory, api_key: null }));
+      return envelope(fapiPage(orgDirectories.slice(offset, offset + limit), orgDirectories.length), null);
+    }),
+
+    http.post(fapiUrl('/v1/organizations/:organizationId/directories'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.text());
+      const provider = (body.get('provider') ?? 'custom') as DirectorySyncProvider;
+      createdCount += 1;
+      const directoryId = `dir_created_${createdCount}`;
+      const now = Date.now();
+      const created: DirectorySyncJSON = {
+        object: 'directory',
+        id: directoryId,
+        name: body.get('name') || provider,
+        organization_id: String(params.organizationId),
+        sso_connection_id: null,
+        endpoint_url: `https://scim.clerk.example.com/v2/${directoryId}`,
+        provider,
+        enabled: false,
+        paused: false,
+        group_role_mapping_enabled: false,
+        attribute_mapping: {},
+        credentials_configured: provider === 'google' ? false : null,
+        api_key: provider === 'google' ? null : `scim_token_${createdCount}`,
+        created_at: now,
+        updated_at: now,
+      };
+      state.directories[directoryId] = { directory: created };
+      return envelope(created, null);
+    }),
+
+    http.get(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId'), ({ params }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      if (!found) {
+        return missing();
+      }
+      return envelope({ ...found[1].directory, api_key: null }, null);
+    }),
+
+    http.post(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId'), async ({ params, request }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      if (!found) {
+        return missing();
+      }
+      const [key, record] = found;
+      const method = new URL(request.url).searchParams.get('_method');
+      if (method === 'DELETE') {
+        delete state.directories[key];
+        return envelope({ object: 'directory', id: record.directory.id, deleted: true }, null);
+      }
+      if (method !== 'PATCH') {
+        return undefined;
+      }
+      const body = new URLSearchParams(await request.text());
+      const updated: DirectorySyncJSON = {
+        ...record.directory,
+        name: body.has('name') ? (body.get('name') ?? record.directory.name) : record.directory.name,
+        enabled: body.has('enabled') ? body.get('enabled') === 'true' : record.directory.enabled,
+        group_role_mapping_enabled: body.has('group_role_mapping_enabled')
+          ? body.get('group_role_mapping_enabled') === 'true'
+          : record.directory.group_role_mapping_enabled,
+        updated_at: Date.now(),
+      };
+      state.directories[key] = { ...record, directory: updated };
+      return envelope({ ...updated, api_key: null }, null);
+    }),
+
+    http.post(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/rotate_api_key'), ({ params }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      if (!found) {
+        return missing();
+      }
+      const [key, record] = found;
+      createdCount += 1;
+      const rotated: DirectorySyncJSON = {
+        ...record.directory,
+        api_key: `scim_rotated_${createdCount}`,
+        updated_at: Date.now(),
+      };
+      state.directories[key] = { ...record, directory: rotated };
+      return envelope(rotated, null);
+    }),
+
+    http.post(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/credentials'), ({ params }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      if (!found) {
+        return missing();
+      }
+      const [key, record] = found;
+      const updated: DirectorySyncJSON = {
+        ...record.directory,
+        credentials_configured: true,
+        updated_at: Date.now(),
+      };
+      state.directories[key] = { ...record, directory: updated };
+      return envelope(updated, null);
+    }),
+
+    http.post(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/sync'), ({ params }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      if (!found) {
+        return missing();
+      }
+      return envelope({}, null);
+    }),
+
+    http.get(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/sync_status'), ({ params }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      if (!found) {
+        return missing();
+      }
+      return envelope(
+        found[1].status ?? {
+          last_synced_at: null,
+          last_sync_status: null,
+          last_sync_error: null,
+          last_sync_changed_user_count: null,
+        },
+        null,
+      );
+    }),
+
+    http.get(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/groups'), ({ params }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      const groups = found?.[1].groups ?? [];
+      return envelope(
+        {
+          data: groups,
+          cursor: { starting_after: null, ending_before: null, has_next_page: false },
+        },
+        null,
+      );
+    }),
+
+    http.get(
+      fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/group_role_mappings'),
+      ({ params }) => {
+        const found = findDirectoryEntry(state, String(params.directoryId));
+        const mappings = found?.[1].mappings ?? [];
+        return envelope({ data: mappings, total_count: mappings.length, default_role: state.roles[0] ?? null }, null);
+      },
+    ),
+
+    http.post(
+      fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/group_role_mappings'),
+      async ({ params, request }) => {
+        if (new URL(request.url).searchParams.get('_method') !== 'PUT') {
+          return undefined;
+        }
+        const found = findDirectoryEntry(state, String(params.directoryId));
+        if (!found) {
+          return missing();
+        }
+        const [key, record] = found;
+        const body = new URLSearchParams(await request.text());
+        const rawMappings = JSON.parse(body.get('mappings') ?? '[]') as Array<{
+          directory_group_id: string;
+          role: string;
+        }>;
+        const now = Date.now();
+        const mappings: DirectorySyncGroupRoleMappingJSON[] = rawMappings.map((entry, index) => {
+          const group = record.groups?.find(g => g.id === entry.directory_group_id);
+          const role = state.roles.find(r => r.key === entry.role) ?? null;
+          return {
+            object: 'directory_group_role_mapping',
+            id: `map_${index + 1}`,
+            directory_id: record.directory.id,
+            directory_group_id: entry.directory_group_id,
+            directory_group_display_name: group?.display_name ?? entry.directory_group_id,
+            role,
+            precedence: index + 1,
+            created_at: now,
+            updated_at: now,
+          };
+        });
+        state.directories[key] = { ...record, mappings };
+        return envelope({ data: mappings, total_count: mappings.length, default_role: state.roles[0] ?? null }, null);
+      },
+    ),
+
+    http.get(fapiUrl('/v1/organizations/:organizationId/directories/:directoryId/users'), ({ params }) => {
+      const found = findDirectoryEntry(state, String(params.directoryId));
+      const users = found?.[1].users ?? [];
+      return envelope(fapiPage(users, users.length), null);
+    }),
 
     http.get(
       fapiUrl('/v1/organizations/:organizationId/enterprise_connections/:connectionId/directory/users'),

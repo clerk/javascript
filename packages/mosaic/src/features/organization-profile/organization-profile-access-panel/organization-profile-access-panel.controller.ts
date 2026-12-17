@@ -19,14 +19,12 @@ export type PolicyTarget =
 
 export type ManagedTarget =
   | PolicyTarget
-  | { kind: 'sso'; id: string; returnTo?: PolicyTarget }
-  | { kind: 'directory'; enterpriseConnectionId: string; returnTo?: PolicyTarget };
-
-export type CreatedDirectoryTarget = { id: string; enterpriseConnectionId: string };
+  | { kind: 'sso'; id: string; snapshot?: SsoManageConnection; returnTo?: PolicyTarget }
+  | { kind: 'directory'; directoryId: string; returnTo?: PolicyTarget };
 
 export type ActiveSetupModal =
   | { kind: 'sso'; onCreated?: (connectionId: string) => void }
-  | { kind: 'directory'; onCreated?: (directory: CreatedDirectoryTarget) => void };
+  | { kind: 'directory'; onCreated?: (directoryId: string) => void };
 
 function resolveStep(
   managed: ManagedTarget | null,
@@ -54,7 +52,7 @@ function resolveStep(
     }
   }
   if (managed?.kind === 'sso' && capabilities.canManageSso) {
-    const connection = ssoManageConnections.find(item => item.id === managed.id);
+    const connection = ssoManageConnections.find(item => item.id === managed.id) ?? managed.snapshot;
     if (connection) {
       return {
         step: 'manageSso' as const,
@@ -154,13 +152,14 @@ export function useAccessPanelController({
   };
 
   const allPolicies = [...data.activePolicies.items, ...data.draftPolicies.items];
+  const allConnections = [...data.ssoConnections.items, ...data.directories.items];
   const { step, managedSso, managedPolicy, policyDraft } = resolveStep(
     navigation.target,
     capabilities,
     ssoManageConnections,
     allPolicies,
   );
-  const managedDirectoryId = navigation.target?.kind === 'directory' ? navigation.target.enterpriseConnectionId : null;
+  const managedDirectoryId = navigation.target?.kind === 'directory' ? navigation.target.directoryId : null;
   const returnTo = getPolicyReturnTarget(navigation.target);
   const connectionBackTarget = getConnectionBackTarget(navigation.target);
   const connectionBackLabel =
@@ -185,13 +184,12 @@ export function useAccessPanelController({
     setActiveModal({ kind: 'directory' }),
   );
   const onManageSso = fallbackHandler(overrides?.onManageSsoConnection, capabilities.canManageSso, (id: string) =>
-    navigateForward({ kind: 'sso', id }),
+    navigateForward({ kind: 'sso', id, snapshot: ssoManageConnections.find(item => item.id === id) }),
   );
   const onManageDirectory = fallbackHandler(
     overrides?.onManageDirectoryConnection,
     capabilities.canManageDirectory,
-    (directory: AccessDirectoryConnection) =>
-      navigateForward({ kind: 'directory', enterpriseConnectionId: directory.enterpriseConnectionId }),
+    (directory: AccessDirectoryConnection) => navigateForward({ kind: 'directory', directoryId: directory.id }),
   );
 
   const onAddSsoFromPolicy = fallbackHandler<[onCreated: (connectionId: string) => void]>(
@@ -202,9 +200,15 @@ export function useAccessPanelController({
   const onManageSsoFromPolicy = fallbackHandler<[id: string, draft: AccessPolicyFormValues]>(
     overrides?.onManageSsoConnection,
     capabilities.canManageSso,
-    (id, draft) => navigateForward({ kind: 'sso', id, returnTo: withPolicyDraft(returnTo, draft) }),
+    (id, draft) =>
+      navigateForward({
+        kind: 'sso',
+        id,
+        snapshot: ssoManageConnections.find(item => item.id === id),
+        returnTo: withPolicyDraft(returnTo, draft),
+      }),
   );
-  const onAddDirectoryFromPolicy = fallbackHandler<[onCreated: (directory: CreatedDirectoryTarget) => void]>(
+  const onAddDirectoryFromPolicy = fallbackHandler<[onCreated: (directoryId: string) => void]>(
     overrides?.onAddDirectoryConnection,
     capabilities.canSetupDirectory,
     onCreated => setActiveModal({ kind: 'directory', onCreated }),
@@ -214,7 +218,7 @@ export function useAccessPanelController({
   >(overrides?.onManageDirectoryConnection, capabilities.canManageDirectory, (directory, draft) =>
     navigateForward({
       kind: 'directory',
-      enterpriseConnectionId: directory.enterpriseConnectionId,
+      directoryId: directory.id,
       returnTo: withPolicyDraft(returnTo, draft),
     }),
   );
@@ -225,6 +229,7 @@ export function useAccessPanelController({
     tab,
     onTabChange: setTab,
     allPolicies,
+    allConnections,
     sessionOwnedDomains,
     onDomainOwned,
     policyDraft,

@@ -7,13 +7,10 @@ import type {
   DirectorySyncUserResource,
   EnterpriseConnectionTestRunResource,
   OrganizationEnterpriseConnectionProvider,
-  UpdateOrganizationEnterpriseConnectionParams,
+  UpdateOrganizationSSOConnectionParams,
 } from '@clerk/shared/types';
 
 import type {
-  AccessConnection,
-  AccessDirectoryConnection,
-  AccessSsoConnection,
   ConnectionTestRun,
   DirectoryGroupRoleMapping,
   DirectorySetupValues,
@@ -61,7 +58,7 @@ export function isSsoMetadataValid(
 
 export function isDirectoryConfigValid(values: DirectorySetupValues): boolean {
   return (
-    Boolean(values.name.trim() && values.enterpriseConnectionId) &&
+    Boolean(values.name.trim()) &&
     (values.provider !== 'google' ||
       Boolean(values.serviceAccountFile && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.subjectEmail.trim())))
   );
@@ -112,9 +109,7 @@ export function connectionAttributes(kind: 'sso' | 'directory', provider: string
   }));
 }
 
-export async function buildSsoUpdateParams(
-  values: SsoSetupValues,
-): Promise<UpdateOrganizationEnterpriseConnectionParams> {
+export async function buildSsoUpdateParams(values: SsoSetupValues): Promise<UpdateOrganizationSSOConnectionParams> {
   const name = values.name.trim();
   if (isOidcProvider(values.provider)) {
     return {
@@ -246,38 +241,6 @@ export function toDirectoryTestRun({
     groups: groupList,
     roleMappings,
   };
-}
-
-const DIRECTORY_TO_SSO_PROVIDER: Record<DirectorySyncProvider, OrganizationEnterpriseConnectionProvider> = {
-  okta: 'saml_okta',
-  entra: 'saml_microsoft',
-  google: 'saml_google',
-  custom: 'saml_custom',
-};
-
-export function findMatchingSsoConnections(
-  connections: AccessConnection[],
-  provider: DirectorySyncProvider,
-  selectedId?: string,
-): AccessSsoConnection[] {
-  const expectedProvider = DIRECTORY_TO_SSO_PROVIDER[provider];
-  const linkedSsoIds = new Set(
-    connections
-      .filter(
-        (connection): connection is AccessDirectoryConnection =>
-          connection.kind === 'directory' && connection.enterpriseConnectionId !== selectedId,
-      )
-      .map(connection => connection.enterpriseConnectionId),
-  );
-
-  return connections.filter(
-    (connection): connection is AccessSsoConnection =>
-      connection.kind === 'sso' &&
-      !linkedSsoIds.has(connection.id) &&
-      (provider === 'custom'
-        ? !['saml_okta', 'saml_microsoft', 'saml_google'].includes(connection.provider)
-        : connection.provider === expectedProvider),
-  );
 }
 
 export function formatRunTimestamp(timestamp: number | null, locale: string): string {

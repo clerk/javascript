@@ -212,7 +212,7 @@ export function useAccessPolicyFormController({
   });
 
   const allAvailableSso = getAvailableSsoConnections(connections, taken.connectionIds, []);
-  const availableDirectories = getAvailableDirectories(connections, taken.directoryIds, form.values.connectionIds);
+  const availableDirectories = getAvailableDirectories(connections, taken.directoryIds);
 
   const canSelectSso = model.canConfigureSso || policy?.enrollmentMode === 'sso';
   const canSelectDirectory = model.canConfigureDirectorySync || Boolean(policy?.authentication?.directories.length);
@@ -243,14 +243,6 @@ export function useAccessPolicyFormController({
     const next = [...selectedConnectionIds(form.values)];
     next[index] = connectionId;
     form.setValue('connectionIds', next);
-    if (form.values.directoryId) {
-      const stillValid = getAvailableDirectories(connections, taken.directoryIds, next).some(
-        dir => dir.id === form.values.directoryId,
-      );
-      if (!stillValid) {
-        form.setValue('directoryId', '');
-      }
-    }
   };
 
   const appendConnection = (connectionId: string) => {
@@ -261,24 +253,13 @@ export function useAccessPolicyFormController({
     form.setValue('connectionIds', [...current, connectionId]);
   };
 
-  const selectCreatedDirectory = (directory: { id: string; enterpriseConnectionId: string }) => {
-    if (!selectedConnectionIds(form.values).includes(directory.enterpriseConnectionId)) {
-      return;
-    }
-    form.setValue('directoryId', directory.id);
+  const selectCreatedDirectory = (directoryId: string) => {
+    form.setValue('directoryId', directoryId);
   };
 
   const removeConnectionSlot = (index: number) => {
     const next = selectedConnectionIds(form.values).filter((_, idx) => idx !== index);
     form.setValue('connectionIds', next);
-    if (form.values.directoryId) {
-      const stillValid = getAvailableDirectories(connections, taken.directoryIds, next).some(
-        dir => dir.id === form.values.directoryId,
-      );
-      if (!stillValid) {
-        form.setValue('directoryId', '');
-      }
-    }
   };
 
   const removeDomain = (domainName: string) => {

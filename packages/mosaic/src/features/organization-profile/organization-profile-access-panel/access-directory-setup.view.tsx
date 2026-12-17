@@ -1,10 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { Banner } from '../../../components/banner';
 import { Field } from '../../../components/field';
 import { Flow } from '../../../components/flow';
 import { Input } from '../../../components/input';
-import { Select } from '../../../components/select';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
 import {
@@ -22,12 +20,8 @@ import { styles } from './organization-profile-access-panel.styles';
 
 function DirectoryConfigureStep({ controller }: { controller: DirectorySetupController }) {
   const m = useMessages('organizationProfile').access.setup;
-  const { form, configured, pending, matchingSsoConnections } = controller;
+  const { form, configured, pending } = controller;
   const isGoogle = form.values.provider === 'google';
-  const ssoItems = matchingSsoConnections.map(connection => ({
-    value: connection.id,
-    label: connection.name,
-  }));
 
   return (
     <div {...stylex.props(styles.stepStack)}>
@@ -39,23 +33,6 @@ function DirectoryConfigureStep({ controller }: { controller: DirectorySetupCont
         <Field.Label>{m.name}</Field.Label>
         <Input {...form.register('name')} />
       </Field.Root>
-      {matchingSsoConnections.length > 1 ? (
-        <Field.Root disabled={pending || configured !== null}>
-          <Field.Label>{m.ssoConnection}</Field.Label>
-          <Select.Root
-            value={form.values.enterpriseConnectionId}
-            items={ssoItems}
-            onValueChange={next => {
-              if (next) {
-                form.setValue('enterpriseConnectionId', next);
-              }
-            }}
-          >
-            <Select.Trigger />
-            <Select.Popup />
-          </Select.Root>
-        </Field.Root>
-      ) : null}
       <DirectoryCredentialsFields
         form={{
           id: form.id,
@@ -111,20 +88,11 @@ export function AccessDirectorySetupView({ controller }: { controller: Directory
           {c => (
             <>
               <Flow.Step ids={['provider']}>
-                <div {...stylex.props(styles.stepStack)}>
-                  <DirectoryProviderStep
-                    value={c.form.values.provider}
-                    disabled={c.pending}
-                    onChange={c.selectProvider}
-                  />
-                  {c.matchingSsoConnections.length === 0 ? (
-                    <Banner.Root color='warning'>
-                      <Banner.Content>
-                        <Banner.Label>{m.missingSso}</Banner.Label>
-                      </Banner.Content>
-                    </Banner.Root>
-                  ) : null}
-                </div>
+                <DirectoryProviderStep
+                  value={c.form.values.provider}
+                  disabled={c.pending}
+                  onChange={c.selectProvider}
+                />
               </Flow.Step>
               <Flow.Step ids={['configure', 'configuring']}>
                 <DirectoryConfigureStep controller={c} />

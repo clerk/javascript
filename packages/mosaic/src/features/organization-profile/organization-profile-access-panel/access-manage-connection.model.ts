@@ -1,60 +1,61 @@
 import {
-  __internal_useOrganizationEnterpriseConnections,
+  __internal_useOrganizationDirectories,
   __internal_useOrganizationEnterpriseConnectionTestRuns,
+  __internal_useOrganizationSSOConnections,
 } from '@clerk/shared/react';
 
 import { useOrganizationDirectorySyncQuery } from '../../../queries/use-organization-directory-sync-query';
 import { save } from '../../../utils/errors';
 import { buildSsoUpdateParams, toDirectoryTestRun, toSsoTestRun } from './access-connection-setup.utils';
 import {
-  connectionUnavailable,
+  DEFAULT_ACCESS_PAGE_SIZE,
   toCreatedDirectory,
   toManageSso,
   useAccessCapabilities,
   useDirectoryRolesData,
 } from './organization-profile-access-panel.model';
-import type { DirectoryManageScreenModel, SsoManageScreenModel } from './organization-profile-access-panel.types';
+import type {
+  DirectoryManageScreenModel,
+  SsoManageConnection,
+  SsoManageScreenModel,
+} from './organization-profile-access-panel.types';
 
-export function useManageSsoModel({ connectionId }: { connectionId: string }): SsoManageScreenModel | null {
+export function useManageSsoModel({ connection }: { connection: SsoManageConnection }): SsoManageScreenModel | null {
   const { organization, canAccess, canConfigureSso } = useAccessCapabilities();
-  const enterpriseConnections = __internal_useOrganizationEnterpriseConnections({
-    enabled: canAccess,
-    keepPreviousData: false,
+  const ssoConnections = __internal_useOrganizationSSOConnections({
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    keepPreviousData: true,
+    enabled: canAccess && canConfigureSso,
   });
-  const canManage = Boolean(
-    organization && canConfigureSso && typeof organization.updateEnterpriseConnection === 'function',
-  );
+  const canManage = Boolean(organization && canConfigureSso && typeof organization.updateSSOConnection === 'function');
   const runsQuery = __internal_useOrganizationEnterpriseConnectionTestRuns({
-    enterpriseConnectionId: connectionId,
+    enterpriseConnectionId: connection.id,
     enabled: canManage,
     keepPreviousData: true,
+    useSSOConnectionsRoute: true,
   });
 
   if (!organization || !canManage) {
     return null;
   }
 
-  const resource = (enterpriseConnections.data ?? []).find(item => item.id === connectionId);
-  if (!resource) {
-    return null;
-  }
+  const cachedResource = ssoConnections.data.find(item => item.id === connection.id);
+  const currentConnection = cachedResource ? toManageSso(cachedResource) : connection;
 
   return {
-    connection: toManageSso(resource),
+    connection: currentConnection,
     runs: (runsQuery.data ?? []).map(toSsoTestRun),
     onSave: async values => {
       await save(async () => {
         const params = values.includeSettings
           ? { ...(await buildSsoUpdateParams(values)), active: values.active }
           : { name: values.name.trim(), active: values.active };
-        const updated = await enterpriseConnections.updateEnterpriseConnection(connectionId, params);
-        if (!updated) {
-          throw connectionUnavailable();
-        }
+        await organization.updateSSOConnection(connection.id, params);
+        await ssoConnections.revalidate();
       });
     },
     onStartTest: async () => {
-      const init = await organization.createEnterpriseConnectionTestRun(connectionId);
+      const init = await organization.createSSOConnectionTestRun(connection.id);
       return init.url;
     },
     onRefreshTest: async () => {
@@ -62,31 +63,28 @@ export function useManageSsoModel({ connectionId }: { connectionId: string }): S
     },
     onDelete: async () => {
       await save(async () => {
-        await organization.deleteEnterpriseConnection(connectionId);
-        await enterpriseConnections.revalidate();
+        await organization.deleteSSOConnection(connection.id);
+        await ssoConnections.revalidate();
       });
     },
   };
 }
 
-export function useManageDirectoryModel({
-  enterpriseConnectionId,
-}: {
-  enterpriseConnectionId: string;
-}): DirectoryManageScreenModel {
+export function useManageDirectoryModel({ directoryId }: { directoryId: string }): DirectoryManageScreenModel {
   const { organization, canAccess, canManageRoles, canConfigureDirectorySync } = useAccessCapabilities();
-  const enterpriseConnections = __internal_useOrganizationEnterpriseConnections({
-    enabled: canAccess,
-    keepPreviousData: false,
+  const directories = __internal_useOrganizationDirectories({
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    keepPreviousData: true,
+    enabled: canAccess && canConfigureDirectorySync,
   });
   const canManage = Boolean(
-    organization && canConfigureDirectorySync && typeof organization.getDirectorySync === 'function',
+    organization && canConfigureDirectorySync && typeof organization.getDirectory === 'function',
   );
   const { roles, defaultRoleName } = useDirectoryRolesData({
     enabled: canAccess && canConfigureDirectorySync && canManageRoles,
   });
   const directoryQuery = useOrganizationDirectorySyncQuery({
-    enterpriseConnectionId,
+    directoryId,
     canManageRoles,
     enabled: canManage,
   });
@@ -135,7 +133,7 @@ export function useManageDirectoryModel({
     onRotateToken: async () => {
       let token = '';
       await save(async () => {
-        const current = await organization.getDirectorySync(enterpriseConnectionId);
+        const current = await organization.getDirectory(directoryId);
         const rotated = await current.rotateToken();
         token = rotated.apiKey ?? '';
       });
@@ -146,16 +144,16 @@ export function useManageDirectoryModel({
         return;
       }
       await save(async () => {
-        const current = await organization.getDirectorySync(enterpriseConnectionId);
+        const current = await organization.getDirectory(directoryId);
         await current.setCredentials({
           serviceAccountJson: await serviceAccountFile.text(),
           subjectEmail: subjectEmail.trim(),
         });
-        await Promise.all([enterpriseConnections.revalidate(), directoryQuery.revalidate()]);
+        await Promise.all([directories.revalidate(), directoryQuery.revalidate()]);
       });
     },
     onTest: async () => {
-      const current = await organization.getDirectorySync(enterpriseConnectionId);
+      const current = await organization.getDirectory(directoryId);
       const isPull = current.provider === 'google' || current.credentialsConfigured !== null;
       if (isPull && current.credentialsConfigured !== false) {
         const syncStatus = await current.getSyncStatus();
@@ -167,7 +165,7 @@ export function useManageDirectoryModel({
     },
     onSave: async values => {
       await save(async () => {
-        const current = await organization.getDirectorySync(enterpriseConnectionId);
+        const current = await organization.getDirectory(directoryId);
         if (canManageRoles) {
           const nextMappings = values.roleMappings.map(({ groupId, roleKey }) => ({
             directoryGroupId: groupId,
@@ -179,14 +177,14 @@ export function useManageDirectoryModel({
           enabled: values.enabled,
           ...(canManageRoles ? { groupRoleMappingEnabled: values.syncGroups } : null),
         });
-        await Promise.all([enterpriseConnections.revalidate(), directoryQuery.revalidate()]);
+        await Promise.all([directories.revalidate(), directoryQuery.revalidate()]);
       });
     },
     onDelete: async () => {
       await save(async () => {
-        const current = await organization.getDirectorySync(enterpriseConnectionId);
+        const current = await organization.getDirectory(directoryId);
         await current.delete();
-        await enterpriseConnections.revalidate();
+        await directories.revalidate();
       });
     },
   };

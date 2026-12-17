@@ -486,7 +486,7 @@ function DirectoryEnrollmentControls({
   onManageDirectory,
 }: {
   controller: AccessPolicyFormController;
-  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
+  onAddDirectory?: (onCreated: (directoryId: string) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
@@ -610,7 +610,7 @@ function AccessPolicyEnrollmentSection({
   onManageDirectory,
 }: {
   controller: AccessPolicyFormController;
-  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
+  onAddDirectory?: (onCreated: (directoryId: string) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const access = useMessages('organizationProfile').access;
@@ -800,7 +800,7 @@ export interface AccessPolicyFormViewProps {
   onBack: () => void;
   onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
-  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
+  onAddDirectory?: (onCreated: (directoryId: string) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }
 

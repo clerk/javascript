@@ -25,11 +25,11 @@ export interface OrganizationDirectorySyncQueryData {
 }
 
 export function useOrganizationDirectorySyncQuery({
-  enterpriseConnectionId,
+  directoryId,
   canManageRoles,
   enabled,
 }: {
-  enterpriseConnectionId: string;
+  directoryId: string;
   canManageRoles: boolean;
   enabled: boolean;
 }) {
@@ -41,10 +41,10 @@ export function useOrganizationDirectorySyncQuery({
       __internal_createCacheKeys({
         stablePrefix: DIRECTORY_SYNC_KEY,
         authenticated: true,
-        tracked: { organizationId, enterpriseConnectionId, canManageRoles },
+        tracked: { organizationId, directoryId, canManageRoles },
         untracked: { args: {} },
       }),
-    [organizationId, enterpriseConnectionId, canManageRoles],
+    [organizationId, directoryId, canManageRoles],
   );
 
   __internal_useClearQueriesOnSignOut({
@@ -59,7 +59,7 @@ export function useOrganizationDirectorySyncQuery({
       if (!organization) {
         throw new Error('Organization is unavailable');
       }
-      const directory = await organization.getDirectorySync(enterpriseConnectionId);
+      const directory = await organization.getDirectory(directoryId);
       const isPull = directory.provider === 'google' || directory.credentialsConfigured !== null;
       const [groupsPage, usersPage, mappings, status] = await Promise.all([
         directory.getGroups({ limit: 100 }),
@@ -77,7 +77,7 @@ export function useOrganizationDirectorySyncQuery({
     },
     staleTime: 0,
     retry: false,
-    enabled: enabled && Boolean(organization) && Boolean(enterpriseConnectionId),
+    enabled: enabled && Boolean(organization) && Boolean(directoryId),
   });
 
   const revalidate = useCallback(async () => {

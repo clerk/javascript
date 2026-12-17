@@ -1,15 +1,10 @@
-import {
-  __experimental_useOrganizationAccessPolicies,
-  __internal_useOrganizationDomains,
-  __internal_useOrganizationEnterpriseConnections,
-} from '@clerk/shared/react';
+import { __internal_useOrganizationDirectories, __internal_useOrganizationSSOConnections } from '@clerk/shared/react';
 
 import { save } from '../../../utils/errors';
 import { buildSsoUpdateParams, toDirectoryTestRun, toSsoTestRun } from './access-connection-setup.utils';
 import {
   connectionUnavailable,
   DEFAULT_ACCESS_PAGE_SIZE,
-  getEligibleDomains,
   toCreatedDirectory,
   toCreatedSso,
   useAccessCapabilities,
@@ -22,70 +17,25 @@ import type {
   SsoSetupModel,
 } from './organization-profile-access-panel.types';
 
-export function useSsoSetupModel({
-  sessionOwnedDomains,
-  onCreated,
-}: {
-  sessionOwnedDomains: string[];
-  onCreated?: (connectionId: string) => void;
-}): SsoSetupModel | null {
-  const { organization, canAccess, canReadPolicies, canConfigureSso } = useAccessCapabilities();
+export function useSsoSetupModel({ onCreated }: { onCreated?: (connectionId: string) => void }): SsoSetupModel | null {
+  const { organization, canAccess, canConfigureSso } = useAccessCapabilities();
 
-  const activePolicies = __experimental_useOrganizationAccessPolicies({
-    status: 'active',
+  const ssoConnections = __internal_useOrganizationSSOConnections({
     pageSize: DEFAULT_ACCESS_PAGE_SIZE,
     keepPreviousData: true,
-    enabled: canAccess && canReadPolicies,
+    enabled: canAccess && canConfigureSso,
   });
 
-  const draftPolicies = __experimental_useOrganizationAccessPolicies({
-    status: 'draft',
-    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
-    keepPreviousData: true,
-    enabled: canAccess && canReadPolicies,
-  });
-
-  const enterpriseConnections = __internal_useOrganizationEnterpriseConnections({
-    enabled: canAccess,
-    keepPreviousData: false,
-  });
-
-  const domainsQuery = __internal_useOrganizationDomains({
-    enabled: canAccess && canConfigureSso && typeof organization?.getDomains === 'function',
-    keepPreviousData: false,
-    enrollmentMode: 'enterprise_sso',
-  });
-
-  if (!organization || !canConfigureSso || typeof organization.createEnterpriseConnection !== 'function') {
+  if (!organization || !canConfigureSso || typeof organization.createSSOConnection !== 'function') {
     return null;
   }
 
-  const connectionResources = enterpriseConnections.data ?? [];
-  const takenConnectionDomains = new Set(
-    connectionResources.flatMap(connection => connection.domains.map(domain => domain.toLowerCase())),
-  );
-  const baseEligibleDomains = getEligibleDomains({
-    domains: domainsQuery.data ?? [],
-    policies: [...activePolicies.data, ...draftPolicies.data],
-    connections: connectionResources,
-  });
-  const eligibleDomains = Array.from(
-    new Set([...baseEligibleDomains, ...sessionOwnedDomains.filter(domain => !takenConnectionDomains.has(domain))]),
-  );
-
   return {
-    eligibleDomains,
-    onCreate: async ({ provider, name, domain }) => {
+    onCreate: async ({ provider, name }) => {
       let created: SsoCreatedConnection | undefined;
       await save(async () => {
-        const resource = await enterpriseConnections.createEnterpriseConnection({
-          provider,
-          name,
-          domains: [domain],
-        });
-        if (!resource) {
-          throw connectionUnavailable();
-        }
+        const resource = await organization.createSSOConnection({ provider, name });
+        await ssoConnections.revalidate();
         created = toCreatedSso(resource);
       });
       if (!created) {
@@ -98,10 +48,8 @@ export function useSsoSetupModel({
       let updated: SsoCreatedConnection | undefined;
       await save(async () => {
         const params = await buildSsoUpdateParams(values);
-        const resource = await enterpriseConnections.updateEnterpriseConnection(id, params);
-        if (!resource) {
-          throw connectionUnavailable();
-        }
+        const resource = await organization.updateSSOConnection(id, params);
+        await ssoConnections.revalidate();
         updated = toCreatedSso(resource);
       });
       if (!updated) {
@@ -110,19 +58,17 @@ export function useSsoSetupModel({
       return updated;
     },
     onStartTest: async id => {
-      const init = await organization.createEnterpriseConnectionTestRun(id);
+      const init = await organization.createSSOConnectionTestRun(id);
       return init.url;
     },
     onGetTestRuns: async id => {
-      const page = await organization.getEnterpriseConnectionTestRuns(id, { pageSize: 10 });
+      const page = await organization.getSSOConnectionTestRuns(id, { pageSize: 10 });
       return page.data.map(toSsoTestRun);
     },
     onEnable: async id => {
       await save(async () => {
-        const resource = await enterpriseConnections.updateEnterpriseConnection(id, { active: true });
-        if (!resource) {
-          throw connectionUnavailable();
-        }
+        await organization.updateSSOConnection(id, { active: true });
+        await ssoConnections.revalidate();
       });
     },
   };
@@ -131,18 +77,19 @@ export function useSsoSetupModel({
 export function useDirectorySetupModel({
   onCreated,
 }: {
-  onCreated?: (directory: { id: string; enterpriseConnectionId: string }) => void;
+  onCreated?: (directoryId: string) => void;
 }): DirectorySetupModel | null {
   const { organization, canAccess, canManageRoles, canConfigureDirectorySync } = useAccessCapabilities();
-  const enterpriseConnections = __internal_useOrganizationEnterpriseConnections({
-    enabled: canAccess,
-    keepPreviousData: false,
+  const directories = __internal_useOrganizationDirectories({
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    keepPreviousData: true,
+    enabled: canAccess && canConfigureDirectorySync,
   });
   const { roles, defaultRoleName } = useDirectoryRolesData({
     enabled: canAccess && canConfigureDirectorySync && canManageRoles,
   });
 
-  if (!organization || !canConfigureDirectorySync || typeof organization.createDirectorySync !== 'function') {
+  if (!organization || !canConfigureDirectorySync || typeof organization.createDirectory !== 'function') {
     return null;
   }
 
@@ -153,7 +100,8 @@ export function useDirectorySetupModel({
     onConfigure: async values => {
       let created: DirectoryCreatedConnection | undefined;
       await save(async () => {
-        let directory = await organization.createDirectorySync(values.enterpriseConnectionId, {
+        let directory = await organization.createDirectory({
+          provider: values.provider,
           name: values.name.trim(),
         });
         if (values.provider === 'google' && values.serviceAccountFile) {
@@ -162,26 +110,26 @@ export function useDirectorySetupModel({
             subjectEmail: values.subjectEmail.trim(),
           });
         }
-        await enterpriseConnections.revalidate();
+        await directories.revalidate();
         created = toCreatedDirectory(directory);
       });
       if (!created) {
         throw connectionUnavailable();
       }
-      onCreated?.({ id: created.id, enterpriseConnectionId: created.enterpriseConnectionId });
+      onCreated?.(created.id);
       return created;
     },
-    onRotateToken: async enterpriseConnectionId => {
+    onRotateToken: async directoryId => {
       let token = '';
       await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
+        const directory = await organization.getDirectory(directoryId);
         const rotated = await directory.rotateToken();
         token = rotated.apiKey ?? '';
       });
       return token;
     },
-    onTest: async enterpriseConnectionId => {
-      const directory = await organization.getDirectorySync(enterpriseConnectionId);
+    onTest: async directoryId => {
+      const directory = await organization.getDirectory(directoryId);
       const isPull = directory.provider === 'google' || directory.credentialsConfigured !== null;
       let status = isPull ? await directory.getSyncStatus() : null;
       if (isPull && status?.lastSyncStatus === null && directory.credentialsConfigured !== false) {
@@ -201,9 +149,9 @@ export function useDirectorySetupModel({
         users: usersPage.data,
       });
     },
-    onSave: async (enterpriseConnectionId, values) => {
+    onSave: async (directoryId, values) => {
       await save(async () => {
-        const directory = await organization.getDirectorySync(enterpriseConnectionId);
+        const directory = await organization.getDirectory(directoryId);
         if (canManageRoles) {
           const mappings = values.roleMappings.map(({ groupId, roleKey }) => ({
             directoryGroupId: groupId,
@@ -215,7 +163,7 @@ export function useDirectorySetupModel({
           enabled: true,
           ...(canManageRoles ? { groupRoleMappingEnabled: values.syncGroups } : null),
         });
-        await enterpriseConnections.revalidate();
+        await directories.revalidate();
       });
     },
   };

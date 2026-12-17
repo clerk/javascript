@@ -4,4 +4,4 @@
 '@clerk/shared': minor
 ---
 
-Add the `OrganizationProfileAccessPanel` in `@clerk/mosaic` for viewing, creating, and managing organization access policies, self-serve SSO connections, and Directory Sync connections. Add optional `status` (`'active' | 'draft'`) filtering to `organization.getAccessPolicies()` and the experimental `useOrganizationAccessPolicies()` hook, and expose the optional `directory` summary on `EnterpriseConnection` resources.
+Add the `OrganizationProfileAccessPanel` in `@clerk/mosaic` for viewing, creating, and managing organization access policies, self-serve SSO connections, and Directory Sync connections. Add the experimental `useOrganizationAccessPolicies()` hook. Add organization-scoped SSO connection (`getSSOConnections`, `createSSOConnection`, `updateSSOConnection`, `deleteSSOConnection`, `createSSOConnectionTestRun`, `getSSOConnectionTestRuns`) and Directory Sync (`getDirectories`, `getDirectory`, `createDirectory`) methods on `Organization`.

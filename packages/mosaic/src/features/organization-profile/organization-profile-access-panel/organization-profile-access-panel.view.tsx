@@ -81,7 +81,7 @@ export function OrganizationProfileAccessPanelView({
                       canReadPolicies={data.canReadPolicies}
                       activePolicies={data.activePolicies}
                       draftPolicies={data.draftPolicies}
-                      connections={data.connections.items}
+                      connections={[...data.ssoConnections.items, ...data.directories.items]}
                       onAddPolicy={onAddPolicy}
                       onManagePolicy={onManagePolicy}
                     />
@@ -90,7 +90,8 @@ export function OrganizationProfileAccessPanelView({
                 <Tabs.Panel value='connections'>
                   <Panel.Sections>
                     <AccessConnectionsSectionView
-                      connections={data.connections}
+                      ssoConnections={data.ssoConnections}
+                      directories={data.directories}
                       onAddSso={onAddSso}
                       onManageSso={onManageSso}
                       onAddDirectory={onAddDirectory}

@@ -1,12 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { Banner } from '../../../components/banner';
 import { Field } from '../../../components/field';
 import { Flow } from '../../../components/flow';
 import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { Section } from '../../../components/section';
-import { Select } from '../../../components/select';
 import { InformationCircle } from '../../../icons/glyphs/information-circle';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
@@ -27,8 +25,7 @@ import { styles } from './organization-profile-access-panel.styles';
 
 function SsoConfigureStep({ controller }: { controller: SsoSetupController }) {
   const m = useMessages('organizationProfile').access.setup;
-  const { form, pending, eligibleDomains, configured } = controller;
-  const domainItems = eligibleDomains.map(domain => ({ value: domain, label: domain }));
+  const { form, pending, configured } = controller;
 
   return (
     <div {...stylex.props(styles.stepStack)}>
@@ -40,29 +37,6 @@ function SsoConfigureStep({ controller }: { controller: SsoSetupController }) {
         <Field.Label>{m.name}</Field.Label>
         <Input {...form.register('name')} />
       </Field.Root>
-      {eligibleDomains.length === 0 ? (
-        <Banner.Root color='warning'>
-          <Banner.Content>
-            <Banner.Label>{m.ssoRequiresVerifiedDomain}</Banner.Label>
-          </Banner.Content>
-        </Banner.Root>
-      ) : (
-        <Field.Root disabled={pending || configured !== null}>
-          <Field.Label>{m.domain}</Field.Label>
-          <Select.Root
-            value={form.values.domain}
-            items={domainItems}
-            onValueChange={next => {
-              if (next) {
-                form.setValue('domain', next);
-              }
-            }}
-          >
-            <Select.Trigger placeholder={m.domainPlaceholder} />
-            <Select.Popup />
-          </Select.Root>
-        </Field.Root>
-      )}
     </div>
   );
 }

@@ -32,34 +32,48 @@ const CONNECTIONS_MANAGE = 'org:sys_entconns:manage';
 const acme = fapiOrganization({ id: 'org_1', name: 'Acme' });
 
 const oktaConnection = fapiEnterpriseConnection({
+  object: 'sso_connection',
   id: 'ent_okta_1',
   name: 'Okta Workforce',
   provider: 'saml_okta',
   active: true,
   organization_id: acme.id,
-  directory: {
-    id: 'dir_scim_1',
-    name: 'Engineering directory',
-    provider: 'okta',
-    enabled: true,
-    paused: false,
-  },
 });
 
 const entraConnection = fapiEnterpriseConnection({
+  object: 'sso_connection',
   id: 'ent_entra_1',
   name: 'Microsoft Entra ID',
   provider: 'saml_microsoft',
   active: false,
   organization_id: acme.id,
-  directory: {
-    id: 'dir_entra_1',
-    name: 'Entra directory',
-    provider: 'entra',
-    enabled: true,
-    paused: true,
-  },
 });
+
+function fakeDirectoryRecord(
+  overrides: Partial<FakeDirectorySyncRecord['directory']> & { id: string; name: string },
+  extra: Omit<FakeDirectorySyncRecord, 'directory'> = {},
+): FakeDirectorySyncRecord {
+  const now = Date.now();
+  return {
+    directory: {
+      object: 'directory',
+      organization_id: acme.id,
+      sso_connection_id: null,
+      endpoint_url: `https://scim.clerk.example.com/v2/${overrides.id}`,
+      provider: 'okta',
+      enabled: true,
+      paused: false,
+      group_role_mapping_enabled: false,
+      attribute_mapping: {},
+      credentials_configured: null,
+      api_key: null,
+      created_at: now,
+      updated_at: now,
+      ...overrides,
+    },
+    ...extra,
+  };
+}
 
 function serve({
   permissions = [DOMAINS_READ, DOMAINS_MANAGE, MEMBERSHIPS_MANAGE, CONNECTIONS_MANAGE],
@@ -203,7 +217,33 @@ describe('OrganizationProfileAccessPanel', () => {
     expect(seenQueries).toContain('draft:10:10');
   });
 
-  it('loads SSO connections and embedded directory summaries into the blended Connections table', async () => {
+  it('loads SSO connections and directories into separate tables and paginates each independently', async () => {
+    const extraSsoConnections: EnterpriseConnectionJSON[] = Array.from({ length: 11 }, (_, index) =>
+      fapiEnterpriseConnection({
+        object: 'sso_connection',
+        id: `ent_sso_${index + 1}`,
+        name: `SSO Connection ${index + 1}`,
+        provider: index % 2 === 0 ? 'saml_okta' : 'saml_microsoft',
+        active: index % 2 === 0,
+        organization_id: acme.id,
+      }),
+    );
+    const extraDirectories: Record<string, FakeDirectorySyncRecord> = Object.fromEntries(
+      Array.from({ length: 11 }, (_, index) => {
+        const id = `dir_sync_${index + 1}`;
+        return [
+          id,
+          fakeDirectoryRecord({
+            id,
+            name: `Directory ${index + 1}`,
+            provider: index % 2 === 0 ? 'okta' : 'entra',
+            enabled: true,
+            paused: index === 1,
+          }),
+        ];
+      }),
+    );
+
     serve({
       accessPolicies: [
         fapiAccessPolicy({
@@ -213,7 +253,23 @@ describe('OrganizationProfileAccessPanel', () => {
           enrollment_mode: 'invitation_only',
         }),
       ],
+      enterpriseConnections: extraSsoConnections,
+      directories: extraDirectories,
     });
+
+    const seenQueries: string[] = [];
+    worker.use(
+      http.get(fapiUrl('/v1/organizations/:organizationId/sso_connections'), ({ request }) => {
+        const url = new URL(request.url);
+        seenQueries.push(`sso:${url.searchParams.get('offset')}:${url.searchParams.get('limit')}`);
+        return undefined;
+      }),
+      http.get(fapiUrl('/v1/organizations/:organizationId/directories'), ({ request }) => {
+        const url = new URL(request.url);
+        seenQueries.push(`dir:${url.searchParams.get('offset')}:${url.searchParams.get('limit')}`);
+        return undefined;
+      }),
+    );
 
     const user = userEvent.setup();
     await renderWithClerk(<OrganizationProfileAccessPanel />);
@@ -221,18 +277,30 @@ describe('OrganizationProfileAccessPanel', () => {
     await screen.findByText('Everyone');
     await user.click(screen.getByRole('tab', { name: 'Connections' }));
 
-    expect(await screen.findByText('Okta Workforce')).toBeInTheDocument();
-    expect(screen.getByText('Engineering directory')).toBeInTheDocument();
+    const ssoTable = screen.getByRole('table', { name: 'SSO' });
+    const directoryTable = screen.getByRole('table', { name: 'Directory Sync' });
 
-    const connectionsTable = screen.getByRole('table', { name: 'Connections' });
-    expect(within(connectionsTable).getByText('Okta Workforce')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Engineering directory')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Microsoft Entra ID')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Entra directory')).toBeInTheDocument();
-    expect(within(connectionsTable).getAllByText('SSO')).toHaveLength(2);
-    expect(within(connectionsTable).getAllByText('Directory Sync')).toHaveLength(2);
-    expect(within(connectionsTable).getByText('Paused')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Inactive')).toBeInTheDocument();
+    expect(await within(ssoTable).findByText('SSO Connection 1')).toBeInTheDocument();
+    expect(within(ssoTable).queryByText('SSO Connection 11')).toBeNull();
+    expect(within(ssoTable).getAllByText('Active').length).toBeGreaterThan(0);
+    expect(within(ssoTable).getAllByText('Inactive').length).toBeGreaterThan(0);
+
+    expect(await within(directoryTable).findByText('Directory 1')).toBeInTheDocument();
+    expect(within(directoryTable).queryByText('Directory 11')).toBeNull();
+    expect(within(directoryTable).getByText('Paused')).toBeInTheDocument();
+
+    expect(seenQueries).toContain('sso:0:10');
+    expect(seenQueries).toContain('dir:0:10');
+
+    await user.click(screen.getByRole('button', { name: 'Next SSO connections page' }));
+    expect(await within(ssoTable).findByText('SSO Connection 11')).toBeInTheDocument();
+    expect(within(directoryTable).getByText('Directory 1')).toBeInTheDocument();
+    expect(seenQueries).toContain('sso:10:10');
+
+    await user.click(screen.getByRole('button', { name: 'Next Directory Sync connections page' }));
+    expect(await within(directoryTable).findByText('Directory 11')).toBeInTheDocument();
+    expect(within(ssoTable).getByText('SSO Connection 11')).toBeInTheDocument();
+    expect(seenQueries).toContain('dir:10:10');
   });
 
   it('hides the panel when the user lacks policy and connection permissions', async () => {
@@ -315,37 +383,13 @@ describe('OrganizationProfileAccessPanel', () => {
   it('creates, tests, and enables an SSO connection through the Add SSO modal', async () => {
     const state = serve({
       enterpriseConnections: [],
-      organizationDomains: [
-        {
-          object: 'organization_domain',
-          id: 'orgdmn_1',
-          organization_id: acme.id,
-          name: 'acme.com',
-          enrollment_mode: 'enterprise_sso',
-          affiliation_email_address: null,
-          affiliation_verification: null,
-          ownership_verification: {
-            status: 'verified',
-            strategy: 'dns_txt',
-            attempts: 1,
-            expire_at: Date.now() + 60_000,
-            txt_record_name: '_clerk.acme.com',
-            txt_record_value: 'token',
-          },
-          total_pending_invitations: 0,
-          total_pending_suggestions: 0,
-          created_at: Date.now(),
-          updated_at: Date.now(),
-        },
-      ],
     });
 
     const user = userEvent.setup();
     await renderWithClerk(<OrganizationProfileAccessPanel />);
 
     await user.click(await screen.findByRole('tab', { name: 'Connections' }));
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add SSO connection' }));
+    await user.click(screen.getByRole('button', { name: 'Add SSO connection' }));
 
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
@@ -388,21 +432,14 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    const connectionsTable = screen.getByRole('table', { name: 'Connections' });
-    expect(await within(connectionsTable).findByText('Okta workforce')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Active')).toBeInTheDocument();
+    const ssoTable = screen.getByRole('table', { name: 'SSO' });
+    expect(await within(ssoTable).findByText('Okta workforce')).toBeInTheDocument();
+    expect(within(ssoTable).getByText('Active')).toBeInTheDocument();
   });
 
-  it('creates, tests, and enables a Directory Sync connection through the Add Directory Sync modal', async () => {
-    const oktaOnly = fapiEnterpriseConnection({
-      id: 'ent_okta_only',
-      name: 'Okta Workforce',
-      provider: 'saml_okta',
-      active: true,
-      organization_id: acme.id,
-    });
+  it('creates, tests, and enables a Directory Sync connection through the Add Directory Sync modal without an SSO connection', async () => {
     const state = serve({
-      enterpriseConnections: [oktaOnly],
+      enterpriseConnections: [],
       roles: [
         {
           object: 'role',
@@ -431,15 +468,15 @@ describe('OrganizationProfileAccessPanel', () => {
     await renderWithClerk(<OrganizationProfileAccessPanel />);
 
     await user.click(await screen.findByRole('tab', { name: 'Connections' }));
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add Directory Sync' }));
+    await user.click(screen.getByRole('button', { name: 'Add Directory Sync' }));
 
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     await user.click(within(dialog).getByRole('button', { name: 'Generate token' }));
     expect(await within(dialog).findByDisplayValue('scim_token_1')).toBeInTheDocument();
 
-    const record = state.directories[oktaOnly.id];
+    const createdDirectoryId = Object.keys(state.directories)[0];
+    const record = createdDirectoryId ? state.directories[createdDirectoryId] : undefined;
     if (record) {
       record.users = [
         {
@@ -479,9 +516,9 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    const connectionsTable = screen.getByRole('table', { name: 'Connections' });
-    expect(await within(connectionsTable).findByText('Okta workforce')).toBeInTheDocument();
-    expect(within(connectionsTable).getByText('Directory Sync')).toBeInTheDocument();
+    const directoryTable = screen.getByRole('table', { name: 'Directory Sync' });
+    expect(await within(directoryTable).findByText('Okta workforce')).toBeInTheDocument();
+    expect(within(directoryTable).getByText('Active')).toBeInTheDocument();
   });
 
   it('updates and deletes an existing SSO connection from Manage SSO connection', async () => {
@@ -536,7 +573,7 @@ describe('OrganizationProfileAccessPanel', () => {
     const confirmDialog = screen.getByRole('alertdialog');
     await user.click(within(confirmDialog).getByRole('button', { name: 'Delete connection' }));
 
-    expect(await screen.findByText('No connections')).toBeInTheDocument();
+    expect(await screen.findByText('No SSO connections')).toBeInTheDocument();
   });
 
   it('loads, rotates the token, and saves role mappings from Manage Directory Sync', async () => {
@@ -566,39 +603,31 @@ describe('OrganizationProfileAccessPanel', () => {
         },
       ],
       directories: {
-        [oktaConnection.id]: {
-          directory: {
-            object: 'directory',
+        dir_scim_1: fakeDirectoryRecord(
+          {
             id: 'dir_scim_1',
             name: 'Engineering directory',
-            enterprise_connection_id: oktaConnection.id,
-            endpoint_url: 'https://scim.clerk.example.com/v2/ent_okta_1',
-            provider: 'okta',
-            enabled: true,
-            group_role_mapping_enabled: false,
-            attribute_mapping: {},
-            credentials_configured: null,
-            api_key: null,
-            created_at: now,
-            updated_at: now,
+            endpoint_url: 'https://scim.clerk.example.com/v2/dir_scim_1',
           },
-          groups: [{ object: 'directory_group', id: 'dgrp_1', display_name: 'Engineering', updated_at: now }],
-          users: [
-            {
-              object: 'directory_user',
-              id: 'dusr_1',
-              user_id: 'user_2',
-              first_name: 'Grace',
-              last_name: 'Hopper',
-              identifier: 'grace@acme.com',
-              image_url: '',
-              has_image: false,
-              active: true,
-              provisioned_at: now,
-              updated_at: now,
-            },
-          ],
-        },
+          {
+            groups: [{ object: 'directory_group', id: 'dgrp_1', display_name: 'Engineering', updated_at: now }],
+            users: [
+              {
+                object: 'directory_user',
+                id: 'dusr_1',
+                user_id: 'user_2',
+                first_name: 'Grace',
+                last_name: 'Hopper',
+                identifier: 'grace@acme.com',
+                image_url: '',
+                has_image: false,
+                active: true,
+                provisioned_at: now,
+                updated_at: now,
+              },
+            ],
+          },
+        ),
       },
     });
 
@@ -609,7 +638,7 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Manage Engineering directory' }));
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
 
-    expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/ent_okta_1')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/dir_scim_1')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Generate new token' }));
     expect(await screen.findByDisplayValue('scim_rotated_1')).toBeInTheDocument();
 
@@ -667,38 +696,13 @@ describe('OrganizationProfileAccessPanel', () => {
   });
 
   it('verifies domain ownership, creates a draft SSO policy with directory sync, and activates it', async () => {
-    const now = Date.now();
     serve({
-      enterpriseConnections: [
-        {
-          ...oktaConnection,
-          directory: {
-            id: 'dir_scim_1',
-            name: 'Engineering directory',
-            provider: 'okta',
-            enabled: true,
-            paused: false,
-          },
-        },
-      ],
+      enterpriseConnections: [oktaConnection],
       directories: {
-        [oktaConnection.id]: {
-          directory: {
-            object: 'directory',
-            id: 'dir_scim_1',
-            name: 'Engineering directory',
-            enterprise_connection_id: oktaConnection.id,
-            endpoint_url: 'https://scim.clerk.example.com/v2/ent_okta_1',
-            provider: 'okta',
-            enabled: true,
-            group_role_mapping_enabled: false,
-            attribute_mapping: {},
-            credentials_configured: null,
-            api_key: null,
-            created_at: now,
-            updated_at: now,
-          },
-        },
+        dir_scim_1: fakeDirectoryRecord({
+          id: 'dir_scim_1',
+          name: 'Engineering directory',
+        }),
       },
     });
 

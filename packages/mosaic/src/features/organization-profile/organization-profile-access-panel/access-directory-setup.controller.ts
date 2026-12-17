@@ -7,14 +7,8 @@ import { setup } from '../../../machine/setup';
 import type { DoneInvokeEvent } from '../../../machine/types';
 import { useMachine } from '../../../machine/use-machine';
 import { toLocalizableError } from '../../../utils/errors';
-import {
-  directoryProviderLabel,
-  findMatchingSsoConnections,
-  isDirectoryConfigValid,
-  isServiceAccountFile,
-} from './access-connection-setup.utils';
+import { directoryProviderLabel, isDirectoryConfigValid, isServiceAccountFile } from './access-connection-setup.utils';
 import type {
-  AccessConnection,
   ConnectionTestRun,
   DirectoryCreatedConnection,
   DirectoryGroupRoleMapping,
@@ -185,7 +179,7 @@ const directorySetupMachine = createMachine({
           if (!ctx.configured) {
             return Promise.reject(new Error('Directory not configured'));
           }
-          return ctx.onTest(ctx.configured.enterpriseConnectionId);
+          return ctx.onTest(ctx.configured.id);
         },
         {
           onDone: {
@@ -225,7 +219,7 @@ const directorySetupMachine = createMachine({
           if (!ctx.configured) {
             return Promise.reject(new Error('Directory not configured'));
           }
-          return ctx.onSave(ctx.configured.enterpriseConnectionId, ctx.getValues());
+          return ctx.onSave(ctx.configured.id, ctx.getValues());
         },
         {
           onDone: {
@@ -282,24 +276,20 @@ function stepProgressFor(state: DirectorySetupState, includeRoles: boolean): { s
 
 export function useDirectorySetupController({
   model,
-  connections,
   onComplete,
   onClose,
 }: {
   model: DirectorySetupModel;
-  connections: AccessConnection[];
   onComplete?: () => void;
   onClose: () => void;
 }) {
   const m = useMessages('organizationProfile').access.setup;
   const errorText = useErrorText();
-  const initialMatches = findMatchingSsoConnections(connections, 'okta');
 
   const form = useForm<DirectorySetupValues>({
     initialValues: {
       provider: 'okta',
       name: m.providers.samlOkta,
-      enterpriseConnectionId: initialMatches.length === 1 ? (initialMatches[0]?.id ?? '') : '',
       subjectEmail: '',
       serviceAccountFile: null,
       syncGroups: false,
@@ -341,16 +331,10 @@ export function useDirectorySetupController({
 
   const state = snapshot.value;
   const { configured, direction, run, saveError, testError, token } = snapshot.context;
-  const matchingSsoConnections = findMatchingSsoConnections(
-    connections,
-    form.values.provider,
-    configured?.enterpriseConnectionId,
-  );
   const serviceAccountInvalid = form.fields.serviceAccountFile.feedback?.type === 'error';
   const isConfigValid =
     isDirectoryConfigValid(form.values) && !serviceAccountInvalid && !form.fields.serviceAccountFile.isValidating;
-  const stepValid =
-    state === 'provider' ? matchingSsoConnections.length > 0 : state === 'configure' ? isConfigValid : true;
+  const stepValid = state === 'configure' ? isConfigValid : true;
 
   const submitEvent: DirectorySetupEvent = { type: 'SUBMIT', valid: stepValid };
   const configureEvent: DirectorySetupEvent = { type: 'CONFIGURE', valid: isConfigValid };
@@ -359,12 +343,10 @@ export function useDirectorySetupController({
 
   const selectProvider = (provider: DirectorySyncProvider) => {
     const previousDefault = directoryProviderLabel(form.values.provider, m.providers);
-    const nextMatches = findMatchingSsoConnections(connections, provider, configured?.enterpriseConnectionId);
     form.setValue('provider', provider);
     if (!form.values.name.trim() || form.values.name === previousDefault) {
       form.setValue('name', directoryProviderLabel(provider, m.providers));
     }
-    form.setValue('enterpriseConnectionId', nextMatches.length === 1 ? (nextMatches[0]?.id ?? '') : '');
   };
 
   const setGroupRole = (groupId: string, roleKey: string) => {
@@ -404,7 +386,7 @@ export function useDirectorySetupController({
       return;
     }
     void rotateAction.run('rotate', async () => {
-      const nextToken = await model.onRotateToken(configured.enterpriseConnectionId);
+      const nextToken = await model.onRotateToken(configured.id);
       send({ type: 'SET_TOKEN', token: nextToken });
     });
   };
@@ -428,7 +410,6 @@ export function useDirectorySetupController({
     run,
     roles: model.roles,
     defaultRoleName: model.defaultRoleName,
-    matchingSsoConnections,
     ...stepProgressFor(state, canShowRoles),
     isSaved: state === 'saved' || state === 'done',
     pending,

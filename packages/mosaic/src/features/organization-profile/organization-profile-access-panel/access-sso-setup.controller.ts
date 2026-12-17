@@ -113,8 +113,8 @@ const ssoSetupMachine = createMachine({
     creating: {
       invoke: fromPromise(
         ctx => {
-          const { provider, name, domain } = ctx.getValues();
-          return ctx.onCreate({ provider, name: name.trim(), domain });
+          const { provider, name } = ctx.getValues();
+          return ctx.onCreate({ provider, name: name.trim() });
         },
         {
           onDone: [
@@ -404,7 +404,6 @@ export function useSsoSetupController({
     initialValues: {
       provider: 'saml_okta',
       name: m.providers.samlOkta,
-      domain: model.eligibleDomains[0] ?? '',
       mode: 'metadata',
       metadataUrl: '',
       metadataFile: null,
@@ -438,7 +437,7 @@ export function useSsoSetupController({
   const { configured, direction, runs, selectedRunId, saveError, testError, testUrl } = snapshot.context;
   const isOidc = isOidcProvider(form.values.provider);
   const pending = PENDING_STATES.has(state);
-  const isConfigureValid = Boolean(form.values.name.trim() && form.values.domain);
+  const isConfigureValid = Boolean(form.values.name.trim());
   const isMetadataValid = isSsoMetadataValid(form.values);
 
   const stepValid = state === 'configure' ? isConfigureValid : state === 'metadata' ? isMetadataValid : true;
@@ -473,7 +472,6 @@ export function useSsoSetupController({
     direction,
     configured,
     isOidc,
-    eligibleDomains: model.eligibleDomains,
     ...stepProgressFor(state, isOidc),
     isSaved: state === 'saved' || state === 'done',
     pending,

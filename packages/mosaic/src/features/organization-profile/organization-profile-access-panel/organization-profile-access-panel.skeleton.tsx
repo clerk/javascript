@@ -103,18 +103,17 @@ export function AccessPanelSkeleton() {
   );
 }
 
-export function AccessConnectionsTableSkeleton({ label }: { label: string }) {
+export function AccessConnectionsTableSkeleton({ label, loadingMessage }: { label: string; loadingMessage: string }) {
   const m = useMessages('organizationProfile').access;
   return (
     <>
-      <VisuallyHidden role='status'>{m.loadingConnections}</VisuallyHidden>
+      <VisuallyHidden role='status'>{loadingMessage}</VisuallyHidden>
       <Table.Root
         aria-label={label}
         aria-busy
       >
         <Table.Header>
-          <Table.Column width='45%'>{m.connection}</Table.Column>
-          <Table.Column>{m.type}</Table.Column>
+          <Table.Column width='55%'>{m.connection}</Table.Column>
           <Table.Column>{m.status}</Table.Column>
           <Table.Column
             width='3.5rem'
@@ -133,9 +132,6 @@ export function AccessConnectionsTableSkeleton({ label }: { label: string }) {
             <Table.Row key={item.id}>
               <Table.Cell>
                 <Skeleton>{item.name}</Skeleton>
-              </Table.Cell>
-              <Table.Cell>
-                <Skeleton>{item.type}</Skeleton>
               </Table.Cell>
               <Table.Cell>
                 <Skeleton shape='pill'>

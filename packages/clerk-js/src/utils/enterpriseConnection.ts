@@ -15,6 +15,7 @@ export type ToEnterpriseConnectionBodyOptions = {
    * path is authoritative.
    */
   omitOrganizationId?: boolean;
+  omitDomains?: boolean;
 };
 
 /**
@@ -43,7 +44,7 @@ export function toEnterpriseConnectionBody(
   // matching how the backend parses repeated form params. An omitted or empty
   // array is not sent, keeping older callers backwards-compatible.
   const domains = (params as CreateOrganizationEnterpriseConnectionParams).domains;
-  if (domains && domains.length > 0) {
+  if (!options.omitDomains && domains && domains.length > 0) {
     body.domains = domains;
   }
   if (!options.omitOrganizationId) {

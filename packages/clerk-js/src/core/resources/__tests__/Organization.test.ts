@@ -131,31 +131,6 @@ describe('Organization', () => {
             allow_idp_initiated: false,
             force_authn: false,
           },
-          directory: {
-            id: 'dir_123',
-            name: 'Acme Directory',
-            provider: 'okta',
-            enabled: true,
-            paused: false,
-          },
-          created_at: 1234567890,
-          updated_at: 1234567890,
-        },
-        {
-          id: 'ec_456',
-          object: 'enterprise_connection',
-          name: 'Secondary SSO',
-          active: false,
-          allow_organization_account_linking: false,
-          provider: 'saml_microsoft',
-          logo_public_url: null,
-          domains: [],
-          organization_id: ORG_ID,
-          sync_user_attributes: false,
-          disable_additional_identifications: false,
-          custom_attributes: [],
-          oauth_config: null,
-          saml_connection: null,
           created_at: 1234567890,
           updated_at: 1234567890,
         },
@@ -174,26 +149,16 @@ describe('Organization', () => {
         path: `/organizations/${ORG_ID}/enterprise_connections`,
       });
 
-      expect(connections).toHaveLength(2);
+      expect(connections).toHaveLength(1);
       expect(connections[0].name).toBe('Acme Corp SSO');
       expect(connections[0].allowOrganizationAccountLinking).toBe(true);
       expect(connections[0].samlConnection?.idpCertificates).toEqual([
         { certificate: 'MIICertificatePlaceholder', issuedAt: 1672531200000, expiresAt: 1704067200000 },
         { certificate: 'MIINextCertificatePlaceholder', issuedAt: null, expiresAt: null },
       ]);
-      expect(connections[0].directory).toEqual({
-        id: 'dir_123',
-        name: 'Acme Directory',
-        provider: 'okta',
-        enabled: true,
-        paused: false,
-      });
       expect(connections[0].__internal_toSnapshot().saml_connection?.idp_certificates).toEqual(
         enterpriseConnectionsJSON[0].saml_connection?.idp_certificates,
       );
-      expect(connections[0].__internal_toSnapshot().directory).toEqual(enterpriseConnectionsJSON[0].directory);
-      expect(connections[1].directory).toBeNull();
-      expect(connections[1].__internal_toSnapshot().directory).toBeUndefined();
     });
 
     it('creates an enterprise connection without forwarding organization_id in the body', async () => {
@@ -694,6 +659,145 @@ describe('Organization', () => {
 
       const defaultSearch = fetchMock.mock.calls[1][0].search as URLSearchParams;
       expect(defaultSearch.has('status')).toBe(false);
+    });
+  });
+
+  describe('organization sso connections and directories', () => {
+    const ssoConnectionJSON = {
+      object: 'sso_connection' as const,
+      id: 'ent_123',
+      name: 'Okta Workforce',
+      provider: 'saml_okta',
+      active: true,
+      domains: [],
+      organization_id: ORG_ID,
+      logo_public_url: null,
+      created_at: 1000,
+      updated_at: 2000,
+    };
+
+    const directoryJSON = {
+      object: 'directory' as const,
+      id: 'dir_123',
+      name: 'Engineering Directory',
+      organization_id: ORG_ID,
+      sso_connection_id: null,
+      endpoint_url: 'https://scim.example.com/v2/dir_123',
+      provider: 'okta' as const,
+      enabled: true,
+      paused: false,
+      group_role_mapping_enabled: false,
+      attribute_mapping: {},
+      created_at: 1000,
+      updated_at: 2000,
+    };
+
+    it('lists, creates, updates, tests, and deletes SSO connections under /sso_connections', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({ response: { data: [ssoConnectionJSON], total_count: 1 } })
+        .mockResolvedValueOnce({ response: ssoConnectionJSON })
+        .mockResolvedValueOnce({ response: { ...ssoConnectionJSON, name: 'Okta Updated' } })
+        .mockResolvedValueOnce({ response: { url: 'https://clerk.example.com/test' } })
+        .mockResolvedValueOnce({ response: { data: [], total_count: 0 } })
+        .mockResolvedValueOnce({ response: { object: 'sso_connection', id: 'ent_123', deleted: true } });
+      BaseResource._fetch = fetchMock;
+
+      const org = createOrganization();
+
+      const list = await org.getSSOConnections({ initialPage: 2, pageSize: 5 });
+      expect(list.total_count).toBe(1);
+      expect(fetchMock).toHaveBeenNthCalledWith(1, {
+        method: 'GET',
+        path: `/organizations/${ORG_ID}/sso_connections`,
+        search: expect.any(URLSearchParams),
+      });
+      const listSearch = fetchMock.mock.calls[0][0].search as URLSearchParams;
+      expect(listSearch.get('limit')).toBe('5');
+      expect(listSearch.get('offset')).toBe('5');
+
+      await org.createSSOConnection({ provider: 'saml_okta', name: 'Okta Workforce' });
+      expect(fetchMock).toHaveBeenNthCalledWith(2, {
+        method: 'POST',
+        path: `/organizations/${ORG_ID}/sso_connections`,
+        body: { provider: 'saml_okta', name: 'Okta Workforce' },
+      });
+
+      await org.updateSSOConnection('ent_123', { name: 'Okta Updated', active: true });
+      expect(fetchMock).toHaveBeenNthCalledWith(3, {
+        method: 'PATCH',
+        path: `/organizations/${ORG_ID}/sso_connections/ent_123`,
+        body: { name: 'Okta Updated', active: true },
+      });
+
+      const testRun = await org.createSSOConnectionTestRun('ent_123');
+      expect(testRun.url).toBe('https://clerk.example.com/test');
+      expect(fetchMock).toHaveBeenNthCalledWith(4, {
+        method: 'POST',
+        path: `/organizations/${ORG_ID}/sso_connections/ent_123/test_runs`,
+      });
+
+      await org.getSSOConnectionTestRuns('ent_123', { initialPage: 1, pageSize: 10 });
+      expect(fetchMock).toHaveBeenNthCalledWith(5, {
+        method: 'GET',
+        path: `/organizations/${ORG_ID}/sso_connections/ent_123/test_runs`,
+        search: expect.any(URLSearchParams),
+      });
+      const runsSearch = fetchMock.mock.calls[4][0].search as URLSearchParams;
+      expect(runsSearch.get('limit')).toBe('10');
+      expect(runsSearch.get('offset')).toBe('0');
+
+      await org.deleteSSOConnection('ent_123');
+      expect(fetchMock).toHaveBeenNthCalledWith(6, {
+        method: 'DELETE',
+        path: `/organizations/${ORG_ID}/sso_connections/ent_123`,
+      });
+    });
+
+    it('lists, fetches, and creates directories under /directories with directory-id routing', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({ response: { data: [directoryJSON], total_count: 1 } })
+        .mockResolvedValueOnce({ response: directoryJSON })
+        .mockResolvedValueOnce({ response: { ...directoryJSON, api_key: 'scim_secret' } })
+        .mockResolvedValueOnce({ response: { ...directoryJSON, enabled: false } });
+      BaseResource._fetch = fetchMock;
+
+      const org = createOrganization();
+
+      const page = await org.getDirectories({ initialPage: 2, pageSize: 5 });
+      expect(page.total_count).toBe(1);
+      expect(page.data[0].id).toBe('dir_123');
+      expect(fetchMock).toHaveBeenNthCalledWith(1, {
+        method: 'GET',
+        path: `/organizations/${ORG_ID}/directories`,
+        search: expect.any(URLSearchParams),
+      });
+      const dirSearch = fetchMock.mock.calls[0][0].search as URLSearchParams;
+      expect(dirSearch.get('limit')).toBe('5');
+      expect(dirSearch.get('offset')).toBe('5');
+
+      const fetched = await org.getDirectory('dir_123');
+      expect(fetched.id).toBe('dir_123');
+      expect(fetchMock).toHaveBeenNthCalledWith(2, {
+        method: 'GET',
+        path: `/organizations/${ORG_ID}/directories/dir_123`,
+      });
+
+      const created = await org.createDirectory({ provider: 'okta', name: 'Engineering Directory' });
+      expect(created.apiKey).toBe('scim_secret');
+      expect(fetchMock).toHaveBeenNthCalledWith(3, {
+        method: 'POST',
+        path: `/organizations/${ORG_ID}/directories`,
+        body: { provider: 'okta', name: 'Engineering Directory' },
+      });
+
+      await created.update({ enabled: false });
+      expect(fetchMock).toHaveBeenNthCalledWith(4, {
+        method: 'PATCH',
+        path: `/organizations/${ORG_ID}/directories/dir_123`,
+        body: { enabled: false },
+      });
     });
   });
 });

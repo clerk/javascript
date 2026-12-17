@@ -1,8 +1,9 @@
 import { ClerkRuntimeError } from '@clerk/shared/error';
 import {
   __experimental_useOrganizationAccessPolicies,
+  __internal_useOrganizationDirectories,
   __internal_useOrganizationDomains,
-  __internal_useOrganizationEnterpriseConnections,
+  __internal_useOrganizationSSOConnections,
   useOrganization,
   useSession,
 } from '@clerk/shared/react';
@@ -19,10 +20,13 @@ import { useOrganizationRolesQuery } from '../../../queries/use-organization-rol
 import { ORGANIZATION_PERMISSIONS } from '../../../utils/permissions';
 import { isOidcProvider } from './access-connection-setup.utils';
 import type {
-  AccessConnection,
+  AccessDirectoryConnection,
+  AccessDirectoryConnectionListPage,
   AccessPanelModel,
   AccessPolicy,
   AccessPolicyListPage,
+  AccessSsoConnection,
+  AccessSsoConnectionListPage,
   DirectoryCreatedConnection,
   DirectoryRoleOption,
   EmailPolicyEnrollmentMode,
@@ -81,41 +85,66 @@ function toPolicyPage(
   };
 }
 
-function toConnections(
-  connections: EnterpriseConnectionResource[],
-  {
-    canConfigureSso,
-    canConfigureDirectorySync,
-  }: {
-    canConfigureSso: boolean;
-    canConfigureDirectorySync: boolean;
-  },
-): AccessConnection[] {
-  const items: AccessConnection[] = [];
-  for (const connection of connections) {
-    items.push({
-      kind: 'sso',
-      id: connection.id,
-      name: connection.name,
-      provider: connection.provider,
-      active: connection.active,
-      logoPublicUrl: connection.logoPublicUrl,
-      canManage: canConfigureSso,
-    });
-    if (connection.directory) {
-      items.push({
-        kind: 'directory',
-        id: connection.directory.id,
-        enterpriseConnectionId: connection.id,
-        name: connection.directory.name,
-        provider: connection.directory.provider,
-        enabled: connection.directory.enabled,
-        paused: connection.directory.paused,
-        canManage: canConfigureDirectorySync,
-      });
-    }
-  }
-  return items;
+function toSsoConnection(connection: EnterpriseConnectionResource, canManage: boolean): AccessSsoConnection {
+  return {
+    kind: 'sso',
+    id: connection.id,
+    name: connection.name,
+    provider: connection.provider,
+    active: connection.active,
+    logoPublicUrl: connection.logoPublicUrl,
+    canManage,
+  };
+}
+
+function toSsoConnectionPage(
+  query: ReturnType<typeof __internal_useOrganizationSSOConnections>,
+  canManage: boolean,
+): AccessSsoConnectionListPage {
+  return {
+    items: query.data.map(connection => toSsoConnection(connection, canManage)),
+    page: query.page,
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    totalCount: query.count,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    onPageChange: query.fetchPage,
+    onRetry: () => {
+      void query.revalidate();
+    },
+  };
+}
+
+function toDirectoryConnection(directory: DirectorySyncResource, canManage: boolean): AccessDirectoryConnection {
+  return {
+    kind: 'directory',
+    id: directory.id,
+    name: directory.name,
+    provider: directory.provider,
+    enabled: directory.enabled,
+    paused: directory.paused,
+    canManage,
+  };
+}
+
+function toDirectoryPage(
+  query: ReturnType<typeof __internal_useOrganizationDirectories>,
+  canManage: boolean,
+): AccessDirectoryConnectionListPage {
+  return {
+    items: query.data.map(directory => toDirectoryConnection(directory, canManage)),
+    page: query.page,
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    totalCount: query.count,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    onPageChange: query.fetchPage,
+    onRetry: () => {
+      void query.revalidate();
+    },
+  };
 }
 
 export function toCreatedSso(connection: EnterpriseConnectionResource): SsoCreatedConnection {
@@ -124,7 +153,6 @@ export function toCreatedSso(connection: EnterpriseConnectionResource): SsoCreat
     // eslint-disable-next-line typescript/consistent-type-assertions -- EnterpriseConnectionResource.provider is typed as string on the shared type.
     provider: connection.provider as OrganizationEnterpriseConnectionProvider,
     name: connection.name,
-    domains: connection.domains,
     acsUrl: connection.samlConnection?.acsUrl,
     spEntityId: connection.samlConnection?.spEntityId,
     redirectUri: connection.oauthConfig?.redirectUri,
@@ -160,7 +188,6 @@ export function toManageSso(connection: EnterpriseConnectionResource): SsoManage
 export function toCreatedDirectory(directory: DirectorySyncResource): DirectoryCreatedConnection {
   return {
     id: directory.id,
-    enterpriseConnectionId: directory.enterpriseConnectionId,
     provider: directory.provider,
     name: directory.name,
     endpointUrl: directory.endpointUrl,
@@ -192,35 +219,6 @@ export function getOwnedDomains({
   }
 
   return owned;
-}
-
-export function getEligibleDomains({
-  domains,
-  policies,
-  connections,
-}: {
-  domains: OrganizationDomainResource[];
-  policies: OrganizationAccessPolicyResource[];
-  connections: EnterpriseConnectionResource[];
-}): string[] {
-  const taken = new Set(connections.flatMap(connection => connection.domains.map(domain => domain.toLowerCase())));
-  const candidates = [
-    ...domains.filter(domain => domain.ownershipVerification?.status === 'verified').map(domain => domain.name),
-    ...policies.flatMap(policy => policy.domains.filter(domain => domain.ownershipVerified).map(domain => domain.name)),
-  ];
-  const seen = new Set<string>();
-  const eligible: string[] = [];
-
-  for (const candidate of candidates) {
-    const normalized = candidate.trim().toLowerCase();
-    if (!normalized || seen.has(normalized) || taken.has(normalized)) {
-      continue;
-    }
-    seen.add(normalized);
-    eligible.push(normalized);
-  }
-
-  return eligible;
 }
 
 export function getEnabledEmailEnrollmentModes(
@@ -316,9 +314,16 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
     enabled: canAccess && canReadPolicies,
   });
 
-  const enterpriseConnections = __internal_useOrganizationEnterpriseConnections({
-    enabled: canAccess,
-    keepPreviousData: false,
+  const ssoConnections = __internal_useOrganizationSSOConnections({
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    keepPreviousData: true,
+    enabled: canAccess && canConfigureSso,
+  });
+
+  const directories = __internal_useOrganizationDirectories({
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    keepPreviousData: true,
+    enabled: canAccess && canConfigureDirectorySync,
   });
 
   __internal_useOrganizationDomains({
@@ -330,8 +335,6 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
   useOrganizationRolesQuery({
     enabled: canAccess && canConfigureDirectorySync && canManageRoles,
   });
-
-  const connectionResources = enterpriseConnections.data ?? [];
 
   if (!isLoaded || (canAccess && canReadPolicies && activePolicies.isLoading)) {
     return { status: 'loading' };
@@ -349,25 +352,16 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
       canReadPolicies,
       activePolicies: toPolicyPage(activePolicies, policyPermissions),
       draftPolicies: toPolicyPage(draftPolicies, policyPermissions),
-      connections: {
-        items: toConnections(connectionResources, {
-          canConfigureSso,
-          canConfigureDirectorySync,
-        }),
-        isLoading: enterpriseConnections.isLoading,
-        isError: Boolean(enterpriseConnections.error) && !enterpriseConnections.data,
-        onRetry: () => {
-          void enterpriseConnections.revalidate();
-        },
-      },
+      ssoConnections: toSsoConnectionPage(ssoConnections, canConfigureSso),
+      directories: toDirectoryPage(directories, canConfigureDirectorySync),
     },
     capabilities: {
       canManagePolicy: (canManageDomains || canConfigureSso) && typeof organization.createAccessPolicy === 'function',
-      canSetupSso: canConfigureSso && typeof organization.createEnterpriseConnection === 'function',
-      canManageSso: canConfigureSso && typeof organization.updateEnterpriseConnection === 'function',
-      canSetupDirectory: canConfigureDirectorySync && typeof organization.createDirectorySync === 'function',
-      canManageDirectory: canConfigureDirectorySync && typeof organization.getDirectorySync === 'function',
+      canSetupSso: canConfigureSso && typeof organization.createSSOConnection === 'function',
+      canManageSso: canConfigureSso && typeof organization.updateSSOConnection === 'function',
+      canSetupDirectory: canConfigureDirectorySync && typeof organization.createDirectory === 'function',
+      canManageDirectory: canConfigureDirectorySync && typeof organization.getDirectory === 'function',
     },
-    ssoManageConnections: connectionResources.map(toManageSso),
+    ssoManageConnections: ssoConnections.data.map(toManageSso),
   };
 }

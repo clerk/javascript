@@ -36,7 +36,6 @@ export function useManageSsoController({ model, onBack }: { model: SsoManageScre
   const initialValues: ManageSsoFormValues = {
     provider: connection.provider,
     name: connection.name,
-    domain: connection.domains[0] ?? '',
     mode: connection.mode,
     metadataUrl: connection.metadataUrl,
     metadataFile: null,
@@ -150,7 +149,6 @@ export function useManageDirectoryController({
     initialValues: {
       provider: snapshot.directory.provider,
       name: snapshot.directory.name,
-      enterpriseConnectionId: snapshot.directory.enterpriseConnectionId,
       subjectEmail: '',
       serviceAccountFile: null,
       syncGroups: snapshot.syncGroups,

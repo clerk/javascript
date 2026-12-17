@@ -2,10 +2,12 @@ import { AccessPanelContent } from '@clerk/mosaic/features/organization-profile/
 import { AccessPanelSkeleton } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.skeleton';
 import type {
   AccessConnection,
+  AccessDirectoryConnection,
   AccessPanelData,
   AccessPolicy,
   AccessPolicyFormValues,
   AccessPolicyStatus,
+  AccessSsoConnection,
   ConnectionTestRun,
   DirectoryGroupRoleMapping,
   DirectoryManageModel,
@@ -33,7 +35,7 @@ export const meta: StoryMeta = {
 
 const noop = () => {};
 
-const connections: AccessConnection[] = [
+const ssoConnections: AccessSsoConnection[] = [
   {
     kind: 'sso',
     id: 'ent_okta_1',
@@ -41,16 +43,6 @@ const connections: AccessConnection[] = [
     provider: 'saml_okta',
     active: true,
     logoPublicUrl: null,
-    canManage: true,
-  },
-  {
-    kind: 'directory',
-    id: 'dir_scim_1',
-    enterpriseConnectionId: 'ent_okta_1',
-    name: 'Engineering directory',
-    provider: 'okta',
-    enabled: true,
-    paused: false,
     canManage: true,
   },
   {
@@ -72,22 +64,46 @@ const connections: AccessConnection[] = [
     canManage: true,
   },
   {
-    kind: 'directory',
-    id: 'dir_google_1',
-    enterpriseConnectionId: 'ent_google_1',
-    name: 'Google Workspace directory',
-    provider: 'google',
-    enabled: true,
-    paused: true,
-    canManage: true,
-  },
-  {
     kind: 'sso',
     id: 'ent_oidc_1',
     name: 'Custom OIDC',
     provider: 'oidc_custom',
     active: true,
     logoPublicUrl: null,
+    canManage: true,
+  },
+];
+
+const directoryConnections: AccessDirectoryConnection[] = [
+  {
+    kind: 'directory',
+    id: 'dir_scim_1',
+    name: 'Engineering directory',
+    provider: 'okta',
+    enabled: true,
+    paused: false,
+    canManage: true,
+  },
+  {
+    kind: 'directory',
+    id: 'dir_google_1',
+    name: 'Google Workspace directory',
+    provider: 'google',
+    enabled: true,
+    paused: true,
+    canManage: true,
+  },
+];
+
+const extraDirectoryConnections: AccessDirectoryConnection[] = [
+  ...directoryConnections,
+  {
+    kind: 'directory',
+    id: 'dir_entra_1',
+    name: 'Entra ID directory',
+    provider: 'entra',
+    enabled: false,
+    paused: false,
     canManage: true,
   },
 ];
@@ -212,8 +228,10 @@ const extraDraftPolicies: AccessPolicy[] = [
 ];
 
 function useStorySetupModels(
-  items: AccessConnection[],
-  setItems: Dispatch<SetStateAction<AccessConnection[]>>,
+  ssoItems: AccessSsoConnection[],
+  setSsoItems: Dispatch<SetStateAction<AccessSsoConnection[]>>,
+  directoryItems: AccessDirectoryConnection[],
+  setDirectoryItems: Dispatch<SetStateAction<AccessDirectoryConnection[]>>,
 ): {
   ssoSetup: SsoSetupModel;
   ssoManage: SsoManageModel;
@@ -231,7 +249,7 @@ function useStorySetupModels(
       }
     >
   >({
-    ent_okta_1: {
+    dir_scim_1: {
       syncGroups: true,
       roleMappings: [
         { groupId: 'grp_leads', roleKey: 'org:admin' },
@@ -239,7 +257,7 @@ function useStorySetupModels(
       ],
       credentialsConfigured: null,
     },
-    ent_google_1: {
+    dir_google_1: {
       syncGroups: true,
       roleMappings: [
         { groupId: 'grp_leads', roleKey: 'org:admin' },
@@ -253,7 +271,6 @@ function useStorySetupModels(
       id: 'ent_okta_1',
       provider: 'saml_okta',
       name: 'Okta Workforce',
-      domains: ['acme.com'],
       acsUrl: 'https://clerk.acme.com/v1/saml/acs/ent_okta_1',
       spEntityId: 'https://clerk.acme.com/v1/saml/metadata/ent_okta_1',
       active: true,
@@ -270,7 +287,6 @@ function useStorySetupModels(
       id: 'ent_entra_1',
       provider: 'saml_microsoft',
       name: 'Microsoft Entra ID',
-      domains: ['staging.acme.com'],
       acsUrl: 'https://clerk.acme.com/v1/saml/acs/ent_entra_1',
       spEntityId: 'https://clerk.acme.com/v1/saml/metadata/ent_entra_1',
       active: false,
@@ -287,7 +303,6 @@ function useStorySetupModels(
       id: 'ent_google_1',
       provider: 'saml_google',
       name: 'Google Workspace',
-      domains: ['google.acme.com'],
       acsUrl: 'https://clerk.acme.com/v1/saml/acs/ent_google_1',
       spEntityId: 'https://clerk.acme.com/v1/saml/metadata/ent_google_1',
       active: true,
@@ -304,7 +319,6 @@ function useStorySetupModels(
       id: 'ent_oidc_1',
       provider: 'oidc_custom',
       name: 'Custom OIDC',
-      domains: ['eu.acme.com'],
       redirectUri: 'https://clerk.acme.com/v1/oauth_callback/ent_oidc_1',
       active: true,
       mode: 'metadata',
@@ -319,14 +333,12 @@ function useStorySetupModels(
   ]);
 
   const ssoSetup: SsoSetupModel = {
-    eligibleDomains: ['acme-corp.com', 'subsidiary.acme.com'],
-    onCreate: ({ provider, name, domain }) => {
-      const id = `ent_story_${items.length + 1}`;
+    onCreate: ({ provider, name }) => {
+      const id = `ent_story_${ssoItems.length + 1}`;
       const created: SsoManageConnection = {
         id,
         provider,
         name,
-        domains: [domain],
         acsUrl: `https://clerk.acme.com/v1/saml/acs/${id}`,
         spEntityId: `https://clerk.acme.com/v1/saml/metadata/${id}`,
         redirectUri: `https://clerk.acme.com/v1/oauth_callback/${id}`,
@@ -341,7 +353,7 @@ function useStorySetupModels(
         clientId: '',
       };
       setSsoDetails(prev => [...prev, created]);
-      setItems(prev => [
+      setSsoItems(prev => [
         ...prev,
         { kind: 'sso', id, name, provider, active: false, logoPublicUrl: null, canManage: true },
       ]);
@@ -352,12 +364,11 @@ function useStorySetupModels(
         id,
         provider: values.provider,
         name: values.name,
-        domains: [values.domain],
         acsUrl: `https://clerk.acme.com/v1/saml/acs/${id}`,
         spEntityId: `https://clerk.acme.com/v1/saml/metadata/${id}`,
         redirectUri: `https://clerk.acme.com/v1/oauth_callback/${id}`,
       }),
-    onStartTest: id => Promise.resolve(`https://clerk.acme.com/v1/enterprise_connections/${id}/test`),
+    onStartTest: id => Promise.resolve(`https://clerk.acme.com/v1/sso_connections/${id}/test`),
     onGetTestRuns: (id): Promise<ConnectionTestRun[]> => {
       const nextCount = (ssoRefreshCounts[id] ?? 0) + 1;
       setSsoRefreshCounts(prev => ({ ...prev, [id]: nextCount }));
@@ -386,7 +397,7 @@ function useStorySetupModels(
       ]);
     },
     onEnable: id => {
-      setItems(prev => prev.map(item => (item.kind === 'sso' && item.id === id ? { ...item, active: true } : item)));
+      setSsoItems(prev => prev.map(item => (item.id === id ? { ...item, active: true } : item)));
       return Promise.resolve();
     },
   };
@@ -399,37 +410,29 @@ function useStorySetupModels(
     defaultRoleName: 'Member',
     canManageRoles: true,
     onConfigure: values => {
-      const id = `dir_story_${items.length + 1}`;
-      const createdDirectory: AccessConnection = {
+      const id = `dir_story_${directoryItems.length + 1}`;
+      const createdDirectory: AccessDirectoryConnection = {
         kind: 'directory',
         id,
-        enterpriseConnectionId: values.enterpriseConnectionId,
         name: values.name,
         provider: values.provider,
         enabled: false,
         paused: false,
         canManage: true,
       };
-      setItems(prev => {
-        const parentIndex = prev.findIndex(item => item.kind === 'sso' && item.id === values.enterpriseConnectionId);
-        if (parentIndex === -1) {
-          return [...prev, createdDirectory];
-        }
-        return [...prev.slice(0, parentIndex + 1), createdDirectory, ...prev.slice(parentIndex + 1)];
-      });
+      setDirectoryItems(prev => [...prev, createdDirectory]);
       return Promise.resolve({
         id,
-        enterpriseConnectionId: values.enterpriseConnectionId,
         provider: values.provider,
         name: values.name,
-        endpointUrl: `https://scim.clerk.acme.com/v2/${values.enterpriseConnectionId}`,
+        endpointUrl: `https://scim.clerk.acme.com/v2/${id}`,
         apiKey: values.provider === 'google' ? null : 'scim_live_demo_token_8a9f2c',
       });
     },
     onRotateToken: () => Promise.resolve('scim_live_rotated_token_4d2e1b'),
-    onTest: enterpriseConnectionId =>
+    onTest: directoryId =>
       Promise.resolve({
-        id: `dir_test_${enterpriseConnectionId}`,
+        id: `dir_test_${directoryId}`,
         status: 'success',
         createdAt: Date.UTC(2026, 2, 16, 17, 10),
         email: 'ada@acme-corp.com',
@@ -446,21 +449,15 @@ function useStorySetupModels(
           { groupId: 'grp_eng', roleKey: 'org:member' },
         ],
       }),
-    onSave: (enterpriseConnectionId, values) => {
-      setItems(prev =>
-        prev.map(item =>
-          item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId
-            ? { ...item, enabled: true }
-            : item,
-        ),
-      );
+    onSave: (directoryId, values) => {
+      setDirectoryItems(prev => prev.map(item => (item.id === directoryId ? { ...item, enabled: true } : item)));
       setDirectoryDetails(prev => ({
         ...prev,
-        [enterpriseConnectionId]: {
+        [directoryId]: {
           syncGroups: values.syncGroups,
           roleMappings: values.roleMappings,
           credentialsConfigured:
-            values.provider === 'google' ? true : (prev[enterpriseConnectionId]?.credentialsConfigured ?? null),
+            values.provider === 'google' ? true : (prev[directoryId]?.credentialsConfigured ?? null),
         },
       }));
       return Promise.resolve();
@@ -519,10 +516,8 @@ function useStorySetupModels(
             : item,
         ),
       );
-      setItems(prev =>
-        prev.map(item =>
-          item.kind === 'sso' && item.id === id ? { ...item, name: values.name, active: values.active } : item,
-        ),
+      setSsoItems(prev =>
+        prev.map(item => (item.id === id ? { ...item, name: values.name, active: values.active } : item)),
       );
       return Promise.resolve();
     },
@@ -532,18 +527,7 @@ function useStorySetupModels(
     },
     onDelete: id => {
       setSsoDetails(prev => prev.filter(item => item.id !== id));
-      setItems(prev =>
-        prev.filter(
-          item =>
-            !(item.kind === 'sso' && item.id === id) &&
-            !(item.kind === 'directory' && item.enterpriseConnectionId === id),
-        ),
-      );
-      setDirectoryDetails(prev => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
+      setSsoItems(prev => prev.filter(item => item.id !== id));
       return Promise.resolve();
     },
   };
@@ -552,24 +536,21 @@ function useStorySetupModels(
     roles: directorySetup.roles,
     defaultRoleName: directorySetup.defaultRoleName,
     canManageRoles: true,
-    getSnapshot: enterpriseConnectionId => {
-      const existing = items.find(
-        item => item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId,
-      );
-      const provider = existing?.kind === 'directory' ? existing.provider : 'okta';
-      const details = directoryDetails[enterpriseConnectionId];
+    getSnapshot: directoryId => {
+      const existing = directoryItems.find(item => item.id === directoryId);
+      const provider = existing?.provider ?? 'okta';
+      const details = directoryDetails[directoryId];
       return {
         status: 'ready',
         snapshot: {
           directory: {
-            id: existing?.id ?? `dir_${enterpriseConnectionId}`,
-            enterpriseConnectionId,
+            id: existing?.id ?? directoryId,
             provider,
             name: existing?.name ?? 'Engineering directory',
-            endpointUrl: `https://scim.clerk.acme.com/v2/${enterpriseConnectionId}`,
+            endpointUrl: `https://scim.clerk.acme.com/v2/${directoryId}`,
             apiKey: null,
           },
-          enabled: existing?.kind === 'directory' ? existing.enabled : true,
+          enabled: existing ? existing.enabled : true,
           syncGroups: details?.syncGroups ?? true,
           credentialsConfigured: details?.credentialsConfigured ?? (provider === 'google' ? true : null),
           groups: [
@@ -583,7 +564,7 @@ function useStorySetupModels(
             { groupId: 'grp_eng', roleKey: 'org:member' },
           ],
           testRun: {
-            id: `dir_test_${enterpriseConnectionId}`,
+            id: `dir_test_${directoryId}`,
             status: 'success',
             createdAt: Date.UTC(2026, 2, 16, 17, 10),
             email: 'ada@acme-corp.com',
@@ -594,12 +575,12 @@ function useStorySetupModels(
       };
     },
     onRotateToken: directorySetup.onRotateToken,
-    onSetCredentials: enterpriseConnectionId => {
+    onSetCredentials: directoryId => {
       setDirectoryDetails(prev => ({
         ...prev,
-        [enterpriseConnectionId]: {
-          syncGroups: prev[enterpriseConnectionId]?.syncGroups ?? true,
-          roleMappings: prev[enterpriseConnectionId]?.roleMappings ?? [],
+        [directoryId]: {
+          syncGroups: prev[directoryId]?.syncGroups ?? true,
+          roleMappings: prev[directoryId]?.roleMappings ?? [],
           credentialsConfigured: true,
         },
       }));
@@ -608,32 +589,26 @@ function useStorySetupModels(
     onTest: async id => {
       await directorySetup.onTest(id);
     },
-    onSave: (enterpriseConnectionId, values) => {
-      setItems(prev =>
-        prev.map(item =>
-          item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId
-            ? { ...item, enabled: values.enabled }
-            : item,
-        ),
+    onSave: (directoryId, values) => {
+      setDirectoryItems(prev =>
+        prev.map(item => (item.id === directoryId ? { ...item, enabled: values.enabled } : item)),
       );
       setDirectoryDetails(prev => ({
         ...prev,
-        [enterpriseConnectionId]: {
+        [directoryId]: {
           syncGroups: values.syncGroups,
           roleMappings: values.roleMappings,
           credentialsConfigured:
-            prev[enterpriseConnectionId]?.credentialsConfigured ?? (values.provider === 'google' ? true : null),
+            prev[directoryId]?.credentialsConfigured ?? (values.provider === 'google' ? true : null),
         },
       }));
       return Promise.resolve();
     },
-    onDelete: enterpriseConnectionId => {
-      setItems(prev =>
-        prev.filter(item => !(item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId)),
-      );
+    onDelete: directoryId => {
+      setDirectoryItems(prev => prev.filter(item => item.id !== directoryId));
       setDirectoryDetails(prev => {
         const next = { ...prev };
-        delete next[enterpriseConnectionId];
+        delete next[directoryId];
         return next;
       });
       return Promise.resolve();
@@ -658,7 +633,20 @@ const baseData: AccessPanelData = {
     totalCount: draftPolicies.length,
     onPageChange: noop,
   },
-  connections: { items: connections },
+  ssoConnections: {
+    items: ssoConnections,
+    page: 1,
+    pageSize: 10,
+    totalCount: ssoConnections.length,
+    onPageChange: noop,
+  },
+  directories: {
+    items: directoryConnections,
+    page: 1,
+    pageSize: 10,
+    totalCount: directoryConnections.length,
+    onPageChange: noop,
+  },
   onAddPolicy: noop,
   onManagePolicy: noop,
 };
@@ -786,11 +774,23 @@ function useStoryPolicyModel(
 }
 
 export function Default() {
-  const [items, setItems] = useState<AccessConnection[]>([]);
+  const [ssoItems, setSsoItems] = useState<AccessSsoConnection[]>([]);
+  const [directoryItems, setDirectoryItems] = useState<AccessDirectoryConnection[]>([]);
   const [activeList, setActiveList] = useState<AccessPolicy[]>([defaultPolicy]);
   const [draftList, setDraftList] = useState<AccessPolicy[]>([]);
-  const { ssoSetup, ssoManage, directorySetup, directoryManage } = useStorySetupModels(items, setItems);
-  const policyManage = useStoryPolicyModel(items, activeList, setActiveList, draftList, setDraftList);
+  const { ssoSetup, ssoManage, directorySetup, directoryManage } = useStorySetupModels(
+    ssoItems,
+    setSsoItems,
+    directoryItems,
+    setDirectoryItems,
+  );
+  const policyManage = useStoryPolicyModel(
+    [...ssoItems, ...directoryItems],
+    activeList,
+    setActiveList,
+    draftList,
+    setDraftList,
+  );
 
   return (
     <AccessPanelContent
@@ -809,7 +809,20 @@ export function Default() {
           totalCount: draftList.length,
           onPageChange: noop,
         },
-        connections: { items },
+        ssoConnections: {
+          items: ssoItems,
+          page: 1,
+          pageSize: 10,
+          totalCount: ssoItems.length,
+          onPageChange: noop,
+        },
+        directories: {
+          items: directoryItems,
+          page: 1,
+          pageSize: 10,
+          totalCount: directoryItems.length,
+          onPageChange: noop,
+        },
         policyManage,
         ssoSetup,
         ssoManage,
@@ -824,6 +837,8 @@ export function Paginated() {
   const pageSize = 2;
   const [activePage, setActivePage] = useState(1);
   const [draftPage, setDraftPage] = useState(1);
+  const [ssoPage, setSsoPage] = useState(1);
+  const [directoryPage, setDirectoryPage] = useState(1);
 
   return (
     <AccessPanelContent
@@ -843,18 +858,58 @@ export function Paginated() {
           totalCount: extraDraftPolicies.length,
           onPageChange: setDraftPage,
         },
+        ssoConnections: {
+          items: ssoConnections.slice((ssoPage - 1) * pageSize, ssoPage * pageSize),
+          page: ssoPage,
+          pageSize,
+          totalCount: ssoConnections.length,
+          onPageChange: setSsoPage,
+        },
+        directories: {
+          items: extraDirectoryConnections.slice((directoryPage - 1) * pageSize, directoryPage * pageSize),
+          page: directoryPage,
+          pageSize,
+          totalCount: extraDirectoryConnections.length,
+          onPageChange: setDirectoryPage,
+        },
       }}
     />
   );
 }
 
 export function ConnectionsTab() {
-  const [items, setItems] = useState(connections);
-  const { ssoSetup, ssoManage, directorySetup, directoryManage } = useStorySetupModels(items, setItems);
+  const [ssoItems, setSsoItems] = useState(ssoConnections);
+  const [directoryItems, setDirectoryItems] = useState(directoryConnections);
+  const { ssoSetup, ssoManage, directorySetup, directoryManage } = useStorySetupModels(
+    ssoItems,
+    setSsoItems,
+    directoryItems,
+    setDirectoryItems,
+  );
 
   return (
     <AccessPanelContent
-      data={{ ...baseData, connections: { items }, ssoSetup, ssoManage, directorySetup, directoryManage }}
+      data={{
+        ...baseData,
+        ssoConnections: {
+          items: ssoItems,
+          page: 1,
+          pageSize: 10,
+          totalCount: ssoItems.length,
+          onPageChange: noop,
+        },
+        directories: {
+          items: directoryItems,
+          page: 1,
+          pageSize: 10,
+          totalCount: directoryItems.length,
+          onPageChange: noop,
+        },
+        ssoSetup,
+        ssoManage,
+        directorySetup,
+        directoryManage,
+      }}
       defaultTab='connections'
     />
   );
@@ -866,7 +921,8 @@ export function ReadOnly() {
       data={{
         activePolicies: baseData.activePolicies,
         draftPolicies: baseData.draftPolicies,
-        connections: baseData.connections,
+        ssoConnections: baseData.ssoConnections,
+        directories: baseData.directories,
       }}
     />
   );
@@ -889,7 +945,18 @@ export function Empty() {
           pageSize: 10,
           totalCount: 0,
         },
-        connections: { items: [] },
+        ssoConnections: {
+          items: [],
+          page: 1,
+          pageSize: 10,
+          totalCount: 0,
+        },
+        directories: {
+          items: [],
+          page: 1,
+          pageSize: 10,
+          totalCount: 0,
+        },
       }}
     />
   );
@@ -914,8 +981,13 @@ export function Errors() {
           isError: true,
           onRetry: noop,
         },
-        connections: {
-          ...baseData.connections,
+        ssoConnections: {
+          ...baseData.ssoConnections,
+          isError: true,
+          onRetry: noop,
+        },
+        directories: {
+          ...baseData.directories,
           isError: true,
           onRetry: noop,
         },

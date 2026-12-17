@@ -3,9 +3,11 @@ import type {
   ClerkPaginatedResponse,
   ClerkResourceReloadParams,
   CreateDirectorySyncParams,
+  CreateOrganizationDirectoryParams,
   CreateOrganizationDomainParams,
   CreateOrganizationEnterpriseConnectionParams,
   CreateOrganizationParams,
+  CreateOrganizationSSOConnectionParams,
   DeletedObjectJSON,
   DeletedObjectResource,
   DirectorySyncJSON,
@@ -23,6 +25,8 @@ import type {
   GetInvitationsParams,
   GetMembershipRequestParams,
   GetMemberships,
+  GetOrganizationDirectoriesParams,
+  GetOrganizationSSOConnectionsParams,
   GetRolesParams,
   InviteMemberParams,
   InviteMembersParams,
@@ -45,6 +49,7 @@ import type {
   UpdateMembershipParams,
   UpdateOrganizationEnterpriseConnectionParams,
   UpdateOrganizationParams,
+  UpdateOrganizationSSOConnectionParams,
 } from '@clerk/shared/types';
 
 import { convertPageToOffsetSearchParams } from '../../utils/convertPageToOffsetSearchParams';
@@ -313,6 +318,143 @@ export class Organization extends BaseResource implements OrganizationResource {
       total_count: payload?.total_count ?? 0,
       data: (payload?.data ?? []).map((row: EnterpriseConnectionTestRunJSON) => new EnterpriseConnectionTestRun(row)),
     };
+  };
+
+  getSSOConnections = async (
+    params?: GetOrganizationSSOConnectionsParams,
+  ): Promise<ClerkPaginatedResponse<EnterpriseConnectionResource>> => {
+    const res = await BaseResource._fetch({
+      path: `/organizations/${encodeURIComponent(this.id)}/sso_connections`,
+      method: 'GET',
+      search: convertPageToOffsetSearchParams(params),
+    });
+
+    const payload = res?.response as unknown as ClerkPaginatedResponse<EnterpriseConnectionJSON> | undefined;
+
+    return {
+      total_count: payload?.total_count ?? 0,
+      data: (payload?.data ?? []).map(connection => new EnterpriseConnection(connection)),
+    };
+  };
+
+  createSSOConnection = async (
+    params: CreateOrganizationSSOConnectionParams,
+  ): Promise<EnterpriseConnectionResource> => {
+    const json = (
+      await BaseResource._fetch<EnterpriseConnectionJSON>({
+        path: `/organizations/${encodeURIComponent(this.id)}/sso_connections`,
+        method: 'POST',
+        body: toEnterpriseConnectionBody(params, { omitOrganizationId: true, omitDomains: true }) as any,
+      })
+    )?.response as unknown as EnterpriseConnectionJSON;
+
+    return new EnterpriseConnection(json);
+  };
+
+  updateSSOConnection = async (
+    ssoConnectionId: string,
+    params: UpdateOrganizationSSOConnectionParams,
+  ): Promise<EnterpriseConnectionResource> => {
+    const json = (
+      await BaseResource._fetch<EnterpriseConnectionJSON>({
+        path: `/organizations/${encodeURIComponent(this.id)}/sso_connections/${encodeURIComponent(ssoConnectionId)}`,
+        method: 'PATCH',
+        body: toEnterpriseConnectionBody(params, { omitOrganizationId: true, omitDomains: true }) as any,
+      })
+    )?.response as unknown as EnterpriseConnectionJSON;
+
+    return new EnterpriseConnection(json);
+  };
+
+  deleteSSOConnection = async (ssoConnectionId: string): Promise<DeletedObjectResource> => {
+    const json = (
+      await BaseResource._fetch<DeletedObjectJSON>({
+        path: `/organizations/${encodeURIComponent(this.id)}/sso_connections/${encodeURIComponent(ssoConnectionId)}`,
+        method: 'DELETE',
+      })
+    )?.response as unknown as DeletedObjectJSON;
+
+    return new DeletedObject(json);
+  };
+
+  createSSOConnectionTestRun = async (ssoConnectionId: string): Promise<EnterpriseConnectionTestRunInitResource> => {
+    const json = (
+      await BaseResource._fetch({
+        path: `/organizations/${encodeURIComponent(this.id)}/sso_connections/${encodeURIComponent(ssoConnectionId)}/test_runs`,
+        method: 'POST',
+      })
+    )?.response as unknown as EnterpriseConnectionTestRunInitJSON;
+
+    return { url: json.url };
+  };
+
+  getSSOConnectionTestRuns = async (
+    ssoConnectionId: string,
+    params?: GetEnterpriseConnectionTestRunsParams,
+  ): Promise<ClerkPaginatedResponse<EnterpriseConnectionTestRunResource>> => {
+    const { status, ...rest } = params || {};
+    const search = convertPageToOffsetSearchParams(rest);
+    if (status?.length) {
+      for (const s of status) {
+        search.append('status', s);
+      }
+    }
+
+    const res = await BaseResource._fetch({
+      path: `/organizations/${encodeURIComponent(this.id)}/sso_connections/${encodeURIComponent(ssoConnectionId)}/test_runs`,
+      method: 'GET',
+      search,
+    });
+
+    const payload = res?.response as unknown as EnterpriseConnectionTestRunsPaginatedJSON | undefined;
+
+    return {
+      total_count: payload?.total_count ?? 0,
+      data: (payload?.data ?? []).map((row: EnterpriseConnectionTestRunJSON) => new EnterpriseConnectionTestRun(row)),
+    };
+  };
+
+  getDirectories = async (
+    params?: GetOrganizationDirectoriesParams,
+  ): Promise<ClerkPaginatedResponse<DirectorySyncResource>> => {
+    const res = await BaseResource._fetch({
+      path: `/organizations/${encodeURIComponent(this.id)}/directories`,
+      method: 'GET',
+      search: convertPageToOffsetSearchParams(params),
+    });
+
+    const payload = res?.response as unknown as ClerkPaginatedResponse<DirectorySyncJSON> | undefined;
+
+    return {
+      total_count: payload?.total_count ?? 0,
+      data: (payload?.data ?? []).map(directory => new DirectorySync(directory, this.id, { routeByDirectoryId: true })),
+    };
+  };
+
+  getDirectory = async (directoryId: string): Promise<DirectorySyncResource> => {
+    const json = (
+      await BaseResource._fetch<DirectorySyncJSON>({
+        path: `/organizations/${encodeURIComponent(this.id)}/directories/${encodeURIComponent(directoryId)}`,
+        method: 'GET',
+      })
+    )?.response as unknown as DirectorySyncJSON;
+
+    return new DirectorySync(json, this.id, { routeByDirectoryId: true });
+  };
+
+  createDirectory = async (params: CreateOrganizationDirectoryParams): Promise<DirectorySyncResource> => {
+    const json = (
+      await BaseResource._fetch<DirectorySyncJSON>({
+        path: `/organizations/${encodeURIComponent(this.id)}/directories`,
+        method: 'POST',
+        body: {
+          provider: params.provider,
+          ...(params.name !== undefined ? { name: params.name } : {}),
+        } as any,
+      })
+    )?.response as unknown as DirectorySyncJSON;
+
+    return new DirectorySync(json, this.id, { routeByDirectoryId: true });
   };
 
   getDirectorySync = async (enterpriseConnectionId: string): Promise<DirectorySyncResource> => {

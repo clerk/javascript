@@ -40,14 +40,20 @@ export const organizationProfileAccessPanelMessages = {
     label: 'Access policies unavailable',
     description: 'You do not have permission to view access policies for this organization.',
   },
-  emptyConnections: {
-    label: 'No connections',
-    description: 'Connect your identity provider with SSO or Directory Sync.',
+  emptySsoConnections: {
+    label: 'No SSO connections',
+    description: 'Connect an identity provider to enable single sign-on.',
+  },
+  emptyDirectories: {
+    label: 'No Directory Sync connections',
+    description: 'Connect a directory to sync users and groups.',
   },
   loadingPolicies: 'Loading access policies',
   loadPoliciesError: 'Could not load access policies.',
-  loadingConnections: 'Loading connections',
-  loadConnectionsError: 'Could not load connections.',
+  loadingSsoConnections: 'Loading SSO connections',
+  loadSsoConnectionsError: 'Could not load SSO connections.',
+  loadingDirectories: 'Loading Directory Sync connections',
+  loadDirectoriesError: 'Could not load Directory Sync connections.',
   activePoliciesPagination: {
     label: 'Active policies pagination',
     range: '{start}–{end} of {total}',
@@ -63,6 +69,22 @@ export const organizationProfileAccessPanelMessages = {
     previousPage: 'Previous inactive policies page',
     nextPage: 'Next inactive policies page',
     lastPage: 'Last inactive policies page',
+  },
+  ssoConnectionsPagination: {
+    label: 'SSO connections pagination',
+    range: '{start}–{end} of {total}',
+    firstPage: 'First SSO connections page',
+    previousPage: 'Previous SSO connections page',
+    nextPage: 'Next SSO connections page',
+    lastPage: 'Last SSO connections page',
+  },
+  directoriesPagination: {
+    label: 'Directory Sync connections pagination',
+    range: '{start}–{end} of {total}',
+    firstPage: 'First Directory Sync connections page',
+    previousPage: 'Previous Directory Sync connections page',
+    nextPage: 'Next Directory Sync connections page',
+    lastPage: 'Last Directory Sync connections page',
   },
   retry: 'Try again',
   setup: {
@@ -92,7 +114,7 @@ export const organizationProfileAccessPanelMessages = {
     domainPlaceholder: 'Select a domain',
     ssoRequiresVerifiedDomain: 'Verify ownership of a domain before creating an SSO connection.',
     configureSso: 'Connection details',
-    configureSsoDescription: 'Name your connection and choose the verified domain for single sign-on.',
+    configureSsoDescription: 'Name your single sign-on connection.',
     createSamlApp: 'Create the SAML app',
     configureOidc: 'Configure your OIDC provider',
     oktaSamlInstructions:

@@ -4,7 +4,7 @@ import type {
   AccessPolicyProvisioning,
   AccessPolicyStatus,
   DirectorySyncProvider,
-  EnterpriseConnectionDirectorySummary,
+  DirectorySyncResource,
   EnterpriseConnectionResource,
   OrganizationAccessDomainOwnership,
   OrganizationAccessPolicyDomain,
@@ -50,20 +50,36 @@ export type AccessSsoConnection = Pick<
 };
 
 export type AccessDirectoryConnection = Pick<
-  EnterpriseConnectionDirectorySummary,
+  DirectorySyncResource,
   'id' | 'name' | 'provider' | 'enabled' | 'paused'
 > & {
   kind: 'directory';
-  enterpriseConnectionId: string;
   canManage?: boolean;
 };
 
 export type AccessConnection = AccessSsoConnection | AccessDirectoryConnection;
 
-export interface AccessConnectionsList {
-  items: AccessConnection[];
+export interface AccessSsoConnectionListPage {
+  items: AccessSsoConnection[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
   isLoading?: boolean;
+  isFetching?: boolean;
   isError?: boolean;
+  onPageChange?: (page: number) => void;
+  onRetry?: () => void;
+}
+
+export interface AccessDirectoryConnectionListPage {
+  items: AccessDirectoryConnection[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  isLoading?: boolean;
+  isFetching?: boolean;
+  isError?: boolean;
+  onPageChange?: (page: number) => void;
   onRetry?: () => void;
 }
 
@@ -72,7 +88,6 @@ export type SsoMetadataMode = 'metadata' | 'file' | 'manual';
 export interface SsoSetupValues {
   provider: OrganizationEnterpriseConnectionProvider;
   name: string;
-  domain: string;
   mode: SsoMetadataMode;
   metadataUrl: string;
   metadataFile: File | null;
@@ -89,7 +104,6 @@ export interface SsoCreatedConnection {
   id: string;
   provider: OrganizationEnterpriseConnectionProvider;
   name: string;
-  domains: string[];
   acsUrl?: string;
   spEntityId?: string;
   redirectUri?: string;
@@ -115,8 +129,7 @@ export interface ConnectionTestRun {
 }
 
 export interface SsoSetupModel {
-  eligibleDomains: string[];
-  onCreate: (values: Pick<SsoSetupValues, 'provider' | 'name' | 'domain'>) => Promise<SsoCreatedConnection>;
+  onCreate: (values: Pick<SsoSetupValues, 'provider' | 'name'>) => Promise<SsoCreatedConnection>;
   onSaveMetadata: (id: string, values: SsoSetupValues) => Promise<SsoCreatedConnection>;
   onStartTest: (id: string) => Promise<string>;
   onGetTestRuns: (id: string) => Promise<ConnectionTestRun[]>;
@@ -156,7 +169,6 @@ export interface SsoManageScreenModel {
 export interface DirectorySetupValues {
   provider: DirectorySyncProvider;
   name: string;
-  enterpriseConnectionId: string;
   subjectEmail: string;
   serviceAccountFile: File | null;
   syncGroups: boolean;
@@ -165,7 +177,6 @@ export interface DirectorySetupValues {
 
 export interface DirectoryCreatedConnection {
   id: string;
-  enterpriseConnectionId: string;
   provider: DirectorySyncProvider;
   name: string;
   endpointUrl: string;
@@ -183,9 +194,9 @@ export interface DirectorySetupModel {
   defaultRoleName?: string;
   canManageRoles: boolean;
   onConfigure: (values: DirectorySetupValues) => Promise<DirectoryCreatedConnection>;
-  onRotateToken: (enterpriseConnectionId: string) => Promise<string>;
-  onTest: (enterpriseConnectionId: string) => Promise<ConnectionTestRun>;
-  onSave: (enterpriseConnectionId: string, values: DirectorySetupValues) => Promise<void>;
+  onRotateToken: (directoryId: string) => Promise<string>;
+  onTest: (directoryId: string) => Promise<ConnectionTestRun>;
+  onSave: (directoryId: string, values: DirectorySetupValues) => Promise<void>;
 }
 
 export interface DirectoryManageSnapshot {
@@ -224,15 +235,15 @@ export interface DirectoryManageModel {
   roles: DirectoryRoleOption[];
   defaultRoleName?: string;
   canManageRoles: boolean;
-  getSnapshot: (enterpriseConnectionId: string) => DirectoryManageScreenState;
-  onRotateToken: (enterpriseConnectionId: string) => Promise<string>;
+  getSnapshot: (directoryId: string) => DirectoryManageScreenState;
+  onRotateToken: (directoryId: string) => Promise<string>;
   onSetCredentials: (
-    enterpriseConnectionId: string,
+    directoryId: string,
     values: Pick<DirectorySetupValues, 'subjectEmail' | 'serviceAccountFile'>,
   ) => Promise<void>;
-  onTest: (enterpriseConnectionId: string) => Promise<void>;
-  onSave: (enterpriseConnectionId: string, values: DirectorySetupValues & { enabled: boolean }) => Promise<void>;
-  onDelete: (enterpriseConnectionId: string) => Promise<void>;
+  onTest: (directoryId: string) => Promise<void>;
+  onSave: (directoryId: string, values: DirectorySetupValues & { enabled: boolean }) => Promise<void>;
+  onDelete: (directoryId: string) => Promise<void>;
 }
 
 export type AccessPolicyAuthKind = 'default' | 'sso';
@@ -268,7 +279,8 @@ export interface AccessPanelOverviewData {
   canReadPolicies?: boolean;
   activePolicies: AccessPolicyListPage;
   draftPolicies: AccessPolicyListPage;
-  connections: AccessConnectionsList;
+  ssoConnections: AccessSsoConnectionListPage;
+  directories: AccessDirectoryConnectionListPage;
 }
 
 export interface AccessPanelCapabilities {

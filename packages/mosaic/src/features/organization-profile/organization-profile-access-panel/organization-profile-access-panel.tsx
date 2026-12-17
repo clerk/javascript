@@ -14,7 +14,7 @@ import { useAccessPolicyFormModel } from './access-policy-form.model';
 import { AccessPolicyFormView } from './access-policy-form.view';
 import { useSsoSetupController } from './access-sso-setup.controller';
 import { AccessSsoSetupView } from './access-sso-setup.view';
-import type { ActiveSetupModal, CreatedDirectoryTarget } from './organization-profile-access-panel.controller';
+import type { ActiveSetupModal } from './organization-profile-access-panel.controller';
 import { useAccessPanelController } from './organization-profile-access-panel.controller';
 import { useOrganizationProfileAccessPanelModel } from './organization-profile-access-panel.model';
 import { AccessPanelSkeleton } from './organization-profile-access-panel.skeleton';
@@ -63,7 +63,7 @@ function AccessPolicyForm({
   onPolicyUpdated?: (updated: AccessPolicy) => void;
   onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
-  onAddDirectory?: (onCreated: (directory: CreatedDirectoryTarget) => void) => void;
+  onAddDirectory?: (onCreated: (directoryId: string) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const controller = useAccessPolicyFormController({
@@ -150,15 +150,15 @@ function AccessManageSso({
 }
 
 function ConnectedManageSso({
-  connectionId,
+  connection,
   backLabel,
   onBack,
 }: {
-  connectionId: string;
+  connection: SsoManageConnection;
   backLabel?: string;
   onBack: () => void;
 }) {
-  const model = useManageSsoModel({ connectionId });
+  const model = useManageSsoModel({ connection });
   if (!model) {
     return null;
   }
@@ -228,15 +228,15 @@ function AccessManageDirectory({
 }
 
 function ConnectedManageDirectory({
-  enterpriseConnectionId,
+  directoryId,
   backLabel,
   onBack,
 }: {
-  enterpriseConnectionId: string;
+  directoryId: string;
   backLabel?: string;
   onBack: () => void;
 }) {
-  const model = useManageDirectoryModel({ enterpriseConnectionId });
+  const model = useManageDirectoryModel({ directoryId });
   return (
     <AccessManageDirectory
       model={model}
@@ -260,15 +260,13 @@ function AccessSsoSetup({
 }
 
 function ConnectedSsoSetup({
-  sessionOwnedDomains,
   onCreated,
   onClose,
 }: {
-  sessionOwnedDomains: string[];
   onCreated?: (connectionId: string) => void;
   onClose: () => void;
 }) {
-  const model = useSsoSetupModel({ sessionOwnedDomains, onCreated });
+  const model = useSsoSetupModel({ onCreated });
   if (!model) {
     return null;
   }
@@ -282,26 +280,22 @@ function ConnectedSsoSetup({
 
 function AccessDirectorySetup({
   model,
-  connections,
   onComplete,
   onClose,
 }: {
   model: DirectorySetupModel;
-  connections: AccessConnection[];
   onComplete?: () => void;
   onClose: () => void;
 }) {
-  const controller = useDirectorySetupController({ model, connections, onComplete, onClose });
+  const controller = useDirectorySetupController({ model, onComplete, onClose });
   return <AccessDirectorySetupView controller={controller} />;
 }
 
 function ConnectedDirectorySetup({
-  connections,
   onCreated,
   onClose,
 }: {
-  connections: AccessConnection[];
-  onCreated?: (directory: CreatedDirectoryTarget) => void;
+  onCreated?: (directoryId: string) => void;
   onClose: () => void;
 }) {
   const model = useDirectorySetupModel({ onCreated });
@@ -311,7 +305,6 @@ function ConnectedDirectorySetup({
   return (
     <AccessDirectorySetup
       model={model}
-      connections={connections}
       onClose={onClose}
     />
   );
@@ -319,25 +312,15 @@ function ConnectedDirectorySetup({
 
 function buildFixtureSsoSetupModel(
   data: AccessPanelData,
-  sessionOwnedDomains: string[],
   activeModal: ActiveSetupModal | null,
 ): SsoSetupModel | undefined {
   const baseSsoSetup = data.ssoSetup;
   if (!baseSsoSetup) {
     return undefined;
   }
-  const takenConnectionDomains = new Set(
-    (data.ssoManage?.connections ?? []).flatMap(connection => connection.domains.map(domain => domain.toLowerCase())),
-  );
   const onSsoCreated = activeModal?.kind === 'sso' ? activeModal.onCreated : undefined;
   return {
     ...baseSsoSetup,
-    eligibleDomains: Array.from(
-      new Set([
-        ...baseSsoSetup.eligibleDomains,
-        ...sessionOwnedDomains.filter(domain => !takenConnectionDomains.has(domain)),
-      ]),
-    ),
     onCreate: async values => {
       const created = await baseSsoSetup.onCreate(values);
       onSsoCreated?.(created.id);
@@ -359,7 +342,7 @@ function buildFixtureDirectorySetupModel(
     ...baseDirectorySetup,
     onConfigure: async values => {
       const created = await baseDirectorySetup.onConfigure(values);
-      onDirectoryCreated?.({ id: created.id, enterpriseConnectionId: created.enterpriseConnectionId });
+      onDirectoryCreated?.(created.id);
       return created;
     },
   };
@@ -367,13 +350,13 @@ function buildFixtureDirectorySetupModel(
 
 function buildFixtureManageDirectoryModel(
   data: AccessPanelData,
-  enterpriseConnectionId: string,
+  directoryId: string,
 ): DirectoryManageScreenModel | null {
   const directoryManage = data.directoryManage;
   if (!directoryManage) {
     return null;
   }
-  const state = directoryManage.getSnapshot(enterpriseConnectionId);
+  const state = directoryManage.getSnapshot(directoryId);
   if (state.status !== 'ready') {
     return state;
   }
@@ -383,11 +366,11 @@ function buildFixtureManageDirectoryModel(
     roles: directoryManage.roles,
     defaultRoleName: directoryManage.defaultRoleName,
     canManageRoles: directoryManage.canManageRoles,
-    onRotateToken: () => directoryManage.onRotateToken(enterpriseConnectionId),
-    onSetCredentials: values => directoryManage.onSetCredentials(enterpriseConnectionId, values),
-    onTest: () => directoryManage.onTest(enterpriseConnectionId),
-    onSave: values => directoryManage.onSave(enterpriseConnectionId, values),
-    onDelete: () => directoryManage.onDelete(enterpriseConnectionId),
+    onRotateToken: () => directoryManage.onRotateToken(directoryId),
+    onSetCredentials: values => directoryManage.onSetCredentials(directoryId, values),
+    onTest: () => directoryManage.onTest(directoryId),
+    onSave: values => directoryManage.onSave(directoryId, values),
+    onDelete: () => directoryManage.onDelete(directoryId),
   };
 }
 
@@ -419,7 +402,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
     },
   });
 
-  const ssoSetupModel = buildFixtureSsoSetupModel(data, controller.sessionOwnedDomains, controller.activeModal);
+  const ssoSetupModel = buildFixtureSsoSetupModel(data, controller.activeModal);
   const directorySetupModel = buildFixtureDirectorySetupModel(data, controller.activeModal);
   const ssoManage = data.ssoManage;
   const managedSso = controller.managedSso;
@@ -449,7 +432,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
             mode='add'
             draft={controller.policyDraft}
             allPolicies={controller.allPolicies}
-            connections={data.connections.items}
+            connections={controller.allConnections}
             model={data.policyManage}
             verifiedOwnedDomains={controller.sessionOwnedDomains}
             onDomainOwned={controller.onDomainOwned}
@@ -466,7 +449,7 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
             policy={controller.managedPolicy}
             draft={controller.policyDraft}
             allPolicies={controller.allPolicies}
-            connections={data.connections.items}
+            connections={controller.allConnections}
             model={data.policyManage}
             verifiedOwnedDomains={controller.sessionOwnedDomains}
             onDomainOwned={controller.onDomainOwned}
@@ -505,7 +488,6 @@ export function AccessPanelContent({ data, defaultTab = 'policies' }: AccessPane
         ) : controller.activeModal?.kind === 'directory' && directorySetupModel ? (
           <AccessDirectorySetup
             model={directorySetupModel}
-            connections={data.connections.items}
             onClose={controller.onCloseModal}
           />
         ) : null
@@ -540,7 +522,7 @@ function ConnectedAccessPanel({
             mode='add'
             draft={controller.policyDraft}
             allPolicies={controller.allPolicies}
-            connections={data.connections.items}
+            connections={controller.allConnections}
             verifiedOwnedDomains={controller.sessionOwnedDomains}
             onDomainOwned={controller.onDomainOwned}
             onBack={controller.onBackFromPolicy}
@@ -556,7 +538,7 @@ function ConnectedAccessPanel({
             policy={controller.managedPolicy}
             draft={controller.policyDraft}
             allPolicies={controller.allPolicies}
-            connections={data.connections.items}
+            connections={controller.allConnections}
             verifiedOwnedDomains={controller.sessionOwnedDomains}
             onDomainOwned={controller.onDomainOwned}
             onBack={controller.onBackFromPolicy}
@@ -569,7 +551,7 @@ function ConnectedAccessPanel({
         controller.managedSso ? (
           <ConnectedManageSso
             key={controller.managedSso.id}
-            connectionId={controller.managedSso.id}
+            connection={controller.managedSso}
             backLabel={controller.connectionBackLabel}
             onBack={controller.onBackFromConnection}
           />
@@ -579,7 +561,7 @@ function ConnectedAccessPanel({
         controller.managedDirectoryId ? (
           <ConnectedManageDirectory
             key={controller.managedDirectoryId}
-            enterpriseConnectionId={controller.managedDirectoryId}
+            directoryId={controller.managedDirectoryId}
             backLabel={controller.connectionBackLabel}
             onBack={controller.onBackFromConnection}
           />
@@ -588,13 +570,11 @@ function ConnectedAccessPanel({
       setupDialogSlot={
         controller.activeModal?.kind === 'sso' ? (
           <ConnectedSsoSetup
-            sessionOwnedDomains={controller.sessionOwnedDomains}
             onCreated={controller.activeModal.onCreated}
             onClose={controller.onCloseModal}
           />
         ) : controller.activeModal?.kind === 'directory' ? (
           <ConnectedDirectorySetup
-            connections={data.connections.items}
             onCreated={controller.activeModal.onCreated}
             onClose={controller.onCloseModal}
           />

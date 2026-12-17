@@ -1,7 +1,8 @@
 import {
   __experimental_useOrganizationAccessPolicies,
+  __internal_useOrganizationDirectories,
   __internal_useOrganizationDomains,
-  __internal_useOrganizationEnterpriseConnections,
+  __internal_useOrganizationSSOConnections,
 } from '@clerk/shared/react';
 import type { OrganizationAccessDomainOwnership, OrganizationAccessPolicyResource } from '@clerk/shared/types';
 
@@ -42,9 +43,16 @@ export function useAccessPolicyFormModel(): PolicyManageModel | null {
     enabled: canAccess && canReadPolicies,
   });
 
-  const enterpriseConnections = __internal_useOrganizationEnterpriseConnections({
-    enabled: canAccess,
-    keepPreviousData: false,
+  const ssoConnections = __internal_useOrganizationSSOConnections({
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    keepPreviousData: true,
+    enabled: canAccess && canConfigureSso,
+  });
+
+  const directories = __internal_useOrganizationDirectories({
+    pageSize: DEFAULT_ACCESS_PAGE_SIZE,
+    keepPreviousData: true,
+    enabled: canAccess && canConfigureDirectorySync,
   });
 
   const domainsQuery = __internal_useOrganizationDomains({
@@ -76,7 +84,8 @@ export function useAccessPolicyFormModel(): PolicyManageModel | null {
       activePolicies.revalidate(),
       draftPolicies.revalidate(),
       domainsQuery.revalidate(),
-      enterpriseConnections.revalidate(),
+      ssoConnections.revalidate(),
+      directories.revalidate(),
     ]);
   };
 

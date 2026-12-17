@@ -33,23 +33,34 @@ export class DirectorySync extends BaseResource implements DirectorySyncResource
   name!: string;
   organizationId!: string;
   enterpriseConnectionId!: string;
+  ssoConnectionId: string | null = null;
   endpointUrl!: string;
   provider!: DirectorySyncProvider;
   enabled!: boolean;
+  paused = false;
   groupRoleMappingEnabled!: boolean;
   attributeMapping: Record<string, string> = {};
   credentialsConfigured: boolean | null = null;
   apiKey: string | null = null;
   createdAt: Date | null = null;
   updatedAt: Date | null = null;
+  private readonly routeByDirectoryId: boolean;
 
-  constructor(data: DirectorySyncJSON | DirectorySyncJSONSnapshot | null, organizationId: string) {
+  constructor(
+    data: DirectorySyncJSON | DirectorySyncJSONSnapshot | null,
+    organizationId: string,
+    options?: { routeByDirectoryId?: boolean },
+  ) {
     super();
     this.organizationId = organizationId;
+    this.routeByDirectoryId = options?.routeByDirectoryId ?? false;
     this.fromJSON(data);
   }
 
   private get directoryPath(): string {
+    if (this.routeByDirectoryId) {
+      return `/organizations/${encodeURIComponent(this.organizationId)}/directories/${encodeURIComponent(this.id)}`;
+    }
     return `/organizations/${this.organizationId}/enterprise_connections/${this.enterpriseConnectionId}/directory`;
   }
 
@@ -73,7 +84,7 @@ export class DirectorySync extends BaseResource implements DirectorySyncResource
       })
     )?.response as unknown as DirectorySyncJSON;
 
-    return new DirectorySync(json, this.organizationId);
+    return new DirectorySync(json, this.organizationId, { routeByDirectoryId: this.routeByDirectoryId });
   };
 
   rotateToken = async (): Promise<DirectorySyncResource> => {
@@ -84,7 +95,7 @@ export class DirectorySync extends BaseResource implements DirectorySyncResource
       })
     )?.response as unknown as DirectorySyncJSON;
 
-    return new DirectorySync(json, this.organizationId);
+    return new DirectorySync(json, this.organizationId, { routeByDirectoryId: this.routeByDirectoryId });
   };
 
   delete = async (): Promise<DeletedObjectResource> => {
@@ -110,7 +121,7 @@ export class DirectorySync extends BaseResource implements DirectorySyncResource
       })
     )?.response as unknown as DirectorySyncJSON;
 
-    return new DirectorySync(json, this.organizationId);
+    return new DirectorySync(json, this.organizationId, { routeByDirectoryId: this.routeByDirectoryId });
   };
 
   sync = async (): Promise<void> => {
@@ -211,10 +222,12 @@ export class DirectorySync extends BaseResource implements DirectorySyncResource
 
     this.id = data.id;
     this.name = data.name;
-    this.enterpriseConnectionId = data.enterprise_connection_id;
+    this.ssoConnectionId = data.sso_connection_id ?? null;
+    this.enterpriseConnectionId = data.enterprise_connection_id ?? data.sso_connection_id ?? '';
     this.endpointUrl = data.endpoint_url;
     this.provider = data.provider;
     this.enabled = data.enabled;
+    this.paused = data.paused ?? false;
     this.groupRoleMappingEnabled = data.group_role_mapping_enabled;
     this.attributeMapping = data.attribute_mapping ?? {};
     this.credentialsConfigured = data.credentials_configured ?? null;
@@ -231,9 +244,11 @@ export class DirectorySync extends BaseResource implements DirectorySyncResource
       id: this.id,
       name: this.name,
       enterprise_connection_id: this.enterpriseConnectionId,
+      sso_connection_id: this.ssoConnectionId,
       endpoint_url: this.endpointUrl,
       provider: this.provider,
       enabled: this.enabled,
+      paused: this.paused,
       group_role_mapping_enabled: this.groupRoleMappingEnabled,
       attribute_mapping: this.attributeMapping,
       credentials_configured: this.credentialsConfigured,
