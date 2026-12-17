@@ -31,6 +31,7 @@ Rejected:
 - A hook that reads the URL once and keeps it. Whether a value is kept is the component's decision, and one that is kept by default goes wrong when the component remounts.
 - Moving Clerk's params whenever the provider is mounted. The provider wraps the whole app, the names are common ones such as `username`, and a host that routes with the hash may use them in a hash of its own.
 - Making `Waitlist` a routed component so that its params move. It has no routes, so a `routingKey` prop and a warning about sharing a route would make no sense to its user.
+- Reading the hash while rendering, instead of in a layout effect. Next changes the address bar in an insertion effect, after the new page has rendered, so a client navigation to a link would find no link and show the first page.
 - Handing over inside a React transition, to land with a host that moves its pathname in one. React holds it back for as long as any other transition on the page is suspended.
 - Comparing the adapter's query with the address bar for every component. An adapter may return a query of its own shape, and each mount would then wait out the limit.
 
@@ -64,3 +65,4 @@ Waiting is each component's own, and the provider tells it when the hash has bee
 ## Changelog
 
 - **2026-12-16**: Accepted.
+- **2026-12-17**: Amended: why the hash is read in a layout effect.

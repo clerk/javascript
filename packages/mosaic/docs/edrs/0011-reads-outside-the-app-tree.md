@@ -4,7 +4,7 @@ title: 'Keep routing reads out of the tree the provider wraps'
 summary: 'Nothing that wraps the app calls an adapter read hook. Mosaic’s own reads, for links and modals, render beside the app in their own null Suspense boundaries; a component reads its own field as it renders.'
 status: accepted
 implementation: shipped
-implementation_note: 'src/modals/modal-host.tsx (ModalSurfaceHost, ModalSurfaceRoute), src/routing/link-consumer.tsx, useMosaicLocationWriter in src/routing/use-mosaic-location.ts.'
+implementation_note: 'src/modals/modal-host.tsx (ModalSurfaceHost, ModalSurfaceRoute), src/routing/link-consumer.tsx, useMosaicLocation in src/routing/use-mosaic-location.ts.'
 date: 2026-11-30
 authors:
   - 'Fredrik Höglund <fredrik@clerk.dev>'
@@ -15,7 +15,7 @@ superseded_by: null
 
 ## TL;DR
 
-`MosaicProvider` and everything it puts around the app call no adapter read hook. Mosaic's own reads, the `LinkConsumer` and one `ModalSurfaceRoute` per modal surface, render beside the app inside their own `<Suspense fallback={null}>`. What the app reaches, a modal's handle, only writes, through `useMosaicLocationWriter`. A component reads the one field its mode owns as it renders, and a host that statically renders a page with one needs its own boundary where its framework asks for one.
+`MosaicProvider` and everything it puts around the app call no adapter read hook. Mosaic's own reads, the `LinkConsumer` and one `ModalSurfaceRoute` per modal surface, render beside the app inside their own `<Suspense fallback={null}>`. What the app reaches, a modal's handle, only writes: a location reads nothing until its `useSegmentParts` is called, and `ModalSurfaceHost` passes its location to `ModalSurfaceRoute`, which calls it. A component reads the one field its mode owns as it renders, and a host that statically renders a page with one needs its own boundary where its framework asks for one.
 
 ## Context
 
@@ -64,3 +64,4 @@ A read that serves Mosaic itself sits in a boundary of its own beside the app; a
 
 - **2026-11-30**: Accepted.
 - **2026-12-10**: Amended: the `LinkConsumer` hands over routes in the hash, MEDR-0013.
+- **2026-12-17**: Amended: the modal host and its route share one location, so there is no separate writer.
