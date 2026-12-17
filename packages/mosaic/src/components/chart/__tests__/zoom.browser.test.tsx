@@ -233,7 +233,6 @@ describe('Horizontal zoom', () => {
   });
 
   it('zooms by touch without motion when reduced motion is requested', async () => {
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     try {
       render(
@@ -250,7 +249,6 @@ describe('Horizontal zoom', () => {
       expect(await screen.findByRole('slider')).toHaveAttribute('aria-valuetext', 'Day 2 – Day 8');
       expect(document.querySelector('.cl-chart-plot')?.getAnimations({ subtree: true })).toHaveLength(0);
     } finally {
-      await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await cdp().send('Emulation.setEmulatedMedia', { features: [] });
     }
   });
