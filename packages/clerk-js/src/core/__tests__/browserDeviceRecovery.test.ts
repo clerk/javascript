@@ -2401,9 +2401,12 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
         calls.length = 0;
         const visitA = openTab(firstB.locationObj.href, `${ADMIN}/`);
         const clerkA = new Clerk(PUBLISHABLE_KEY);
+        const statusesA: string[] = [];
+        clerkA.on('status', status => statusesA.push(status));
         await clerkA.load();
         expect(clerkA.session?.id).toBe('sess_shared');
-        await vi.waitFor(() => expect(visitA.locationObj.replace).toHaveBeenCalledTimes(1));
+        expect(visitA.locationObj.replace).toHaveBeenCalledTimes(1);
+        expect(statusesA).not.toContain('ready');
         const returnUrl = visitA.locationObj.replace.mock.calls[0][0] as string;
         expect(returnUrl).toBe(`${ADMIN}/#__clerk_key_state=${pendingState}&__clerk_key_code=code_for_b`);
         expect(visitA.locationObj.href).toBe(`${APP}/`);

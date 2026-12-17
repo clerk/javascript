@@ -753,17 +753,8 @@ export function createBrowserDeviceEnrollmentController(
           const res = await discover({ ticket });
           if (res.ok && res.result.action === 'return' && isActive() && isTopLevel() && hasBoundClient(startClientId)) {
             const u = parseSiteUrl(res.result.redirectUrl, fapiUrl, curUrl);
-            const isFapiComplete =
-              u &&
-              u.origin === fapiUrl.origin &&
-              u.pathname === fapiUrl.pathname.replace(/\/discover$/, '/complete') &&
-              !u.hash &&
-              u.search.slice(1).split('&').length === 2 &&
-              SAFE_TOKEN_RE.test(u.searchParams.get(STATE_PARAM) || '') &&
-              SAFE_TOKEN_RE.test(u.searchParams.get(CODE_PARAM) || '');
             const p =
               u &&
-              !isFapiComplete &&
               u.origin !== curUrl.origin &&
               u.pathname === '/' &&
               !u.search &&
@@ -772,12 +763,14 @@ export function createBrowserDeviceEnrollmentController(
                 : null;
             if (
               u &&
-              (isFapiComplete ||
-                (p?.rel === '/' &&
-                  SAFE_TOKEN_RE.test(p.h[STATE_PARAM] || '') &&
-                  SAFE_TOKEN_RE.test(p.h[CODE_PARAM] || '')))
+              p?.rel === '/' &&
+              SAFE_TOKEN_RE.test(p.h[STATE_PARAM] || '') &&
+              SAFE_TOKEN_RE.test(p.h[CODE_PARAM] || '')
             ) {
-              navigate(u, { replace: true });
+              signer.handoffNavigating = true;
+              if (!t(() => (navigate(u, { replace: true }), 1))) {
+                signer.handoffNavigating = false;
+              }
             }
           }
         }

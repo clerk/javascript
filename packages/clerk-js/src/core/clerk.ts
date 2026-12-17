@@ -3889,6 +3889,9 @@ export class Clerk implements ClerkInterface {
         await (
           await this.#browserDeviceSignerPromise
         )?.pending;
+        if (this.#browserDeviceSigner?.handoffNavigating) {
+          return;
+        }
 
         this.#authService?.setClientUatCookieForDevelopmentInstances();
 
