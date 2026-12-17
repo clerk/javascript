@@ -8,6 +8,7 @@ How a Mosaic component keeps its place in the page's location, and how a host or
 
 ## Rules
 
+- Import from `src/routing`, its index file. The other files are internal, and lint stops an import of one. `src/modals` also has `src/routing/modals`. Tests may import any of them.
 - Derive the page or step from `route`, and change it with `go`. Never copy it into state.
 - Render the component's `fallback` while `route` is undefined, or while `useUrlReady()` is false.
 - Never read `window.location` in a feature. Read params with `useSearchParams()`, after the wait.
@@ -79,7 +80,7 @@ const routes = {
 
 const { route, params, go, scope } = useRouterScope(routes, {
   routing,
-  path: mountPath(routing, path, '/account', 'Account'),
+  path: mountPath(routing, path, 'Account'),
   routingKey,
   name: 'Account',
   root: 'account',
@@ -139,7 +140,7 @@ With nothing in the hash for it, a component is ready before the browser paints.
 
 ## Modals
 
-A modal surface declares a `key`, its id by default; the modal is open exactly while its slot has a segment. A modal on its root keeps `key=/`, since the entry being there is what keeps it open. `open(options)` writes `initialParts(options)` and the content mounts reading it; `close()` removes the segment. Content receives `routing` and `routingKey` and routes in the modal's slot like any owner. A modal never takes the page's default slot.
+A modal surface declares a `key`, which is required; the modal is open exactly while its slot has a segment. A modal on its root keeps `key=/`, since the entry being there is what keeps it open. `open(options)` writes `initialParts(options)` and the content mounts reading it; `close()` removes the segment. Content receives `routing` and `routingKey` and routes in the modal's slot like any owner. A modal never takes the page's default slot.
 
 Every definition says whether the modal `canBeInUrl`. Say `true` when an app could want to link to it, as with a profile, and `false` for an action, such as inviting members, which then stays in memory whatever the app configures. Its key is an address an app can come to depend on once it can be in the URL, so when in doubt say `false`.
 
@@ -173,9 +174,10 @@ Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on t
 
 The hash addresses a component from outside, in every mode. `#/security` opens the component in the page's default slot on Security, whether it routes in memory, the pathname, the hash or the query string. It is the format Clerk's URL builders and the legacy components already use, `/sign-up#/continue?redirect_url=…`, so links Clerk builds reach a Mosaic component unchanged. `#billing=/plans` opens the virtual component keyed `billing` on Plans. A virtual modal comes back from a redirect the same way, through its own key, but that form is Mosaic's and not one to link with.
 
-- A component takes a route it has. One it doesn't have may be the host's, and stays in the hash. A component in path mode takes any, since the page is its own.
+- A component takes a route it has. One it doesn't have may be the host's, and stays in the hash. A component in path mode takes any, since the page is its own, and `#/` takes it to its first page.
 - Once the owner is on the page and knows its routes, the route moves to where the owner keeps it, in one replace: under `path` in path mode, into its param in query mode, into memory in virtual mode. A hash-mode owner reads it where it is.
 - Clerk's params in the hash, such as `redirect_url` or `email_address`, move into the query string with the default slot's route, replacing a param of the same name in place. The host's own params stay in the hash. Clerk's params belong to the page, not to a component: without a route, `#/?email_address=…`, they move for any component that uses the URL, with or without a `routingKey`.
+- A link can name a page of a path-mode component and a modal at once, `/user#/security?modal.x=/`, but the modal can close again: the page changes the pathname, and a modal closes when that happens. Use one or the other.
 - A route that would leave a path-mode component's `path` is not moved, and stays in the hash with its params.
 - The route stays in the hash until its owner mounts, so a component that appears later on the same page, behind a tab or once its data loads, still opens on it. With no owner, the hash is the host's and nothing touches it.
 - Mosaic reads the hash inside a `Suspense` boundary of its own, so a host needs nothing for it. The server never sees the hash, so a component renders its `fallback` until the hash has been dealt with ([Wait for the URL](#wait-for-the-url)).
@@ -203,5 +205,5 @@ The swingset has a Routing section at `/routing`, `packages/swingset/src/app/(ex
 ## Tests
 
 - The contract every mode keeps is in `src/routing/__tests__/location-contract.test.tsx`, run for all four modes. Add a behaviour there when it should hold in every mode, and add a mode there before anything else.
-- To test routing in a hook, wrap it in `RoutingConfigProvider` and `OwnerRegistryProvider` with an `initial` map of slot to parts, the `routingKey` or `''` for the default slot, and read virtual segments with `useVirtualEntries` or `useVirtualSegment`. Both providers are needed: writes to `window.history` wait for the provider to settle, and the registry renders the link consumer.
+- To test routing in a hook, wrap it in `RoutingConfigProvider` and `OwnerRegistryProvider` with an `initial` map of slot to parts, and read virtual segments with `useVirtualEntries` or `useVirtualSegment`. The slot is the `routingKey`, or for the default slot `virtualId(DEFAULT_SLOT, name)` with the `name` the component gives `useRouterScope`, `''` without one. Both providers are needed: writes to `window.history` wait for the provider to settle, and the registry renders the link consumer.
 - Feature tests render inside `MosaicProvider` and read segments the same way. `useVirtualSegment` returns `undefined` for a slot with no segment, which is how a test tells "cleared" from "empty".
