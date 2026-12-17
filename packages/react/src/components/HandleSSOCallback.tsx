@@ -43,7 +43,11 @@ export interface HandleSSOCallbackProps {
  *         const destination = session?.currentTask
  *           ? `/onboarding/${session.currentTask.key}`
  *           : '/dashboard';
- *         return clerk.navigate(decorateUrl(destination));
+ *         const url = decorateUrl(destination);
+ *         if (url.startsWith('http')) {
+ *           return clerk.navigate(url);
+ *         }
+ *         return navigate(url);
  *       }}
  *       navigateToSignIn={() => {
  *         navigate('/sign-in');
