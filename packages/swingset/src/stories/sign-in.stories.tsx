@@ -163,6 +163,7 @@ function Surface(props: Pick<SignInViewProps, 'screen'> & Partial<SignInViewProp
       factorTwoBackupCode={null}
       factorTwoMethods={IDLE_SECOND_FACTORS}
       factorTwoHelp={IDLE_HELP}
+      taskChooseOrganization={null}
       applicationLogo={APPLICATION_LOGO}
       renderBranding
       {...props}
