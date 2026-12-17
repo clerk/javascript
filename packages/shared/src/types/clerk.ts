@@ -170,13 +170,7 @@ export type UnsubscribeCallback = () => void;
  * const url = decorateUrl('/dashboard');
  * // When ITP fix is needed: 'https://clerk.example.com/v1/client/touch?redirect_url=https://app.example.com/dashboard'
  * // When not needed: '/dashboard'
- *
- * // decorateUrl may return an external URL when Safari ITP fix is needed
- * if (url.startsWith('https')) {
- *   window.location.href = url;  // External redirect
- * } else {
- *   router.push(url);  // Client-side navigation
- * }
+ * await clerk.navigate(url);
  * ```
  */
 export type DecorateUrl = (url: string) => string;
@@ -1845,25 +1839,18 @@ export type SetActiveParams = {
   /**
    * A custom navigation function to be called just before the session and/or Organization is set. When provided, it takes precedence over the `redirectUrl` parameter for navigation.
    *
-   * The callback receives a `decorateUrl` function that should be used to wrap destination URLs. This enables Safari ITP cookie refresh when needed. The decorated URL may be an external URL (starting with `https://`) that requires `window.location.href` instead of client-side navigation. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
+   * The callback receives a `decorateUrl` function that should be used to wrap destination URLs. Pass the result to `clerk.navigate()` so Clerk can use a full-page navigation when Safari ITP cookie refresh is needed. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
    *
    * @example
    * ```typescript
    * await clerk.setActive({
    *   session,
-   *   navigate: async ({ session, decorateUrl }) => {
+   *   navigate: ({ session, decorateUrl }) => {
    *     const destination = session.currentTask
    *       ? `/onboarding/${session.currentTask.key}`
    *       : '/dashboard';
    *
-   *     const url = decorateUrl(destination);
-   *
-   *     // decorateUrl may return an external URL when Safari ITP fix is needed
-   *     if (url.startsWith('https')) {
-   *       window.location.href = url;
-   *     } else {
-   *       router.push(url);
-   *     }
+   *     return clerk.navigate(decorateUrl(destination));
    *   }
    * });
    * ```
