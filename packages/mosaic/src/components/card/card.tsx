@@ -341,12 +341,13 @@ export interface CardActionsProps extends MosaicComponentProps<'div'> {
 }
 
 const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function CardActions(
-  { layout: layoutProp, showDivider = false, render, xstyle, ...rest },
+  { layout: layoutProp, showDivider: showDividerProp, render, xstyle, ...rest },
   ref,
 ) {
   const card = React.useContext(InternalCardContext);
   const density = card?.density ?? 'default';
   const layout = layoutProp ?? card?.actionsLayout ?? 'row';
+  const showDivider = showDividerProp ?? card?.fixedHeight ?? false;
   const fullWidth = layout !== 'row-end';
   const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
   const element = useRender({
