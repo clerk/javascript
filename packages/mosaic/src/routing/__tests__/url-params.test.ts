@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  decodeHashPath,
   decodeParts,
   decodeValue,
   encodeParts,
@@ -108,6 +109,15 @@ describe('writePair', () => {
   });
 });
 
+describe('readPair and writePair', () => {
+  it.each(['?user=/security', 'user=/security', 'us%65r=/security', 'user=/a&user=/b'])(
+    'agree on which pairs in %s have a name, so what is read can be removed',
+    body => {
+      expect(readPair(writePair(body, 'user', undefined), 'user')).toBeUndefined();
+    },
+  );
+});
+
 describe('withPairs', () => {
   it('replaces the pairs with one of their names in place, and appends the rest', () => {
     expect(withPairs('a=1&redirect_url=old&b=2&redirect_url=older', 'redirect_url=new&c=3')).toBe(
@@ -128,8 +138,10 @@ describe('readHash and formatHash', () => {
     expect(formatHash(slots)).toBe(hash);
   });
 
-  it('reads an empty part of the path as none', () => {
-    expect(readHash('//tasks//choose?a=1')).toEqual({ path: '/tasks/choose', pairs: 'a=1' });
+  it('keeps the path as written, and reads an empty part of it as none', () => {
+    const slots = readHash('//tasks//choose/?a=1');
+    expect(slots).toEqual({ path: '//tasks//choose/', pairs: 'a=1' });
+    expect(decodeHashPath(slots?.path ?? '')).toEqual(['tasks', 'choose']);
   });
 
   it('reads an empty hash and an anchor as no slots', () => {

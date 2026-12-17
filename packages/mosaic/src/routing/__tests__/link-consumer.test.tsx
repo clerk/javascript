@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 
 import { defineModalSurface } from '../../modals/define-modal-surface';
 import { ModalHost } from '../../modals/modal-host';
+import { useModal } from '../../modals/use-modal';
 import { OwnerRegistryProvider } from '../owner-registry';
 import type { RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
@@ -51,6 +52,7 @@ const route = (id = 'default') => screen.getByTestId(`route ${id}`).textContent;
 
 const linkedModal = defineModalSurface({
   id: 'linked',
+  key: 'linked',
   variant: 'card',
   canBeInUrl: true,
   load: () => Promise.resolve({ default: () => <h2>Linked modal</h2> }),
@@ -409,6 +411,49 @@ describe('a keyed route in the hash', () => {
     },
   );
 
+  it('does not open a closed modal again while the host router is still applying the change', async () => {
+    window.history.replaceState(null, '', '/page#linked=/');
+    const replace = vi.fn<(to: string) => void>();
+    function Close() {
+      const modal = useModal(linkedModal);
+      return <button onClick={() => modal.close()}>Close</button>;
+    }
+    const tree = (later: ReactNode) => (
+      <Page routing={{ adapter: { replace } }}>
+        <ModalHost surfaces={[linkedModal]}>
+          <Close />
+          {later}
+        </ModalHost>
+      </Page>
+    );
+    const view = render(tree(null));
+    await flush();
+    expect(await screen.findByRole('heading', { name: 'Linked modal' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
+    view.rerender(tree(<Owner routing='virtual' />));
+    await flush();
+
+    expect(screen.queryByRole('heading', { name: 'Linked modal' })).toBeNull();
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the host's own route in the hash as it was written", async () => {
+    window.history.replaceState(null, '', '/page#/host//x/?user=/security&a=1');
+    render(
+      <Page>
+        <Owner
+          routing='virtual'
+          routingKey='user'
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(route('user')).toBe('security');
+    expect(url()).toBe('/page#/host//x/?a=1');
+  });
+
   it('opens a modal whose host mounts later on the same page', async () => {
     window.history.replaceState(null, '', '/page#linked=/');
     const view = render(
@@ -503,16 +548,20 @@ describe('what a component renders while a route for it is in the hash', () => {
     async ({ routing, hook, read }) => {
       window.history.replaceState(null, '', '/user#/security');
       const replaceState = window.history.replaceState.bind(window.history);
-      let update: () => void = () => {};
+      const listeners = new Set<() => void>();
       const adapter: RoutingOptions['adapter'] = {
         [hook]: () => {
           const [value, setValue] = useState(read);
-          update = () => setValue(read());
+          useEffect(() => {
+            const update = () => setValue(read());
+            listeners.add(update);
+            return () => void listeners.delete(update);
+          }, []);
           return value;
         },
         replace: to => {
           replaceState(null, '', to);
-          setTimeout(() => update(), 30);
+          setTimeout(() => listeners.forEach(update => update()), 30);
         },
       };
       const seen: Array<string | undefined> = [];

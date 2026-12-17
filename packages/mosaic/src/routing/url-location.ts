@@ -10,7 +10,7 @@ import {
   encodeValue,
   formatHash,
   readHash,
-  readPair,
+  readRoute,
   writableHash,
   writePair,
 } from './url-params';
@@ -29,7 +29,7 @@ export interface SegmentCodec {
   clear: (value: string) => string;
   decode: (encoded: string) => SegmentParts;
   encode: (parts: SegmentParts) => string;
-  refuse?: (parts: SegmentParts) => string | undefined;
+  refuse: (parts: SegmentParts) => string | undefined;
 }
 
 function decodePart(part: string): string {
@@ -93,10 +93,6 @@ function decodeOwned(raw: string): SegmentParts {
   return decodeValue(raw) ?? [];
 }
 
-function ownedValue(raw: string | undefined): string | undefined {
-  return raw !== undefined && decodeValue(raw) !== undefined ? raw : undefined;
-}
-
 function written(encoded: string, modal: boolean): string | undefined {
   return !modal && encoded === '/' ? undefined : encoded;
 }
@@ -104,7 +100,7 @@ function written(encoded: string, modal: boolean): string | undefined {
 function createQueryCodec(name: string, modal: boolean): SegmentCodec {
   return {
     field: 'search',
-    read: body => ownedValue(readPair(body, name)),
+    read: body => readRoute(body, name),
     write: (body, encoded) => writePair(body, name, written(encoded, modal)),
     clear: body => writePair(body, name, undefined),
     decode: decodeOwned,
@@ -127,7 +123,7 @@ function createHashCodec(key: string | undefined, modal: boolean): SegmentCodec 
   }
   return {
     field: 'hash',
-    read: hash => ownedValue(readPair(readHash(hash)?.pairs ?? '', key)),
+    read: hash => readRoute(readHash(hash)?.pairs ?? '', key),
     write: (hash, encoded) => {
       const slots = writableHash(hash);
       return formatHash({ ...slots, pairs: writePair(slots.pairs, key, written(encoded, modal)) });
@@ -166,7 +162,7 @@ export function urlOf({ pathname, search, hash }: HostUrl): string {
 
 // The URL with the parts written under the codec's base, everything outside the segment as it was
 export function withParts(codec: SegmentCodec, url: HostUrl, parts: SegmentParts): HostUrl | undefined {
-  const refused = codec.refuse?.(parts);
+  const refused = codec.refuse(parts);
   if (refused !== undefined) {
     logger.warnOnce(refused);
     return undefined;

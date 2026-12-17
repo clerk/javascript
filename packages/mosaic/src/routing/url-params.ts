@@ -37,7 +37,12 @@ export function decodeValue(value: string): SegmentParts | undefined {
 }
 
 export function decodeHashPath(path: string): SegmentParts {
-  return decodeParts(path.slice(1));
+  return decodeParts(
+    path
+      .split('/')
+      .filter(part => part !== '')
+      .join('/'),
+  );
 }
 
 function formDecode(text: string): string {
@@ -53,8 +58,21 @@ function nameOf(pair: string): string {
   return formDecode(at === -1 ? pair : pair.slice(0, at));
 }
 
+function valueOf(pair: string): string {
+  const at = pair.indexOf('=');
+  return at === -1 ? '' : formDecode(pair.slice(at + 1));
+}
+
 export function readPair(body: string, name: string): string | undefined {
-  return new URLSearchParams(body).getAll(name).at(-1);
+  const pair = pairsOf(body)
+    .filter(other => nameOf(other) === name)
+    .at(-1);
+  return pair === undefined ? undefined : valueOf(pair);
+}
+
+export function readRoute(body: string, name: string): string | undefined {
+  const value = readPair(body, name);
+  return value !== undefined && decodeValue(value) !== undefined ? value : undefined;
 }
 
 export function writePair(body: string, name: string, value: string | undefined): string {
@@ -68,20 +86,23 @@ export function writePair(body: string, name: string, value: string | undefined)
 }
 
 export function withPairs(body: string, pairs: string): string {
-  const added = pairsOf(pairs);
+  const added = new Map<string, string[]>();
+  for (const pair of pairsOf(pairs)) {
+    const name = nameOf(pair);
+    added.set(name, [...(added.get(name) ?? []), pair]);
+  }
   const result: string[] = [];
   const placed = new Set<string>();
   for (const pair of pairsOf(body)) {
     const name = nameOf(pair);
-    const replacements = added.filter(other => nameOf(other) === name);
-    if (replacements.length === 0) {
+    if (!added.has(name)) {
       result.push(pair);
     } else if (!placed.has(name)) {
       placed.add(name);
-      result.push(...replacements);
+      result.push(...(added.get(name) ?? []));
     }
   }
-  return [...result, ...added.filter(pair => !placed.has(nameOf(pair)))].join('&');
+  return [...result, ...[...added].flatMap(([name, own]) => (placed.has(name) ? [] : own))].join('&');
 }
 
 export interface HashSlots {
@@ -92,14 +113,7 @@ export interface HashSlots {
 export function readHash(hash: string): HashSlots | undefined {
   if (hash.startsWith('/')) {
     const at = hash.indexOf('?');
-    const path = at === -1 ? hash : hash.slice(0, at);
-    return {
-      path: `/${path
-        .split('/')
-        .filter(part => part !== '')
-        .join('/')}`,
-      pairs: at === -1 ? '' : hash.slice(at + 1),
-    };
+    return { path: at === -1 ? hash : hash.slice(0, at), pairs: at === -1 ? '' : hash.slice(at + 1) };
   }
   return hash.includes('=') ? { path: undefined, pairs: hash } : undefined;
 }
@@ -131,12 +145,6 @@ export function isFlowParam(name: string): boolean {
   return FLOW_PARAMS.has(name) || name.startsWith(CLERK_PARAM_PREFIX);
 }
 
-function isSlotPair(pair: string): boolean {
-  const name = nameOf(pair);
-  const value = readPair(pair, name);
-  return !isFlowParam(name) && value !== undefined && decodeValue(value) !== undefined;
-}
-
 export function splitHashPairs(pairs: string): { flow: string; kept: string } {
   const flow: string[] = [];
   const kept: string[] = [];
@@ -144,10 +152,6 @@ export function splitHashPairs(pairs: string): { flow: string; kept: string } {
     (isFlowParam(nameOf(pair)) ? flow : kept).push(pair);
   }
   return { flow: flow.join('&'), kept: kept.join('&') };
-}
-
-export function slotNames(pairs: string): string[] {
-  return pairsOf(pairs).filter(isSlotPair).map(nameOf);
 }
 
 export function holdsParams(hash: string): boolean {
@@ -161,7 +165,7 @@ export function holdsRouteFor(hash: string, { mode, key, modal }: Slot): boolean
     return false;
   }
   if (key !== undefined) {
-    return mode === 'virtual' && slotNames(slots.pairs).includes(key);
+    return mode === 'virtual' && readRoute(slots.pairs, key) !== undefined;
   }
   return !modal && mode !== 'hash' && slots.path !== undefined;
 }

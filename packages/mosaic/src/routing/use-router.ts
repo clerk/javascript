@@ -123,7 +123,8 @@ export interface RouterScopeOptions<Routes extends RouteTable> {
   // that segment for it, whatever pattern the table gives it; that pattern is accepted too and
   // canonicalised to the base. Any other parts no route matches show the root and are replaced
   // with the base as well. The owner of a segment always decides what unknown parts mean, and
-  // because every owner's fallback is its base, two owners of one base cannot redirect each other.
+  // because every owner's fallback is its base, two owners of one base cannot redirect each other,
+  // unless `notFound` sends them to different pages.
   root: RouteName<Routes>;
   // Whether the table is settled. While false the scope reports no route and writes nothing, so a
   // segment the table cannot match yet is kept until it can. Pass it when the routes depend on data

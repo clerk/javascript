@@ -1,8 +1,8 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 
-import type { Owner, OwnerRegistryActions, Owners, Waiters } from './owner-registry';
+import type { Owner, OwnerRegistryActions, Owners, UrlUsers } from './owner-registry';
 import { useRoutingConfig } from './router-adapter';
 import { DEFAULT_SLOT } from './slot';
 import { createSegmentCodec, urlOf, withParts } from './url-location';
@@ -11,8 +11,7 @@ import {
   decodeValue,
   formatHash,
   readHash,
-  readPair,
-  slotNames,
+  readRoute,
   splitHashPairs,
   withPairs,
   writePair,
@@ -23,7 +22,7 @@ import { afterParkedWrites, useWindowUrl } from './window-location';
 
 export interface LinkConsumerProps {
   owners: Owners;
-  waiters: Waiters;
+  urlUsers: UrlUsers;
   actions: OwnerRegistryActions;
 }
 
@@ -57,12 +56,13 @@ export function LinkConsumer(props: LinkConsumerProps) {
   );
 }
 
-function ConsumeLinks({ owners, waiters, actions }: LinkConsumerProps) {
+function ConsumeLinks({ owners, urlUsers, actions }: LinkConsumerProps) {
   const { reads, replace, readUrl, queryParam } = useRoutingConfig();
   const fromWindow = useWindowUrl(true);
   const hashFromAdapter = useAdapterRead(reads.useHash, '#');
   const hash = fromWindow === undefined ? undefined : (hashFromAdapter ?? fromWindow.hash);
   const pathname = useHostPathname('virtual');
+  const pendingHash = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
@@ -71,10 +71,11 @@ function ConsumeLinks({ owners, waiters, actions }: LinkConsumerProps) {
     // page is moved in one write. A parent may also patch `history` from its effects, which the write
     // has to go through.
     queueMicrotask(() => {
-      if (!live || hash === undefined) {
+      if (!live || hash === undefined || (pendingHash.current ?? null) === currentUrl(readUrl)?.hash) {
         return;
       }
-      const moved: { to?: HostUrl } = {};
+      pendingHash.current = undefined;
+      const moved: { from?: HostUrl; to?: HostUrl } = {};
       if (readHash(hash) !== undefined) {
         navigateTo(
           from => {
@@ -82,6 +83,7 @@ function ConsumeLinks({ owners, waiters, actions }: LinkConsumerProps) {
             if (url === from) {
               return undefined;
             }
+            moved.from = from;
             moved.to = url;
             return urlOf(url);
           },
@@ -92,17 +94,18 @@ function ConsumeLinks({ owners, waiters, actions }: LinkConsumerProps) {
       }
       afterParkedWrites(() => {
         if (moved.to !== undefined && currentUrl(readUrl)?.hash !== moved.to.hash) {
+          pendingHash.current = moved.from?.hash;
           return;
         }
-        for (const waiter of actions.waiters()) {
-          waiter.onHandedOver();
+        for (const user of actions.urlUsers()) {
+          user.onHandedOver();
         }
       });
     });
     return () => {
       live = false;
     };
-  }, [hash, pathname, owners, waiters, actions, queryParam, replace, readUrl]);
+  }, [hash, pathname, owners, urlUsers, actions, queryParam, replace, readUrl]);
 
   return null;
 }
@@ -138,14 +141,12 @@ function moveDefaultRoute(url: HostUrl, owner: Owner, path: string, actions: Own
 }
 
 function takeVirtualRoutes(pairs: string, owners: Owners, actions: OwnerRegistryActions): string {
-  const virtualSlots = new Set(owners.filter(owner => owner.mode === 'virtual').map(owner => owner.slot));
   let left = pairs;
-  for (const name of new Set(slotNames(pairs))) {
-    const value = readPair(left, name);
-    const parts = value === undefined ? undefined : decodeValue(value);
-    if (name !== DEFAULT_SLOT && virtualSlots.has(name) && parts !== undefined) {
-      actions.write(name, parts);
-      left = writePair(left, name, undefined);
+  for (const { mode, slot } of owners) {
+    const value = mode === 'virtual' && slot !== DEFAULT_SLOT ? readRoute(left, slot) : undefined;
+    if (value !== undefined) {
+      actions.write(slot, decodeValue(value));
+      left = writePair(left, slot, undefined);
     }
   }
   return left;
@@ -157,32 +158,24 @@ function absorb(from: HostUrl, actions: OwnerRegistryActions, queryParam: string
     return from;
   }
   const owners = actions.owners();
-  const owner = hashSlots.path === undefined ? undefined : defaultOwner(owners, from.pathname, queryParam);
-  let url = from;
-  let path = hashSlots.path;
-  let pairs = hashSlots.pairs;
+  const { path } = hashSlots;
+  const owner = path === undefined ? undefined : defaultOwner(owners, from.pathname, queryParam);
+  const { url, moved } =
+    path === undefined || owner === undefined
+      ? { url: from, moved: false }
+      : moveDefaultRoute(from, owner, path, actions, queryParam);
+  const staysInHash = owner?.mode === 'hash';
+  const isBare = path !== undefined && decodeHashPath(path).length === 0 && actions.urlUsers().length > 0;
+  const { flow, kept } = splitHashPairs(hashSlots.pairs);
+  const takesParams = flow !== '' && (moved || staysInHash || isBare);
 
-  if (path !== undefined && owner !== undefined) {
-    const result = moveDefaultRoute(url, owner, path, actions, queryParam);
-    url = result.url;
-    path = result.moved ? undefined : path;
-    const { flow, kept } = splitHashPairs(pairs);
-    if (flow !== '' && (result.moved || owner.mode === 'hash')) {
-      url = { ...url, search: withPairs(url.search, flow) };
-      pairs = kept;
-    }
+  const pairs = takeVirtualRoutes(takesParams ? kept : hashSlots.pairs, owners, actions);
+  if (!moved && !takesParams && pairs === hashSlots.pairs) {
+    return from;
   }
-
-  if (path === '/' && actions.waiters().length > 0) {
-    const { flow, kept } = splitHashPairs(pairs);
-    if (flow !== '') {
-      url = { ...url, search: withPairs(url.search, flow) };
-      path = undefined;
-      pairs = kept;
-    }
-  }
-
-  pairs = takeVirtualRoutes(pairs, owners, actions);
-  const changed = url !== from || path !== hashSlots.path || pairs !== hashSlots.pairs;
-  return changed ? { ...url, hash: formatHash({ path, pairs }) } : from;
+  return {
+    ...url,
+    search: takesParams ? withPairs(url.search, flow) : url.search,
+    hash: formatHash({ path: moved || (takesParams && !staysInHash) ? undefined : path, pairs }),
+  };
 }

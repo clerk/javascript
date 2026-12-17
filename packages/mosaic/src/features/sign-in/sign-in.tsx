@@ -34,7 +34,8 @@ export interface SignInProps extends SignInRedirectProps {
   routing?: SignInRouting;
   /**
    * The pathname the sign-in is mounted at in path routing. Its steps go under it, as in
-   * `/sign-in/factor-one`. Virtual routing doesn't use it.
+   * `/sign-in/factor-one`. Virtual routing doesn't use it. Pass it with path routing: without it, a
+   * warning is logged and the default is used.
    *
    * @default '/sign-in'
    */

@@ -20,21 +20,20 @@ export interface ModalSurfaceConfig<Options> {
   variant: DialogVariant;
   canBeInUrl: boolean;
   load: () => Promise<{ default: ComponentType<ModalContentProps<Options>> }>;
-  // The key of the segment that keeps the modal open, the id by default.
-  key?: string;
+  // The key of the segment that keeps the modal open.
+  key: string;
   // The parts written on open, derived from the open options; an empty segment by default.
   initialParts?: (options: Options | undefined) => SegmentParts;
 }
 
 export interface ModalHostSurface {
   id: string;
-  key: string;
   Host: ComponentType<{ children: ReactNode }>;
 }
 
 export type ModalSurfaces = ReadonlyArray<ModalHostSurface>;
 
-export interface ModalSurface<Options> extends Omit<ModalSurfaceConfig<Options>, 'key'>, ModalHostSurface {
+export interface ModalSurface<Options> extends ModalSurfaceConfig<Options>, ModalHostSurface {
   loader: ModalContentLoader<Options>;
   context: Context<ModalHandle<Options> | null>;
 }

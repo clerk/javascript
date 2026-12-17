@@ -17,4 +17,4 @@ The default slot is `#/security` in hash routing, `?route=/security` in query ro
 
 URLs written in the old format, such as a bookmarked page or a redirect in flight during an upgrade, open the component on its first page.
 
-Find usages with `git grep -nE "keyPrefix|__clerk_link|routing=['\"{].*(query|hash|virtual)"` and check every `path` prop on a component that isn't in path routing.
+Find usages with `git grep -nE "keyPrefix|__clerk_link|<(User|Organization)?Profile\b|<SignUp\b"`. Check every `path` prop on a component that isn't in path routing, and every page that renders two of these components.

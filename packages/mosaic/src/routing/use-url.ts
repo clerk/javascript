@@ -18,7 +18,7 @@ export interface UrlWaitOptions {
 }
 
 export function useUrlWait({ holdsRoute = never, hasRendered = always }: UrlWaitOptions = {}): boolean {
-  const { wait, markReady } = useOwnerRegistry();
+  const { addUrlUser, markReady } = useOwnerRegistry();
   const { readUrl } = useRoutingConfig();
   const [ready, setReady] = useState(false);
   const [handedOver, setHandedOver] = useState(false);
@@ -40,7 +40,7 @@ export function useUrlWait({ holdsRoute = never, hasRendered = always }: UrlWait
     }
   }, [handedOver, hasRendered, finish]);
 
-  useEffect(() => wait({ onHandedOver: () => setHandedOver(true) }), [wait]);
+  useEffect(() => addUrlUser({ onHandedOver: () => setHandedOver(true) }), [addUrlUser]);
 
   useEffect(() => {
     if (ready) {

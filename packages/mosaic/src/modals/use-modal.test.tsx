@@ -41,7 +41,7 @@ function StubContent({ options }: ModalContentProps<StubOptions>) {
 }
 
 function stubSurface(id = 'stub', load = () => Promise.resolve({ default: StubContent })) {
-  return defineModalSurface<StubOptions>({ id, variant: 'card', canBeInUrl: true, load: vi.fn(load) });
+  return defineModalSurface<StubOptions>({ id, key: id, variant: 'card', canBeInUrl: true, load: vi.fn(load) });
 }
 
 const flush = () =>
@@ -240,6 +240,7 @@ describe('useModal', () => {
     const stub = stubSurface();
     const other = defineModalSurface<StubOptions>({
       id: 'other',
+      key: 'other',
       variant: 'card',
       canBeInUrl: true,
       load: () => Promise.resolve({ default: OtherContent }),
@@ -270,6 +271,7 @@ describe('useModal', () => {
     const stub = stubSurface();
     const other = defineModalSurface<StubOptions>({
       id: 'other',
+      key: 'other',
       variant: 'card',
       canBeInUrl: true,
       load: () => Promise.resolve({ default: OtherContent }),
@@ -1012,6 +1014,7 @@ describe('a modal surface in query mode', () => {
     async modals => {
       const surface = defineModalSurface<StubOptions>({
         id: 'action',
+        key: 'action',
         variant: 'card',
         canBeInUrl: false,
         load: () => Promise.resolve({ default: QueryContent }),

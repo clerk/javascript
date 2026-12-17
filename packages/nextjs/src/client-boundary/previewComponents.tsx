@@ -11,7 +11,7 @@ import { useEnforceCatchAllRoute } from './hooks/useEnforceCatchAllRoute';
  * Everything `<SignUp />` takes: where its screens live, what the form starts with, what the new user carries, and
  * where the user goes next.
  */
-export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'> {
+export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path' | 'routingKey'> {
   /**
    * Where the sign-up keeps the screen that is open. `path` puts it in the URL's pathname, and it is the only mode
    * for now. Path routing supports the App Router without a `basePath`. The Pages Router and a `basePath` aren't

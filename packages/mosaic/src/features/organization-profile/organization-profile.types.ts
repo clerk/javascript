@@ -91,8 +91,8 @@ export interface OrganizationProfileProps extends Pick<
    */
   routingKey?: string;
   /**
-   * Rendered while Clerk loads. Nothing renders once Clerk loads if there's no active
-   * Organization.
+   * Rendered while Clerk loads, and briefly while a link that opens a page is applied. Nothing renders
+   * once Clerk loads if there's no active Organization.
    */
   fallback?: ReactNode;
   /**

@@ -213,7 +213,8 @@ export interface SignUpProps extends CardElevationProps {
   routing?: Extract<RoutingMode, 'virtual' | 'path'>;
   /**
    * The URL path the sign-up's screens sit under when `routing` is `'path'`, such as `/sign-up` for
-   * `/sign-up/verify-email-address`.
+   * `/sign-up/verify-email-address`. Pass it with path routing: without it, a warning is logged and the
+   * default is used.
    *
    * @default '/sign-up'
    */
@@ -226,7 +227,7 @@ export interface SignUpProps extends CardElevationProps {
    * it.
    */
   routingKey?: string;
-  /** Rendered while Clerk loads. */
+  /** Rendered while Clerk loads, and briefly while a link that opens a step is applied. */
   fallback?: ReactNode;
   /**
    * Fills in the form's fields when it opens. A value in the URL's query, such as `email_address`, wins over these,

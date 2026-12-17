@@ -14,8 +14,8 @@ import { DEFAULT_SLOT } from './slot';
 
   Every mounted router scope and modal host counts itself in here with its slot and its routing
   mode, whatever the mode. The slot is its routingKey, or the page's default slot without one, which
-  a path-mode owner holds too. That is all the registry knows about an owner in a URL mode: its
-  segment lives in the URL.
+  a path-mode owner holds too. The segment of an owner in a URL mode is not here: it lives in the
+  URL.
 
   Virtual mode has no URL, so its segments live here too, keyed by slot. We keep them in a
   centralized place instead of in each component so that they behave the same as a url in the other
@@ -53,18 +53,18 @@ export interface Owner {
 
 export type Owners = ReadonlyArray<Owner>;
 
-export interface Waiter {
+export interface UrlUser {
   onHandedOver: () => void;
 }
 
-export type Waiters = ReadonlyArray<Waiter>;
+export type UrlUsers = ReadonlyArray<UrlUser>;
 
 export interface OwnerRegistryActions {
   write: VirtualWrite;
   own: (owner: Owner) => () => void;
   owners: () => Owners;
-  wait: (waiter: Waiter) => () => void;
-  waiters: () => Waiters;
+  addUrlUser: (user: UrlUser) => () => void;
+  urlUsers: () => UrlUsers;
   markReady: () => void;
   isReady: () => boolean;
 }
@@ -80,7 +80,7 @@ export interface OwnerRegistryProviderProps {
 export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProviderProps) {
   const [entries, setEntries] = useState<VirtualEntries>(() => new Map(Object.entries(initial ?? {})));
   const [owners, setOwners] = useState<Owners>(() => []);
-  const [waiters, setWaiters] = useState<Waiters>(() => []);
+  const [urlUsers, setUrlUsers] = useState<UrlUsers>(() => []);
   const [actions] = useState<OwnerRegistryActions>(() => {
     const write: VirtualWrite = (slot, parts) => {
       setEntries(previous => {
@@ -97,17 +97,17 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
       });
     };
     let current: Owners = [];
-    let waiting: Waiters = [];
+    let users: UrlUsers = [];
     let ready = false;
     return {
       write,
-      waiters: () => waiting,
-      wait: waiter => {
-        waiting = [...waiting, waiter];
-        setWaiters(waiting);
+      urlUsers: () => users,
+      addUrlUser: user => {
+        users = [...users, user];
+        setUrlUsers(users);
         return () => {
-          waiting = waiting.filter(other => other !== waiter);
-          setWaiters(waiting);
+          users = users.filter(other => other !== user);
+          setUrlUsers(users);
         };
       },
       markReady: () => {
@@ -160,7 +160,7 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
         {children}
         <LinkConsumer
           owners={owners}
-          waiters={waiters}
+          urlUsers={urlUsers}
           actions={actions}
         />
       </VirtualEntriesContext.Provider>
