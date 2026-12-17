@@ -89,8 +89,7 @@ export default function SignUpLivePage() {
           ) : (
             <SignUp
               key={`${mode}-${demoKey}`}
-              routing={mode}
-              path={mode === 'path' ? pagePath : undefined}
+              {...(mode === 'path' ? { routing: mode, path: pagePath } : { routing: mode })}
             />
           )}
         </div>

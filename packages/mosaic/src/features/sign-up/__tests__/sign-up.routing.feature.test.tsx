@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -276,6 +276,15 @@ describe('opening sign-up on a sign-up that is already complete', () => {
       expect(fapi.client.sessions).toHaveLength(1);
     },
   );
+});
+
+describe('path routing without a path', () => {
+  it('throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // @ts-expect-error path routing needs the path the sign-up is mounted at
+    await expect(renderSignUp({}, { routing: 'path' })).rejects.toThrow('SignUp in path routing needs a "path"');
+  });
 });
 
 describe('changing the routing of a mounted sign-up', () => {

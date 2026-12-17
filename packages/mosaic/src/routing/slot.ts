@@ -83,12 +83,11 @@ export function resolveSlot({ routing, path, routingKey, modal = false, name }: 
   return { mode: routing, base: '', key: problem === undefined ? routingKey : undefined, modal, name };
 }
 
-export function mountPath(routing: RoutingMode, path: string | undefined, fallback: string, name: string) {
-  if (routing !== 'path' || path !== undefined) {
-    return path;
+export function mountPath(routing: RoutingMode, path: string | undefined, name: string): string | undefined {
+  if (routing === 'path' && path === undefined) {
+    throw new Error(
+      `[Clerk] ${name} in path routing needs a "path": the pathname it is mounted at, which its pages go under, as in path="/my-path".`,
+    );
   }
-  logger.warnOnce(
-    `[Clerk] ${name} in path routing needs a "path": the pathname it is mounted at, which its pages go under. "${fallback}" is used until it has one.`,
-  );
-  return fallback;
+  return path;
 }

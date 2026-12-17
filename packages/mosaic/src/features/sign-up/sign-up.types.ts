@@ -160,7 +160,7 @@ export interface SignUpViewProps {
   taskChooseOrganization?: ReactNode;
 }
 
-export interface SignUpProps extends CardElevationProps {
+export interface SignUpOptions extends CardElevationProps {
   /**
    * Full URL or path to navigate to after the user signs up. Takes precedence over every other redirect
    * setting, including `redirect_url` in the page URL, except a `sign_up_force_redirect_url` query parameter.
@@ -213,10 +213,7 @@ export interface SignUpProps extends CardElevationProps {
   routing?: Extract<RoutingMode, 'virtual' | 'path'>;
   /**
    * The URL path the sign-up's screens sit under when `routing` is `'path'`, such as `/sign-up` for
-   * `/sign-up/verify-email-address`. Pass it with path routing: without it, a warning is logged and the
-   * default is used.
-   *
-   * @default '/sign-up'
+   * `/sign-up/verify-email-address`. Path routing requires it.
    */
   path?: string;
   /**
@@ -248,3 +245,5 @@ export interface SignUpProps extends CardElevationProps {
    */
   showOptionalFields?: boolean;
 }
+
+export type SignUpProps = SignUpOptions & ({ routing?: 'virtual' } | { routing: 'path'; path: string });

@@ -24,7 +24,7 @@ import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
 
-export interface SignInProps extends SignInRedirectProps {
+interface SignInOptions extends SignInRedirectProps {
   /**
    * Where the sign-in keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
    * routing aren't supported yet.
@@ -34,10 +34,7 @@ export interface SignInProps extends SignInRedirectProps {
   routing?: SignInRouting;
   /**
    * The pathname the sign-in is mounted at in path routing. Its steps go under it, as in
-   * `/sign-in/factor-one`. Virtual routing doesn't use it. Pass it with path routing: without it, a
-   * warning is logged and the default is used.
-   *
-   * @default '/sign-in'
+   * `/sign-in/factor-one`. Path routing requires it, and virtual routing doesn't use it.
    */
   path?: string;
   /**
@@ -50,6 +47,8 @@ export interface SignInProps extends SignInRedirectProps {
   routingKey?: string;
   fallback?: ReactNode;
 }
+
+export type SignInProps = SignInOptions & ({ routing?: 'virtual' } | { routing: 'path'; path: string });
 
 type SignInRouter = RouterScope<typeof signInRoutes>;
 
@@ -69,8 +68,8 @@ function RoutedSignIn({
   routingKey,
   fallback = null,
   ...redirects
-}: SignInProps & { routing: SignInRouting }): ReactElement {
-  const path = mountPath(routing, mountedAt, '/sign-in', 'SignIn');
+}: SignInOptions & { routing: SignInRouting }): ReactElement {
+  const path = mountPath(routing, mountedAt, 'SignIn');
   const router = useRouterScope(signInRoutes, { routing, path, routingKey, name: 'SignIn', root: 'start' });
 
   if (router.route === undefined) {

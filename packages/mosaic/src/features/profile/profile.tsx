@@ -143,13 +143,15 @@ export function UserProfileSurface({
   organizationProfileProps,
   customPages,
   pageOrder,
-  path,
+  path: mountedAt,
   routing = 'virtual',
   routingKey,
   additionalOAuthScopes,
   fallback,
   apiKeysProps: { hide: hideAPIKeys = false, ...apiKeysProps } = {},
 }: CombinedProfileProps & { combined: boolean }) {
+  const name = combined ? 'Profile' : 'UserProfile';
+  const path = mountPath(routing, mountedAt, name);
   const model = useUserProfileUserModel();
   const builtInPages = useUserProfilePages();
   const emailLinkStatus = useUserProfileEmailLinkStatusController(useUserProfileEmailLinkReturn());
@@ -167,10 +169,10 @@ export function UserProfileSurface({
   const viewProps: AccountViewProps = {
     fallback,
     elevation: 'flush',
-    path: mountPath(routing, path, '/user', combined ? 'Profile' : 'UserProfile'),
+    path,
     routing,
     routingKey,
-    name: combined ? 'Profile' : 'UserProfile',
+    name,
     customPages,
     pageOrder,
     pages: {
@@ -290,7 +292,7 @@ export function OrganizationProfileSurface({
     pages && organizationProfilePageIds({ pages, customPages, pageOrder }),
     {
       routing,
-      path: mountPath(routing, path, '/organization', 'OrganizationProfile'),
+      path: mountPath(routing, path, 'OrganizationProfile'),
       routingKey,
       name: 'OrganizationProfile',
     },

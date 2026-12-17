@@ -116,8 +116,7 @@ export default function SignInLivePage() {
           ) : (
             <SignIn
               key={`${mode}-${demoKey}`}
-              routing={mode}
-              path={mode === 'path' ? pagePath : undefined}
+              {...(mode === 'path' ? { routing: mode, path: pagePath } : { routing: mode })}
             />
           )}
         </div>

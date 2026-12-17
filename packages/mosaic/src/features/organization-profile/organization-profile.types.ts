@@ -70,7 +70,7 @@ export interface OrganizationProfileProps extends Pick<
   pageOrder?: readonly (OrganizationProfilePageId | (string & {}))[];
   /**
    * The URL path the profile is mounted at when `routing` is `'path'`. Its pages go under it, as in
-   * `/organization/members`. The other routing modes don't use it.
+   * `/organization/members`. Path routing requires it, and the other modes don't use it.
    */
   path?: string;
   /**

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { openDialog } from '../../../__tests__/feature/dialog';
@@ -316,5 +316,31 @@ describe('Profile with an active organization', () => {
     });
     expect(tabsDescribedBy('Account')).toEqual(['Account', 'Security', 'Usage']);
     expect(tabsDescribedBy('Organization')).toEqual(['General', 'Members', 'Audit log']);
+  });
+});
+
+describe('path routing without a path', () => {
+  it.each([
+    { name: 'Profile', Component: Profile },
+    { name: 'UserProfile', Component: UserProfile },
+    { name: 'OrganizationProfile', Component: OrganizationProfile },
+  ])('throws from $name', async ({ name, Component }) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]) });
+
+    await expect(renderWithClerk(<Component routing='path' />)).rejects.toThrow(
+      `${name} in path routing needs a "path"`,
+    );
+  });
+
+  it('takes the path from the provider', async () => {
+    startAt('/profile');
+    serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]) });
+    await renderWithClerk(<UserProfile routing='path' />, undefined, undefined, undefined, {
+      userProfileProps: { path: '/profile' },
+    });
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Security' }));
+
+    expect(window.location.pathname).toBe('/profile/security');
   });
 });

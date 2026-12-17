@@ -20,7 +20,7 @@ import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
 import { useSignUpModel } from './sign-up.model';
 import { signUpRoutes } from './sign-up.routes';
-import type { SignUpProps } from './sign-up.types';
+import type { SignUpOptions, SignUpProps } from './sign-up.types';
 import { SignUpView } from './sign-up.view';
 import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
@@ -66,10 +66,10 @@ function RoutedSignUp({
   path,
   routingKey,
   ...props
-}: SignUpProps & { routing: Extract<RoutingMode, 'virtual' | 'path'> }): ReactElement {
+}: SignUpOptions & { routing: Extract<RoutingMode, 'virtual' | 'path'> }): ReactElement {
   const router = useRouterScope(signUpRoutes, {
     routing,
-    path: mountPath(routing, path, '/sign-up', 'SignUp'),
+    path: mountPath(routing, path, 'SignUp'),
     routingKey,
     name: 'SignUp',
     root: 'start',
@@ -103,7 +103,7 @@ function SignUpContent({
   signInFallbackRedirectUrl,
   signInUrl,
   waitlistUrl,
-}: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
+}: Omit<SignUpOptions, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
   const searchParams = useSearchParams();
   const [query] = useState(() => signUpArrivalQuery(searchParams));
   const [ticket, setTicket] = useState(query.ticket);

@@ -82,7 +82,7 @@ export interface UserProfileProps extends Pick<UserProfileConnectedAccountsSecti
   pageOrder?: readonly (UserProfilePageId | (string & {}))[];
   /**
    * The URL path the profile is mounted at when `routing` is `'path'`. Its pages go under it, as in
-   * `/user/security`. The other routing modes don't use it.
+   * `/user/security`. Path routing requires it, and the other modes don't use it.
    */
   path?: string;
   /**
