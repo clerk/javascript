@@ -416,6 +416,16 @@ function factorOneLists({
   } as const satisfies Record<SignInFactorOneMethodsViewProps['list'], SignInFactorOneMethodsViewProps>;
 }
 
+// FAPI can finish a provider sign-in before the return page loads, so the card mounts on `sso-callback` with a session
+// that has a task. It holds there, drawing start with the provider pending, until the task can show.
+function awaitsTaskAfterReturn(
+  route: SignInRoute,
+  session: SignInReadyModel['session'],
+  task: AuthTaskStatus,
+): boolean {
+  return route === 'ssoCallback' && session.type === 'task' && task === 'loading';
+}
+
 function flowScreen(
   context: FlowContext,
   route: SignInRoute,
@@ -643,8 +653,9 @@ export function useSignInController(
   // settled that return, the route is held, so the guard cannot correct `sso-callback` before the return starts.
   const awaitsReturn =
     arrival.intent === 'return' && snapshot.value === 'signingIn' && !snapshot.context.isReturnSettled;
+  const awaitsReturnTask = awaitsTaskAfterReturn(route, liveModel.session, task);
   const override: AuthSessionOverride<SignInTaskKey> =
-    (awaitsReturn ? { type: 'hold' } : STATE_OVERRIDE[snapshot.value]) ??
+    (awaitsReturn || awaitsReturnTask ? { type: 'hold' } : STATE_OVERRIDE[snapshot.value]) ??
     sessionOverride({
       session: liveModel.session,
       sessionOnArrival: arrival.sessionOnArrival,

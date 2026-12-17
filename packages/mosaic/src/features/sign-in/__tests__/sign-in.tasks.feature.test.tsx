@@ -1,10 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { holdRequests } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import type { SignInProps } from '../sign-in';
 import {
   EMAIL,
+  googleButton,
   PASSWORD,
   passwordHeading,
   renderSignIn,
@@ -104,6 +106,25 @@ describe('finishing a sign-in whose session has the organization task', () => {
     expect(await taskHeading()).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('holds start with Google pending until the task loads after a return FAPI already completed', async () => {
+    visit('/sign-in');
+    const seed = withTasks(chooseOrganization);
+    const started = await startWithGoogle(
+      { signIn: { ...seed.signIn, oauth: { oauth_google: { identifier: EMAIL, completesBeforeReturn: true } } } },
+      PATH_ROUTING,
+    );
+    const memberships = holdRequests('get', '/v1/me/organization_memberships');
+
+    await returnFromGoogle(started, PATH_ROUTING);
+    await waitFor(() => expect(memberships.requests.length).toBeGreaterThan(0));
+
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
+    memberships.release();
+    expect(await taskHeading()).toBeInTheDocument();
   });
 
   it('shows the task after the reset success message', async () => {

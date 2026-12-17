@@ -68,7 +68,15 @@ export interface FakeSignInUser {
  * session this client already holds, or a failure.
  */
 export type FakeSignInOAuthAccount =
-  | { identifier: string; needsFirstFactor?: boolean }
+  | {
+      identifier: string;
+      needsFirstFactor?: boolean;
+      /**
+       * FAPI completes the sign-in before the return page loads, as it does on the real return: the client comes back
+       * with the session as its last active one, no sign-in, and the provider as its last strategy.
+       */
+      completesBeforeReturn?: boolean;
+    }
   | { newUser: { emailAddress: string; missingFields?: readonly string[] } }
   | { signedInSession: string }
   | { error: { code: string; message: string; meta?: ClerkAPIErrorJSON['meta'] } };
@@ -454,7 +462,15 @@ export function signInHandlers(
       return;
     }
     const { complete, sessions } = completedWith(identified, userFor(account.identifier));
-    state.client = { ...state.client, sessions, sign_in: complete as unknown as SignInJSON };
+    state.client = account.completesBeforeReturn
+      ? {
+          ...state.client,
+          sessions,
+          sign_in: null,
+          last_active_session_id: complete.created_session_id,
+          last_authentication_strategy: verification.strategy,
+        }
+      : { ...state.client, sessions, sign_in: complete as unknown as SignInJSON };
   };
 
   return [
