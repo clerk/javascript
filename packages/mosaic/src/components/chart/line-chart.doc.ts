@@ -97,6 +97,10 @@ export default {
           type: '(selection: ChartSelection | null) => void',
           doc: 'Called with `{ category }` as the hovered or focused period changes, and null when it clears.',
         },
+        zoom: {
+          type: 'ChartZoom',
+          doc: 'Pass the result of `Chart.useZoom()` to zoom horizontally. Share it across charts with the same ordered category keys. Place your own buttons beside the chart.',
+        },
         onActivate: {
           type: '(active: ChartActive<TDatum>, event) => void',
           doc: 'Called on click, Enter or Space. Makes the plot a button.',

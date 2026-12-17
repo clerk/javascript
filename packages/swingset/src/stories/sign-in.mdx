@@ -21,7 +21,7 @@ The sign-in view with an identifier, first-factor methods, switching between met
 
 ## Usage
 
-The view renders its own `Card.Root` and mounts one screen at a time inside its `Flow.Root`. `screen` selects `start`, factor one's `password`, `code`, `methods`, `help` or `noMethods`, the second factor's `factorTwoCode`, `factorTwoBackupCode`, `factorTwoMethods` or `factorTwoHelp`, or `loading`, and `direction` controls forward or backward motion between them. `start`, `password`, `code`, `factorTwoCode` and `factorTwoBackupCode` are slots for the form views. `methods`, `help`, `noMethods`, `factorTwoMethods` and `factorTwoHelp` take the props of the view the flow draws for them. Each form view takes a `useForm` for its field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows `identifier` with `onEditIdentifier`, "Use another method" when `onUseAnotherMethod` is passed and "Get help" when `onShowHelp` is passed; the flow passes one of the two. `SignInFactorOneCodeView` shows the email address or phone number in `method`, Resend with its countdown from `canResend` and `resendRemainingSeconds`, and "Use another method" when `onUseAnotherMethod` is passed. The methods list, help and no-methods screens wrap the shared verification picker and help blocks. `SignInFactorTwoTotpView`, `SignInFactorTwoCodeView` and `SignInFactorTwoBackupCodeView` show "Use another method" when `onUseAnotherMethod` is passed. The first two also show "Back", which calls `onExit` to leave the sign-in.
+The view renders its own `Card.Root` and mounts one screen at a time inside its `Flow.Root`. `screen` selects `start`, factor one's `password`, `code`, `methods`, `forgotPassword`, `passwordPwned`, `passwordCompromised`, `help` or `noMethods`, the second factor's `factorTwoCode`, `factorTwoBackupCode`, `factorTwoMethods` or `factorTwoHelp`, the new password's `resetPassword` or `resetPasswordSuccess`, or `loading`, and `direction` controls forward or backward motion between them. `start`, `password`, `code`, `factorTwoCode`, `factorTwoBackupCode` and `resetPassword` are slots for the form views. `methods`, `forgotPassword`, `passwordPwned`, `passwordCompromised`, `help`, `noMethods`, `factorTwoMethods` and `factorTwoHelp` take the props of the view the flow draws for them, and each factor-one list names itself with `list`. Each form view takes a `useForm` for its field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows `identifier` with `onEditIdentifier`, "Use another method" when `onUseAnotherMethod` is passed and "Get help" when `onShowHelp` is passed; the flow passes one of the two. It shows "Forgot password?" when `onForgotPassword` is passed. `SignInFactorOneCodeView` shows the email address or phone number in `method`, Resend with its countdown from `canResend` and `resendRemainingSeconds`, and "Use another method" when `onUseAnotherMethod` is passed. The methods list, help and no-methods screens wrap the shared verification picker and help blocks. `SignInFactorTwoTotpView`, `SignInFactorTwoCodeView` and `SignInFactorTwoBackupCodeView` show "Use another method" when `onUseAnotherMethod` is passed. The first two also show "Back", which calls `onExit` to leave the sign-in.
 
 ```tsx
 import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
@@ -45,16 +45,34 @@ import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk
       isPending={false}
       onEditIdentifier={onEditIdentifier}
       onUseAnotherMethod={onUseAnotherMethod}
+      onForgotPassword={onForgotPassword}
     />
   }
   code={null}
-  methods={{ methods, onSelectMethod, onShowHelp, onBack }}
+  methods={{ list: 'methods', methods, onSelectMethod, onShowHelp, onBack }}
+  forgotPassword={{ list: 'forgotPassword', methods, onResetPassword, onSelectMethod, onShowHelp, onBack }}
+  passwordPwned={{
+    list: 'passwordPwned',
+    methods,
+    onResetPassword,
+    globalErrorMessage: pwnedMessage,
+    onSelectMethod,
+    onShowHelp,
+  }}
+  passwordCompromised={{
+    list: 'passwordCompromised',
+    methods,
+    globalErrorMessage: compromisedMessage,
+    onSelectMethod,
+    onShowHelp,
+  }}
   help={{ onEmailSupport, onBack }}
   noMethods={{ onEmailSupport, onBack: onEditIdentifier }}
   factorTwoCode={null}
   factorTwoBackupCode={null}
   factorTwoMethods={{ methods: secondFactors, onSelectMethod, onShowHelp, onBack }}
   factorTwoHelp={{ onEmailSupport, onBack }}
+  resetPassword={null}
   renderBranding
 />;
 ```
@@ -223,6 +241,119 @@ The help and no-methods screens link to support email with a Back button.
 
 <Story
   name='FactorOneNoMethods'
+  storyModule={Stories}
+/>
+
+### Forgot password
+
+"Forgot password?" sits beside the password label when `SignInFactorOnePasswordView` gets `onForgotPassword`. The flow passes it when the sign-in has a reset code or another method.
+
+<Story
+  name='FactorOnePasswordForgot'
+  storyModule={Stories}
+/>
+
+The forgot-password list is `SignInFactorOneMethodsView` with `list='forgotPassword'`. `onResetPassword` draws Reset your password first, then a divider and the other methods.
+
+<Story
+  name='FactorOneForgotPassword'
+  storyModule={Stories}
+/>
+
+#### Reset only
+
+<Story
+  name='FactorOneForgotPasswordOnly'
+  storyModule={Stories}
+/>
+
+#### Reset code by email
+
+The code card takes a reset method and shows the reset copy. The flow passes no `onUseAnotherMethod`, so only Edit leaves it.
+
+<Story
+  name='FactorOneResetEmailCode'
+  storyModule={Stories}
+/>
+
+#### Reset code by SMS
+
+<Story
+  name='FactorOneResetPhoneCode'
+  storyModule={Stories}
+/>
+
+#### Password found in a breach
+
+`list='passwordPwned'` shows `globalErrorMessage` in the banner, the reset first and no Back.
+
+<Story
+  name='FactorOnePasswordPwned'
+  storyModule={Stories}
+/>
+
+#### Password compromised
+
+`list='passwordCompromised'` has no reset and no Back.
+
+<Story
+  name='FactorOnePasswordCompromised'
+  storyModule={Stories}
+/>
+
+### New password
+
+`SignInResetPasswordView` takes a `useForm` with `password`, `confirmPassword` and `signOutOfOtherSessions`. `isRequired` hides the checkbox, and the flow then passes the required message as `globalErrorMessage`.
+
+<Story
+  name='ResetPasswordForm'
+  storyModule={Stories}
+/>
+
+#### Required
+
+<Story
+  name='ResetPasswordRequired'
+  storyModule={Stories}
+/>
+
+#### Passwords don't match
+
+<Story
+  name='ResetPasswordMismatch'
+  storyModule={Stories}
+/>
+
+#### Password refused
+
+<Story
+  name='ResetPasswordError'
+  storyModule={Stories}
+/>
+
+#### Pending
+
+<Story
+  name='ResetPasswordPending'
+  storyModule={Stories}
+/>
+
+#### Waiting on the second factor
+
+Opened on a new password already set, by browser Back from factor-two or a reload, the screen returns to the second
+factor the password waits on. FAPI takes no other password then.
+
+<Story
+  name='ResetPasswordWaiting'
+  storyModule={Stories}
+/>
+
+#### Success
+
+The `resetPasswordSuccess` screen says the password changed while the session activates.
+
+<Story
+  name='ResetPasswordSuccess'
   storyModule={Stories}
 />
 

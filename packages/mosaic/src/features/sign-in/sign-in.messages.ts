@@ -55,9 +55,9 @@ export const signInMessages = {
     forgotPassword: 'Forgot password?',
   },
   forgotPassword: {
-    title: 'Forgot password',
-    description: 'We’ll send a one-time code to {identifier}',
-    pending: 'Sending code',
+    title: 'Forgot Password?',
+    resetPassword: 'Reset your password',
+    otherMethods: 'Or, sign in with another method',
   },
   noAvailableMethods: {
     title: 'Cannot sign in',
@@ -82,11 +82,11 @@ export const signInMessages = {
     copyTraceId: 'Copy reference',
     traceIdCopied: 'Copied',
   },
+  passwordPwned: {
+    title: 'Password compromised',
+  },
   passwordCompromised: {
     title: 'Password compromised',
-    message: 'This password has been found as part of a breach and can not be used, please reset your password.',
-    resetPassword: 'Reset your password',
-    pending: 'Resetting password',
   },
   emailLink: {
     title: 'Check your email',
@@ -152,30 +152,26 @@ export const signInMessages = {
     title: 'Use your passkey',
     description: 'Using your passkey confirms it’s you. Your device may ask for your fingerprint, face or screen lock.',
   },
-  resetMethods: {
-    title: 'Forgot password?',
-    description: 'Choose where to send a code to reset your password.',
-    emailCode: 'Email a code to {identifier}',
-    phoneCode: 'Text a code to {identifier}',
-  },
   resetPasswordCode: {
     title: 'Reset password',
     descriptionEmail: 'First, enter the code sent to your email address',
     descriptionPhone: 'First, enter the code sent to your phone',
-    label: 'Verification code',
-    verify: 'Verify',
+    label: 'Reset password code',
     resendText: 'Didn’t receive a code?',
     resend: 'Resend',
     resendCountdown: 'Resend ({seconds})',
   },
-  newPassword: {
+  resetPassword: {
     title: 'Set new password',
     passwordLabel: 'New password',
     confirmPasswordLabel: 'Confirm password',
     signOutOfOtherSessions: 'Sign out of all other devices',
     requiredMessage: 'For security reasons, it is required to reset your password.',
-    submit: 'Reset password',
+    submit: 'Reset Password',
     pending: 'Resetting password',
+    passwordsMatch: 'Passwords match.',
+    mismatch: 'Passwords don’t match.',
+    successMessage: 'Your password was successfully changed. Signing you in, please wait a moment.',
   },
   emailCode: {
     title: 'Check your email',
@@ -235,9 +231,8 @@ export const signInMessages = {
     label: 'Verification code',
   },
   resetPasswordMfa: {
-    description: 'We need to verify your identity before resetting your password.',
-    descriptionSentTo:
-      'Enter the verification code sent to {identifier}. We need to verify your identity before resetting your password.',
+    description: 'to reset your password',
+    notice: 'We need to verify your identity before resetting your password.',
   },
   backupCodeMfa: {
     title: 'Enter a backup code',

@@ -44,6 +44,8 @@ export const Y_AXIS_GUTTER = 48;
 
 export interface ChartStyleContextValue {
   chart: ChartInstance;
+  disabled: boolean;
+  overview: React.ReactNode;
   style: ChartStyle;
   ariaLabel: string;
   /** Reserves the axis gutter while the returned cleanup has not run. */

@@ -25,6 +25,7 @@ export function useSignInFactorTwoBackupCodeController({
 
   return {
     form,
+    isResettingPassword: factorTwo.isResettingPassword,
     isPending: form.isSubmitting || isPending,
     globalErrorMessage: form.error ?? globalErrorMessage,
     onUseAnotherMethod,

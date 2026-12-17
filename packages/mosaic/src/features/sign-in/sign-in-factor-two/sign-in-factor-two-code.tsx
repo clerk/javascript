@@ -5,6 +5,7 @@ import type { MosaicMessages } from '../../../localization';
 import { fill, useMessages } from '../../../localization';
 import { formatPhoneIdentifier } from '../../auth-flow/auth-flow.utils';
 import type { SignInFactorTwoCodeViewProps } from '../sign-in.types';
+import { factorTwoNotice } from '../sign-in.utils';
 import type { SignInFactorTwoCodeScreen } from './sign-in-factor-two-code.controller';
 import { useSignInFactorTwoCodeController } from './sign-in-factor-two-code.controller';
 
@@ -49,7 +50,16 @@ function codeCard(
 }
 
 export function SignInFactorTwoCodeView(props: SignInFactorTwoCodeViewProps) {
-  const { form, isPending, canExit, showsNewDeviceNotice, globalErrorMessage, onUseAnotherMethod, onExit } = props;
+  const {
+    form,
+    isPending,
+    canExit,
+    showsNewDeviceNotice,
+    isResettingPassword,
+    globalErrorMessage,
+    onUseAnotherMethod,
+    onExit,
+  } = props;
   const m = useMessages('signIn');
   const { title, description, fieldLabel, identifier, editLabel, resend } = codeCard(props, m);
   const code = form.registerValue('code');
@@ -59,7 +69,7 @@ export function SignInFactorTwoCodeView(props: SignInFactorTwoCodeViewProps) {
     <VerificationCode
       messages={{
         title,
-        description,
+        description: isResettingPassword ? m.resetPasswordMfa.description : description,
         fieldLabel,
         secondaryActionLabel: m.useAnotherMethod,
         primaryActionLabel: m.continue,
@@ -72,7 +82,7 @@ export function SignInFactorTwoCodeView(props: SignInFactorTwoCodeViewProps) {
           editLabel={editLabel}
         />
       }
-      notice={showsNewDeviceNotice ? m.clientTrust.notice : undefined}
+      notice={factorTwoNotice(showsNewDeviceNotice, isResettingPassword, m)}
       value={code.value}
       onValueChange={code.onValueChange}
       errorMessage={feedback?.type === 'error' ? feedback.message : undefined}

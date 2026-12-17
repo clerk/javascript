@@ -1,4 +1,5 @@
 export const chartMessages = {
+  zoomPan: 'Move visible range',
   empty: 'No data to show',
   renderError: 'The chart could not be displayed.',
   retry: 'Try again',

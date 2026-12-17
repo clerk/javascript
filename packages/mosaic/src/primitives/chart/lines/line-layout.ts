@@ -71,16 +71,19 @@ function restingDots(runs: readonly (readonly PlacedPoint[])[], lastIndex: numbe
 
 /** Projects scales, categories, ticks and one path per series for a measured frame. */
 export function projectLines(
-  { indexes, lines, extent }: PreparedLines,
+  { indexes: all, lines, extent }: PreparedLines,
   { size, margin }: Readonly<{ size: ChartSize; margin: ChartMargin }>,
+  start = 0,
+  end = all.length - 1,
 ) {
+  const indexes = start === 0 && end === all.length - 1 ? all : all.slice(start, end + 1);
   const plot = plotArea(size, margin);
   const { scaleY, yTicks } = valueAxis(extent, plot);
   // Full inner padding leaves a band no width: the first and last points sit on the plot's edges.
   const scaleX = bandScale(indexes, [plot.x, plot.x + plot.width], { paddingInner: 1, paddingOuter: 0 });
   const categories = indexes.map((key, datumIndex): ChartCategory => {
     const x = scaleX.x(key) ?? plot.x;
-    return { key, datumIndex, center: x, x, width: 0 };
+    return { key, datumIndex: start + datumIndex, center: x, x, width: 0 };
   });
   return {
     plot,
@@ -97,7 +100,7 @@ export function projectLines(
         key,
         points,
         path: runs.map(monotonePath).join(''),
-        dots: restingDots(runs, indexes.length - 1),
+        dots: restingDots(runs, end),
       };
     }),
   };
@@ -113,9 +116,9 @@ export function markSelection(
   return lines.map(({ key, path, points, dots }) => ({
     key,
     path,
-    dots: points.flatMap(point => {
+    dots: points.flatMap((point, position) => {
       const active = point?.datumIndex === selectedIndex;
-      const category = point && (active || dots.has(point.datumIndex)) ? categories[point.datumIndex] : undefined;
+      const category = point && (active || dots.has(point.datumIndex)) ? categories[position] : undefined;
       return point && category ? [{ key: category.key, x: point.x, y: point.y, active }] : [];
     }),
   }));

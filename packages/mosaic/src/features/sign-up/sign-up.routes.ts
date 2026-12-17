@@ -99,6 +99,8 @@ export function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean 
   return route === routeFor(step, route);
 }
 
+// A hold `allowedRoute` does not express. While the sign-up waits on an email link the email route stays for every
+// step, so only the wait's outcome moves the tab and the next screen never mounts in the tab that waits.
 function waitsOnEmailLink(route: SignUpRoute, { hasEmailLink }: SignUpRouteFacts): boolean {
   return hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail');
 }
