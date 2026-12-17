@@ -21,6 +21,7 @@ export function useTaskChooseOrganizationController(
 ): TaskChooseOrganizationController {
   return useOrganizationListController<TaskChooseOrganizationReadyModel>(
     model.status === 'complete' ? { status: 'hidden' } : model,
+    { createLeaves: true },
   );
 }
 

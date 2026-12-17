@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useSpinDelay } from '../../hooks/use-spin-delay';
 import type { ErrorDescription } from '../../localization';
 import { useErrorText, useMessages } from '../../localization';
 import { setup } from '../../machine/setup';
 import { useMachine } from '../../machine/use-machine';
+import type { HostUrl } from '../../routing/window-location';
+import { useWindowUrl } from '../../routing/window-location';
 import { toLocalizableError } from '../../utils/errors';
 import type { OrganizationListModel } from './organization-list.model';
 import { organizationListBusyKeys } from './organization-list.types';
@@ -16,11 +18,23 @@ interface OrganizationListMachineContext<M> {
   frozenModel: M | null;
   run: () => Promise<unknown>;
   leaves: boolean;
+  showsError: boolean;
+  /** The page the action started on. An action that leaves holds the screen until the page is another. */
+  startedOn: HostUrl | undefined;
   error: ErrorDescription | undefined;
 }
 
 type OrganizationListMachineEvent<M> =
-  | { type: 'RUN'; key: string; frozenModel: M; run: () => Promise<unknown>; leaves: boolean }
+  | {
+      type: 'RUN';
+      key: string;
+      frozenModel: M;
+      run: () => Promise<unknown>;
+      leaves: boolean;
+      showsError: boolean;
+      startedOn: HostUrl | undefined;
+    }
+  | { type: 'PAGE_CHANGED' }
   | { type: 'DISMISS' };
 
 function createOrganizationListMachine<M>() {
@@ -38,6 +52,8 @@ function createOrganizationListMachine<M>() {
       frozenModel: null,
       run: () => Promise.resolve(),
       leaves: false,
+      showsError: true,
+      startedOn: undefined,
       error: undefined,
     },
     states: {
@@ -50,6 +66,8 @@ function createOrganizationListMachine<M>() {
               frozenModel: event.frozenModel,
               run: event.run,
               leaves: event.leaves,
+              showsError: event.showsError,
+              startedOn: event.startedOn,
               error: undefined,
             })),
           },
@@ -64,13 +82,17 @@ function createOrganizationListMachine<M>() {
           ],
           onError: {
             target: 'idle',
-            actions: assign((_, event) => ({ ...settled, error: toLocalizableError(event.error) })),
+            actions: assign((context, event) => ({
+              ...settled,
+              error: context.showsError ? toLocalizableError(event.error) : undefined,
+            })),
           },
         }),
       },
       // Signing out has emptied the session the live model reads, and a host router can settle its navigation before
-      // the next page renders, so the card stays as the click left it until the browser leaves.
-      left: {},
+      // the next page renders, so the card stays as the click left it until the page is another. A host that keeps the
+      // card mounted across that navigation gets it back, usable.
+      left: { on: { PAGE_CHANGED: { target: 'idle', actions: assign(() => settled) } } },
     },
   });
 }
@@ -82,7 +104,10 @@ export type OrganizationListController<M extends OrganizationListReadyModel = Or
   | { status: 'hidden' }
   | (Omit<M, 'status' | OrganizationListActions> & {
       status: 'ready';
+      /** The key shown pending, spin-delayed so a quick action does not flash. */
       pendingKey: string | null;
+      /** An action runs or holds the screen, straight from the machine. */
+      isPending: boolean;
       error: string | undefined;
       onDismissError: () => void;
       onSelectOrganization: (organizationId: string | null) => void;
@@ -94,19 +119,37 @@ export type OrganizationListController<M extends OrganizationListReadyModel = Or
 export type OrganizationListReadyController<M extends OrganizationListReadyModel = OrganizationListReadyModel> =
   Extract<OrganizationListController<M>, { status: 'ready' }>;
 
+export interface OrganizationListControllerOptions {
+  /** Creating an organization leaves the page, as a session task's create does, so it holds the list's screen too. */
+  createLeaves?: boolean;
+}
+
 export function useOrganizationListController<M extends OrganizationListReadyModel = OrganizationListReadyModel>(
   model: M | Exclude<OrganizationListModel, { status: 'ready' }>,
+  { createLeaves = false }: OrganizationListControllerOptions = {},
 ): OrganizationListController<M> {
   const m = useMessages('organizationList');
   const errorText = useErrorText();
   const machine = useMemo(() => createOrganizationListMachine<M>(), []);
-  const [{ context }, send] = useMachine(machine);
+  const [snapshot, send] = useMachine(machine);
+  const page = useWindowUrl(true);
+  // As the modal host closes a modal: the page is derived at render, and the machine hears it from an effect.
+  const leftPage = snapshot.value === 'left' && snapshot.context.startedOn !== page;
+  useEffect(() => {
+    if (leftPage) {
+      send({ type: 'PAGE_CHANGED' });
+    }
+  }, [leftPage, send]);
+  const context = leftPage ? { ...snapshot.context, pendingKey: null, frozenModel: null } : snapshot.context;
   const pendingKey = useSpinDelay(context.pendingKey, { delay: 0 });
 
   const resolvedModel = context.frozenModel ?? model;
   if (resolvedModel.status !== 'ready') {
     return { status: resolvedModel.status };
   }
+
+  const start = (key: string, run: () => Promise<unknown>, leaves: boolean, showsError = true) =>
+    send({ type: 'RUN', key, frozenModel: resolvedModel, run, leaves, showsError, startedOn: page });
 
   const runAction =
     <Args extends unknown[]>(
@@ -115,7 +158,7 @@ export function useOrganizationListController<M extends OrganizationListReadyMod
       { leaves = false }: { leaves?: boolean } = {},
     ) =>
     (...args: Args) =>
-      send({ type: 'RUN', key: keyFor(...args), frozenModel: resolvedModel, run: () => fn(...args), leaves });
+      start(keyFor(...args), () => fn(...args), leaves);
 
   const {
     status: _status,
@@ -123,13 +166,27 @@ export function useOrganizationListController<M extends OrganizationListReadyMod
     onAcceptInvitation,
     onAcceptSuggestion,
     onSignOut,
+    createOrganization,
     ...data
   } = resolvedModel;
 
   return {
     status: 'ready',
     ...data,
+    // The create form shows its own pending state and errors, so the list only holds its screen while it runs.
+    createOrganization:
+      createOrganization && createLeaves
+        ? {
+            ...createOrganization,
+            onCreate: values => {
+              const created = createOrganization.onCreate(values);
+              start(organizationListBusyKeys.createOrganization(), () => created, true, false);
+              return created;
+            },
+          }
+        : createOrganization,
     pendingKey,
+    isPending: context.pendingKey !== null,
     error: context.error ? errorText(context.error, m.error) : undefined,
     onDismissError: () => send({ type: 'DISMISS' }),
     onSelectOrganization: runAction(organizationListBusyKeys.selectOrganization, onSelectOrganization),

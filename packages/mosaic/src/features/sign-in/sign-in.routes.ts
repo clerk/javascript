@@ -29,6 +29,10 @@ export function isSignInTaskKey(key: string): key is SignInTaskKey {
   return Object.hasOwn(TASK_ROUTES, key);
 }
 
+export function isSignInTaskRoute(route: SignInRoute): boolean {
+  return Object.values<SignInRoute>(TASK_ROUTES).includes(route);
+}
+
 const STATUS_NEXT = {
   complete: 'finish',
   first_factor: 'factorOne',

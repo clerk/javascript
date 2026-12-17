@@ -86,7 +86,7 @@ export function taskChooseOrganizationStatus(controller: TaskChooseOrganizationF
   if (controller.status === 'loading' || (controller.status === 'ready' && controller.organizationsLoading)) {
     return 'loading';
   }
-  return controller.status === 'ready' && controller.pendingKey !== null ? 'busy' : 'ready';
+  return controller.status === 'ready' && controller.isPending ? 'busy' : 'ready';
 }
 
 export function TaskChooseOrganizationContent({

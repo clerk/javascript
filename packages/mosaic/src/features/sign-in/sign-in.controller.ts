@@ -17,7 +17,7 @@ import type { SignInArrival } from './sign-in.arrival';
 import { signInArrival } from './sign-in.arrival';
 import type { SignInReadyModel } from './sign-in.model';
 import type { SignInRoute, signInRoutes, SignInTaskKey } from './sign-in.routes';
-import { correctRoute, nextFor } from './sign-in.routes';
+import { correctRoute, isSignInTaskRoute, nextFor } from './sign-in.routes';
 import type {
   SignInFactorOneCodeMethod,
   SignInFactorOneFlow,
@@ -432,7 +432,8 @@ function flowScreen(
   override: AuthSessionOverride<SignInTaskKey>,
   noMethods: boolean,
 ): SignInScreen {
-  return context.showsResetSuccess && override.type !== 'task'
+  // The task replaces the reset success message for good: a hold while the task's action runs keeps the task.
+  return context.showsResetSuccess && override.type !== 'task' && !isSignInTaskRoute(route)
     ? 'resetPasswordSuccess'
     : signInScreen(route, currentFactorOne(context), currentFactorTwo(context), noMethods);
 }
