@@ -87,15 +87,15 @@ export function nextFor(result: SignInResult, from: SignInRoute): SignInNext {
 }
 
 /**
- * The route the flow shows. A pending task the card hosts shows on its route, whatever was opened. Factor-one needs a
- * sign-in past its identifier with a method the screen draws, the social providers to list, or no first factor to
- * offer, and stays for any later status, as `ui`'s does, except a new password, whose verified code FAPI will not take
- * again. Factor-two, the new-device check and the new password form each need the sign-in to be waiting on them, and a
- * sign-in waiting on another of them moves there. The new password form also stays for a second factor while a reset
- * code's reset is under way, so the reset's own move is the only one and browser Back from factor-two shows the form
- * again. A complete sign-in lists no factors, and keeps its route while its session activates or after activating
- * fails. A provider's return is held while it is settled, then moves to the route for the sign-in's status, or to
- * start when the status has no screen.
+ * The route the flow shows. A pending task the card hosts shows on its route, whatever was opened, and a task route
+ * with no task pending shows start. Factor-one needs a sign-in past its identifier with a method the screen draws, the
+ * social providers to list, or no first factor to offer, and stays for any later status, as `ui`'s does, except a new
+ * password, whose verified code FAPI will not take again. Factor-two, the new-device check and the new password form
+ * each need the sign-in to be waiting on them, and a sign-in waiting on another of them moves there. The new password
+ * form also stays for a second factor while a reset code's reset is under way, so the reset's own move is the only one
+ * and browser Back from factor-two shows the form again. A complete sign-in lists no factors, and keeps its route
+ * while its session activates or after activating fails. A provider's return is held while it is settled, then moves
+ * to the route for the sign-in's status, or to start when the status has no screen.
  */
 export function correctRoute(
   route: SignInRoute,
@@ -107,6 +107,11 @@ export function correctRoute(
   }
   if (override.type !== 'none' || route === 'start') {
     return route;
+  }
+  // Signing out leaves the sign-in that finished in the client, so a task route outlives its task. Path routing gets a
+  // new URL from the sign-out, but virtual routing keeps the route in memory.
+  if (isSignInTaskRoute(route)) {
+    return 'start';
   }
   if (route === 'ssoCallback') {
     return screenRouteFor(result);

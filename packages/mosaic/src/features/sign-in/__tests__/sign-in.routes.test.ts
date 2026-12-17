@@ -394,6 +394,13 @@ describe('correctRoute', () => {
       resultOf('identifier', null),
       'start',
     ],
+    [
+      'moves the task route to start once signed out, with the finished sign-in still in the client',
+      'taskChooseOrganization',
+      'none',
+      resultOf('complete', null),
+      'start',
+    ],
   ])('%s', (_name, route, override, result, shown) => {
     expect(correctRoute(route, overrideOf(override), result)).toBe(shown);
   });
