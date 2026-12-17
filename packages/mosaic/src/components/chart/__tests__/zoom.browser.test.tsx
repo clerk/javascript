@@ -1,9 +1,10 @@
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type {} from '@vitest/browser-playwright';
+import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 
-import { BarChart, Chart, type ChartSeries, LineChart } from '..';
+import { BarChart, Chart, type ChartRange, type ChartSeries, LineChart } from '..';
 
 const data = [1000, 3, 5, 1, 6, 7, 2, 8, 9, 4, 2];
 const series: ChartSeries<number>[] = [{ key: 'users', label: 'Users', color: 1, value: value => value }];
@@ -315,6 +316,22 @@ describe('Horizontal zoom', () => {
       result.current.back();
     });
     expect(result.current.range).toEqual(first);
+    expect(result.current.canGoBack).toBe(false);
+  });
+
+  it('clears controlled history when reset and reselect return to the same range', () => {
+    const selected = { start: 'b', end: 'd' };
+    const { result } = renderHook(() => {
+      const [range, setRange] = useState<ChartRange | null>({ start: 'a', end: 'e' });
+      return Chart.useZoom({ range, onRangeChange: setRange });
+    });
+    act(() => result.current.setRange(selected));
+    expect(result.current.canGoBack).toBe(true);
+    act(() => {
+      result.current.reset();
+      result.current.setRange(selected);
+    });
+    expect(result.current.range).toEqual(selected);
     expect(result.current.canGoBack).toBe(false);
   });
 

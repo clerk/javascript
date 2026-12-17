@@ -27,8 +27,10 @@ export function useZoom({ range: controlled, defaultRange, onRangeChange }: UseZ
     current: { range, entries: [] },
   });
 
-  if (!sameRange(current.range, range)) {
-    setHistory({ current: requested && sameRange(requested.range, range) ? requested : { range, entries: [] } });
+  if (requested && sameRange(requested.range, range)) {
+    setHistory({ current: requested });
+  } else if (!sameRange(current.range, range)) {
+    setHistory({ current: { range, entries: [] } });
   }
 
   const latest = React.useRef(current);
