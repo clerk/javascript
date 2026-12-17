@@ -192,7 +192,7 @@ For a comprehensive guide on **authoring** JSDoc/Typedoc comments, see [this gui
 
 To review your changes locally, you can run `pnpm run typedoc:generate` to generate the docs. Afterwards, you can inspect the MDX files inside `.typedoc/docs`. But if you want to preview how the Typedoc output will look in Clerk Docs, there's a few things you need to do first:
 
-Create a PR with your Typedoc comment changes. After it merges into `clerk/javascript` `main`, the next JavaScript release starts a sync that opens or updates the rolling TypeDoc PR in Clerk's internal monorepo. You can also run the sync manually before the next release.
+Create a PR with your Typedoc comment changes. After it merges into `clerk/javascript` `main`, the next stable release starts a sync that opens or updates the rolling Typedoc PR in Clerk's internal monorepo. To sync before the next release, run the [Generate Typedocs](https://github.com/clerk/clerk/actions/workflows/docs-typedoc.yml) workflow manually (requires write access to `clerk/clerk`).
 
 Typedoc output is embedded in `clerk-docs` files with the `<Typedoc />` component. For example, if you updated Typedoc comments for the `useAuth()` hook in `clerk/javascript`, you'll need to make sure that in `clerk-docs`, in the `/hooks/use-auth.mdx` file, there's a `<Typedoc />` component linked to the `./clerk-typedoc/react/use-auth.mdx` file, like:
 
