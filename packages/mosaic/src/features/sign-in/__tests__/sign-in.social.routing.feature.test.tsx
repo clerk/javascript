@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
@@ -109,8 +109,11 @@ describe('social sign-in in path routing', () => {
   it('does not settle the return again when sign-in mounts again while the session activates', async () => {
     const started = await startOnPath({ newUser: { emailAddress: 'new@example.com' } });
     const landing = Promise.withResolvers<void>();
-    const { rerender, fapi } = await returnFromGoogle(started, PATH_ROUTING, { routerPush: () => landing.promise });
-    await waitFor(() => expect(fapi.client.sessions).toHaveLength(1));
+    const routerPush = vi.fn(() => landing.promise);
+    const { rerender, fapi } = await returnFromGoogle(started, PATH_ROUTING, { routerPush });
+    // Mounts again once `setActive` reaches its navigation. A Next.js catch-all page mounts again earlier, while the
+    // activation request is in flight, and rendering the component from a layout avoids that, so no test covers it.
+    await waitFor(() => expect(routerPush).toHaveBeenCalled());
     const transfer = holdRequests('post', SIGN_UPS);
     const activation = holdRequests('post', ACTIVATION);
 
