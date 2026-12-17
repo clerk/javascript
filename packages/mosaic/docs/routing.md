@@ -90,7 +90,7 @@ if (route === undefined) {
 }
 ```
 
-`routing` is fixed for as long as a component is mounted, so a public component renders this one with `key={routing}`. `mountPath` warns when `path` is missing in path mode and uses its third argument.
+`routing` is fixed for as long as a component is mounted, so a public component renders this one with `key={routing}`. `mountPath` throws when `path` is missing in path mode.
 
 - `root` is the route that lives at the root of the slot. `go(root)` writes the segment with no parts, and parts nothing matches show the root and are corrected to it.
 - `notFound(parts)` may name the route unknown parts go to instead of the root, as the combined profile does for an unknown organization page.
@@ -132,7 +132,7 @@ With nothing in the hash for it, a component is ready before the browser paints.
 `UserProfile`, `OrganizationProfile` and `Profile` route their pages through one table built from the page ids: the first page in navigation order is the root with no parts, every other page has the parts legacy used, `api-keys` for `apiKeys`, a custom page's `path` for a custom page, and `organization/...` for the organization pages in combined mode.
 
 - A profile opens on its first page. Reorder with `pageOrder` if another page should come first; there is no prop for the opening page.
-- `routing` picks the mode, `routingKey` the slot and, in path mode, `path` where the profile is mounted; a profile in path mode without one warns and uses `/user` or `/organization`. All three can be set once for every profile through the provider's `profile.userProfileProps` and `profile.organizationProfileProps`. Two routed profiles on one page need a `routingKey` on at least one of them.
+- `routing` picks the mode, `routingKey` the slot and, in path mode, `path` where the profile is mounted; a profile in path mode without one throws. All three can be set once for every profile through the provider's `profile.userProfileProps` and `profile.organizationProfileProps`. Two routed profiles on one page need a `routingKey` on at least one of them.
 - A profile that unmounts and mounts again starts on its first page. One that is parked and shown again, by `Activity` or anything else that keeps its state, comes back on the page it was on.
 - A custom page's `path` is its part of the segment, exactly: no leading, trailing or doubled slash, no leading colon, no percent-encoding, and not a built-in page's. A path that breaks a rule is left out with a warning saying what to write instead.
 - A profile shows its `fallback` until the URL and every model its pages depend on are ready. A page written before then, by a modal opening at it, is shown once the pages are known.
