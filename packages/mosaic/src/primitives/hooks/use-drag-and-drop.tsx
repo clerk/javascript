@@ -56,6 +56,7 @@ interface Drag {
 
 interface Pointer {
   id: number;
+  handle: HTMLButtonElement;
   x: number;
   y: number;
   drag?: Drag;
@@ -144,8 +145,8 @@ export function useDragAndDrop({
     function cancel() {
       const press = pointer.current;
       pointer.current = null;
-      if (press?.drag?.handle.hasPointerCapture?.(press.id)) {
-        press.drag.handle.releasePointerCapture(press.id);
+      if (press?.handle.hasPointerCapture?.(press.id)) {
+        press.handle.releasePointerCapture(press.id);
       }
       setState({ drag: null, announcement: copy.canceled });
     }
@@ -226,9 +227,10 @@ export function useDragAndDrop({
           ...(drag && { 'aria-label': action }),
           onKeyDownCapture,
           onClick(event) {
-            if (pointer.current || (suppressClick.current && event.detail !== 0)) {
+            if (pointer.current?.handle.isConnected || (suppressClick.current && event.detail !== 0)) {
               return;
             }
+            pointer.current = null;
             if (state.drag) {
               drop(state.drag, destination ?? state.target);
             } else {
@@ -247,7 +249,7 @@ export function useDragAndDrop({
             }
           },
           onPointerDown(event) {
-            if (event.button !== 0 || !event.isPrimary || pointer.current) {
+            if (event.button !== 0 || !event.isPrimary || pointer.current?.handle.isConnected) {
               return;
             }
             event.stopPropagation();
@@ -256,11 +258,11 @@ export function useDragAndDrop({
               return;
             }
             event.currentTarget.setPointerCapture?.(event.pointerId);
-            pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            pointer.current = { id: event.pointerId, handle: event.currentTarget, x: event.clientX, y: event.clientY };
           },
           onPointerMove(event) {
             const press = pointer.current;
-            if (!press || press.id !== event.pointerId) {
+            if (!press || press.id !== event.pointerId || press.handle !== event.currentTarget) {
               return;
             }
             if (!press.drag) {

@@ -1068,6 +1068,26 @@ describe('Table', () => {
       });
     });
 
+    it('allows a keyboard move after the pressed row disappears before dragging', async () => {
+      const user = userEvent.setup();
+      const onReorder = vi.fn();
+      const { rerender } = render(<LogsTable onReorder={onReorder} />);
+
+      await user.pointer({ keys: '[MouseLeft>]', target: handle('Alpha') });
+      rerender(
+        <LogsTable
+          items={FLAT_LOGS.slice(1)}
+          onReorder={onReorder}
+        />,
+      );
+      await user.pointer({ keys: '[/MouseLeft]', target: document.body });
+
+      handle('Bravo').focus();
+      await user.keyboard('{Enter}{ArrowDown}{Enter}');
+      expect(onReorder).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ order: ['c', 'b'] }));
+      expect(handle('Bravo')).toHaveFocus();
+    });
+
     it('cancels an active move when the available rows change', async () => {
       const user = userEvent.setup();
       const onReorder = vi.fn();

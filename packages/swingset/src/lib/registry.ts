@@ -546,6 +546,7 @@ import {
   meta as tableMeta,
   Overflow as TableOverflow,
   Reordering as TableReordering,
+  ReorderingWithOverflow as TableReorderingWithOverflow,
   Search as TableSearch,
   Selection as TableSelection,
   Sorting as TableSorting,
@@ -1252,6 +1253,7 @@ const tableModule: StoryModule = {
   Search: TableSearch,
   Selection: TableSelection,
   Reordering: TableReordering,
+  ReorderingWithOverflow: TableReorderingWithOverflow,
   Empty: TableEmpty,
   Overflow: TableOverflow,
 };

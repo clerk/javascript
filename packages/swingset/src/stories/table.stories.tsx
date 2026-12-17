@@ -13,6 +13,8 @@ import { MagnifyingGlass } from '@clerk/mosaic/icons/glyphs/magnifying-glass';
 import { Plus } from '@clerk/mosaic/icons/glyphs/plus';
 import * as React from 'react';
 
+import { useChaosFixture } from '@/components/ChaosProvider';
+import { chaosCompany } from '@/lib/chaos';
 import type { StoryMeta } from '@/lib/types';
 
 // Exposes this file's own source (via the `?raw` webpack rule) so each `<Story>` example
@@ -274,7 +276,10 @@ export function Selection() {
 }
 
 export function Reordering() {
-  const [items, setItems] = React.useState(apiKeys);
+  const seed = useChaosFixture(apiKeys, keys =>
+    keys.map((key, index) => ({ ...key, name: `${chaosCompany(index)} · ${key.name}` })),
+  );
+  const [items, setItems] = React.useState(seed);
 
   return (
     <Table.Root
@@ -310,7 +315,10 @@ export function Reordering() {
 }
 
 export function ReorderingWithOverflow() {
-  const [builds, setBuilds] = React.useState(() => Array.from({ length: 24 }, (_, index) => `Build #${1201 + index}`));
+  const count = useChaosFixture(24, () => 60);
+  const [builds, setBuilds] = React.useState(() =>
+    Array.from({ length: count }, (_, index) => `Build #${1201 + index}`),
+  );
 
   return (
     <div style={{ width: '100%', maxHeight: 280, overflowY: 'auto', overscrollBehaviorY: 'contain' }}>

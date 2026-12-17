@@ -3,6 +3,8 @@
 import { Table, type TableSort } from '@clerk/mosaic/primitives/table';
 import { useState } from 'react';
 
+import { useChaosFixture } from '@/components/ChaosProvider';
+import { chaosPlace } from '@/lib/chaos';
 import type { StoryMeta } from '@/lib/types';
 
 export const meta: StoryMeta = {
@@ -121,7 +123,10 @@ export function Default() {
 }
 
 export function Reordering() {
-  const [items, setItems] = useState(() => LOGS.map(log => log.message));
+  const seed = useChaosFixture(LOGS, logs =>
+    logs.map((log, index) => ({ ...log, message: `${log.message} · ${chaosPlace(index)}` })),
+  );
+  const [items, setItems] = useState(seed);
 
   return (
     <Table.Root
@@ -142,10 +147,10 @@ export function Reordering() {
       <Table.Body
         className='before:top-(--cl-drop-offset) before:h-(--cl-drop-height) before:bg-primary/10 relative before:pointer-events-none before:absolute before:inset-x-0'
         items={items}
-        itemToStringValue={message => message}
+        itemToStringValue={log => log.id}
         onReorder={({ items }) => setItems(items)}
       >
-        {message => (
+        {log => (
           <Table.Row className='focus-visible:outline-ring data-dragging:bg-muted data-drag-preview:bg-background data-drag-preview:z-10 data-drag-preview:shadow-lg data-drag-preview:scale-[.98] relative focus-visible:outline-2 focus-visible:-outline-offset-2'>
             <Table.Cell className={CELL}>
               <Table.DragHandle
@@ -155,7 +160,7 @@ export function Reordering() {
                 ≡
               </Table.DragHandle>
             </Table.Cell>
-            <Table.Cell className={CELL}>{message}</Table.Cell>
+            <Table.Cell className={CELL}>{log.message}</Table.Cell>
           </Table.Row>
         )}
       </Table.Body>
