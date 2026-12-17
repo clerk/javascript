@@ -31,6 +31,7 @@ Rejected on the way here:
 - Moving every pair in the hash that is not a slot into the query string. A host's own hash params, such as a tab or an anchor's settings, would end up in its query string.
 - Moving the hash's route only into a path-mode owner, as a sign-up-specific step. Every mode needs the same arrival, and sign-in and the profiles get it for free in the routing layer.
 - Letting a virtual or query-mode owner take any route, known or not. A host that routes with the hash lost its own, `#/settings`, to a profile that has no such page, and a Mosaic sign-up beside the legacy `<SignIn />` took its `#/factor-one`.
+- Leaving Clerk's params in the hash, or keeping them in memory, when `routing` is `hash` or `virtual`, so that nothing goes in a part of the URL the app did not pick. The hash is how links get in, and one place turns them into an ordinary URL: `routing` decides where the route goes, and params go in the query string, where params live on the web and where path routing and legacy's path router already put them. Anything else would spread the link format into every read, and a link format that a server can read would have its params in the query string too.
 - Carrying a modal's open options in the URL. Options are code; a return falls back to the provider's.
 
 ## Decision
@@ -67,4 +68,4 @@ Routes in the hash are handed over in one place, the `LinkConsumer`.
 
 - **2026-12-10**: Accepted. Supersedes MEDR-0010.
 - **2026-12-16**: Amended: Clerk's params belong to the page and move without a route too; components wait for the move.
-- **2026-12-17**: Amended: a virtual or query-mode owner only takes a route it has.
+- **2026-12-17**: Amended: a virtual or query-mode owner only takes a route it has; why params go in the query string in every mode.
