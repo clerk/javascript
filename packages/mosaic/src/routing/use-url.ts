@@ -15,9 +15,10 @@ const never = () => false;
 export interface UrlWaitOptions {
   holdsRoute?: (hash: string) => boolean;
   hasRendered?: () => boolean;
+  settled?: boolean;
 }
 
-export function useUrlWait({ holdsRoute = never, hasRendered = always }: UrlWaitOptions = {}): boolean {
+export function useUrlWait({ holdsRoute = never, hasRendered = always, settled = true }: UrlWaitOptions = {}): boolean {
   const { addUrlUser, markReady } = useOwnerRegistry();
   const { readUrl } = useRoutingConfig();
   const [ready, setReady] = useState(false);
@@ -40,15 +41,15 @@ export function useUrlWait({ holdsRoute = never, hasRendered = always }: UrlWait
     }
   }, [handedOver, hasRendered, finish]);
 
-  useEffect(() => addUrlUser({ onHandedOver: () => setHandedOver(true) }), [addUrlUser]);
+  useEffect(() => addUrlUser({ settled, onHandedOver: () => setHandedOver(true) }), [addUrlUser, settled]);
 
   useEffect(() => {
-    if (ready) {
+    if (ready || !settled) {
       return undefined;
     }
     const giveUp = setTimeout(finish, GIVE_UP_AFTER_MS);
     return () => clearTimeout(giveUp);
-  }, [ready, finish]);
+  }, [ready, settled, finish]);
 
   return ready;
 }

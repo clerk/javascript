@@ -231,7 +231,7 @@ describe('useRouterScope', () => {
         }),
         { wrapper: wrapperWith() },
       );
-      const message = warn.mock.calls.map(([text]) => text).find(text => text.includes('share one route'));
+      const message = warn.mock.calls.map(([text]) => text).find(text => text.includes('on this page share one'));
       expect(message).toContain("as in <OrganizationProfile routingKey='organization-profile' />");
       expect(message?.includes('This is needed in virtual routing too')).toBe(explains);
       warn.mockRestore();

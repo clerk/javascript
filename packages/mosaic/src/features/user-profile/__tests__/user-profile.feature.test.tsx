@@ -17,6 +17,7 @@ import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useModal } from '../../../modals/use-modal';
 import { useVirtualEntries } from '../../../routing/owner-registry';
+import { DEFAULT_SLOT, virtualId } from '../../../routing/slot';
 import { UserProfile } from '../user-profile';
 import { userProfileModal } from '../user-profile.modal';
 import { signedIn } from '../user-profile-connected-accounts-section/__tests__/user-profile-connected-accounts.fixtures';
@@ -153,7 +154,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <UserProfile />
-        <Entry base='' />
+        <Entry base={virtualId(DEFAULT_SLOT, 'UserProfile')} />
       </>,
     );
     const user = userEvent.setup();

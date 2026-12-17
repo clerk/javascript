@@ -24,6 +24,7 @@ import {
   renderSignUp,
   renderSignUpWithRouteProbe,
   RouteProbe,
+  SIGN_UP_SEGMENT,
   submitStart,
   visitWithQuery,
   watchFor,
@@ -93,7 +94,7 @@ function OpenOnEnterpriseRoute() {
     <button
       type='button'
       onClick={() => {
-        write('', ['enterprise-connections']);
+        write(SIGN_UP_SEGMENT, ['enterprise-connections']);
         setOpened(true);
       }}
     >

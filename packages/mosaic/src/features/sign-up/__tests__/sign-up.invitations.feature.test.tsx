@@ -21,6 +21,7 @@ import {
   passwordField,
   renderSignUp,
   RouteProbe,
+  SIGN_UP_SEGMENT,
   signedInSession,
   submitStart,
   visitWithQuery,
@@ -90,7 +91,7 @@ function Reopenable() {
       <button
         type='button'
         onClick={() => {
-          write('', []);
+          write(SIGN_UP_SEGMENT, []);
           setOpened(opened + 1);
         }}
       >

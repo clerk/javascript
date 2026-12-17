@@ -5,9 +5,9 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { LinkConsumer } from './link-consumer';
-import type { SegmentParts } from './location';
+import type { HasRoute, SegmentParts } from './location';
 import type { RoutingMode } from './slot';
-import { DEFAULT_SLOT } from './slot';
+import { DEFAULT_SLOT, virtualId } from './slot';
 
 /*
   The page's segment owners, and the segments of virtual mode
@@ -17,7 +17,8 @@ import { DEFAULT_SLOT } from './slot';
   a path-mode owner holds too. The segment of an owner in a URL mode is not here: it lives in the
   URL.
 
-  Virtual mode has no URL, so its segments live here too, keyed by slot. We keep them in a
+  Virtual mode has no URL, so its segments live here too, keyed by slot, and in the default slot by
+  the component's name as well, so that one component never finds the page another left there. We keep them in a
   centralized place instead of in each component so that they behave the same as a url in the other
   modes: a segment outlives the component, and it can be written to from the outside, by a modal that
   opens a surface at a page or by a return after a redirect.
@@ -49,11 +50,13 @@ export interface Owner {
   modal: boolean;
   scope: boolean;
   name: string | undefined;
+  hasRoute?: HasRoute;
 }
 
 export type Owners = ReadonlyArray<Owner>;
 
 export interface UrlUser {
+  settled: boolean;
   onHandedOver: () => void;
 }
 
@@ -75,6 +78,10 @@ const OwnerRegistryActionsContext = createContext<OwnerRegistryActions | undefin
 export interface OwnerRegistryProviderProps {
   initial?: Record<string, SegmentParts>;
   children: ReactNode;
+}
+
+function virtualIdsOf(owners: Owners): Set<string> {
+  return new Set(owners.filter(owner => owner.mode === 'virtual').map(owner => virtualId(owner.slot, owner.name)));
 }
 
 export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProviderProps) {
@@ -134,16 +141,16 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
   useEffect(() => {
     const previous = previousOwners.current;
     previousOwners.current = owners;
-    const virtualNow = new Set(owners.filter(owner => owner.mode === 'virtual').map(owner => owner.slot));
-    for (const slot of new Set(previous.filter(owner => owner.mode === 'virtual').map(owner => owner.slot))) {
-      if (!virtualNow.has(slot)) {
-        const expected = entries.get(slot);
+    const virtualNow = virtualIdsOf(owners);
+    for (const id of virtualIdsOf(previous)) {
+      if (!virtualNow.has(id)) {
+        const expected = entries.get(id);
         setEntries(current => {
-          if (expected === undefined || current.get(slot) !== expected) {
+          if (expected === undefined || current.get(id) !== expected) {
             return current;
           }
           const next = new Map(current);
-          next.delete(slot);
+          next.delete(id);
           return next;
         });
       }
@@ -237,12 +244,17 @@ function warnOnSharedSlots(owners: Owners): void {
     if (clash === undefined) {
       continue;
     }
-    const shared = slot === DEFAULT_SLOT ? 'one route' : `the route under routingKey "${slot}"`;
-    const virtual = clash.some(owner => owner.mode === 'virtual')
+    const isVirtual = clash.some(owner => owner.mode === 'virtual');
+    const keepsApart =
+      slot === DEFAULT_SLOT && clash.every(owner => owner.mode === 'virtual') && clash[0].name !== clash[1].name;
+    const problem = keepsApart
+      ? 'share one address, so a link, or a return from OAuth or an email, can open the wrong one.'
+      : `share ${slot === DEFAULT_SLOT ? 'one route' : `the route under routingKey "${slot}"`}, so navigating in one can move the other.`;
+    const why = isVirtual
       ? " This is needed in virtual routing too: the URL doesn't change as people navigate, but a link, or a return from OAuth or an email, uses the key to open the right component."
       : '';
     logger.warnOnce(
-      `[Clerk] ${describe(clash[0])} and ${describe(clash[1])} on this page share ${shared}, so navigating in one can move the other. ${fixFor(clash, slot)}${virtual}`,
+      `[Clerk] ${describe(clash[0])} and ${describe(clash[1])} on this page ${problem} ${fixFor(clash, slot)}${why}`,
     );
   }
 }

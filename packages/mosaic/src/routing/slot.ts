@@ -38,6 +38,10 @@ export function slotId(slot: Pick<Slot, 'key'>): string {
   return slot.key ?? DEFAULT_SLOT;
 }
 
+export function virtualId(slot: string, name: string | undefined): string {
+  return slot === DEFAULT_SLOT && name !== undefined ? `:${name}` : slot;
+}
+
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 function keyProblem(key: string, queryParam: string): string | undefined {

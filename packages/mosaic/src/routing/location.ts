@@ -4,6 +4,8 @@ export interface WriteOptions {
 
 export type SegmentParts = readonly string[];
 
+export type HasRoute = (parts: SegmentParts) => boolean | undefined;
+
 // A scope's handle on its segment: its base and the parts under it, in whatever carries the page's
 // routing state. It also owns the encoding boundary. The parts it hands out are decoded exactly once, per part, as
 // close to the source as the source allows; the parts it is given are encoded on write the same way,
@@ -20,5 +22,5 @@ export interface MosaicLocation {
   write: (parts: SegmentParts, options?: WriteOptions) => void;
   clear: () => void;
   hasRendered: () => boolean;
-  own: () => () => void;
+  own: (hasRoute?: HasRoute) => () => void;
 }

@@ -2,9 +2,10 @@
 
 import { Suspense, useEffect, useRef } from 'react';
 
+import type { SegmentParts } from './location';
 import type { Owner, OwnerRegistryActions, Owners, UrlUsers } from './owner-registry';
 import { useRoutingConfig } from './router-adapter';
-import { DEFAULT_SLOT } from './slot';
+import { DEFAULT_SLOT, virtualId } from './slot';
 import { createSegmentCodec, urlOf, withParts } from './url-location';
 import {
   decodeHashPath,
@@ -42,8 +43,10 @@ export interface LinkConsumerProps {
  *
  * Once the URL has changed it tells the components that wait for it, which render no route before then.
  *
- * A route stays in the hash until its owner shows up, since a hash may be the host's, so a component
- * that mounts after the page loaded still gets it.
+ * A hash may be the host's, so a virtual or query-mode component only takes a route it has, and one
+ * that is still loading its pages is asked again when it knows them. A path-mode component takes any:
+ * the page is its own. A route nobody takes stays in the hash, so a component that mounts after the
+ * page loaded still gets it.
  *
  * It reads the URL inside its own Suspense boundary, so an adapter read that suspends holds up
  * nothing else on the page.
@@ -98,7 +101,9 @@ function ConsumeLinks({ owners, urlUsers, actions }: LinkConsumerProps) {
           return;
         }
         for (const user of actions.urlUsers()) {
-          user.onHandedOver();
+          if (user.settled) {
+            user.onHandedOver();
+          }
         }
       });
     });
@@ -110,14 +115,11 @@ function ConsumeLinks({ owners, urlUsers, actions }: LinkConsumerProps) {
   return null;
 }
 
-function defaultOwner(owners: Owners, pathname: string, queryParam: string): Owner | undefined {
+function pathOwner(owners: Owners, pathname: string, queryParam: string): Owner | undefined {
   let found: Owner | undefined;
   for (const owner of owners) {
-    if (owner.slot !== DEFAULT_SLOT || owner.modal) {
+    if (owner.mode !== 'path' || owner.modal) {
       continue;
-    }
-    if (owner.mode !== 'path') {
-      return owner;
     }
     const routesHere = createSegmentCodec({ ...owner, mode: 'path', key: undefined }, queryParam).read(pathname);
     if (routesHere !== undefined && (found === undefined || owner.base.length > found.base.length)) {
@@ -127,10 +129,24 @@ function defaultOwner(owners: Owners, pathname: string, queryParam: string): Own
   return found;
 }
 
-function moveDefaultRoute(url: HostUrl, owner: Owner, path: string, actions: OwnerRegistryActions, queryParam: string) {
-  const parts = decodeHashPath(path);
+function defaultOwner(owners: Owners, pathname: string, parts: SegmentParts, queryParam: string): Owner | undefined {
+  const candidates = owners.filter(owner => owner.slot === DEFAULT_SLOT && !owner.modal);
+  const inUrl = pathOwner(candidates, pathname, queryParam) ?? candidates.find(owner => owner.mode === 'hash');
+  if (inUrl !== undefined || parts.length === 0) {
+    return inUrl;
+  }
+  return candidates.find(owner => owner.mode !== 'path' && owner.hasRoute?.(parts));
+}
+
+function moveDefaultRoute(
+  url: HostUrl,
+  owner: Owner,
+  parts: SegmentParts,
+  actions: OwnerRegistryActions,
+  queryParam: string,
+) {
   if (owner.mode === 'virtual') {
-    actions.write(DEFAULT_SLOT, parts);
+    actions.write(virtualId(DEFAULT_SLOT, owner.name), parts);
     return { url, moved: true };
   }
   if (owner.mode === 'hash') {
@@ -159,13 +175,14 @@ function absorb(from: HostUrl, actions: OwnerRegistryActions, queryParam: string
   }
   const owners = actions.owners();
   const { path } = hashSlots;
-  const owner = path === undefined ? undefined : defaultOwner(owners, from.pathname, queryParam);
+  const parts = path === undefined ? undefined : decodeHashPath(path);
+  const owner = parts === undefined ? undefined : defaultOwner(owners, from.pathname, parts, queryParam);
   const { url, moved } =
-    path === undefined || owner === undefined
+    parts === undefined || owner === undefined
       ? { url: from, moved: false }
-      : moveDefaultRoute(from, owner, path, actions, queryParam);
+      : moveDefaultRoute(from, owner, parts, actions, queryParam);
   const staysInHash = owner?.mode === 'hash';
-  const isBare = path !== undefined && decodeHashPath(path).length === 0 && actions.urlUsers().length > 0;
+  const isBare = parts?.length === 0 && actions.urlUsers().length > 0;
   const { flow, kept } = splitHashPairs(hashSlots.pairs);
   const takesParams = flow !== '' && (moved || staysInHash || isBare);
 

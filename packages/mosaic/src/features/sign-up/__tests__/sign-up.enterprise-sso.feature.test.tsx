@@ -21,6 +21,7 @@ import {
   passProtectCheck,
   renderSignUp,
   renderSignUpWithRouteProbe,
+  SIGN_UP_SEGMENT,
   submitStart,
   visitWithQuery,
 } from './sign-up.fixtures';
@@ -74,7 +75,7 @@ function OpenOnEnterpriseRoute() {
     <button
       type='button'
       onClick={() => {
-        write('', ['enterprise-connections']);
+        write(SIGN_UP_SEGMENT, ['enterprise-connections']);
         setOpened(true);
       }}
     >

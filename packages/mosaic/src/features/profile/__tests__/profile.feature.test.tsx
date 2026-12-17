@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { openDialog } from '../../../__tests__/feature/dialog';
@@ -15,6 +15,8 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useModal } from '../../../modals/use-modal';
+import { OrganizationProfile } from '../../organization-profile/organization-profile';
+import { UserProfile } from '../../user-profile/user-profile';
 import { Profile } from '../profile';
 import { profileModal } from '../profile.modal';
 
@@ -23,6 +25,12 @@ beforeAll(() => page.viewport(1280, 800));
 function OpenProfile({ page }: { page: string }) {
   const profile = useModal(profileModal);
   return <button onClick={() => profile.open({ page })}>Open profile</button>;
+}
+
+function startAt(url: string) {
+  const original = window.location.href;
+  window.history.replaceState(null, '', url);
+  onTestFinished(() => window.history.replaceState(null, '', original));
 }
 
 function tabNames() {
@@ -106,6 +114,37 @@ describe('Profile with an active organization', () => {
     serveWithOrganization({ activeOrganizationId: null });
     await renderWithClerk(<Profile />);
     expect(tabNames()).toEqual(['Account', 'Security']);
+  });
+
+  it('opens on the organization page a link names', async () => {
+    serveWithOrganization();
+    startAt('/app#/organization/members?redirect_url=x');
+    await renderWithClerk(<Profile />);
+
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument();
+    expect(window.location.href).toMatch(/\/app\?redirect_url=x$/);
+  });
+
+  it("leaves the app's own hash route alone", async () => {
+    serveWithOrganization();
+    startAt('/app#/settings');
+    await renderWithClerk(<Profile />);
+
+    expect(await screen.findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
+    expect(window.location.href).toMatch(/\/app#\/settings$/);
+  });
+
+  it("opens the organization's profile on its first page after the user's was left on a page both have", async () => {
+    serveWithOrganization();
+    const { rerender } = await renderWithClerk(<UserProfile />);
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Security' }));
+
+    rerender(
+      <OrganizationProfile customPages={[{ path: 'security', label: 'Team security', content: <p>Team rules</p> }]} />,
+    );
+
+    expect(await screen.findByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Team security' })).toHaveAttribute('aria-selected', 'false');
   });
 
   it('switches to an organization page from the navigation', async () => {

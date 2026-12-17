@@ -10,6 +10,7 @@ import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser }
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import type { RouterAdapter } from '../../../routing/router-adapter';
+import { DEFAULT_SLOT, virtualId } from '../../../routing/slot';
 import { SignUp, type SignUpProps } from '../sign-up';
 
 export const EMAIL = 'alice@example.com';
@@ -72,37 +73,39 @@ export async function renderSignUp(
   return { ...view, fapi, user };
 }
 
+export const SIGN_UP_SEGMENT = virtualId(DEFAULT_SLOT, 'SignUp');
+
 export function RouteProbe() {
   const write = useVirtualWrite();
   return (
     <>
       <button
         type='button'
-        onClick={() => write('', [])}
+        onClick={() => write(SIGN_UP_SEGMENT, [])}
       >
         Open the start route
       </button>
       <button
         type='button'
-        onClick={() => write('', ['verify-email-address'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['verify-email-address'])}
       >
         Open the verify route
       </button>
       <button
         type='button'
-        onClick={() => write('', ['continue'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['continue'])}
       >
         Open the continue route
       </button>
       <button
         type='button'
-        onClick={() => write('', ['enterprise-connections'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['enterprise-connections'])}
       >
         Open the enterprise connections route
       </button>
       <button
         type='button'
-        onClick={() => write('', ['choose-wallet'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['choose-wallet'])}
       >
         Open the wallet chooser route
       </button>

@@ -1,7 +1,8 @@
 import { logger } from '@clerk/shared/logger';
+import { useSafeLayoutEffect } from '@clerk/shared/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { MosaicLocation, SegmentParts } from './location';
+import type { HasRoute, MosaicLocation, SegmentParts } from './location';
 import type { Route, RouteArgs, Router } from './router';
 import { createRouter } from './router';
 import { useRoutingConfig } from './router-adapter';
@@ -60,6 +61,7 @@ function useOwnedSegment(
   location: MosaicLocation,
   segment: SegmentParts | undefined,
   parks: boolean,
+  hasRoute: HasRoute,
 ): SegmentParts | undefined {
   const [parked, setParked] = useState<ParkedSegment | undefined>(undefined);
   if (parked !== undefined && (segment !== undefined || parked.location !== location)) {
@@ -76,7 +78,7 @@ function useOwnedSegment(
     }
   }, [location, parks, held, segment]);
   useEffect(() => {
-    const release = location.own();
+    const release = location.own(hasRoute);
     return () => {
       const parts = latest.current;
       if (parks && parts !== undefined) {
@@ -84,7 +86,7 @@ function useOwnedSegment(
       }
       release();
     };
-  }, [location, parks]);
+  }, [location, parks, hasRoute]);
   return segment ?? held;
 }
 
@@ -163,12 +165,24 @@ export function useRouterScope<const Routes extends RouteTable>(
 ): PendingRouterScope<Routes> {
   const routing = useFixedRoutingMode(requested);
   const slot = useSlot({ routing, path, routingKey, modal, name });
-  const holdsRoute = useCallback((hash: string) => holdsRouteFor(hash, slot), [slot]);
   const rooted: Routes = { ...routes, [root]: '' };
   const { location, table, router, segment } = useRouting(rooted, { routing, path, routingKey, modal, name });
-  const isUrlReady = useUrlWait({ holdsRoute, hasRendered: location.hasRendered });
+  const answer = (parts: SegmentParts) => {
+    if (!settled) {
+      return undefined;
+    }
+    const other = router.parse(parts) === undefined ? notFound?.(parts) : undefined;
+    return router.parse(parts) !== undefined || (other !== undefined && isRouteName(table, other));
+  };
+  const latestAnswer = useRef<HasRoute>(answer);
+  useSafeLayoutEffect(() => {
+    latestAnswer.current = answer;
+  });
+  const hasRoute = useCallback<HasRoute>(parts => latestAnswer.current(parts), []);
+  const holdsRoute = useCallback((hash: string) => holdsRouteFor(hash, slot, hasRoute), [slot, hasRoute]);
+  const isUrlReady = useUrlWait({ holdsRoute, hasRendered: location.hasRendered, settled });
   const ready = settled && isUrlReady;
-  const held = useOwnedSegment(location, segment, routing === 'virtual');
+  const held = useOwnedSegment(location, segment, routing === 'virtual', hasRoute);
   const { parts, matched } = useMatch(router, held);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
     if (!ready || matched !== undefined) {

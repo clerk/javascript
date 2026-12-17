@@ -1,6 +1,6 @@
 import { SIGN_IN_INITIAL_VALUE_KEYS, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
 
-import type { SegmentParts } from './location';
+import type { HasRoute, SegmentParts } from './location';
 import type { Slot } from './slot';
 
 // Parts as text: encoded one by one and joined with `/`, each part decoded exactly once. A part holds
@@ -159,7 +159,11 @@ export function holdsParams(hash: string): boolean {
   return slots?.path !== undefined && splitHashPairs(slots.pairs).flow !== '';
 }
 
-export function holdsRouteFor(hash: string, { mode, key, modal }: Slot): boolean {
+function mayHaveRoute(parts: SegmentParts, hasRoute: HasRoute): boolean {
+  return parts.length > 0 && hasRoute(parts) !== false;
+}
+
+export function holdsRouteFor(hash: string, { mode, key, modal }: Slot, hasRoute: HasRoute): boolean {
   const slots = readHash(hash);
   if (slots === undefined) {
     return false;
@@ -167,7 +171,10 @@ export function holdsRouteFor(hash: string, { mode, key, modal }: Slot): boolean
   if (key !== undefined) {
     return mode === 'virtual' && readRoute(slots.pairs, key) !== undefined;
   }
-  return !modal && mode !== 'hash' && slots.path !== undefined;
+  if (modal || mode === 'hash' || slots.path === undefined) {
+    return false;
+  }
+  return mode === 'path' || mayHaveRoute(decodeHashPath(slots.path), hasRoute);
 }
 
 // The query a redirect comes back with on a page the host owns: the page's own with the params the

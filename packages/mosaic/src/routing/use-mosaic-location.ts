@@ -177,7 +177,7 @@ function useUrlModeLocation(mode: UrlRoutingMode, slot: Slot): MosaicLocation {
       },
       write,
       clear,
-      own: () =>
+      own: hasRoute =>
         own({
           slot: slotId(slot),
           mode,
@@ -185,6 +185,7 @@ function useUrlModeLocation(mode: UrlRoutingMode, slot: Slot): MosaicLocation {
           modal: slot.modal,
           scope: true,
           name: slot.name,
+          hasRoute,
         }),
     }),
     [parts, codec, readUrl, write, clear, own, mode, slot],

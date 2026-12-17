@@ -45,7 +45,7 @@ function Reader({ seen }: { seen?: string[] }) {
 }
 
 function Routed({ seen }: { seen?: string[] }) {
-  const { route } = useRouterScope({ index: '' }, { routing: 'virtual', root: 'index' });
+  const { route } = useRouterScope({ index: '', security: 'security' }, { routing: 'virtual', root: 'index' });
   return route === undefined ? <p>Waiting</p> : <Query seen={seen} />;
 }
 
@@ -307,7 +307,7 @@ describe('what can go wrong with a host router', () => {
 
 describe('a component without routes beside a routed one', () => {
   it("reads the params that came with the routed component's route in its first query", async () => {
-    window.history.replaceState(null, '', '/page#/index?email_address=x');
+    window.history.replaceState(null, '', '/page#/security?email_address=x');
     const seen: string[] = [];
     render(
       <Page>
