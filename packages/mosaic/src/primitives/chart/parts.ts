@@ -20,3 +20,4 @@ export { type ChartLinesProps, ChartLines as Lines } from './lines/chart-lines';
 export { type ChartLineProps, ChartLine as Line } from './lines/chart-line';
 export { type ChartDotProps, ChartDot as Dot } from './lines/chart-dot';
 export { CanvasRenderError } from './bars/bar-canvas-error';
+export { useZoom, type UseZoomOptions } from './use-zoom';

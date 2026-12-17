@@ -100,6 +100,10 @@ export default {
           doc: 'Renders the tooltip body from `{ active, heading, metrics, rows }`. Return null to hide it.',
           default: '`BarChart.TooltipContent` with the heading, metrics and rows',
         },
+        zoom: {
+          type: 'ChartZoom',
+          doc: 'Pass the result of `Chart.useZoom()` to zoom horizontally. Share it across charts with the same ordered category keys. Place your own buttons beside the chart.',
+        },
         onActivate: {
           type: '(active: ActiveBar<TDatum>, event) => void',
           doc: 'Called on click, Enter or Space. Makes the plot a button.',

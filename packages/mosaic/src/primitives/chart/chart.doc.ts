@@ -326,13 +326,17 @@ const chart = Chart.useBarChart({ data, series, index, selection, onSelectionCha
   ],
   related: ['Portal'],
   exports: {
+    'Chart.useZoom': {
+      description:
+        'Share a horizontal range across charts with the same ordered categories. Pass `Chart.useZoom()` as `zoom`. Its `range` is null for all rows or an inclusive pair of category keys named `start` and `end`. Use `setRange({ start, end })`, `back()` and `reset()` with your own controls. `chart.zoom?.window` gives the resolved row positions, or null when all rows are visible.',
+    },
     'Chart.useBarChart': {
       description:
-        'Lays out stacked bars and owns their selection: `Chart.useBarChart({ data, series, index })`, plus `categoryGap`, `margin`, `projection`, `isBarActive`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `formatCategory`, `formatValue` and `messages`. Give each series a `label` so announcements name it. Returns the chart object for `Chart.Root`.',
+        'Lays out stacked bars and owns their selection: `Chart.useBarChart({ data, series, index })`, plus `zoom`, `categoryGap`, `margin`, `projection`, `isBarActive`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `formatCategory`, `formatValue` and `messages`. Give each series a `label` so announcements name it. Returns the chart object for `Chart.Root`.',
     },
     'Chart.useLineChart': {
       description:
-        'Lays out one line per series and owns the selection of a period: `Chart.useLineChart({ data, series, index })`, plus `margin`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `formatCategory`, `formatValue` and `messages`. A missing or non-finite value leaves a gap. Give each series a `label` so announcements name it. Returns the chart object for `Chart.Root`, with the laid out `lines`.',
+        'Lays out one line per series and owns the selection of a period: `Chart.useLineChart({ data, series, index })`, plus `zoom`, `margin`, `selection`, `defaultSelection`, `onSelectionChange`, `onActivate`, `disabled`, `formatCategory`, `formatValue` and `messages`. A missing or non-finite value leaves a gap. Give each series a `label` so announcements name it. Returns the chart object for `Chart.Root`, with the laid out `lines`.',
     },
     'Chart.CanvasRenderError': {
       description:

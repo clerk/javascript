@@ -4,6 +4,7 @@ import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { ChartContext, type ChartContextValue } from './chart-context';
+import { SelectionSurface } from './chart-selection';
 import type { ChartInstance } from './types';
 
 export type ChartRootProps = Omit<ComponentProps<'div'>, 'aria-label'> & {
@@ -34,13 +35,24 @@ export const ChartRoot = React.forwardRef<HTMLDivElement, ChartRootProps>(functi
   const interactionMode: InteractionMode =
     chart.size.width <= 0
       ? 'pending'
-      : interactionLayers > 0 && chart.categories.length > 0
+      : (interactionLayers > 0 || chart.zoom) && chart.categories.length > 0
         ? 'interactive'
         : 'visual-only';
 
   const ownProps = {
     style: { position: 'relative', minWidth: 0, overflow: 'hidden', height },
-    children,
+    children:
+      chart.zoom && interactionMode === 'interactive' && !interactionLayers ? (
+        <>
+          {children}
+          <SelectionSurface
+            chart={chart}
+            ariaLabel={ariaLabel}
+          />
+        </>
+      ) : (
+        children
+      ),
   } satisfies DefaultProps<'div'>;
 
   const element = useRender({
