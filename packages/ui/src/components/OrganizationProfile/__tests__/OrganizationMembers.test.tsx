@@ -63,6 +63,25 @@ describe('OrganizationMembers', () => {
     expect(getByRole('tab', { name: /Requests/i })).toBeInTheDocument();
   });
 
+  it('shows requests with Access & Onboarding while domains is turned off', async () => {
+    const { wrapper, fixtures } = await createFixtures(f => {
+      f.withOrganizations();
+      f.withAccessAndOnboarding();
+      f.withUser({ email_addresses: ['test@clerk.com'], organization_memberships: ['Org1'] });
+    });
+
+    fixtures.clerk.organization?.getInvitations.mockRejectedValue(null);
+    fixtures.clerk.organization?.getMemberships.mockRejectedValue(null);
+    fixtures.clerk.organization?.getMembershipRequests.mockRejectedValue(null);
+    fixtures.clerk.organization?.getRoles.mockRejectedValue(null);
+
+    const { getByRole, container } = render(<OrganizationMembers />, { wrapper });
+
+    await waitForLoadingCompleted(container);
+
+    expect(getByRole('tab', { name: /Requests/i })).toBeInTheDocument();
+  });
+
   it('shows an invite button inside invitations tab if the current user is an admin', async () => {
     const { wrapper, fixtures } = await createFixtures(f => {
       f.withOrganizations();
