@@ -165,6 +165,8 @@ export type UnsubscribeCallback = () => void;
  * @param url - The destination URL to potentially decorate
  * @returns The decorated URL if ITP fix is needed, otherwise the original URL unchanged
  *
+ * In browser apps, pass the result to `clerk.navigate()`. In Expo apps, use your app's router instead.
+ *
  * @example
  * ```typescript
  * const url = decorateUrl('/dashboard');
@@ -1839,9 +1841,9 @@ export type SetActiveParams = {
   /**
    * A custom navigation function to be called just before the session and/or Organization is set. When provided, it takes precedence over the `redirectUrl` parameter for navigation.
    *
-   * Use `decorateUrl` to wrap destination URLs and pass the result to `clerk.navigate()`. This lets Clerk use a full-page navigation when Safari ITP cookie refresh is needed. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
+   * In browser apps, use `decorateUrl` to wrap destination URLs and pass the result to `clerk.navigate()`. This lets Clerk use a full-page navigation when Safari ITP cookie refresh is needed. In Expo apps, use your app's router instead; `@clerk/expo` does not configure `clerk.navigate()` to use Expo Router by default. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
    *
-   * @example
+   * @example Browser apps
    * ```typescript
    * await clerk.setActive({
    *   session,
