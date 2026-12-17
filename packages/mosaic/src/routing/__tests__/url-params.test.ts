@@ -107,6 +107,19 @@ describe('writePair', () => {
     expect(writePair(`route=/a&${others}&route=/b`, 'route', undefined)).toBe(others);
     expect(writePair('route=/a', 'route', undefined)).toBe('');
   });
+
+  it.each([
+    '!/route?tab=1&x=2',
+    'settings?tab=1',
+    '?tab=1',
+    'my%20section',
+    'accounts',
+    'flag&a=&b=%2Fx%20y&c=bad%E9x',
+  ])("leaves the host's own %s as it was, before and after a pair beside it", host => {
+    const beside = writePair(host, 'user', '/security');
+    expect(beside).toBe(`${host}&user=/security`);
+    expect(writePair(beside, 'user', undefined)).toBe(host);
+  });
 });
 
 describe('readPair and writePair', () => {
