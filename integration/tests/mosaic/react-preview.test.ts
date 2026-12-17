@@ -56,6 +56,7 @@ testAgainstRunningApps({ withPattern: ['react.vite.withEmailCodes'] })('@clerk/r
 
     await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/preview-sign-up');
+    await expect(page.getByRole('button', { name: /^Resend \(\d+\)$/ })).toBeVisible();
     await page.getByRole('textbox', { name: 'Verification code' }).click();
     await page.keyboard.type('424242');
 

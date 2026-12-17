@@ -33,6 +33,7 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
       await u.page.waitForURL(url => url.pathname === '/sign-up/verify-email-address');
       await expect(u.page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
       await expect(u.page.locator('.cl-signUp-root')).toHaveCount(0);
+      await expect(u.page.getByRole('button', { name: /^Resend \(\d+\)$/ })).toBeVisible();
       await u.page.getByRole('textbox', { name: 'Verification code' }).click();
       await u.page.keyboard.type('424242');
 
@@ -58,6 +59,7 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
         .and(u.page.getByLabel('Password', { exact: true }))
         .fill(newUser.password);
       await u.page.getByRole('button', { name: 'Continue', exact: true }).click();
+      await expect(u.page.getByRole('button', { name: /^Resend \(\d+\)$/ })).toBeVisible();
       await u.page.getByRole('textbox', { name: 'Verification code' }).click();
       await u.page.keyboard.type('424242');
 
