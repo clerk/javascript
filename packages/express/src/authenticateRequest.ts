@@ -140,7 +140,7 @@ const resolveDefaultClerkClient = (options: ClerkMiddlewareOptions) => {
 };
 
 export const authenticateAndDecorateRequest = (options: ClerkMiddlewareOptions = {}): RequestHandler => {
-  const clerkClient = options.clerkClient || resolveDefaultClerkClient(options);
+  let clerkClient = options.clerkClient;
 
   // Extract proxy configuration
   const frontendApiProxy = options.frontendApiProxy;
@@ -258,6 +258,8 @@ export const authenticateAndDecorateRequest = (options: ClerkMiddlewareOptions =
     }
 
     try {
+      clerkClient ||= resolveDefaultClerkClient(options);
+
       const requestState = await authenticateRequest({
         clerkClient,
         request,

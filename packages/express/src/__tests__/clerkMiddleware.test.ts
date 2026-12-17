@@ -1,3 +1,5 @@
+import { generateKeyPairSync, sign } from 'node:crypto';
+
 import type * as ClerkBackend from '@clerk/backend';
 import type { Request, RequestHandler, Response } from 'express';
 import express from 'express';
@@ -231,75 +233,95 @@ describe('clerkMiddleware', () => {
       mockCreateClerkClient.mockClear();
     });
 
-    it('builds a per-middleware ClerkClient with apiUrl when no custom clerkClient is supplied', () => {
-      authenticateAndDecorateRequest({
-        apiUrl: 'https://api.example.test',
-        secretKey: 'sk_test_....',
-        publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k',
-      });
+    it('builds a per-middleware ClerkClient with apiUrl when no custom clerkClient is supplied', async () => {
+      await runMiddleware(
+        clerkMiddleware({
+          apiUrl: 'https://api.example.test',
+          secretKey: 'sk_test_....',
+          publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k',
+        }),
+      ).expect(200);
 
       expect(mockCreateClerkClient).toHaveBeenCalledWith(
         expect.objectContaining({ apiUrl: 'https://api.example.test' }),
       );
     });
 
-    it('builds a per-middleware ClerkClient with apiVersion when no custom clerkClient is supplied', () => {
-      authenticateAndDecorateRequest({
-        apiVersion: 'v2',
-        secretKey: 'sk_test_....',
-        publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k',
-      });
+    it('builds a per-middleware ClerkClient with apiVersion when no custom clerkClient is supplied', async () => {
+      await runMiddleware(
+        clerkMiddleware({
+          apiVersion: 'v2',
+          secretKey: 'sk_test_....',
+          publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k',
+        }),
+      ).expect(200);
 
       expect(mockCreateClerkClient).toHaveBeenCalledWith(expect.objectContaining({ apiVersion: 'v2' }));
     });
 
-    it('does not call createClerkClient at construction when secretKey/apiUrl/apiVersion are not set', () => {
-      authenticateAndDecorateRequest({ publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k' });
+    it('does not call createClerkClient at construction when apiUrl/apiVersion are not set', () => {
+      authenticateAndDecorateRequest({ secretKey: 'sk_test_....' });
 
       expect(mockCreateClerkClient).not.toHaveBeenCalled();
     });
 
-    it('does not build a per-middleware client when the caller supplies their own clerkClient', () => {
-      const customClient = { authenticateRequest: vi.fn() } as any;
+    it('does not build a per-middleware client when the caller supplies their own clerkClient', async () => {
+      const customClient = {
+        authenticateRequest: vi.fn().mockResolvedValue({ headers: new Headers(), toAuth: () => ({}) }),
+      } as any;
 
-      authenticateAndDecorateRequest({
-        apiUrl: 'https://api.example.test',
-        apiVersion: 'v2',
-        clerkClient: customClient,
-      });
-
-      expect(mockCreateClerkClient).not.toHaveBeenCalled();
-    });
-
-    it('routes outbound API traffic to the apiUrl override', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response('{"data":[],"total_count":0}', {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
+      await runMiddleware(
+        clerkMiddleware({
+          apiUrl: 'https://api.example.test',
+          apiVersion: 'v2',
+          clerkClient: customClient,
         }),
+      ).expect(200);
+
+      expect(mockCreateClerkClient).not.toHaveBeenCalled();
+    });
+
+    it('sends the middleware secretKey and apiUrl when resolving a handshake nonce', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ directives: [] }));
+
+      await runMiddlewareOnPath(
+        clerkMiddleware({
+          apiUrl: 'https://api.example.test',
+          secretKey: 'sk_test_middleware',
+          publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k',
+        }),
+        '/?__clerk_handshake_nonce=test_nonce',
       );
 
-      authenticateAndDecorateRequest({
-        apiUrl: 'https://api.example.test',
-        secretKey: 'sk_test_....',
-        publishableKey: 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k',
+      const requests = fetchSpy.mock.calls.map(([input, init]) => new Request(input, init));
+      fetchSpy.mockRestore();
+
+      expect(requests).toHaveLength(1);
+      expect(requests[0].url).toBe('https://api.example.test/v1/clients/handshake_payload?nonce=test_nonce');
+      expect(requests[0].headers.get('authorization')).toBe('Bearer sk_test_middleware');
+    });
+
+    it('verifies offline when CLERK_JWT_KEY is loaded after the middleware is registered', async () => {
+      const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+      const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+      const now = Math.floor(Date.now() / 1000);
+      const unsignedToken = [
+        encode({ alg: 'RS256', kid: 'ins_test', typ: 'JWT', cat: 'cl_B7d4PD111AAA' }),
+        encode({ iss: 'https://clerk.example.com', sub: 'user_1', sid: 'sess_1', iat: now, nbf: now, exp: now + 60 }),
+      ].join('.');
+      const token = `${unsignedToken}.${sign('sha256', Buffer.from(unsignedToken), privateKey).toString('base64url')}`;
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+
+      const middleware = clerkMiddleware({ secretKey: 'sk_test_middleware' });
+      vi.stubEnv('CLERK_JWT_KEY', publicKey.export({ type: 'spki', format: 'pem' }).toString());
+
+      const response = await runMiddleware([middleware, (req, res) => void res.json(getAuth(req).userId)], {
+        Authorization: `Bearer ${token}`,
       });
+      vi.unstubAllEnvs();
 
-      const client = mockCreateClerkClient.mock.results[0].value;
-      await client.users.getUserList().catch(() => undefined);
-
-      const calledUrls = fetchSpy.mock.calls.map(call => {
-        const input = call[0];
-        if (typeof input === 'string') {
-          return input;
-        }
-        if (input instanceof URL) {
-          return input.href;
-        }
-        return input.url;
-      });
-      expect(calledUrls.some(url => new URL(url).origin === 'https://api.example.test')).toBe(true);
-
+      expect(response.body).toBe('user_1');
+      expect(fetchSpy).not.toHaveBeenCalled();
       fetchSpy.mockRestore();
     });
 
