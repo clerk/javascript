@@ -22,6 +22,7 @@ export interface ComboboxContextValue {
   getReferenceProps: UseInteractionsReturn['getReferenceProps'];
   getFloatingProps: UseInteractionsReturn['getFloatingProps'];
   activeIndex: number | null;
+  activeId: string | undefined;
   selectedIndex: number | null;
   elementsRef: React.MutableRefObject<Array<HTMLElement | null>>;
   labelsRef: React.MutableRefObject<Array<string | null>>;
@@ -50,6 +51,7 @@ export interface ComboboxItemsContextValue {
   valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
   registerSelectedIndex: (index: number, value: string, label: string, selected: boolean) => (() => void) | undefined;
   registerItem: (index: number) => void;
+  setActiveId: (id: string | undefined) => void;
 }
 
 export interface ComboboxHighlightContextValue {
