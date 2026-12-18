@@ -242,4 +242,128 @@ describe('OrganizationAPI', () => {
       expectTypeOf(response).toEqualTypeOf<PaginatedResourceResponse<OrganizationInvitation[]>>();
     });
   });
+
+  describe('searchOrganizations', () => {
+    it('sends pagination=cursor and all search filters as snake_case query params', async () => {
+      server.use(
+        http.get(
+          `https://api.clerk.test/v1/organizations`,
+          validateHeaders(({ request }) => {
+            const url = new URL(request.url);
+            expect(url.searchParams.get('pagination')).toBe('cursor');
+            expect(url.searchParams.get('starting_after')).toBe('org_prev');
+            expect(url.searchParams.get('limit')).toBe('25');
+            expect(url.searchParams.get('order_by')).toBe('+created_at');
+            expect(url.searchParams.get('query')).toBe('Acme');
+            expect(url.searchParams.getAll('organization_id')).toEqual(['+org_123', '-org_456']);
+            expect(url.searchParams.getAll('user_id')).toEqual(['user_1', 'user_2']);
+            expect(url.searchParams.get('include_members_count')).toBe('true');
+            expect(url.searchParams.get('include_missing_member_with_elevated_permissions')).toBe('true');
+            expect(url.searchParams.getAll('filter_by')).toEqual(['missing_member_with_elevated_permissions']);
+            expect(url.searchParams.get('created_at_before')).toBe('1730333164378');
+            expect(url.searchParams.get('created_at_after')).toBe('1700000000000');
+            expect(url.searchParams.get('name')).toBe('Acme Inc');
+            expect(url.searchParams.get('slug')).toBe('acme');
+            expect(url.searchParams.getAll('metadata').map(filter => JSON.parse(filter))).toEqual([
+              { scope: 'public', key: 'plan', match: 'equals', value: 'pro' },
+              { scope: 'private', key: 'trial', match: 'exists', negate: true },
+            ]);
+            return HttpResponse.json({
+              data: [{ ...mockOrgResponse, members_count: 4, missing_member_with_elevated_permissions: true }],
+              cursor: {
+                starting_after: 'org_next',
+                ending_before: null,
+                has_next_page: true,
+              },
+            });
+          }),
+        ),
+      );
+
+      const { data, cursor } = await apiClient.organizations.searchOrganizations({
+        startingAfter: 'org_prev',
+        limit: 25,
+        orderBy: '+created_at',
+        query: 'Acme',
+        organizationId: ['+org_123', '-org_456'],
+        userId: ['user_1', 'user_2'],
+        includeMembersCount: true,
+        includeMissingMemberWithElevatedPermissions: true,
+        filterBy: 'missing_member_with_elevated_permissions',
+        createdAtBefore: 1730333164378,
+        createdAtAfter: 1700000000000,
+        name: 'Acme Inc',
+        slug: 'acme',
+        metadata: [
+          { scope: 'public', key: 'plan', match: 'equals', value: 'pro' },
+          { scope: 'private', key: 'trial', match: 'exists', negate: true },
+        ],
+      });
+
+      expect(data).toHaveLength(1);
+      expect(data[0].id).toBe(organizationId);
+      expect(data[0].name).toBe('Test Org');
+      expect(data[0].membersCount).toBe(4);
+      expect(data[0].missingMemberWithElevatedPermissions).toBe(true);
+      expect(cursor).toEqual({
+        startingAfter: 'org_next',
+        hasNextPage: true,
+      });
+    });
+
+    it('sends false boolean flags and zero timestamps as strings instead of dropping them', async () => {
+      server.use(
+        http.get(
+          `https://api.clerk.test/v1/organizations`,
+          validateHeaders(({ request }) => {
+            const url = new URL(request.url);
+            expect(url.searchParams.get('pagination')).toBe('cursor');
+            expect(url.searchParams.get('include_members_count')).toBe('false');
+            expect(url.searchParams.get('include_missing_member_with_elevated_permissions')).toBe('false');
+            expect(url.searchParams.get('created_at_before')).toBe('0');
+            expect(url.searchParams.get('created_at_after')).toBe('0');
+            return HttpResponse.json({
+              data: [
+                { ...mockOrgResponse, missing_member_with_elevated_permissions: false },
+                { ...mockOrgResponse, id: 'org_456' },
+              ],
+              cursor: { starting_after: null, ending_before: null, has_next_page: false },
+            });
+          }),
+        ),
+      );
+
+      const { data, cursor } = await apiClient.organizations.searchOrganizations({
+        includeMembersCount: false,
+        includeMissingMemberWithElevatedPermissions: false,
+        createdAtBefore: 0,
+        createdAtAfter: 0,
+      });
+
+      expect(data).toHaveLength(2);
+      expect(data[0].missingMemberWithElevatedPermissions).toBe(false);
+      expect(data[1].missingMemberWithElevatedPermissions).toBeUndefined();
+      expect(cursor).toEqual({ startingAfter: null, hasNextPage: false });
+    });
+
+    it('sends pagination=cursor when called without params', async () => {
+      server.use(
+        http.get(
+          `https://api.clerk.test/v1/organizations`,
+          validateHeaders(({ request }) => {
+            expect([...new URL(request.url).searchParams.entries()]).toEqual([['pagination', 'cursor']]);
+            return HttpResponse.json({
+              data: [],
+              cursor: { starting_after: null, ending_before: null, has_next_page: false },
+            });
+          }),
+        ),
+      );
+
+      const { data, cursor } = await apiClient.organizations.searchOrganizations();
+
+      expect(data).toEqual([]);
+      expect(cursor).toEqual({ startingAfter: null, hasNextPage: false });
+    });
+  });
 });

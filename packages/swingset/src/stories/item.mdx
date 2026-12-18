@@ -38,7 +38,7 @@ import { Item } from '@clerk/mosaic/components/item';
 <Item.Group>
   <Item.Root render={({ children, ...props }) => <a {...props} href='/org'>{children}</a>}>
     <Item.Media>
-      <Avatar.Root shape='square' size='fit'>
+      <Avatar.Root shape='square'>
         <Avatar.Image src={org.imageUrl} alt='' />
         <Avatar.Fallback>{org.name[0]}</Avatar.Fallback>
       </Avatar.Root>
@@ -54,7 +54,7 @@ import { Item } from '@clerk/mosaic/components/item';
 </Item.Group>;
 ```
 
-Media sizes itself from the row, so give it a child that fills its column — an `Avatar.Root` with `size='fit'`, or an `Icon`. A row whose text _is_ the row, rather than naming a subject, uses `Item.Label` with `variant='interactive'`:
+`Avatar.Root` fills `Item.Media` by default. A row whose text _is_ the row, rather than naming a subject, uses `Item.Label` with `variant='interactive'`:
 
 ```tsx
 <Item.Root render={({ children, ...props }) => <button type='button' {...props}>{children}</button>}>
@@ -104,4 +104,4 @@ The root reflects its state as `data-*` attributes on `.cl-item`, so consumers c
 }
 ```
 
-`Item.Media` is a square that centers its child. Give it a child that fills it — an `Avatar.Root` with `size='fit'`, or an `Icon` — rather than a fixed pixel size. Colors, radii, and spacing all resolve from the Mosaic tokens (`--cl-color-*`, `--cl-radius-*`, `--cl-spacing`).
+`Item.Media` is a square that centers its child. Colors, radii, and spacing all resolve from the Mosaic tokens (`--cl-color-*`, `--cl-radius-*`, `--cl-spacing`).

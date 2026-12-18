@@ -234,7 +234,7 @@ export const canvasTiles: Record<CanvasSlug, CanvasTile> = {
     demo: (
       <Entity.Root>
         <Entity.Media>
-          <Avatar.Root size='fit'>
+          <Avatar.Root>
             <Avatar.Fallback variant='initials'>AC</Avatar.Fallback>
           </Avatar.Root>
         </Entity.Media>

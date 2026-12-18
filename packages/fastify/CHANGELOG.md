@@ -1,5 +1,12 @@
 # Change Log
 
+## 3.1.122
+
+### Patch Changes
+
+- Updated dependencies [[`f15c01e`](https://github.com/clerk/javascript/commit/f15c01e60dbdb91b6a26a8deb5c605ad9bf9758a), [`bab11cb`](https://github.com/clerk/javascript/commit/bab11cb21e41f10a40a6d5d3daf561e7c8f1be2a)]:
+  - @clerk/backend@3.41.0
+
 ## 3.1.121
 
 ### Patch Changes

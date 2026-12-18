@@ -1,6 +1,6 @@
 {
   "name": "@clerk/react",
-  "version": "6.22.3",
+  "version": "6.22.4",
   "description": "Clerk React library",
   "keywords": [
     "clerk",
@@ -92,6 +92,10 @@
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",
+  "react-native": {
+    "react-dom": false,
+    "react-dom/client": false
+  },
   "files": [
     "dist",
     "preview"

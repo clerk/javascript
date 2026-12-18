@@ -25,6 +25,7 @@ import { focusOutline } from '../../styles/focus-outline.styles';
 import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { Button } from '../button';
 import { mergeIds, useOptionalFieldControlProps, useRegisterFieldPartId } from '../field/field.context';
 import { Icon } from '../icon';
@@ -430,7 +431,7 @@ export const SelectMedia = React.forwardRef<HTMLSpanElement, SelectMediaProps>(f
   ref,
 ) {
   const trigger = React.useContext(TriggerContext);
-  return useRender({
+  const element = useRender({
     defaultTagName: 'span',
     render,
     ref,
@@ -441,6 +442,8 @@ export const SelectMedia = React.forwardRef<HTMLSpanElement, SelectMediaProps>(f
       rest,
     ),
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 export type SelectContentProps = MosaicComponentProps<'span'>;

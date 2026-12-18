@@ -158,7 +158,7 @@ export default {
     },
     'Select.Media': {
       description:
-        'Leading media in an item or trigger. Hidden from assistive technology in the trigger. Use an icon, image or avatar.',
+        'Leading icon, image or avatar in an item or trigger. Hidden from assistive technology in the trigger. `Avatar.Root` fills the box by default.',
       slot: 'cl-select-item-media',
     },
     'Select.Content': {
