@@ -57,9 +57,9 @@ function pending({
   };
 }
 
-async function renderTask(seed: FakeFapiSeed = pending()) {
+async function renderTask(seed: FakeFapiSeed = pending(), options?: Parameters<typeof renderWithClerk>[1]) {
   const fapi = serveFapi(seed);
-  const view = await renderWithClerk(<TaskChooseOrganization redirectUrlComplete='/done' />);
+  const view = await renderWithClerk(<TaskChooseOrganization redirectUrlComplete='/done' />, options);
   await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
   return { ...view, fapi };
 }
@@ -279,6 +279,16 @@ describe('TaskChooseOrganization', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       expect(fapi.client.sessions).toHaveLength(0);
+    });
+
+    it('frees the card once signed out when the sign-out lands on this page', async () => {
+      const { navigate } = await renderTask(pending(), { afterSignOutUrl: window.location.href });
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull());
     });
 
     it('keeps the card up, pending, after the sign-out settles, until the page changes', async () => {

@@ -5,6 +5,7 @@ import type { DecorateUrl, SessionResource } from '@clerk/shared/types';
 import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
+import { signOutOfTask } from '../../utils/redirect';
 import { useCreateOrganizationModel } from '../create-organization/create-organization.model';
 import type { OrganizationListReadyModel } from '../organization-list/organization-list.controller';
 import { unavailableOrganization, useOrganizationListEntries } from '../organization-list/organization-list.model';
@@ -78,7 +79,6 @@ export function useTaskChooseOrganizationModel({
   }
 
   const advisory = creationDefaults.data?.advisory;
-  const otherSessions = (clerk.client?.signedInSessions ?? []).filter(s => s.id !== session.id);
 
   return {
     status: 'ready',
@@ -115,9 +115,6 @@ export function useTaskChooseOrganizationModel({
         throw unavailableOrganization(error, user.createOrganizationEnabled);
       }
     },
-    onSignOut: () =>
-      otherSessions.length > 0
-        ? clerk.signOut({ sessionId: session.id, redirectUrl: clerk.buildAfterMultiSessionSingleSignOutUrl() })
-        : clerk.signOut({ redirectUrl: clerk.buildAfterSignOutUrl() }),
+    onSignOut: () => signOutOfTask(clerk, session.id),
   };
 }

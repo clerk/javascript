@@ -24,6 +24,7 @@ import {
   resetToNewPassword,
   returnFromGoogle,
   signInToTask,
+  socialEnvironment,
   startHeading,
   startWithGoogle,
   submitIdentifier,
@@ -131,6 +132,44 @@ describe('finishing a sign-in whose session has the organization task', () => {
     expectHeldTask();
   });
 
+  it('shows start, usable, once signed out when the sign-out lands on this page', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/sign-in' });
+    await taskHeading();
+    const signOut = holdRequests('post', '/v1/client/sessions');
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(signOut.requests).toHaveLength(1));
+    expectHeldTask();
+    signOut.release();
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    await submitIdentifier(user);
+    expect(await passwordHeading()).toBeInTheDocument();
+  });
+
+  it('leaves for a provider from start after signing out on this page', async () => {
+    visit('/sign-in');
+    const { user, clerk } = await renderSignIn(
+      { environment: socialEnvironment(), ...withTasks(CHOOSE_ORGANIZATION_TASK) },
+      {},
+      { afterSignOutUrl: '/sign-in' },
+    );
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+    await taskHeading();
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await startHeading();
+
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+
+    await user.click(await googleButton());
+
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+  });
+
   it('shows start, usable, once the page has changed after signing out', async () => {
     const { user, navigate } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/' });
     await taskHeading();
@@ -235,6 +274,36 @@ describe('finishing a sign-in whose session has the organization task', () => {
     expect(screen.queryByText(RESET_SUCCESS)).toBeNull();
   });
 
+  it('shows start, not the reset success message, after signing out of the task on this page', async () => {
+    visit('/sign-in');
+    const { user } = await renderSignIn(
+      {
+        signIn: {
+          users: { [EMAIL]: { password: PASSWORD, firstFactors: RESET_BY_EMAIL } },
+          sessionTasks: CHOOSE_ORGANIZATION_TASK,
+        },
+      },
+      {},
+      { afterSignOutUrl: '/sign-in' },
+    );
+    await submitIdentifier(user);
+    await passwordHeading();
+    await resetToNewPassword(user);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await submitNewPassword(user);
+    await screen.findByText(RESET_SUCCESS);
+    await waitOutResetSuccess();
+    await taskHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(screen.queryByText(RESET_SUCCESS)).toBeNull();
+  });
+
   it('goes to the task URL the application set, without showing the task', async () => {
     visit('/sign-in');
     const { user, navigate, clerk } = await renderSignIn(
@@ -281,5 +350,15 @@ describe('arriving with the organization task pending', () => {
 
     expect(await taskHeading()).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows the list loading, not an empty card, until the organizations load', async () => {
+    visit('/sign-in');
+    const memberships = holdRequests('get', '/v1/me/organization_memberships');
+    await renderSignIn({ client: fapiClient([pendingSession]) });
+
+    expect(await screen.findByText('Loading organizations…')).toBeInTheDocument();
+    memberships.release();
+    expect(await taskHeading()).toBeInTheDocument();
   });
 });

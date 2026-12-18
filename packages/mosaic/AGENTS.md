@@ -88,6 +88,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - A spinner that should not flash or flicker → `useSpinDelay` (`src/hooks/`)
 - Keeping an action pending after it starts a full-page redirect, such as to an OAuth provider → `REDIRECT_HOLD_MS` (`src/utils/redirect.ts`)
 - Landing after a sign-in or sign-up activates: Clerk's redirect options, a session task's URL, and the `setActive` navigate callback → `redirectOptions`, `taskUrlFor` and `navigateAfter` (`src/utils/redirect.ts`)
+- Signing out of a session task's card, which holds its screen until the page changes → `signOutOfTask` (`src/utils/redirect.ts`), which resolves to `stay` when the page won't change
 - A placeholder for content that is still loading → `Skeleton` (`src/components/skeleton/`), see [Skeletons](docs/skeletons.md)
 - A date shown to the user → `formatDate` (`src/utils/format-date.ts`)
 - Any current time read during render → `useNow` (`src/hooks/`), with `until` to stop ticking at a deadline

@@ -19,7 +19,10 @@ interface OrganizationListMachineContext<M> {
   run: () => Promise<unknown>;
   leaves: boolean;
   showsError: boolean;
-  /** The page the action started on. An action that leaves holds the screen until the page is another. */
+  /**
+   * The page the action started on. An action that leaves holds the screen until the page is another, unless it resolves
+   * to `stay`, having landed on the page it started on.
+   */
   startedOn: HostUrl | undefined;
   error: ErrorDescription | undefined;
 }
@@ -77,7 +80,7 @@ function createOrganizationListMachine<M>() {
       busy: {
         invoke: fromPromise(context => context.run(), {
           onDone: [
-            { target: 'left', guard: context => context.leaves },
+            { target: 'left', guard: (context, event) => context.leaves && event.output !== 'stay' },
             { target: 'idle', actions: assign(() => settled) },
           ],
           onError: {

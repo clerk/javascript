@@ -155,7 +155,11 @@ const startFinishing = {
 const startRedirecting = {
   REDIRECT: {
     target: 'redirecting' as const,
-    actions: flow.assign<Redirect>((_, { providerId, frozenModel }) => ({ providerId, frozenModel })),
+    actions: flow.assign<Redirect>((_, { providerId, frozenModel }) => ({
+      providerId,
+      frozenModel,
+      showsResetSuccess: false,
+    })),
   },
 };
 
@@ -432,8 +436,9 @@ function flowScreen(
   override: AuthSessionOverride<SignInTaskKey>,
   noMethods: boolean,
 ): SignInScreen {
-  // The task replaces the reset success message for good: a hold while the task's action runs keeps the task.
-  return context.showsResetSuccess && override.type !== 'task' && !isSignInTaskRoute(route)
+  // The message shows only while the finish holds the card. The task replaces it for good: a hold while the task's action
+  // runs keeps the task, and signing out of the task shows start.
+  return context.showsResetSuccess && override.type === 'hold' && !isSignInTaskRoute(route)
     ? 'resetPasswordSuccess'
     : signInScreen(route, currentFactorOne(context), currentFactorTwo(context), noMethods);
 }
@@ -507,7 +512,8 @@ const flowMachine = flow.createMachine({
       exit: flow.assign(() => ({ error: undefined })),
       on: { ...startFinishing, ...startRedirecting, ...factorEvents, DISMISS: 'signingIn' },
     },
-    signedIn: { on: { ...startFinishing, ...factorEvents, ...methodEvents } },
+    // Signing out of the session's task on this page brings start back here, so every way to sign in runs again.
+    signedIn: { on: { ...startFinishing, ...startRedirecting, ...factorEvents, ...methodEvents } },
   },
 });
 
