@@ -4,11 +4,13 @@ import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
 import { Input } from '../../../components/input';
+import { Separator } from '../../../components/separator';
 import { Text } from '../../../components/text';
 import { fill, useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
 import type { SignInStartViewProps } from '../sign-in.types';
+import { SignInProviders } from '../sign-in-providers';
 import type { SignInStartScreen } from './sign-in-start.controller';
 import { useSignInStartController } from './sign-in-start.controller';
 
@@ -21,6 +23,10 @@ export function SignInStartView({
   identifierField,
   form,
   isPending,
+  isDisabled,
+  providers,
+  pendingProviderId,
+  onSelectProvider,
   globalErrorMessage,
   onSignUp,
   onJoinWaitlist,
@@ -53,6 +59,17 @@ export function SignInStartView({
         {globalErrorMessage}
       </Card.Banner>
       <Card.Content>
+        {providers.length > 0 ? (
+          <>
+            <SignInProviders
+              providers={providers}
+              pendingProviderId={pendingProviderId}
+              isDisabled={isDisabled}
+              onSelectProvider={onSelectProvider}
+            />
+            <Separator>{m.start.divider}</Separator>
+          </>
+        ) : null}
         <Form
           id={form.id}
           onSubmit={form.handleSubmit}
@@ -60,7 +77,7 @@ export function SignInStartView({
           <Field.Root
             required
             invalid={feedback?.type === 'error'}
-            disabled={isPending}
+            disabled={isDisabled}
             focusableWhenDisabled
           >
             <Field.Header>
@@ -81,6 +98,7 @@ export function SignInStartView({
         <SubmitButton
           form={form.id}
           isPending={isPending}
+          disabled={isDisabled && !isPending}
           pendingLabel={m.verifying}
         >
           {m.continue}
@@ -94,7 +112,7 @@ export function SignInStartView({
               type='button'
               size='sm'
               variant='link'
-              disabled={isPending}
+              disabled={isDisabled}
               onClick={prompt.onClick}
             >
               {prompt.link}

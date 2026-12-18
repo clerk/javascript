@@ -6,8 +6,10 @@ import { SecurityLockSquare } from '../../../icons/glyphs/security-lock-square';
 import { SecurityPhone } from '../../../icons/glyphs/security-phone';
 import type { MosaicMessages } from '../../../localization';
 import { useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import type { SignInFactorOneMethodsViewProps, SignInMethod } from '../sign-in.types';
 import { methodLabel } from '../sign-in.utils';
+import { SignInProviders } from '../sign-in-providers';
 
 const METHOD_ICON = {
   password: SecurityLockSquare,
@@ -36,11 +38,16 @@ export function SignInFactorOneMethodsView({
   methods,
   onResetPassword,
   globalErrorMessage,
+  providers,
+  pendingProviderId,
+  isDisabled,
+  onSelectProvider,
   onSelectMethod,
   onShowHelp,
   onBack,
 }: SignInFactorOneMethodsViewProps) {
   const m = useMessages('signIn');
+  const providersFocusRef = useFlowAutoFocus<HTMLButtonElement>();
 
   return (
     <VerificationMethodPicker
@@ -64,7 +71,20 @@ export function SignInFactorOneMethodsView({
         label: methodLabel(method, m),
         icon: METHOD_ICON[method.strategy],
       }))}
+      before={
+        providers.length > 0 ? (
+          <SignInProviders
+            providers={providers}
+            pendingProviderId={pendingProviderId}
+            isDisabled={isDisabled}
+            onSelectProvider={onSelectProvider}
+            // The picker focuses its lead or first method. A list of providers alone has neither.
+            focusRef={onResetPassword || methods.length > 0 ? undefined : providersFocusRef}
+          />
+        ) : null
+      }
       globalErrorMessage={globalErrorMessage}
+      disabled={isDisabled}
       onSelect={onSelectMethod}
       onHelp={onShowHelp}
       onBack={onBack}

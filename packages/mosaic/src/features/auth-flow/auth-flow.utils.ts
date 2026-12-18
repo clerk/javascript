@@ -1,6 +1,11 @@
 import { stringToFormattedPhoneString } from '@clerk/shared/phone';
 
-import type { AuthSessionOverride, AuthSessionOverrideFacts } from './auth-flow.types';
+import type {
+  AuthSessionOverride,
+  AuthSessionOverrideFacts,
+  AuthSessionPhase,
+  AuthTaskStatus,
+} from './auth-flow.types';
 
 export function formatPhoneIdentifier(identifier: string): string {
   if (!identifier || identifier.includes('*')) {
@@ -16,13 +21,14 @@ export function sessionOverride<TaskKey extends string>({
   isShowingResult,
   finalizeStatus,
   isSingleSession,
-  isTaskLoaded,
+  task,
   isSignedOutOnly,
 }: AuthSessionOverrideFacts<TaskKey>): AuthSessionOverride<TaskKey> {
   if (isShowingResult) {
     return { type: 'none' };
   }
-  if (finalizeStatus === 'running') {
+  // An action on the task screen can drop the session from under it: signing out empties it before the browser leaves.
+  if (finalizeStatus === 'running' || task === 'busy') {
     return { type: 'hold' };
   }
   switch (session.type) {
@@ -31,7 +37,7 @@ export function sessionOverride<TaskKey extends string>({
     case 'activating':
       return finalizeStatus === 'succeeded' ? { type: 'done' } : { type: 'hold' };
     case 'task':
-      return finalizeStatus === 'succeeded' && !isTaskLoaded ? { type: 'hold' } : session;
+      return finalizeStatus === 'succeeded' && task === 'loading' ? { type: 'hold' } : session;
     case 'active':
       return activeSessionOverride({
         sessionOnArrival: arrivedForResult ? 'none' : sessionOnArrival,
@@ -61,4 +67,16 @@ function activeSessionOverride({
     return { type: 'leave' };
   }
   return isSignedOutOnly ? { type: 'done' } : { type: 'none' };
+}
+
+// The card shows the task the session names. An action on a task, such as signing out, can drop that session while it
+// runs, so once the session names no task a busy task still holds the card.
+export function hostedTaskStatus<TaskKey extends string>(
+  session: AuthSessionPhase<TaskKey>,
+  statuses: Record<TaskKey, AuthTaskStatus>,
+): AuthTaskStatus {
+  if (session.type === 'task') {
+    return statuses[session.key];
+  }
+  return Object.values<AuthTaskStatus>(statuses).includes('busy') ? 'busy' : 'ready';
 }

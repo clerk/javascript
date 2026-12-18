@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { deferred } from '../../__tests__/async';
 import { serveFapi } from '../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../__tests__/feature/render';
 import type { MosaicRouter } from '../use-mosaic-router';
@@ -41,6 +42,28 @@ describe('Mosaic router', () => {
     const { navigate } = await renderWithClerk(<Navigation to={to} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Navigate' }));
     expect(navigate).toHaveBeenCalledWith('/router-destination');
+  });
+
+  it('waits for the navigation when the runtime returns nothing from its public navigate', async () => {
+    serveFapi();
+    let router: MosaicRouter | undefined;
+    const { clerk } = await renderWithClerk(<CaptureRouter onRouter={current => (router = current)} />);
+    const navigation = deferred<void>();
+    const publicNavigate = vi.spyOn(clerk, 'navigate').mockReturnValue(undefined as never);
+    const awaitableNavigate = vi.fn(() => navigation.promise);
+    Object.assign(clerk, { __internal_awaitableNavigate: awaitableNavigate });
+    const settled = vi.fn();
+
+    const navigated = Promise.resolve(router?.navigate('/router-destination')).then(settled);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(awaitableNavigate).toHaveBeenCalledExactlyOnceWith('/router-destination');
+    expect(publicNavigate).not.toHaveBeenCalled();
+    expect(settled).not.toHaveBeenCalled();
+    navigation.resolve();
+    await navigated;
+    expect(settled).toHaveBeenCalledOnce();
   });
 
   it.each([false, true])('hard-navigates a same-origin URL with an older runtime %s', async older => {

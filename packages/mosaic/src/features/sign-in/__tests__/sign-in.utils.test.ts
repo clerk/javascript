@@ -162,6 +162,12 @@ describe('signInScreen', () => {
     expect(signInScreen('start', factorOne, factorTwo, false)).toBe('start');
   });
 
+  it('shows loading on a provider return whatever the factors hold', () => {
+    const factorOne = { method: EMAIL_A, overlay: ['methods'] as const };
+    const factorTwo = { method: TOTP, overlay: ['help'] as const };
+    expect(signInScreen('ssoCallback', factorOne, factorTwo, false)).toBe('loading');
+  });
+
   it.each<[string, SignInFactorTwoMethod | null, readonly SignInOverlay[], SignInScreen]>([
     ['shows the code card for an authenticator app', TOTP, [], 'factorTwoCode'],
     ['shows the code card for an SMS code', PHONE, [], 'factorTwoCode'],

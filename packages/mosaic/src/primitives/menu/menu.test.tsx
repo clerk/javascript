@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1127,11 +1127,16 @@ describe('Menu', () => {
       await new Promise(r => requestAnimationFrame(r));
       await user.keyboard('{ArrowDown}');
       await user.keyboard('{ArrowRight}');
-      expect(screen.getByText('Share')).toHaveAttribute('data-open', '');
+      const share = screen.getByRole('menuitem', { name: 'Share' });
+      expect(share).toHaveAttribute('aria-expanded', 'true');
+      const email = screen.getByRole('menuitem', { name: 'Email' });
+      expect(email).toHaveFocus();
+      expect(share).toHaveAttribute('aria-controls', screen.getByRole('menu', { name: 'Share' }).id);
 
       await user.keyboard('{Escape}');
 
-      expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
+      expect(share).toHaveAttribute('aria-expanded', 'false');
+      await waitFor(() => expect(share).toHaveFocus());
       expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
     });
 

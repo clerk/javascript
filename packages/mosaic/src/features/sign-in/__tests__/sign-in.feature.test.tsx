@@ -65,6 +65,22 @@ describe('signing in with an email address and a password', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Enter your password' })).toBeNull());
   });
 
+  it('signs the user in when the next page fails to open', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { clerk, fapi, user, navigate } = await renderSignIn();
+    const failure = new Error('Navigation failed');
+    navigate.mockRejectedValueOnce(failure);
+
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+
+    await waitFor(() => expect(clerk.session?.id).toBe(fapi.client.sessions[0]?.id));
+    expect(clerk.user).toBeTruthy();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/');
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('[Clerk]'), failure);
+  });
+
   it('shows the email on the password screen and goes back to the email from it', async () => {
     const { user } = await renderSignIn();
     await submitIdentifier(user);
@@ -124,19 +140,14 @@ describe('entering an identifier with no account', () => {
 });
 
 describe('a sign-in that needs a step with no screen yet', () => {
-  it('leaves start as it was, with no message, when the sign-in lists a passkey', async () => {
-    const { user, navigate, fapi } = await renderSignIn({
+  it('opens on the password when the sign-in also lists a passkey, which would come first', async () => {
+    const { user } = await renderSignIn({
       signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'passkey'] } } },
     });
 
     await submitIdentifier(user);
-    await waitFor(() => expect(fapi.signIn.creations).toHaveLength(1));
 
-    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
-    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Email address' })).not.toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('alert').textContent).toBe('');
-    expect(navigate).not.toHaveBeenCalled();
+    expect(await passwordHeading()).toBeInTheDocument();
   });
 
   it('leaves the password screen as it was, with no message, when the only second factor is a passkey', async () => {
@@ -271,6 +282,56 @@ describe('signing in with an email code', () => {
     send.release();
     await codeSent();
     expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
+  });
+
+  it('checks a code typed while the code is being sent once the send returns, keeping Continue pending', async () => {
+    const { user, navigate } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    const send = holdRequests('post', CODE_SEND, {}, { once: true });
+    await submitIdentifier(user);
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+
+    await user.click(codeField());
+    await user.keyboard(VERIFICATION_CODE);
+
+    expect(continueButton()).toHaveAttribute('aria-busy', 'true');
+    send.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(screen.queryByText(/send a verification code before/)).toBeNull();
+  });
+
+  it('shows why the code was not sent, without checking a code typed while it was being sent', async () => {
+    const { user } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    const send = holdRequests('post', CODE_SEND, {}, { once: true });
+    await submitIdentifier(user);
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+    const attempt = holdRequests('post', CODE_ATTEMPT);
+    await user.click(codeField());
+    await user.keyboard(VERIFICATION_CODE);
+
+    send.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
+
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.');
+    expect(attempt.requests).toHaveLength(0);
+    attempt.release();
+  });
+
+  it('checks the code already sent after a Resend fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const { user, navigate } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+    await codeSent();
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    const resend = holdRequests('post', CODE_SEND, {}, { once: true });
+    await user.click(await screen.findByRole('button', { name: 'Resend' }));
+    await waitFor(() => expect(resend.requests).toHaveLength(1));
+    resend.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.'));
+
+    await enterCode(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
   it('goes back to the email from the code screen', async () => {
@@ -801,10 +862,6 @@ describe('switching first-factor methods', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(await passwordHeading()).toBeInTheDocument();
   });
-
-  it.todo(
-    'shows Use another method, not Get help, to a password-only user when a social provider is enabled, as ui counts it',
-  );
 
   it('shows Get help instead of an empty list when the only other factor is not built yet', async () => {
     const { user } = await renderSignIn({

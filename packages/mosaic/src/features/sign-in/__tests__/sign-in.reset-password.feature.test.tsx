@@ -8,6 +8,7 @@ import type { SignInProps } from '../sign-in';
 import {
   ACTIVATION,
   backupCodeHeading,
+  cardText,
   CODE_ATTEMPT,
   confirmPasswordField,
   continueButton,
@@ -60,11 +61,6 @@ async function passwordCard(user: FakeSignInUser, seed: FakeFapiSeed = {}, props
   await submitIdentifier(rendered.user);
   await passwordHeading();
   return rendered;
-}
-
-function cardText(heading: string) {
-  const card = screen.getByRole('heading', { name: heading }).closest('.cl-card-root') as HTMLElement;
-  return [...card.querySelectorAll('button, [role="separator"]')].map(element => element.textContent);
 }
 
 describe('opening forgot password from the password card', () => {
@@ -186,20 +182,16 @@ describe('getting a reset code', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('never starts on a reset code: start stays as it was and no code is sent', async () => {
-    const { user, fapi, navigate } = await renderSignIn({
+  it('never starts on a reset code: the password card opens and no code is sent', async () => {
+    const { user, fapi } = await renderSignIn({
       environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
       signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'reset_password_email_code'] } } },
     });
 
     await submitIdentifier(user);
-    await waitFor(() => expect(fapi.signIn.creations).toHaveLength(1));
 
-    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
-    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Reset password' })).toBeNull();
+    expect(await passwordHeading()).toBeInTheDocument();
     expect(fapi.signIn.preparations).toEqual([]);
-    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('leaves for start from the reset code card with the identity edit', async () => {

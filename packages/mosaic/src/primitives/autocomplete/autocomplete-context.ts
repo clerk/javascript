@@ -20,6 +20,7 @@ export interface AutocompleteContextValue {
   getReferenceProps: UseInteractionsReturn['getReferenceProps'];
   getFloatingProps: UseInteractionsReturn['getFloatingProps'];
   activeIndex: number | null;
+  activeId: string | undefined;
   selectedIndex: number | null;
   elementsRef: React.MutableRefObject<Array<HTMLElement | null>>;
   labelsRef: React.MutableRefObject<Array<string | null>>;
@@ -48,6 +49,7 @@ export interface AutocompleteOptionsContextValue {
   valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
   registerSelectedIndex: (index: number, selected: boolean) => void;
   registerItem: (index: number) => void;
+  setActiveId: (id: string | undefined) => void;
 }
 
 export const AutocompleteOptionsContext = createContext<AutocompleteOptionsContextValue | null>(null);

@@ -88,6 +88,22 @@ describe('Autocomplete', () => {
       expect(document.querySelector('[data-testid="autocomplete-popup"]')).toBeInTheDocument();
     });
 
+    it('tracks the highlighted option when filtering replaces or removes the first result', async () => {
+      const user = userEvent.setup();
+      render(<FilteredAutocomplete />);
+      const input = screen.getByRole('combobox');
+
+      await user.type(input, 'a');
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Apple' }).id);
+
+      await user.keyboard('{Control>}a{/Control}b');
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Banana' }).id);
+
+      await user.keyboard('z');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveFocus();
+    });
+
     it('closes when input is cleared', async () => {
       const user = userEvent.setup();
       render(<FilteredAutocomplete />);
@@ -108,9 +124,17 @@ describe('Autocomplete', () => {
 
       const input = screen.getByPlaceholderText('Search fruits...');
       await user.type(input, 'a');
+      await user.keyboard('{ArrowDown}');
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Apple' }).id);
+
       await user.keyboard('{Escape}');
 
       expect(input).toHaveAttribute('data-closed', '');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveFocus();
     });
 
     it('calls onOpenChange when toggled', async () => {
