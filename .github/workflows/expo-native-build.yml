@@ -54,6 +54,7 @@ jobs:
           - expo-sdk: 59
             platform: ios
             runner: blacksmith-6vcpu-macos-26
+            expo-use-precompiled-modules: '0'
 
     steps:
       - name: Checkout repo
@@ -97,7 +98,7 @@ jobs:
         with:
           path: ${{ steps.native-build-key.outputs.artifact }}
           # Bump the version when native build commands change.
-          key: expo-native-build-v2-${{ runner.os }}-${{ matrix.expo-sdk }}-${{ matrix.platform }}-${{ steps.native-build-key.outputs.hash }}
+          key: expo-native-build-v3-${{ runner.os }}-${{ matrix.expo-sdk }}-${{ matrix.platform }}-${{ steps.native-build-key.outputs.hash }}
 
       - if: steps.native-build-cache.outputs.cache-hit != 'true'
         uses: pnpm/action-setup@v6.1.0
@@ -196,7 +197,11 @@ jobs:
       - name: Prebuild iOS fixture
         if: matrix.platform == 'ios' && steps.native-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.FIXTURE_DIR }}
-        run: pnpm expo prebuild --clean --platform ios
+        env:
+          PRECOMPILED_MODULES: ${{ matrix.expo-use-precompiled-modules }}
+        run: |
+          if [ -n "$PRECOMPILED_MODULES" ]; then export EXPO_USE_PRECOMPILED_MODULES="$PRECOMPILED_MODULES"; fi
+          pnpm expo prebuild --clean --platform ios
 
       - name: Cache iOS DerivedData
         if: matrix.platform == 'ios' && steps.native-build-cache.outputs.cache-hit != 'true'
@@ -211,7 +216,11 @@ jobs:
       - name: Build iOS fixture
         if: matrix.platform == 'ios' && steps.native-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.FIXTURE_DIR }}
-        run: pnpm build:ios "ARCHS=$(uname -m)" ONLY_ACTIVE_ARCH=YES
+        env:
+          PRECOMPILED_MODULES: ${{ matrix.expo-use-precompiled-modules }}
+        run: |
+          if [ -n "$PRECOMPILED_MODULES" ]; then export EXPO_USE_PRECOMPILED_MODULES="$PRECOMPILED_MODULES"; fi
+          pnpm build:ios "ARCHS=$(uname -m)" ONLY_ACTIVE_ARCH=YES
 
       - name: Save native build
         if: steps.native-build-cache.outputs.cache-hit != 'true'

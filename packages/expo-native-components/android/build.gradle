@@ -112,7 +112,7 @@ dependencies {
   implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$kotlinxCoroutinesVersion"
 
   // Clerk Android SDK with prebuilt UI
-  // Exclude transitive OkHttp modules so the compatible versions below control resolution.
+  // Exclude transitive OkHttp modules so the versions below set the minimum OkHttp version.
   implementation("com.clerk:clerk-android-ui:$clerkAndroidUiVersion") {
     exclude group: 'com.squareup.okhttp3', module: 'okhttp'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp-urlconnection'
@@ -125,15 +125,9 @@ dependencies {
     exclude group: 'com.squareup.okhttp3', module: 'okhttp-urlconnection'
   }
 
-  implementation('com.squareup.okhttp3:okhttp') {
-    version { require(okhttpVersion) }
-  }
-  implementation('com.squareup.okhttp3:logging-interceptor') {
-    version { require(okhttpVersion) }
-  }
-  implementation('com.squareup.okhttp3:okhttp-urlconnection') {
-    version { require(okhttpUrlConnectionVersion) }
-  }
+  implementation "com.squareup.okhttp3:okhttp:$okhttpVersion"
+  implementation "com.squareup.okhttp3:logging-interceptor:$okhttpVersion"
+  implementation "com.squareup.okhttp3:okhttp-urlconnection:$okhttpUrlConnectionVersion"
 
   // Jetpack Compose for wrapping Clerk views
   implementation "androidx.compose.ui:ui:$composeVersion"
