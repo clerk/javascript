@@ -17,6 +17,7 @@ import {
   taskResetPasswordStatus,
   useTaskResetPasswordFlow,
 } from '../task-reset-password/task-reset-password';
+import { TaskSetupMfaContent, taskSetupMfaStatus, useTaskSetupMfaFlow } from '../task-setup-mfa/task-setup-mfa';
 import { useSignInController } from './sign-in.controller';
 import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
@@ -125,9 +126,14 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
     redirectUrlComplete: model.afterSignInUrl,
     hostsTask: model.hostsTask,
   });
+  const mfaTask = useTaskSetupMfaFlow({
+    redirectUrlComplete: model.afterSignInUrl,
+    hostsTask: model.hostsTask,
+  });
   const task = hostedTaskStatus(model.session, {
     'choose-organization': taskChooseOrganizationStatus(chooseOrganization),
     'reset-password': taskResetPasswordStatus(passwordTask),
+    'setup-mfa': taskSetupMfaStatus(mfaTask),
   });
   const controller = useSignInController(model, { router, task });
 
@@ -211,6 +217,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       }
       taskChooseOrganization={<TaskChooseOrganizationContent controller={chooseOrganization} />}
       taskResetPassword={<TaskResetPasswordContent flow={passwordTask} />}
+      taskSetupMfa={<TaskSetupMfaContent flow={mfaTask} />}
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />
@@ -218,11 +225,15 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
 }
 
 // The card shows the task the session names. An action on a task, such as signing out, can drop that session while it
-// runs, so once the session names no task a busy task still holds the card.
+// runs, so once the session names no task a busy task still holds the card. Clerk ends setup-mfa as soon as a method is added, before the user has seen the backup codes, so a busy setup-mfa
+// holds the card even when the session already names the next task.
 function hostedTaskStatus(
   session: SignInReadyModel['session'],
   statuses: Record<SignInTaskKey, AuthTaskStatus>,
 ): AuthTaskStatus {
+  if (statuses['setup-mfa'] === 'busy') {
+    return 'busy';
+  }
   if (session.type === 'task') {
     return statuses[session.key];
   }

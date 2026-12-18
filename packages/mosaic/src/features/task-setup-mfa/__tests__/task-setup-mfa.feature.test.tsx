@@ -1,5 +1,5 @@
 import type { UserJSON } from '@clerk/shared/types';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -191,6 +191,38 @@ describe('TaskSetupMFA', () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
     expect(screen.queryByRole('heading', { name: 'Set up two-step verification' })).toBeNull();
+  });
+
+  it('keeps the backup codes up, Continue pending, while the browser leaves', async () => {
+    const { navigate } = await renderTask();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
+    await screen.findByRole('heading', { name: 'Authenticator app verification enabled' });
+    navigate.mockImplementation(() => new Promise(() => {}));
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('heading', { name: 'Authenticator app verification enabled' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the card up, Sign out pending, while the browser leaves after signing out', async () => {
+    const { navigate } = await renderTask();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Set up two-step verification' });
+    navigate.mockImplementation(() => new Promise(() => {}));
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('heading', { name: 'Set up two-step verification' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('signs out from the footer', async () => {

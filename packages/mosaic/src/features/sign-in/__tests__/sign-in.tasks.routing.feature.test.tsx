@@ -2,8 +2,10 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
+import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import type { SignInProps } from '../sign-in';
 import {
+  AUTHENTICATOR_ENABLED,
   CHOOSE_ORGANIZATION_TASK,
   EMAIL,
   holdNavigation,
@@ -17,6 +19,9 @@ import {
   resetToNewPassword,
   returnFromGoogle,
   setNewPassword,
+  SETUP_MFA_TASK,
+  setUpAuthenticator,
+  setupMfaHeading,
   signInToTask,
   startHeading,
   startWithGoogle,
@@ -37,6 +42,7 @@ function expectHeldTask(heading = 'Create organization') {
 const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
 const TASK_PATH = '/sign-in/tasks/choose-organization';
 const RESET_TASK_PATH = '/sign-in/tasks/reset-password';
+const MFA_TASK_PATH = '/sign-in/tasks/setup-mfa';
 
 const pendingSession = fapiSession({
   id: 'sess_pending',
@@ -220,6 +226,47 @@ describe('the password task in path routing', () => {
   });
 });
 
+describe('the two-step verification task in path routing', () => {
+  it('shows the task at /sign-in/tasks/setup-mfa and navigates nowhere', async () => {
+    const { navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, SETUP_MFA_TASK);
+
+    expect(await setupMfaHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the backup codes and their route once the session names the organization task, until Continue', async () => {
+    const { user, clerk } = await signInToTask('/sign-in', PATH_ROUTING, undefined, [
+      ...SETUP_MFA_TASK,
+      ...CHOOSE_ORGANIZATION_TASK,
+    ]);
+    await setupMfaHeading();
+
+    await setUpAuthenticator(user);
+    await waitFor(() => expect(clerk.session?.currentTask?.key).toBe('choose-organization'));
+    await act(() => Promise.resolve());
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(MFA_TASK_PATH);
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await taskHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
+  });
+
+  it('keeps the task and its route while the browser leaves after signing out', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, SETUP_MFA_TASK);
+    await setupMfaHeading();
+    holdNavigation(navigate);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expectHeldTask('Set up two-step verification');
+    expect(window.location.pathname).toBe(MFA_TASK_PATH);
+  });
+});
+
 describe('opening the password task from sign-up\u2019s hand-off link, in path routing', () => {
   const passwordTaskSession = fapiSession({
     id: 'sess_reset',
@@ -238,6 +285,31 @@ describe('opening the password task from sign-up\u2019s hand-off link, in path r
     await resetTaskHeading();
     await waitFor(() => expect(window.location.pathname).toBe(RESET_TASK_PATH));
     await setNewPassword(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-sign-up'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('opening the two-step verification task from sign-up’s hand-off link, in path routing', () => {
+  const mfaTaskSession = fapiSession({
+    id: 'sess_mfa',
+    user: fapiUser({ id: 'user_mfa' }),
+    status: 'pending',
+    tasks: SETUP_MFA_TASK,
+  });
+
+  it('shows the task and lands on the after-sign-up URL the link carries once Continue is chosen', async () => {
+    visit('/sign-in#/tasks/setup-mfa?sign_in_force_redirect_url=%2Fafter-sign-up');
+    const { user, navigate } = await renderSignIn(
+      { environment: mfaEnvironment(), client: fapiClient([mfaTaskSession]) },
+      { ...PATH_ROUTING, fallbackRedirectUrl: '/welcome' },
+    );
+
+    await setupMfaHeading();
+    await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
+    await setUpAuthenticator(user);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-sign-up'));
     expect(navigate).toHaveBeenCalledTimes(1);

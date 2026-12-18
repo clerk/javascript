@@ -9,6 +9,7 @@ import { VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi/shared';
 import type { FakeSignInFirstFactor } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import { SignIn, type SignInProps } from '../sign-in';
 
 export const EMAIL = 'ada@example.com';
@@ -235,17 +236,31 @@ export async function signInWithGoogle(
 
 export const CHOOSE_ORGANIZATION_TASK = [{ key: 'choose-organization' as const }];
 export const RESET_PASSWORD_TASK = [{ key: 'reset-password' as const }];
+export const SETUP_MFA_TASK = [{ key: 'setup-mfa' as const }];
 const TASK_NEW_PASSWORD = 'new-password-123';
 
-/** The password user, whose session finishes with `sessionTasks` pending. */
+/**
+ * The password user, whose session finishes with `sessionTasks` pending. Clerk asks for two-step setup only on an
+ * instance that uses a second factor, so that task gets one.
+ */
 export const withTasks = (
   sessionTasks: Array<{ key: 'choose-organization' | 'reset-password' | 'setup-mfa' }>,
 ): FakeFapiSeed => ({
+  ...(sessionTasks.some(task => task.key === 'setup-mfa') ? { environment: mfaEnvironment() } : {}),
   signIn: { users: { [EMAIL]: { password: PASSWORD } }, oauth: { oauth_google: { identifier: EMAIL } }, sessionTasks },
 });
 
 export const taskHeading = () => screen.findByRole('heading', { name: 'Create organization' });
 export const resetTaskHeading = () => screen.findByRole('heading', { name: 'Reset your password' });
+export const setupMfaHeading = () => screen.findByRole('heading', { name: 'Set up two-step verification' });
+export const AUTHENTICATOR_ENABLED = 'Authenticator app verification enabled';
+
+/** Adds an authenticator app on the two-step verification task, which shows its backup codes. */
+export async function setUpAuthenticator(user: Rendered['user']) {
+  await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+  await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
+  await screen.findByRole('heading', { name: AUTHENTICATOR_ENABLED });
+}
 
 /** Saves a new password on the reset-password task. */
 export async function setNewPassword(user: Rendered['user']) {

@@ -49,7 +49,7 @@ export interface TaskSetupMfaSuccessProps {
 export interface TaskSetupMfaSignOutProps {
   identifier: string;
   onSignOut: () => void;
-  isPending: boolean;
+  isDisabled: boolean;
   errorMessage?: string;
 }
 
@@ -71,13 +71,24 @@ const icons = {
   authenticator: SecurityLockSquare,
 } as const;
 
-export function TaskSetupMfaView(props: TaskSetupMfaViewProps) {
+export function TaskSetupMfaView({ renderBranding, applicationLogo, ...props }: TaskSetupMfaViewProps) {
   return (
     <Card.Root
       align='center'
-      renderBranding={props.renderBranding}
+      renderBranding={renderBranding}
     >
-      {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
+      <TaskSetupMfaSteps {...props} />
+    </Card.Root>
+  );
+}
+
+export type TaskSetupMfaStepsProps = Omit<TaskSetupMfaViewProps, 'renderBranding' | 'applicationLogo'>;
+
+/** The task's steps and its sign-out footer, without the card, for a flow that draws the task in its own card. */
+export function TaskSetupMfaSteps(props: TaskSetupMfaStepsProps) {
+  return (
+    <>
       <Flow.Root
         value={props.step}
         direction={props.direction}
@@ -104,7 +115,7 @@ export function TaskSetupMfaView(props: TaskSetupMfaViewProps) {
         )}
       </Flow.Root>
       <SignOutFooter {...props.signOut} />
-    </Card.Root>
+    </>
   );
 }
 
@@ -261,7 +272,7 @@ function ReverifyStep({ controller }: { controller: ReverificationController }) 
   );
 }
 
-function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskSetupMfaSignOutProps) {
+function SignOutFooter({ identifier, onSignOut, isDisabled, errorMessage }: TaskSetupMfaSignOutProps) {
   const m = useMessages('taskSetupMfa').signOut;
 
   return (
@@ -276,7 +287,8 @@ function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskS
           type='button'
           variant='link'
           size='sm'
-          disabled={isPending}
+          disabled={isDisabled}
+          focusableWhenDisabled
           onClick={onSignOut}
         >
           {m.action}

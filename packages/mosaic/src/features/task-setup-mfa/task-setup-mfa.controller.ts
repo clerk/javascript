@@ -7,6 +7,8 @@ import { type ErrorDescription, fill, useErrorText, useMessages } from '../../lo
 import { setup } from '../../machine/setup';
 import type { DoneInvokeEvent } from '../../machine/types';
 import { useMachine } from '../../machine/use-machine';
+import type { HostUrl } from '../../routing/window-location';
+import { useWindowUrl } from '../../routing/window-location';
 import { downloadBackupCodes } from '../../utils/backup-codes';
 import { toLocalizableError } from '../../utils/errors';
 import { CODE_RESEND_SECONDS } from '../../utils/verification';
@@ -20,6 +22,167 @@ import type {
 import type { TaskSetupMfaViewProps } from './task-setup-mfa.view';
 
 export type TaskSetupMfaReadyModel = Extract<TaskSetupMfaModel, { status: 'ready' }>;
+
+interface TaskSetupMfaHoldContext {
+  /**
+   * The model the action started from. `setActive` and `signOut` leave Clerk without a session until their navigation
+   * ends, so the live model reports `loading` or `unavailable` while the action is still in flight.
+   */
+  frozenModel: TaskSetupMfaReadyModel | null;
+  /** Resolves to the action the card already started, so the card stays the owner of its pending state and errors. */
+  action: () => Promise<unknown>;
+  /** The page the action started on. A sign-out holds the card until the page is another. */
+  startedOn: HostUrl | undefined;
+  /** A method was added, so Clerk has ended the task and only the card still shows it, with the backup codes. */
+  enrolled: boolean;
+}
+
+type TaskSetupMfaHoldEvent =
+  | {
+      type: 'ENROLL' | 'COMPLETE' | 'SIGN_OUT';
+      frozenModel: TaskSetupMfaReadyModel;
+      action: () => Promise<unknown>;
+      startedOn: HostUrl | undefined;
+    }
+  | { type: 'PAGE_CHANGED' };
+
+type TaskSetupMfaStartEvent = Exclude<TaskSetupMfaHoldEvent, { type: 'PAGE_CHANGED' }>;
+
+const hold = setup<TaskSetupMfaHoldContext, TaskSetupMfaHoldEvent>();
+
+const startAction = hold.assign<TaskSetupMfaStartEvent>((_, event) => ({
+  frozenModel: event.frozenModel,
+  action: event.action,
+  startedOn: event.startedOn,
+}));
+const signOutFrom = { SIGN_OUT: { target: 'signingOut' as const, actions: startAction } };
+const release = { target: 'idle' as const, actions: hold.assign(() => ({ frozenModel: null })) };
+const backToCodes = { target: 'enrolled' as const, guard: (context: TaskSetupMfaHoldContext) => context.enrolled };
+
+const taskSetupMfaHoldMachine = hold.createMachine({
+  id: 'taskSetupMfaHold',
+  initial: 'idle',
+  context: {
+    frozenModel: null,
+    action: () => Promise.resolve(),
+    startedOn: undefined,
+    enrolled: false,
+  },
+  states: {
+    idle: { on: { ENROLL: { target: 'enrolling', actions: startAction }, ...signOutFrom } },
+    // Clerk ends the task in the response that adds the method, before the action resolves.
+    enrolling: {
+      invoke: hold.fromPromise(context => context.action(), {
+        onDone: [
+          {
+            target: 'enrolled',
+            guard: (_, event) => event.output === true,
+            actions: hold.assign(() => ({ enrolled: true })),
+          },
+          release,
+        ],
+        onError: release,
+      }),
+    },
+    // Clerk has ended the task, but the user leaves only once they choose Continue after saving their backup codes.
+    enrolled: { on: { COMPLETE: { target: 'completing', actions: startAction }, ...signOutFrom } },
+    completing: {
+      invoke: hold.fromPromise(context => context.action(), {
+        onDone: { target: 'completed' },
+        onError: { target: 'enrolled' },
+      }),
+    },
+    completed: {},
+    signingOut: {
+      invoke: hold.fromPromise(context => context.action(), {
+        onDone: { target: 'signedOut' },
+        onError: [backToCodes, release],
+      }),
+    },
+    // A host router can settle the sign-out's navigation before the next page renders, so the card stays as the
+    // click left it until the page is another. A host that keeps the card mounted gets it back, usable.
+    signedOut: { on: { PAGE_CHANGED: release } },
+  },
+});
+
+export interface TaskSetupMfaHold {
+  model: TaskSetupMfaModel;
+  /** An action runs, the backup codes wait for Continue, or a sign-out has not left the page, so the card shows that model. */
+  isHolding: boolean;
+  /** A sign-out runs, or has run and the page has not changed yet. */
+  isSigningOut: boolean;
+}
+
+/**
+ * Holds the card still from adding a method until the user leaves. Clerk ends the task as soon as a method is added, but
+ * the card keeps the backup codes up until Continue, as `ui`'s task does. After Continue succeeds it holds for
+ * as long as the live model is still `loading`, and after a sign-out succeeds it holds until the page changes. A failed
+ * action before a method is added drops that model, so a later wait shows the caller's `fallback` again.
+ *
+ * The reverification controllers stay live, because the action is what opens and closes them.
+ */
+export function useTaskSetupMfaHold(liveModel: TaskSetupMfaModel): TaskSetupMfaHold {
+  const [snapshot, send] = useMachine(taskSetupMfaHoldMachine);
+  const page = useWindowUrl(true);
+  // As the modal host closes a modal: the page is derived at render, and the machine hears it from an effect.
+  const leftPage = snapshot.value === 'signedOut' && snapshot.context.startedOn !== page;
+  useEffect(() => {
+    if (leftPage) {
+      send({ type: 'PAGE_CHANGED' });
+    }
+  }, [leftPage, send]);
+  const isSigningOut = snapshot.value === 'signingOut' || (snapshot.value === 'signedOut' && !leftPage);
+  const isHolding =
+    snapshot.value === 'enrolling' ||
+    snapshot.value === 'enrolled' ||
+    snapshot.value === 'completing' ||
+    isSigningOut ||
+    (snapshot.value === 'completed' && liveModel.status === 'loading');
+  const model = (isHolding ? snapshot.context.frozenModel : null) ?? liveModel;
+
+  if (model.status !== 'ready') {
+    return { model, isHolding, isSigningOut };
+  }
+
+  const start = (type: TaskSetupMfaStartEvent['type'], action: () => Promise<unknown>) =>
+    send({ type, frozenModel: model, action, startedOn: page });
+  const enroll = <TArgs extends unknown[], TResult>(
+    action: ((...args: TArgs) => Promise<TResult>) | undefined,
+    enrolled: (result: TResult) => boolean,
+  ) =>
+    action &&
+    ((...args: TArgs) => {
+      const result = action(...args);
+      start('ENROLL', () => result.then(enrolled));
+      return result;
+    });
+  const smsEnrolled = (result: SmsEnrollmentResult) => result.status === 'complete';
+  const live = liveModel.status === 'ready' ? liveModel : model;
+
+  return {
+    isHolding,
+    isSigningOut,
+    model: {
+      ...model,
+      createPhoneReverification: live.createPhoneReverification,
+      enrollSmsReverification: live.enrollSmsReverification,
+      authenticatorReverification: live.authenticatorReverification,
+      enrollPhoneNumber: enroll(model.enrollPhoneNumber, smsEnrolled),
+      enrollSms: enroll(model.enrollSms, smsEnrolled),
+      verifyAuthenticator: enroll(model.verifyAuthenticator, () => true),
+      onComplete: () => {
+        const complete = model.onComplete();
+        start('COMPLETE', () => complete);
+        return complete;
+      },
+      onSignOut: () => {
+        const signOut = model.onSignOut();
+        start('SIGN_OUT', () => signOut);
+        return signOut;
+      },
+    },
+  };
+}
 
 type TaskAction = 'prepareAuthenticator' | 'verifyAuthenticator' | 'sms' | 'resend' | 'copy' | 'complete';
 
@@ -249,7 +412,15 @@ function stepFor(flow: ResolvedFlow, reverifying: boolean): TaskSetupMfaStep {
   return flow.kind;
 }
 
-export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSetupMfaViewProps {
+export interface TaskSetupMfaControllerOptions {
+  /** The hold's sign-out, which outlasts the click's own run until the page changes (`isSigningOut`). */
+  isSigningOut?: boolean;
+}
+
+export function useTaskSetupMfaController(
+  model: TaskSetupMfaReadyModel,
+  { isSigningOut = false }: TaskSetupMfaControllerOptions = {},
+): TaskSetupMfaViewProps {
   const errorText = useErrorText();
   const m = useMessages('taskSetupMfa').success;
   const signOut = usePendingAction<'signOut'>();
@@ -457,7 +628,7 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
     signOut: {
       identifier: model.identifier,
       onSignOut: () => void signOut.run('signOut', model.onSignOut),
-      isPending: signOut.isPending,
+      isDisabled: isBusy || signOut.isPending || isSigningOut,
       errorMessage: signOut.error,
     },
   };

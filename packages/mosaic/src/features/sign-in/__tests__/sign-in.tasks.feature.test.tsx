@@ -13,6 +13,7 @@ import {
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn } from '../sign-in';
 import {
+  AUTHENTICATOR_ENABLED,
   CHOOSE_ORGANIZATION_TASK,
   continueButton,
   EMAIL,
@@ -28,6 +29,9 @@ import {
   resetToNewPassword,
   returnFromGoogle,
   setNewPassword,
+  SETUP_MFA_TASK,
+  setUpAuthenticator,
+  setupMfaHeading,
   signInToTask,
   socialEnvironment,
   startHeading,
@@ -326,17 +330,6 @@ describe('finishing a sign-in whose session has the organization task', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/onboarding/organization'));
     expect(screen.queryByRole('heading')).toBeNull();
   });
-
-  it('hands a setup-mfa task to its route, as before', async () => {
-    visit('/sign-in');
-    const { user, navigate } = await renderSignIn(withTasks([{ key: 'setup-mfa' }]));
-    await submitIdentifier(user);
-    await passwordHeading();
-    await submitPassword(user);
-
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/sign-in#/tasks/setup-mfa'));
-    expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
-  });
 });
 
 describe('arriving with the organization task pending', () => {
@@ -526,4 +519,132 @@ describe('finishing a sign-in whose session has the password task', () => {
   // Sign-up's hand-off link, `#/tasks/reset-password?sign_in_force_redirect_url=…`, opens the task, but only path
   // routing reads its redirect today. MEDR-0013 moves Clerk's parameters out of the hash in every routing mode.
   it.todo('lands on the after-sign-up URL that sign-up\u2019s hand-off link carries');
+});
+
+describe('finishing a sign-in whose session has the two-step verification task', () => {
+  const continueToApp = () => screen.getByRole('button', { name: 'Continue' });
+
+  it('shows the task in the card and navigates nowhere', async () => {
+    const { navigate } = await signInToTask('/sign-in', {}, undefined, SETUP_MFA_TASK);
+
+    expect(await setupMfaHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the backup codes up once the session is active, until Continue', async () => {
+    const { user, navigate, clerk } = await signInToTask('/sign-in', {}, undefined, SETUP_MFA_TASK);
+
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    await waitFor(() => expect(clerk.session?.status).toBe('active'));
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    expect(continueToApp()).not.toHaveAttribute('aria-busy', 'true');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('lands on the after-sign-in URL once Continue is chosen after the backup codes', async () => {
+    const { user, navigate } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      SETUP_MFA_TASK,
+    );
+
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    await user.click(continueToApp());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the backup codes up, Continue pending, while the browser leaves', async () => {
+    const { user, navigate } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      SETUP_MFA_TASK,
+    );
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    holdNavigation(navigate);
+
+    await user.click(continueToApp());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    expect(continueToApp()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('goes on to the organization task in the card once Continue is chosen', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
+      ...SETUP_MFA_TASK,
+      ...CHOOSE_ORGANIZATION_TASK,
+    ]);
+
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    await user.click(continueToApp());
+
+    expect(await taskHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes on to two-step verification in the card once an organization is created', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
+      ...CHOOSE_ORGANIZATION_TASK,
+      ...SETUP_MFA_TASK,
+    ]);
+
+    await taskHeading();
+    await createOrganization(user);
+
+    expect(await setupMfaHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the task up, pending, while signing out, after the sign-out settles, until the page changes', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, SETUP_MFA_TASK);
+    await setupMfaHeading();
+    const signOut = holdRequests('post', '/v1/client/sessions');
+    holdNavigation(navigate);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(signOut.requests).toHaveLength(1));
+    expectHeldTask('Set up two-step verification');
+    signOut.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expectHeldTask('Set up two-step verification');
+  });
+
+  it('keeps the task up, pending, after the sign-out navigation settles on the same page', async () => {
+    const { user, clerk } = await signInToTask('/sign-in', {}, undefined, SETUP_MFA_TASK);
+    await setupMfaHeading();
+    const signOut = vi.spyOn(clerk, 'signOut');
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await act(() => signOut.mock.results[0]?.value);
+
+    expectHeldTask('Set up two-step verification');
+  });
+
+  it('shows start, usable, once the page has changed after signing out', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/' }, SETUP_MFA_TASK);
+    await setupMfaHeading();
+    navigate.mockImplementation(to => {
+      window.history.pushState(null, '', to);
+      return Promise.resolve();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(continueButton()).not.toBeDisabled();
+  });
 });
