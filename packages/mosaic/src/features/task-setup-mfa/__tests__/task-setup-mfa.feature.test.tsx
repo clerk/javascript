@@ -1,9 +1,17 @@
 import type { UserJSON } from '@clerk/shared/types';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { type FakeFapiState, holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
+import {
+  type FakeFapiState,
+  fapiUrl,
+  holdRequests,
+  serveFapi,
+  VERIFICATION_CODE,
+  worker,
+} from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEmailAddress,
@@ -125,6 +133,21 @@ describe('TaskSetupMFA', () => {
     expect(await screen.findByRole('heading', { name: 'Authenticator app verification enabled' })).toBeVisible();
   });
 
+  it('says the server was not reached when the authenticator code is checked offline, and accepts a retry', async () => {
+    await renderTask();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    const code = await screen.findByRole('textbox', { name: 'Verification code' });
+    worker.use(http.post(fapiUrl('/v1/me/totp/attempt_verification'), () => HttpResponse.error(), { once: true }));
+    await user.type(code, '123456');
+    expect(await screen.findByText('Unable to reach the server. Check your connection and try again.')).toBeVisible();
+
+    await user.clear(code);
+    await user.type(code, '123456');
+    expect(await screen.findByRole('heading', { name: 'Authenticator app verification enabled' })).toBeVisible();
+  });
+
   it('opens on the authenticator app when it is the only method', async () => {
     const { fapi } = await renderTask({ environment: authenticatorOnlyEnvironment() });
 
@@ -144,6 +167,19 @@ describe('TaskSetupMFA', () => {
 
     expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeVisible();
     expect(fapi.mfa.phoneUpdates).toContainEqual({ id: 'phone_1', reserved: true, default: undefined });
+  });
+
+  it('says the server was not reached when a phone is reserved offline, and accepts a retry', async () => {
+    await renderTask({ user: alice({ phone_numbers: [verifiedPhone] }), environment: smsOnlyEnvironment() });
+    const user = userEvent.setup();
+    await screen.findByRole('combobox', { name: /Phone number/ });
+    worker.use(http.post(fapiUrl('/v1/me/phone_numbers/:id'), () => HttpResponse.error(), { once: true }));
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Unable to reach the server. Check your connection and try again.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeVisible();
   });
 
   it('keeps showing the chosen phone while it is being reserved', async () => {

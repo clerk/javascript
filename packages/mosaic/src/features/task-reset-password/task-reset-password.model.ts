@@ -1,4 +1,4 @@
-import { isReverificationCancelledError } from '@clerk/shared/error';
+import { ClerkRuntimeError, isReverificationCancelledError } from '@clerk/shared/error';
 import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/passwords/complexity';
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
@@ -112,6 +112,11 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
       if (task?.key === TASK_KEY) {
         try {
           await updatePassword(user, value);
+          // clerk-js resolves a request sent offline as if Clerk had answered, so only the task still being there says
+          // it failed.
+          if (clerk.session?.currentTask?.key === TASK_KEY) {
+            throw new ClerkRuntimeError('Network request failed while offline', { code: 'network_error' });
+          }
         } catch (error) {
           if (isReverificationCancelledError(error)) {
             throw error;

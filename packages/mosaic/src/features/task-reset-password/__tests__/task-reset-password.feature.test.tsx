@@ -290,6 +290,25 @@ describe('TaskResetPassword', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
+    it('says the server was not reached when the reset is sent offline, and resets on a retry', async () => {
+      const { fapi, navigate } = await renderTask();
+      const user = await fillPasswords();
+      worker.use(http.post(fapiUrl('/v1/me/change_password'), () => HttpResponse.error(), { once: true }));
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Unable to reach the server. Check your connection and try again.',
+        ),
+      );
+      expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
+      expect(navigate).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(fapi.passwordUpdates).toHaveLength(1);
+    });
+
     it('returns to the form with the error when the password is rejected after a successful verification', async () => {
       const { navigate } = await renderTask({
         environment: fapiEnvironment({ auth_config: { reverification: true } }),
