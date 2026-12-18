@@ -642,6 +642,17 @@ describe('finishing a sign-in whose session has the two-step verification task',
     expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeInTheDocument();
   });
 
+  it('shows start, usable, once signed out of the backup codes when the sign-out lands on this page', async () => {
+    const { user } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/sign-in' }, SETUP_MFA_TASK);
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(continueButton()).not.toBeDisabled();
+  });
+
   it('signs out from the reverification prompt, keeping the card up until the page changes', async () => {
     visit('/sign-in');
     const { user, navigate, fapi } = await renderSignIn({
@@ -761,12 +772,12 @@ describe('finishing a sign-in whose session has the two-step verification task',
   });
 
   it('keeps the task up, pending, after the sign-out navigation settles on the same page', async () => {
-    const { user, clerk } = await signInToTask('/sign-in', {}, undefined, SETUP_MFA_TASK);
+    const { user, navigate, clerk } = await signInToTask('/sign-in', {}, undefined, SETUP_MFA_TASK);
     await setupMfaHeading();
-    const signOut = vi.spyOn(clerk, 'signOut');
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    await act(() => signOut.mock.results[0]?.value);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await waitFor(() => expect(clerk.session).toBeNull());
 
     expectHeldTask('Set up two-step verification');
   });

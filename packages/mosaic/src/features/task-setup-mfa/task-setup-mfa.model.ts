@@ -8,6 +8,7 @@ import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { allowsIdentificationCreation } from '../../utils/allows-identification-creation';
+import { signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import {
   configuredFactors,
@@ -163,12 +164,7 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
         session: sessionId,
         navigate: ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl),
       }),
-    onSignOut: () => {
-      const otherSessions = (clerk.client?.signedInSessions ?? []).filter(item => item.id !== sessionId);
-      return otherSessions.length > 0
-        ? clerk.signOut({ sessionId, redirectUrl: clerk.buildAfterMultiSessionSingleSignOutUrl() })
-        : clerk.signOut({ redirectUrl: clerk.buildAfterSignOutUrl() });
-    },
+    onSignOut: () => signOutOfTask(clerk, sessionId),
     createPhoneReverification,
     enrollSmsReverification,
     authenticatorReverification,

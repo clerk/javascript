@@ -31,7 +31,10 @@ interface TaskSetupMfaHoldContext {
   frozenModel: TaskSetupMfaReadyModel | null;
   /** Resolves to the action the card already started, so the card stays the owner of its pending state and errors. */
   action: () => Promise<unknown>;
-  /** The page the action started on. A sign-out holds the card until the page is another. */
+  /**
+   * The page the action started on. A sign-out holds the card until the page is another, unless it resolves to `stay`,
+   * having landed on the page it started on.
+   */
   startedOn: HostUrl | undefined;
   /** A method was added, so Clerk has ended the task and only the card still shows it, with the backup codes. */
   enrolled: boolean;
@@ -98,7 +101,7 @@ const taskSetupMfaHoldMachine = hold.createMachine({
     completed: { on: startActions },
     signingOut: {
       invoke: hold.fromPromise(context => context.action(), {
-        onDone: { target: 'signedOut' },
+        onDone: [{ target: 'signedOut', guard: (_, event) => event.output !== 'stay' }, release],
         onError: [backToCodes, release],
       }),
     },
@@ -121,8 +124,9 @@ export interface TaskSetupMfaHold {
 /**
  * Holds the card still from adding a method until the user leaves. Clerk ends the task as soon as a method is added, but
  * the card keeps the backup codes up until Continue, as `ui`'s task does. After Continue succeeds it holds for
- * as long as the live model is still `loading`, and after a sign-out succeeds it holds until the page changes. A failed
- * action before a method is added drops that model, so a later wait shows the caller's `fallback` again.
+ * as long as the live model is still `loading`, and after a sign-out succeeds it holds until the page changes, or
+ * settles on the page it started on. A failed action before a method is added drops that model, so a later wait shows
+ * the caller's `fallback` again.
  *
  * The reverification controllers stay live, because the action is what opens and closes them.
  */
