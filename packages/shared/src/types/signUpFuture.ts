@@ -294,7 +294,7 @@ export interface SignUpFutureWeb3Params extends SignUpFutureAdditionalParams {
 /** @generateWithEmptyComment */
 export interface SignUpFutureFinalizeParams {
   /**
-   * A custom navigation function to be called just before the session and/or Organization is set. In browser apps, use `decorateUrl` to wrap destination URLs and pass the result to `clerk.navigate()`. This lets Clerk use a full-page navigation when Safari ITP cookie refresh is needed. In Expo apps, use your app's router instead; `@clerk/expo` does not configure `clerk.navigate()` to use Expo Router by default. See the [section on using the `navigate()` parameter](https://clerk.com/docs/js-frontend/reference/objects/clerk#using-the-navigate-parameter) for more details.
+   * A custom navigation function to be called just before the session is set. Use `decorateUrl` to wrap destination paths. If the result is an absolute URL, pass it to `clerk.navigate()` so Clerk can refresh its cookie in Safari. Otherwise, use your app's router. Browser apps without a router can pass every URL to `clerk.navigate()`. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
    */
   navigate?: SetActiveNavigate;
 }
