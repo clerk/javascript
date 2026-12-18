@@ -264,7 +264,9 @@ describe('the two-step verification task in path routing', () => {
     await setUpAuthenticator(user);
     await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
 
+    const wentBack = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
     act(() => window.history.back());
+    await act(() => wentBack);
 
     await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
     expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
