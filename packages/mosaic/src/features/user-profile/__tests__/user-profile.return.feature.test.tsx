@@ -34,9 +34,9 @@ function serve() {
   });
 }
 
-function visit(search: string) {
+function visit(search: string, hash = 'accounts') {
   const original = window.location.href;
-  window.history.replaceState(null, '', `${window.location.pathname}${search}#accounts`);
+  window.history.replaceState(null, '', `${window.location.pathname}${search}#${hash}`);
   onTestFinished(() => window.history.replaceState(null, '', original));
 }
 
@@ -59,12 +59,12 @@ describe('UserProfile return after a redirect', () => {
   it.each([
     { name: 'renders normally', strict: false },
     { name: 'renders in StrictMode', strict: true },
-  ])('reopens the profile modal on the page it names and removes the param when it $name', async ({ strict }) => {
+  ])('reopens the profile modal on the page the hash names and removes it when it $name', async ({ strict }) => {
     if (strict) {
       strictMode();
     }
     serve();
-    visit('?__clerk_link.modal.user=security&tab=connections');
+    visit('?tab=connections', 'accounts&modal.user-profile=/security');
 
     await renderWithClerk(<p>Page</p>);
 
@@ -76,27 +76,27 @@ describe('UserProfile return after a redirect', () => {
 
   it('reopens the combined profile modal on the page it names', async () => {
     serve();
-    visit('?__clerk_link.modal.profile=security');
+    visit('', 'accounts&modal.profile=/security');
 
     await renderWithClerk(<p>Page</p>);
 
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
-    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('#accounts');
   });
 
   it('shows an inline profile on the page it names', async () => {
     serve();
-    visit('?__clerk_link.user=security');
+    visit('', '/security?accounts');
 
     await renderWithClerk(<UserProfile />);
 
     const tab = await screen.findByRole('tab', { name: 'Security' });
     await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
-    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('#accounts');
   });
 
-  it('sends a connection from an inline profile back to its account page', async () => {
+  it('sends a connection from an inline profile back to the page, where it opens on its account page', async () => {
     serveFapi(signedIn([]));
     visit('?tab=connections');
     await renderWithClerk(<UserProfile />);
@@ -106,7 +106,6 @@ describe('UserProfile return after a redirect', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const returned = new URL(body.get('redirect_url') || '');
-    expect(returned.searchParams.get('l.user')).toBe('');
     expect(returned.searchParams.get('tab')).toBe('connections');
     expect(returned.hash).toBe('#accounts');
     request.fail();
@@ -151,7 +150,7 @@ describe('UserProfile return after a redirect', () => {
 
     it('keeps the outcome open in the profile modal when nobody is signed in', async () => {
       serveFapi({ environment: fapiEnvironment(), client: fapiClient([]) });
-      visit(`${fromLink('client_mismatch')}&__clerk_link.modal.user=account`);
+      visit(fromLink('client_mismatch'), 'modal.user-profile=/account');
 
       await renderWithClerk(<p>Page</p>);
 
@@ -165,7 +164,7 @@ describe('UserProfile return after a redirect', () => {
 
     it('takes the outcome out of the URL, so the profile opened again shows its pages', async () => {
       serve();
-      visit(`${fromLink('verified')}&__clerk_link.modal.user=account`);
+      visit(fromLink('verified'), 'modal.user-profile=/account');
 
       await renderWithClerk(<OpenProfile />);
 
@@ -195,10 +194,7 @@ describe('UserProfile return after a redirect', () => {
 
       await renderWithClerk(
         <MosaicProvider routing={{ adapter }}>
-          <UserProfile
-            routing='hash'
-            path='/user'
-          />
+          <UserProfile routing='hash' />
         </MosaicProvider>,
       );
 
@@ -207,7 +203,7 @@ describe('UserProfile return after a redirect', () => {
 
     it('shows the outcome in the profile modal it was sent from', async () => {
       serve();
-      visit(`${fromLink('verified')}&__clerk_link.modal.user=account`);
+      visit(fromLink('verified'), 'modal.user-profile=/account');
 
       await renderWithClerk(<p>Page</p>);
 
@@ -235,7 +231,7 @@ describe('UserProfile return after a redirect', () => {
 
     async function tabsAfterReturning(profile: MosaicProfile) {
       serveInOrganization();
-      visit('?__clerk_link.modal.user=account');
+      visit('', 'accounts&modal.user-profile=/');
 
       await renderWithClerk(<p>Page</p>, undefined, undefined, undefined, profile);
 

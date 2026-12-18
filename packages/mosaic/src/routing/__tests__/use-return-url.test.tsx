@@ -1,4 +1,3 @@
-import { logger } from '@clerk/shared/logger';
 import { act, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,38 +50,59 @@ const flush = () =>
 
 const route = () => screen.getByTestId('route').textContent;
 
-describe('useReturnUrl', () => {
-  it('adds a link for the scope in virtual mode, and changes nothing else', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+const user: MosaicLocationOptions = { routing: 'virtual', routingKey: 'user' };
 
-    expect(result.current.returnUrl('security')).toBe(`${window.location.origin}/page?q=a+b&l.user=security#top`);
+describe('useReturnUrl', () => {
+  it('puts the route in the hash for a virtual owner, and changes nothing else', () => {
+    const { result } = renderReturnUrl(user);
+
+    expect(result.current.returnUrl('security')).toBe(`${window.location.origin}/page?q=a+b#top&user=/security`);
     expect(url()).toBe('/page?q=a+b#top');
     expect(result.current.entries.size).toBe(0);
   });
 
-  it.each([
-    { routing: 'query', at: '/page?q=a+b#top', returned: '/page?q=a+b&.user=security#top' },
-    { routing: 'hash', at: '/page?q=a+b#top', returned: '/page?q=a+b#top=&.user=security' },
-    { routing: 'path', at: '/user?q=a+b#top', returned: '/user/security?q=a+b#top' },
-  ] as const)('writes the segment into the URL in $routing mode without navigating', ({ routing, at, returned }) => {
-    window.history.replaceState(null, '', at);
-    const { result } = renderReturnUrl({ routing, path: '/user' });
+  it('puts the route of a virtual owner without a key in the default slot of the hash', () => {
+    const { result } = renderReturnUrl({ routing: 'virtual' });
 
-    expect(relative(result.current.returnUrl('security'))).toBe(returned);
-    expect(url()).toBe(at);
+    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b#/security?top');
   });
+
+  it.each([
+    {
+      options: { routing: 'query', routingKey: 'user' },
+      at: '/page?q=a+b#top',
+      returned: '/page?q=a+b&user=/security#top',
+    },
+    { options: { routing: 'query' }, at: '/page?q=a+b#top', returned: '/page?q=a+b&route=/security#top' },
+    {
+      options: { routing: 'hash', routingKey: 'user' },
+      at: '/page?q=a+b#top',
+      returned: '/page?q=a+b#top&user=/security',
+    },
+    { options: { routing: 'hash' }, at: '/page?q=a+b#top', returned: '/page?q=a+b#/security?top' },
+    { options: { routing: 'path', path: '/user' }, at: '/user?q=a+b#top', returned: '/user/security?q=a+b#top' },
+  ] satisfies { options: MosaicLocationOptions; at: string; returned: string }[])(
+    'writes the segment into the URL in $options.routing mode without navigating',
+    ({ options, at, returned }) => {
+      window.history.replaceState(null, '', at);
+      const { result } = renderReturnUrl(options);
+
+      expect(relative(result.current.returnUrl('security'))).toBe(returned);
+      expect(url()).toBe(at);
+    },
+  );
 
   it('replaces a segment the URL already has', () => {
-    window.history.replaceState(null, '', '/page?.user=account&q=1');
-    const { result } = renderReturnUrl({ routing: 'query', path: '/user' });
+    window.history.replaceState(null, '', '/page?user=/billing/statement/st_1&q=1');
+    const { result } = renderReturnUrl({ routing: 'query', routingKey: 'user' });
 
-    expect(relative(result.current.returnUrl('security'))).toBe('/page?.user=security&q=1');
+    expect(relative(result.current.returnUrl('security'))).toBe('/page?user=/security&q=1');
   });
 
-  it('uses the base of the scope it is under', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/modal/user' });
+  it('names the default query slot after the provider’s queryParam', () => {
+    const { result } = renderReturnUrl({ routing: 'query' }, { queryParam: 'app' });
 
-    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&l.modal.user=security#top');
+    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&app=/security#top');
   });
 
   it('returns to the page the owner is on, with its params, when no route is named', () => {
@@ -91,7 +111,7 @@ describe('useReturnUrl', () => {
       {
         wrapper: ({ children }: { children: ReactNode }) => (
           <OwnerRegistryProvider>
-            <Scope options={{ routing: 'virtual', path: '/user' }}>{children}</Scope>
+            <Scope options={user}>{children}</Scope>
           </OwnerRegistryProvider>
         ),
       },
@@ -101,91 +121,33 @@ describe('useReturnUrl', () => {
       result.current.router.go('statement', { statementId: 'st_1' });
     });
 
-    expect(relative(result.current.returnUrl())).toBe('/page?q=a+b&l.user=billing%2Fstatement%2Fst_1#top');
+    expect(relative(result.current.returnUrl())).toBe('/page?q=a+b#top&user=/billing/statement/st_1');
   });
 
-  it('links a virtual owner back to its root when it is on it and no route is named', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+  it('leaves a virtual owner on its root no entry, since it starts there', () => {
+    const { result } = renderReturnUrl(user);
 
-    expect(relative(result.current.returnUrl())).toBe('/page?q=a+b&l.user=#top');
+    expect(relative(result.current.returnUrl())).toBe('/page?q=a+b#top');
+    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b#top');
   });
-
-  it('builds the parts with the owner’s table, so its root is the base', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
-
-    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b&l.user=#top');
-  });
-
-  it('names the link the same whatever the provider’s query prefix is', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' }, { keyPrefix: { query: 'app' } });
-
-    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&l.user=security#top');
-  });
-
-  it('links an owner at the root base with the prefix and a dot', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/' });
-
-    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&l.=security#top');
-  });
-
-  it('names the link with the link prefix the app configures, and the link comes back to its route', async () => {
-    const routing: RoutingOptions = { keyPrefix: { link: 'back' } };
-    const { result, unmount } = renderReturnUrl({ routing: 'virtual', path: '/user' }, routing);
-
-    const returned = relative(result.current.returnUrl('security'));
-    expect(returned).toBe('/page?q=a+b&back.user=security#top');
-    unmount();
-
-    window.history.replaceState(null, '', returned);
-    renderReturnUrl({ routing: 'virtual', path: '/user' }, routing);
-    await flush();
-
-    expect(route()).toBe('security');
-    expect(url()).toBe('/page?q=a+b#top');
-  });
-
-  it('names the link with Clerk’s prefix, and warns, when the link prefix is the query prefix', () => {
-    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-    const { result } = renderReturnUrl(
-      { routing: 'virtual', path: '/user' },
-      { keyPrefix: { query: 'app', link: 'app' } },
-    );
-
-    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&__clerk_link.user=security#top');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('the same as routing.keyPrefix.query'));
-  });
-
-  it.each([
-    { routing: 'query', keyPrefix: { query: 'app.q' }, returned: '/page?q=a+b&.user=security#top' },
-    { routing: 'hash', keyPrefix: { hash: 'app.h' }, returned: '/page?q=a+b#top=&.user=security' },
-  ] as const)(
-    'names the $routing param without a prefix that has a dot, and warns',
-    ({ routing, keyPrefix, returned }) => {
-      const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-      const { result } = renderReturnUrl({ routing, path: '/user' }, { keyPrefix });
-
-      expect(relative(result.current.returnUrl('security'))).toBe(returned);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('which contains a dot'));
-    },
-  );
 
   it('builds the parts of a route with params', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+    const { result } = renderReturnUrl(user);
 
     expect(relative(result.current.returnUrl('statement', { statementId: 'st 1' }))).toBe(
-      '/page?q=a+b&l.user=billing%2Fstatement%2Fst%25201#top',
+      '/page?q=a+b#top&user=/billing/statement/st%201',
     );
   });
 
   it('starts from the page as it is when it is called', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+    const { result } = renderReturnUrl(user);
     window.history.replaceState(null, '', '/elsewhere');
 
-    expect(relative(result.current.returnUrl('security'))).toBe('/elsewhere?l.user=security');
+    expect(relative(result.current.returnUrl('security'))).toBe('/elsewhere#user=/security');
   });
 
   it('throws without a browser window', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+    const { result } = renderReturnUrl(user);
     vi.stubGlobal('window', undefined);
     try {
       expect(() => result.current.returnUrl('security')).toThrow('needs a browser window');
@@ -203,16 +165,14 @@ describe('useReturnUrl', () => {
   it.each(['100%', 'two words', 'a+b', 'a&b', 'a=b', 'a#b', 'a?b', 'åäö', '%2F'])(
     'comes back as the same parts through a virtual owner for %s',
     async statementId => {
-      const { result, unmount } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+      const { result, unmount } = renderReturnUrl(user);
       window.history.replaceState(null, '', relative(result.current.returnUrl('statement', { statementId })));
       unmount();
 
-      const returned = renderReturnUrl({ routing: 'virtual', path: '/user' });
-      await act(async () => {
-        await Promise.resolve();
-      });
+      const returned = renderReturnUrl(user);
+      await flush();
 
-      expect(returned.result.current.entries.get('/user')).toEqual(['billing', 'statement', statementId]);
+      expect(returned.result.current.entries.get('user')).toEqual(['billing', 'statement', statementId]);
       expect(url()).toBe('/page?q=a+b#top');
     },
   );
@@ -240,9 +200,9 @@ describe('useReturnUrl with a query to bring back', () => {
   });
 
   it.each([
-    { routing: 'virtual', returned: '/page?q=a+b&redirect_url=%2Fafter&l.user=security#top' },
-    { routing: 'hash', returned: '/page?q=a+b&redirect_url=%2Fafter#top=&.user=security' },
-    { routing: 'query', returned: '/page?q=a+b&redirect_url=%2Fafter&.user=security#top' },
+    { routing: 'virtual', returned: '/page?q=a+b&redirect_url=%2Fafter#top&user=/security' },
+    { routing: 'hash', returned: '/page?q=a+b&redirect_url=%2Fafter#top&user=/security' },
+    { routing: 'query', returned: '/page?q=a+b&redirect_url=%2Fafter&user=/security#top' },
   ] as const)(
     'sets it on the host’s query in $routing mode, without the params Clerk put on this page',
     ({ routing, returned }) => {
@@ -251,41 +211,11 @@ describe('useReturnUrl with a query to bring back', () => {
         '',
         '/page?q=a+b&__clerk_status=verified&redirect_url=%2Fbefore&__clerk_ticket=t_1#top',
       );
-      const { result } = renderReturnUrl({ routing, path: '/user' });
+      const { result } = renderReturnUrl({ routing, routingKey: 'user' });
 
       expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(returned);
     },
   );
-
-  it('adds a param the page does not have after the owner’s link', () => {
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
-
-    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
-      '/page?q=a+b&l.user=security&redirect_url=%2Fafter#top',
-    );
-  });
-
-  it('keeps the owner’s link when it is named with Clerk’s prefix', () => {
-    vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-    window.history.replaceState(null, '', '/page?__clerk_status=verified');
-    const { result } = renderReturnUrl(
-      { routing: 'virtual', path: '/user' },
-      { keyPrefix: { query: 'app', link: 'app' } },
-    );
-
-    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
-      '/page?__clerk_link.user=security&redirect_url=%2Fafter',
-    );
-  });
-
-  it('keeps another component’s segment when the query prefix starts like one of Clerk’s params', () => {
-    window.history.replaceState(null, '', '/page?__clerk_q.organization=members&__clerk_status=verified');
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' }, { keyPrefix: { query: '__clerk_q' } });
-
-    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
-      '/page?__clerk_q.organization=members&l.user=security&redirect_url=%2Fafter',
-    );
-  });
 
   it('sets it on the page’s query outside a scope', () => {
     window.history.replaceState(null, '', '/page?q=a+b&__clerk_status=verified#top');
@@ -298,10 +228,10 @@ describe('useReturnUrl with a query to bring back', () => {
 
   it('leaves the page’s query as it is when no query is given', () => {
     window.history.replaceState(null, '', '/page?q=a+b&__clerk_status=verified#top');
-    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+    const { result } = renderReturnUrl(user);
 
     expect(relative(result.current.returnUrl('security'))).toBe(
-      '/page?q=a+b&__clerk_status=verified&l.user=security#top',
+      '/page?q=a+b&__clerk_status=verified#top&user=/security',
     );
   });
 });
@@ -318,39 +248,39 @@ const basePathRouting: RoutingOptions = {
 };
 
 describe('useReturnUrl under a Next.js basePath', () => {
-  it('links a virtual owner on the page it was called from, and the link comes back to its route', async () => {
+  it('puts a virtual owner’s route in the hash of the page it was called from, and it comes back to its route', async () => {
     window.history.replaceState(null, '', '/docs/settings?q=1#top');
-    const { result, unmount } = renderReturnUrl({ routing: 'virtual', path: '/user' }, basePathRouting);
+    const { result, unmount } = renderReturnUrl(user, basePathRouting);
 
     const returned = relative(result.current.returnUrl('security'));
-    expect(returned).toBe('/docs/settings?q=1&l.user=security#top');
+    expect(returned).toBe('/docs/settings?q=1#top&user=/security');
     unmount();
 
     window.history.replaceState(null, '', returned);
-    const loaded = renderReturnUrl({ routing: 'virtual', path: '/user' }, basePathRouting);
+    const loaded = renderReturnUrl(user, basePathRouting);
     await flush();
 
-    expect(loaded.result.current.entries.get('/user')).toEqual(['security']);
+    expect(loaded.result.current.entries.get('user')).toEqual(['security']);
     expect(route()).toBe('security');
     expect(url()).toBe('/docs/settings?q=1#top');
   });
 
   it.each([
-    { routing: 'query', path: '/user', returned: '/docs/settings?q=1&.user=security#top' },
-    { routing: 'hash', path: '/user', returned: '/docs/settings?q=1#top=&.user=security' },
-    { routing: 'path', path: '/docs/user', returned: '/docs/user/security?q=1#top' },
-  ] as const)(
-    'writes the segment in $routing mode with the base path kept once, and the URL comes back to its route',
-    async ({ routing, path, returned }) => {
+    { options: { routing: 'query', routingKey: 'user' }, returned: '/docs/settings?q=1&user=/security#top' },
+    { options: { routing: 'hash', routingKey: 'user' }, returned: '/docs/settings?q=1#top&user=/security' },
+    { options: { routing: 'path', path: '/docs/user' }, returned: '/docs/user/security?q=1#top' },
+  ] satisfies { options: MosaicLocationOptions; returned: string }[])(
+    'writes the segment in $options.routing mode with the base path kept once, and the URL comes back to its route',
+    async ({ options, returned }) => {
       window.history.replaceState(null, '', '/docs/settings?q=1#top');
-      const { result, unmount } = renderReturnUrl({ routing, path }, basePathRouting);
+      const { result, unmount } = renderReturnUrl(options, basePathRouting);
 
       expect(relative(result.current.returnUrl('security'))).toBe(returned);
       expect(url()).toBe('/docs/settings?q=1#top');
       unmount();
 
       window.history.replaceState(null, '', returned);
-      renderReturnUrl({ routing, path }, basePathRouting);
+      renderReturnUrl(options, basePathRouting);
       await flush();
 
       expect(route()).toBe('security');
@@ -359,42 +289,22 @@ describe('useReturnUrl under a Next.js basePath', () => {
   );
 });
 
-describe('useReturnUrl with a key prefix', () => {
-  const prefixed: RoutingOptions = { keyPrefix: { query: 'app', hash: 'h' } };
-
+describe('useReturnUrl to the default slot', () => {
   it.each([
-    { routing: 'query', returned: '/page?q=a+b&app.user=security#top' },
-    { routing: 'hash', returned: '/page?q=a+b#top=&h.user=security' },
-  ] as const)(
-    'names the $routing param with the prefix, and the URL comes back to its route',
-    async ({ routing, returned }) => {
-      const { result, unmount } = renderReturnUrl({ routing, path: '/user' }, prefixed);
+    { routing: 'query', returned: '/page?q=a+b&route=/security#top', after: '/page?q=a+b&route=/security#top' },
+    { routing: 'hash', returned: '/page?q=a+b#/security?top', after: '/page?q=a+b#/security?top' },
+    { routing: 'virtual', returned: '/page?q=a+b#/security?top', after: '/page?q=a+b#top' },
+  ] as const)('comes back to its route in $routing mode', async ({ routing, returned, after }) => {
+    const { result, unmount } = renderReturnUrl({ routing });
 
-      expect(relative(result.current.returnUrl('security'))).toBe(returned);
-      unmount();
-
-      window.history.replaceState(null, '', returned);
-      renderReturnUrl({ routing, path: '/user' }, prefixed);
-      await flush();
-
-      expect(route()).toBe('security');
-      expect(url()).toBe(returned);
-    },
-  );
-
-  it('links a virtual owner without the prefix, and the link comes back to its route', async () => {
-    const { result, unmount } = renderReturnUrl({ routing: 'virtual', path: '/user' }, prefixed);
-
-    const returned = relative(result.current.returnUrl('security'));
-    expect(returned).toBe('/page?q=a+b&l.user=security#top');
+    expect(relative(result.current.returnUrl('security'))).toBe(returned);
     unmount();
 
     window.history.replaceState(null, '', returned);
-    const loaded = renderReturnUrl({ routing: 'virtual', path: '/user' }, prefixed);
+    renderReturnUrl({ routing });
     await flush();
 
-    expect(loaded.result.current.entries.get('/user')).toEqual(['security']);
     expect(route()).toBe('security');
-    expect(url()).toBe('/page?q=a+b#top');
+    expect(url()).toBe(after);
   });
 });

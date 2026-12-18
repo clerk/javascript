@@ -18,7 +18,13 @@ describe('RouteParams', () => {
 });
 
 describe('Router', () => {
-  const location: MosaicLocation = { useSegmentParts: () => [], write: () => {}, clear: () => {}, own: () => () => {} };
+  const location: MosaicLocation = {
+    useSegmentParts: () => [],
+    write: () => {},
+    clear: () => {},
+    hasRendered: () => true,
+    own: () => () => {},
+  };
   const router = createRouter(
     { index: '', security: 'security', statement: 'billing/statement/:statementId' },
     location,

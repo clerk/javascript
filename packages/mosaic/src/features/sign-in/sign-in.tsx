@@ -2,10 +2,8 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
-import { MosaicRoutingScope } from '../../routing/routing-scope';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
-import type { RouterScope } from '../../routing/use-router';
-import { useRouterScope } from '../../routing/use-router';
+import type { RouterScope, RoutingMode } from '../../routing';
+import { MosaicRoutingScope, mountPath, useRouterScope } from '../../routing';
 import { useSignInController } from './sign-in.controller';
 import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
@@ -23,7 +21,7 @@ import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
 
-export interface SignInProps extends SignInRedirectProps {
+interface SignInOptions extends SignInRedirectProps {
   /**
    * Where the sign-in keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
    * routing aren't supported yet.
@@ -32,13 +30,27 @@ export interface SignInProps extends SignInRedirectProps {
    */
   routing?: SignInRouting;
   /**
-   * The base the sign-in's pages are nested under.
-   *
-   * @default '/sign-in'
+   * The path of the page the sign-in is on, such as `/sign-in`. Its steps are added after it, as in
+   * `/sign-in/factor-one`, so this tells Clerk which part of the URL is yours and which part is the
+   * step. Required with path routing. The other routing modes don't use it.
    */
   path?: string;
+  /**
+   * A name that tells this component apart from others on the page. You only need it when the page also
+   * has another Clerk component with its own pages or steps, such as `<UserProfile />` or
+   * `<OrganizationProfile />`. Only one of them can be without a key, and no two can share one.
+   *
+   * The same goes for virtual routing. The URL doesn't show the open step there, but some actions leave
+   * your app and come back, such as signing in with a social account. The key makes sure the user comes
+   * back to the right component.
+   *
+   * Path routing doesn't use it.
+   */
+  routingKey?: string;
   fallback?: ReactNode;
 }
+
+export type SignInProps = SignInOptions & ({ routing?: 'virtual' } | { routing: 'path'; path: string });
 
 type SignInRouter = RouterScope<typeof signInRoutes>;
 
@@ -54,11 +66,18 @@ export function SignIn({ routing = 'virtual', ...props }: SignInProps): ReactEle
 
 function RoutedSignIn({
   routing,
-  path = '/sign-in',
+  path: mountedAt,
+  routingKey,
   fallback = null,
   ...redirects
-}: SignInProps & { routing: SignInRouting }): ReactElement {
-  const router = useRouterScope(signInRoutes, { routing, path, root: 'start' });
+}: SignInOptions & { routing: SignInRouting }): ReactElement {
+  const path = mountPath(routing, mountedAt, 'SignIn');
+  const router = useRouterScope(signInRoutes, { routing, path, routingKey, name: 'SignIn', root: 'start' });
+
+  if (router.route === undefined) {
+    return <>{fallback}</>;
+  }
+
   return (
     <MosaicRoutingScope scope={router.scope}>
       <SignInContent
@@ -80,7 +99,7 @@ function SignInContent({
   router: SignInRouter;
   fallback: ReactNode;
   redirects: SignInRedirectProps;
-  routing: { routing: SignInRouting; path: string };
+  routing: { routing: SignInRouting; path?: string };
 }): ReactElement {
   const model = useSignInModel({ redirects, routing });
 

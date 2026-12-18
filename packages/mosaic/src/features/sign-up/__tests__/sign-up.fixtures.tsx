@@ -8,8 +8,9 @@ import { onTestFinished } from 'vitest';
 import { type FakeFapiSeed, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import type { RouterAdapter } from '../../../routing';
 import { useVirtualWrite } from '../../../routing/owner-registry';
-import type { RouterAdapter } from '../../../routing/router-adapter';
+import { DEFAULT_SLOT, virtualId } from '../../../routing/slot';
 import { SignUp, type SignUpProps } from '../sign-up';
 
 export const EMAIL = 'alice@example.com';
@@ -72,37 +73,39 @@ export async function renderSignUp(
   return { ...view, fapi, user };
 }
 
+export const SIGN_UP_SEGMENT = virtualId(DEFAULT_SLOT, 'SignUp');
+
 export function RouteProbe() {
   const write = useVirtualWrite();
   return (
     <>
       <button
         type='button'
-        onClick={() => write('/sign-up', [])}
+        onClick={() => write(SIGN_UP_SEGMENT, [])}
       >
         Open the start route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['verify-email-address'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['verify-email-address'])}
       >
         Open the verify route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['continue'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['continue'])}
       >
         Open the continue route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['enterprise-connections'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['enterprise-connections'])}
       >
         Open the enterprise connections route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['choose-wallet'])}
+        onClick={() => write(SIGN_UP_SEGMENT, ['choose-wallet'])}
       >
         Open the wallet chooser route
       </button>
@@ -162,7 +165,8 @@ export function visitWithQuery(query: string) {
 
 export function linkBack(route: string): string {
   const url = new URL(window.location.href);
-  url.searchParams.set('l.sign-up', route);
+  const anchor = url.hash.slice(1);
+  url.hash = anchor === '' ? `/${route}` : `/${route}?${anchor}`;
   return url.toString();
 }
 

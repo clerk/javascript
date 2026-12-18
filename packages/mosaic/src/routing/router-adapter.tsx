@@ -4,8 +4,8 @@ import { logger } from '@clerk/shared/logger';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-import { LINK_PREFIX } from './url-params';
-import type { RoutingMode } from './use-mosaic-location';
+import type { RoutingMode } from './slot';
+import { isUsableKey } from './slot';
 import { markSettled } from './window-location';
 
 /**
@@ -69,26 +69,17 @@ export interface RoutingOptions {
    */
   adapter?: RouterAdapter;
   /**
-   * What the names of the params Mosaic keeps in the query string or the hash start with. A
-   * component's param is this prefix and its base with dots for slashes, `.user` for `/user` and
-   * `.modal.user` for the profile modal, so a leading dot keeps them apart from the host's params.
+   * The query param a component in query routing keeps its route in when it has no `routingKey`,
+   * as in `?route=/security`. A component with a `routingKey` uses that instead.
    *
-   * For example, providing `query: 'prefix'` would make `/user` be represented by `?prefix.user`.
-   * A prefix cannot contain a dot, since the first dot ends it; one that does is ignored with a
-   * warning.
-   *
-   * `link` names the links Mosaic writes into a return URL, `?l.user=security` for `/user`, which
-   * open a component on a page whatever its mode. Mosaic also reads links named `__clerk_link`.
-   * A `link` equal to `query` would make a query-mode param a link, so Mosaic warns and uses
-   * `__clerk_link` instead.
-   *
-   * @default { query: '', hash: '', link: 'l' }
+   * @default 'route'
    */
-  keyPrefix?: { query?: string; hash?: string; link?: string };
+  queryParam?: string;
   /**
-   * Where Mosaic's own modals keep their segment: in memory, or in the hash or the query string, so a
-   * modal survives a reload and Back closes it. In every mode a modal closes when the host moves to
-   * another pathname. Changing it needs the provider remounted.
+   * Where the profile modals keep their segment: in memory, or in the hash or the query string, so a
+   * modal can be linked to, survives a reload and closes on Back. Mosaic's other modals never use the
+   * URL. In every mode a modal closes when the host moves to another pathname. Changing it needs the
+   * provider remounted.
    *
    * @default 'virtual'
    */
@@ -109,9 +100,7 @@ export interface RoutingConfig {
   push: RouterAdapter['push'];
   replace: RouterAdapter['replace'];
   readUrl: RouterAdapter['readUrl'];
-  queryPrefix: string;
-  hashPrefix: string;
-  linkPrefix: string;
+  queryParam: string;
   modals: ModalRoutingMode | undefined;
 }
 
@@ -121,9 +110,7 @@ const defaultConfig: RoutingConfig = {
   push: undefined,
   replace: undefined,
   readUrl: undefined,
-  queryPrefix: '',
-  hashPrefix: '',
-  linkPrefix: 'l',
+  queryParam: 'route',
   modals: undefined,
 };
 
@@ -158,7 +145,7 @@ function shapeOf(adapter: RouterAdapter | undefined): string {
 // under the provider has to track a changing adapter.
 export function RoutingConfigProvider({
   adapter,
-  keyPrefix,
+  queryParam: requestedQueryParam,
   modals,
   children,
 }: RoutingOptions & { children: ReactNode }) {
@@ -178,9 +165,7 @@ export function RoutingConfigProvider({
   useEffect(() => {
     queueMicrotask(markSettled);
   }, []);
-  const queryPrefix = prefixFor('query', keyPrefix?.query, defaultConfig.queryPrefix);
-  const hashPrefix = prefixFor('hash', keyPrefix?.hash, defaultConfig.hashPrefix);
-  const linkPrefix = linkPrefixFor(prefixFor('link', keyPrefix?.link, defaultConfig.linkPrefix), queryPrefix);
+  const queryParam = queryParamFor(requestedQueryParam);
   const value = useMemo(
     () => ({
       reads,
@@ -188,34 +173,22 @@ export function RoutingConfigProvider({
       push,
       replace,
       readUrl,
-      queryPrefix,
-      hashPrefix,
-      linkPrefix,
+      queryParam,
       modals,
     }),
-    [reads, has, push, replace, readUrl, queryPrefix, hashPrefix, linkPrefix, modals],
+    [reads, has, push, replace, readUrl, queryParam, modals],
   );
   return <RoutingConfigContext.Provider value={value}>{children}</RoutingConfigContext.Provider>;
 }
 
-function prefixFor(name: 'query' | 'hash' | 'link', prefix: string | undefined, fallback: string): string {
-  if (prefix === undefined || !prefix.includes('.')) {
-    return prefix ?? fallback;
+function queryParamFor(queryParam: string | undefined): string {
+  if (queryParam === undefined || isUsableKey(queryParam, '')) {
+    return queryParam ?? defaultConfig.queryParam;
   }
   logger.warnOnce(
-    `[Clerk] routing.keyPrefix.${name} is "${prefix}", which contains a dot. The first dot ends a prefix, so "${fallback}" will be used instead; give ${name} a prefix without dots.`,
+    `[Clerk] routing.queryParam "${queryParam}" can't be used: it has to start with a letter or digit, hold only letters, digits, ".", "-" and "_", and not be the name of a param Clerk's own URLs carry. "${defaultConfig.queryParam}" will be used instead.`,
   );
-  return fallback;
-}
-
-function linkPrefixFor(link: string, query: string): string {
-  if (link !== query) {
-    return link;
-  }
-  logger.warnOnce(
-    `[Clerk] routing.keyPrefix.link is "${link}", the same as routing.keyPrefix.query, so links would read query-mode params as links. "${LINK_PREFIX}" will be used for links instead; give link and query different prefixes.`,
-  );
-  return LINK_PREFIX;
+  return defaultConfig.queryParam;
 }
 
 export function useRoutingConfig(): RoutingConfig {

@@ -4,11 +4,8 @@ import type { ReactElement } from 'react';
 import { useMemo, useState } from 'react';
 
 import { CardContext } from '../../components/card';
-import { MosaicRoutingScope } from '../../routing/routing-scope';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
-import type { RouterScope } from '../../routing/use-router';
-import { useRouterScope } from '../../routing/use-router';
-import { readWindowUrl } from '../../routing/window-location';
+import type { RouterScope, RoutingMode } from '../../routing';
+import { MosaicRoutingScope, mountPath, useRouterScope, useSearchParams } from '../../routing';
 import {
   isTaskChooseOrganizationReady,
   TaskChooseOrganizationContent,
@@ -19,7 +16,7 @@ import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
 import { useSignUpModel } from './sign-up.model';
 import { signUpRoutes } from './sign-up.routes';
-import type { SignUpProps } from './sign-up.types';
+import type { SignUpOptions, SignUpProps } from './sign-up.types';
 import { SignUpView } from './sign-up.view';
 import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
@@ -38,10 +35,9 @@ type SignUpRouter = RouterScope<typeof signUpRoutes>;
  *
  * There is no `SignIn` here yet, so an app keeps the existing `<SignIn />`. When a new user picks a social provider on
  * `<SignIn />` or Google One Tap and your app still needs something from them, such as legal consent or a
- * username, they're sent to the sign-up URL with that screen in its hash, such as `/sign-up#/continue`. With
- * `routing='path'` this component opens on that screen. With `routing='virtual'` it reads no screen from the hash
- * yet, so they arrive on the start form instead. While the existing Clerk UI is loaded, a Protect challenge during
- * sign-up shows in its modal.
+ * username, they're sent to the sign-up URL with that screen in its hash, such as `/sign-up#/continue`. This
+ * component opens on that screen, unless it has a `routingKey` with `routing='virtual'`. While the existing Clerk UI
+ * is loaded, a Protect challenge during sign-up shows in its modal.
  *
  * @example
  * `routing='virtual'` keeps the open screen in memory, so the URL does not change and the page needs no
@@ -63,10 +59,21 @@ export function SignUp({ routing = 'virtual', ...props }: SignUpProps): ReactEle
 
 function RoutedSignUp({
   routing,
-  path = '/sign-up',
+  path,
+  routingKey,
   ...props
-}: SignUpProps & { routing: Extract<RoutingMode, 'virtual' | 'path'> }): ReactElement {
-  const router = useRouterScope(signUpRoutes, { routing, path, root: 'start' });
+}: SignUpOptions & { routing: Extract<RoutingMode, 'virtual' | 'path'> }): ReactElement {
+  const router = useRouterScope(signUpRoutes, {
+    routing,
+    path: mountPath(routing, path, 'SignUp'),
+    routingKey,
+    name: 'SignUp',
+    root: 'start',
+  });
+
+  if (router.route === undefined) {
+    return <>{props.fallback}</>;
+  }
 
   return (
     <MosaicRoutingScope scope={router.scope}>
@@ -92,8 +99,9 @@ function SignUpContent({
   signInFallbackRedirectUrl,
   signInUrl,
   waitlistUrl,
-}: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
-  const [query] = useState(() => signUpArrivalQuery(new URLSearchParams(readWindowUrl()?.search)));
+}: Omit<SignUpOptions, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
+  const searchParams = useSearchParams();
+  const [query] = useState(() => signUpArrivalQuery(searchParams));
   const [ticket, setTicket] = useState(query.ticket);
   const model = useSignUpModel({
     initialValues,

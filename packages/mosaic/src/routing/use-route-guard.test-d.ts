@@ -6,7 +6,13 @@ import type { useRouteGuard } from './use-route-guard';
 
 type GuardedScope<Name extends string> = Parameters<typeof useRouteGuard<Name>>[0];
 
-const location: MosaicLocation = { useSegmentParts: () => [], write: () => {}, clear: () => {}, own: () => () => {} };
+const location: MosaicLocation = {
+  useSegmentParts: () => [],
+  write: () => {},
+  clear: () => {},
+  hasRendered: () => true,
+  own: () => () => {},
+};
 
 describe('useRouteGuard', () => {
   test('guards a table whose routes take no params', () => {

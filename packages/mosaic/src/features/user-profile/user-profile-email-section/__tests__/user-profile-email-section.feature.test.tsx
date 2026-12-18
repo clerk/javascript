@@ -25,7 +25,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import { hashSlot, InRoutingScope } from '../../../../__tests__/feature/routing';
 import { UserProfileEmailSection } from '../user-profile-email-section';
 
 const VERIFIED = fapiVerification('email_code', { status: 'verified' });
@@ -219,7 +219,10 @@ describe('the user profile email section', () => {
     const pending = fapiEmailAddress({ id: 'idn_pending', email_address: 'pending@example.com' });
     serveFapi(signedInWithEmails([PRIMARY, pending], verifiesByLink));
     await renderWithClerk(
-      <InRoutingScope path='/modal/user'>
+      <InRoutingScope
+        routingKey='modal.user-profile'
+        modal
+      >
         <UserProfileEmailSection />
       </InRoutingScope>,
     );
@@ -233,7 +236,7 @@ describe('the user profile email section', () => {
     expect(body.get('strategy')).toBe('email_link');
     const returned = new URL(body.get('redirect_url') || '');
     expect(returned.origin + returned.pathname).toBe(window.location.origin + window.location.pathname);
-    expect(returned.searchParams.get('l.modal.user')).toBe('');
+    expect(hashSlot(returned.href, 'modal.user-profile')).toBe('/');
     expect(returned.searchParams.get('__clerk_mosaic_user_profile')).toBe('verify');
 
     prepare.release();
@@ -283,7 +286,10 @@ describe('the user profile email section', () => {
     });
     serveFapi(signedInWithEmails([PRIMARY, sso]));
     await renderWithClerk(
-      <InRoutingScope path='/modal/user'>
+      <InRoutingScope
+        routingKey='modal.user-profile'
+        modal
+      >
         <UserProfileEmailSection />
       </InRoutingScope>,
     );
@@ -296,8 +302,7 @@ describe('the user profile email section', () => {
 
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
     const body = new URLSearchParams(await prepare.requests[0]?.text());
-    const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get('l.modal.user')).toBe('');
+    expect(hashSlot(body.get('redirect_url') || '', 'modal.user-profile')).toBe('/');
     prepare.fail();
   });
 

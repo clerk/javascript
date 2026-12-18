@@ -190,26 +190,23 @@ describe('Switcher with experimental.newCreateOrganization', () => {
     expect(await dialog.findByRole('heading', { name: 'Invite new members' })).toBeVisible();
   });
 
-  it("restored from the URL without options, follows the environment's afterCreateOrganizationUrl", async () => {
+  it('stays out of the URL when the profile modals are kept in it', async () => {
     const original = window.location.href;
-    onTestFinished(() => window.history.replaceState(null, '', original));
-    window.history.replaceState(null, '', '/page?.modal.create-organization=');
     serveFapi(signedIn());
-    const { navigate } = await renderWithClerk(
-      <MosaicProvider routing={{ modals: 'query' }}>
+    await renderWithClerk(
+      <MosaicProvider
+        experimental={flag}
+        routing={{ modals: 'query' }}
+      >
         <Switcher />
       </MosaicProvider>,
-      undefined,
-      undefined,
-      flag,
     );
-    const user = userEvent.setup();
 
-    await create(user, 'Acme Inc');
-    await user.click(await screen.findByRole('button', { name: 'Skip' }));
+    const user = await openSwitcher();
+    await user.click(await screen.findByRole('button', { name: 'Add organization' }));
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
-    await waitFor(() => expect(createDialog()).toBeNull());
+    expect(await screen.findByRole('dialog', { name: 'Create organization' })).toBeInTheDocument();
+    expect(window.location.href).toBe(original);
   });
 
   it('navigates instead when a URL routes it', async () => {

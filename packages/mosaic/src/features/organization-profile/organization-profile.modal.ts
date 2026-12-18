@@ -5,7 +5,8 @@ import type { OrganizationProfileModalOptions } from './organization-profile.mod
 export const organizationProfileModal = defineModalSurface<OrganizationProfileModalOptions>({
   id: 'organizationProfile',
   variant: 'profile',
+  canBeInUrl: true,
   load: () => import('./organization-profile.modal-content'),
-  path: '/modal/organization',
+  key: 'modal.organization-profile',
   initialParts: options => pageParts(options?.page),
 });

@@ -18,7 +18,7 @@ export interface SignInRedirects {
 export function signInRedirects(
   clerk: Pick<LoadedClerk, '__internal_getOption' | 'buildUrlWithAuth'>,
   { forceRedirectUrl, fallbackRedirectUrl, signUpUrl, waitlistUrl }: SignInRedirectProps,
-  { routing, path }: { routing: 'virtual' | 'path'; path: string },
+  { routing, path }: { routing: 'virtual' | 'path'; path?: string },
   query: URLSearchParams,
   displayConfig: Pick<DisplayConfigResource, 'signInUrl' | 'signUpUrl' | 'waitlistUrl'>,
 ): SignInRedirects {

@@ -2,8 +2,7 @@ import type { ComponentType, Context, ReactNode } from 'react';
 
 import type { DialogVariant } from '../components/dialog/dialog';
 import type { PortalContextValue } from '../primitives/portal/portal';
-import type { SegmentParts } from '../routing/location';
-import type { ModalRoutingMode } from '../routing/router-adapter';
+import type { ModalRoutingMode, SegmentParts } from '../routing';
 import type { ModalContentLoader } from './modal-content-loader';
 
 export type { ModalRoutingMode };
@@ -11,23 +10,23 @@ export type { ModalRoutingMode };
 export interface ModalContentProps<Options> {
   options: Options | undefined;
   close: () => void;
-  path: string;
   routing: ModalRoutingMode;
+  routingKey: string;
 }
 
 export interface ModalSurfaceConfig<Options> {
   id: string;
   variant: DialogVariant;
+  canBeInUrl: boolean;
   load: () => Promise<{ default: ComponentType<ModalContentProps<Options>> }>;
-  // The base of the segment that keeps the modal open, `/modal/<id>` by default
-  path?: string;
+  // The key of the segment that keeps the modal open.
+  key: string;
   // The parts written on open, derived from the open options; an empty segment by default.
   initialParts?: (options: Options | undefined) => SegmentParts;
 }
 
 export interface ModalHostSurface {
   id: string;
-  base: string;
   Host: ComponentType<{ children: ReactNode }>;
 }
 

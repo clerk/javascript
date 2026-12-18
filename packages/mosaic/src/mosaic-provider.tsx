@@ -20,9 +20,8 @@ import { ModalHost } from './modals/modal-host';
 import type { TextDirection } from './primitives/direction-provider';
 import { DirectionProvider } from './primitives/direction-provider';
 import { Provider } from './primitives/utils/context';
-import { OwnerRegistryProvider } from './routing/owner-registry';
-import type { RoutingOptions } from './routing/router-adapter';
-import { RoutingConfigProvider } from './routing/router-adapter';
+import type { RoutingOptions } from './routing';
+import { OwnerRegistryProvider, RoutingConfigProvider } from './routing';
 
 export interface MosaicProviderProps {
   /** Your app, or the part of it that renders Clerk's UI components. */
@@ -47,8 +46,8 @@ export interface MosaicProviderProps {
   profile?: MosaicProfile;
   /**
    * How Clerk's UI components read and write the URL. By default they use `window.location`. Set
-   * `adapter` to go through your framework's router, `keyPrefix` to choose how their query and hash
-   * params are named, and `modals` to keep open modals in the URL.
+   * `adapter` to go through your framework's router, `queryParam` to name the query param a component
+   * in query routing uses, and `modals` to keep open profile modals in the URL.
    */
   routing?: RoutingOptions;
 }
@@ -101,7 +100,7 @@ export function MosaicProvider({
         <ToastProvider>
           <RoutingConfigProvider
             adapter={routing?.adapter}
-            keyPrefix={routing?.keyPrefix}
+            queryParam={routing?.queryParam}
             modals={routing?.modals}
           >
             <OwnerRegistryProvider>

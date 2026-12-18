@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { WriteOptions } from '../../routing/location';
+import type { WriteOptions } from '../../routing';
 
 /**
  * Moves the flow to another route and reports the move until the route changes, so the screen that started it stays

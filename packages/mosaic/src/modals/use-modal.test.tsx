@@ -15,8 +15,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 
 import type { MosaicProviderProps } from '../mosaic-provider';
 import { MosaicProvider } from '../mosaic-provider';
+import { useRouterScope } from '../routing';
 import { useVirtualSegment, useVirtualWrite } from '../routing/owner-registry';
-import { useRouterScope } from '../routing/use-router';
 import { markSettled } from '../routing/window-location';
 import { defineModalSurface } from './define-modal-surface';
 import type { ModalContentProps, ModalHandle, ModalSurface, ModalSurfaces } from './modal.types';
@@ -41,7 +41,7 @@ function StubContent({ options }: ModalContentProps<StubOptions>) {
 }
 
 function stubSurface(id = 'stub', load = () => Promise.resolve({ default: StubContent })) {
-  return defineModalSurface<StubOptions>({ id, variant: 'card', load: vi.fn(load) });
+  return defineModalSurface<StubOptions>({ id, key: id, variant: 'card', canBeInUrl: true, load: vi.fn(load) });
 }
 
 const flush = () =>
@@ -240,7 +240,9 @@ describe('useModal', () => {
     const stub = stubSurface();
     const other = defineModalSurface<StubOptions>({
       id: 'other',
+      key: 'other',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: OtherContent }),
     });
     let otherHandle: ModalHandle<StubOptions> | undefined;
@@ -269,7 +271,9 @@ describe('useModal', () => {
     const stub = stubSurface();
     const other = defineModalSurface<StubOptions>({
       id: 'other',
+      key: 'other',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: OtherContent }),
     });
     let stubHandle: ModalHandle<StubOptions> | undefined;
@@ -632,15 +636,16 @@ describe('useModal', () => {
 
 describe('a modal surface that routes', () => {
   function Entry() {
-    return <output data-testid='entry'>{JSON.stringify(useVirtualSegment('/modal/stub') ?? null)}</output>;
+    return <output data-testid='entry'>{JSON.stringify(useVirtualSegment('stub') ?? null)}</output>;
   }
 
   function routedSurface() {
     return defineModalSurface<StubOptions>({
       id: 'routed',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: StubContent }),
-      path: '/modal/stub',
+      key: 'stub',
       initialParts: options => (options?.page ? options.page.split('/') : []),
     });
   }
@@ -688,7 +693,7 @@ describe('a modal surface that routes', () => {
     await flush();
 
     act(() => ref.handle?.close());
-    act(() => ref.write?.('/modal/stub', []));
+    act(() => ref.write?.('stub', []));
     await flush();
 
     expect(readOptions()).toBeNull();
@@ -731,8 +736,8 @@ describe('a modal surface that routes', () => {
   describe('with content that routes', () => {
     const pages = { account: 'account', security: 'security' } as const;
 
-    function RoutingContent({ path }: ModalContentProps<StubOptions>) {
-      const { route } = useRouterScope(pages, { routing: 'virtual', path, root: 'account' });
+    function RoutingContent({ routingKey }: ModalContentProps<StubOptions>) {
+      const { route } = useRouterScope(pages, { routing: 'virtual', routingKey, root: 'account' });
       return <output data-testid='route'>{route}</output>;
     }
 
@@ -740,8 +745,9 @@ describe('a modal surface that routes', () => {
       return defineModalSurface<StubOptions>({
         id: 'routing',
         variant: 'card',
+        canBeInUrl: true,
         load: () => Promise.resolve({ default: RoutingContent }),
-        path: '/modal/stub',
+        key: 'stub',
         initialParts: options => (options?.page ? options.page.split('/') : []),
       });
     }
@@ -836,12 +842,12 @@ describe('a modal surface that routes', () => {
     );
     expect(isShown()).toBe(false);
 
-    act(() => ref.write?.('/modal/stub', ['security']));
+    act(() => ref.write?.('stub', ['security']));
     await flush();
     expect(isShown()).toBe(true);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    act(() => ref.write?.('/modal/stub', undefined));
+    act(() => ref.write?.('stub', undefined));
     await flush();
     expect(isShown()).toBe(false);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -880,7 +886,7 @@ describe('a modal surface that routes', () => {
     await flush();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    act(() => ref.write?.('/modal/stub', []));
+    act(() => ref.write?.('stub', []));
     await flush();
     expect(readOptions()).toBeNull();
     expect(container).not.toContainElement(screen.getByLabelText('Stub'));
@@ -917,36 +923,37 @@ describe('a modal surface that routes', () => {
     await flush();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    act(() => ref.write?.('/modal/stub', []));
+    act(() => ref.write?.('stub', []));
     await flush();
     expect(readOptions()).toBeNull();
     expect(container).not.toContainElement(screen.getByLabelText('Stub'));
   });
 
-  it('hands its base to the content', async () => {
+  it('hands its key to the content', async () => {
     const surface = defineModalSurface<StubOptions>({
       id: 'based',
       variant: 'card',
+      canBeInUrl: true,
       load: () =>
         Promise.resolve({
-          default: ({ path }: ModalContentProps<StubOptions>) => <output data-testid='base'>{path}</output>,
+          default: ({ routingKey }: ModalContentProps<StubOptions>) => <output data-testid='base'>{routingKey}</output>,
         }),
-      path: '/modal/based',
+      key: 'based',
     });
     const ref = renderRouted(surface);
 
     act(() => ref.handle?.open());
     await flush();
 
-    expect(screen.getByTestId('base').textContent).toBe('/modal/based');
+    expect(screen.getByTestId('base').textContent).toBe('based');
   });
 });
 
 describe('a modal surface in query mode', () => {
   const pages = { account: 'account', security: 'security' } as const;
 
-  function QueryContent({ path, routing }: ModalContentProps<StubOptions>) {
-    const { route, go } = useRouterScope(pages, { routing, path, root: 'account' });
+  function QueryContent({ routingKey, routing }: ModalContentProps<StubOptions>) {
+    const { route, go } = useRouterScope(pages, { routing, routingKey, root: 'account' });
     return (
       <>
         <output data-testid='route'>{route}</output>
@@ -964,8 +971,9 @@ describe('a modal surface in query mode', () => {
     return defineModalSurface<StubOptions>({
       id: 'queried',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: QueryContent }),
-      path: '/modal/stub',
+      key: 'stub',
       initialParts: options => (options?.page ? [options.page] : []),
     });
   }
@@ -991,7 +999,7 @@ describe('a modal surface in query mode', () => {
     const view = render(tree('query'));
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
-    expect(window.location.search).toBe('?q=1&.modal.stub=security');
+    expect(window.location.search).toBe('?q=1&stub=/security');
 
     view.rerender(tree('hash'));
     await flush();
@@ -1001,6 +1009,31 @@ describe('a modal surface in query mode', () => {
     warn.mockRestore();
   });
 
+  it.each(['query', 'hash'] as const)(
+    'stays out of the URL in %s mode when its surface cannot be in it',
+    async modals => {
+      const surface = defineModalSurface<StubOptions>({
+        id: 'action',
+        key: 'action',
+        variant: 'card',
+        canBeInUrl: false,
+        load: () => Promise.resolve({ default: QueryContent }),
+        initialParts: options => (options?.page ? [options.page] : []),
+      });
+      const before = window.location.href;
+      const { ref } = renderCaller(surface, { routing: { modals } });
+      act(() => ref.handle?.open({ page: 'security' }));
+      await flush();
+
+      expect(screen.getByTestId('route').textContent).toBe('security');
+      expect(window.location.href).toBe(before);
+
+      act(() => ref.handle?.close());
+      await flush();
+      expect(isRouted()).toBe(false);
+    },
+  );
+
   it('hides as soon as the host leaves the page, before a slow router has removed the param', async () => {
     const replace = vi.fn<(url: string) => void>();
     const { ref } = renderCaller(querySurface(), { routing: { adapter: { replace }, modals: 'query' } });
@@ -1009,12 +1042,12 @@ describe('a modal surface in query mode', () => {
     expect(screen.getByTestId('route').textContent).toBe('security');
 
     act(() => {
-      window.history.pushState(null, '', '/elsewhere?q=1&.modal.stub=security');
+      window.history.pushState(null, '', '/elsewhere?q=1&stub=/security');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
     expect(replace).toHaveBeenCalledWith('/elsewhere?q=1');
-    expect(window.location.search).toBe('?q=1&.modal.stub=security');
+    expect(window.location.search).toBe('?q=1&stub=/security');
     expect(screen.queryByTestId('route')).toBeNull();
   });
 
@@ -1025,14 +1058,14 @@ describe('a modal surface in query mode', () => {
     expect(isRouted()).toBe(true);
 
     act(() => {
-      window.history.pushState(null, '', '/page?q=2&.modal.stub=security');
+      window.history.pushState(null, '', '/page?q=2&stub=/security');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
     expect(isRouted()).toBe(true);
 
     act(() => {
-      window.history.pushState(null, '', '/elsewhere?q=2&.modal.stub=security');
+      window.history.pushState(null, '', '/elsewhere?q=2&stub=/security');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
@@ -1069,7 +1102,7 @@ describe('a modal surface in query mode', () => {
     expect(isRouted()).toBe(false);
 
     act(() => {
-      window.history.pushState(null, '', '/page?q=1&.modal.stub=');
+      window.history.pushState(null, '', '/page?q=1&stub=/');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
@@ -1078,7 +1111,7 @@ describe('a modal surface in query mode', () => {
     act(() => move('/page'));
     await flush();
     expect(isRouted()).toBe(true);
-    expect(window.location.search).toBe('?q=1&.modal.stub=');
+    expect(window.location.search).toBe('?q=1&stub=/');
   });
 
   it('opens with a push to its param and closes by replacing it away', async () => {
@@ -1089,7 +1122,7 @@ describe('a modal surface in query mode', () => {
     await flush();
     expect(isRouted()).toBe(true);
     expect(screen.getByTestId('route').textContent).toBe('security');
-    expect(window.location.search).toBe('?q=1&.modal.stub=security');
+    expect(window.location.search).toBe('?q=1&stub=/security');
     expect(window.history.length).toBe(length + 1);
 
     act(() => ref.handle?.close());
@@ -1104,16 +1137,16 @@ describe('a modal surface in query mode', () => {
 
     act(() => ref.handle?.open());
     await flush();
-    expect(window.location.search).toBe('?q=1&.modal.stub=');
+    expect(window.location.search).toBe('?q=1&stub=/');
     expect(screen.getByTestId('route').textContent).toBe('account');
 
     act(() => screen.getByRole('button', { name: 'Go to security' }).click());
-    expect(window.location.search).toBe('?q=1&.modal.stub=security');
+    expect(window.location.search).toBe('?q=1&stub=/security');
     expect(screen.getByTestId('route').textContent).toBe('security');
   });
 
   it('opens from the URL and closes when the browser goes back', async () => {
-    window.history.replaceState(null, '', '/page?q=1&.modal.stub=security');
+    window.history.replaceState(null, '', '/page?q=1&stub=/security');
     renderCaller(querySurface(), { routing: { modals: 'query' } });
     await flush();
     expect(isRouted()).toBe(true);
@@ -1134,8 +1167,9 @@ describe('a modal surface in hash mode', () => {
     return defineModalSurface<StubOptions>({
       id: 'hashed',
       variant: 'card',
+      canBeInUrl: true,
       load: () => Promise.resolve({ default: StubContent }),
-      path: '/modal/stub',
+      key: 'stub',
       initialParts: options => (options?.page ? [options.page] : []),
     });
   }
@@ -1191,7 +1225,7 @@ describe('a modal surface in hash mode', () => {
     expect(isShown()).toBe(false);
 
     act(() => {
-      window.history.replaceState(null, '', '/a#.modal.stub=');
+      window.history.replaceState(null, '', '/a#stub=/');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
@@ -1204,7 +1238,7 @@ describe('a modal surface in hash mode', () => {
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
     expect(isShown()).toBe(true);
-    expect(window.location.hash).toBe('#.modal.stub=security');
+    expect(window.location.hash).toBe('#stub=/security');
 
     act(() => ref.handle?.close());
     await flush();
@@ -1230,7 +1264,7 @@ describe('a modal surface in hash mode', () => {
     expect(isShown()).toBe(false);
 
     act(() => {
-      window.history.pushState(null, '', '/a#.modal.stub=');
+      window.history.pushState(null, '', '/a#stub=/');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
@@ -1239,7 +1273,7 @@ describe('a modal surface in hash mode', () => {
     act(() => host.set({ pathname: '/a' }));
     await flush();
     expect(isShown()).toBe(true);
-    expect(window.location.hash).toBe('#.modal.stub=');
+    expect(window.location.hash).toBe('#stub=/');
   });
 
   it('closes when a memory router that supplies the hash moves to another pathname with it', async () => {
@@ -1255,7 +1289,7 @@ describe('a modal surface in hash mode', () => {
     act(() => ref.handle?.open());
     await flush();
     expect(isShown()).toBe(true);
-    expect(host.hash).toBe('.modal.stub=');
+    expect(host.hash).toBe('stub=/');
     expect(window.location.hash).toBe('');
 
     act(() => host.set({ pathname: '/b' }));
@@ -1270,14 +1304,14 @@ describe('a modal surface in hash mode', () => {
     await flush();
 
     act(() => {
-      window.history.pushState(null, '', '/a?q=2#.modal.stub=');
+      window.history.pushState(null, '', '/a?q=2#stub=/');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
     expect(isShown()).toBe(true);
 
     act(() => {
-      window.history.pushState(null, '', '/b#.modal.stub=');
+      window.history.pushState(null, '', '/b#stub=/');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();

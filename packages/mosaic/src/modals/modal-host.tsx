@@ -8,14 +8,16 @@ import { useMessages } from '../localization';
 import { useActor } from '../machine/use-machine';
 import { PortalProvider } from '../primitives/portal';
 import type { PortalContextValue } from '../primitives/portal/portal';
-import { useOwnerRegistry } from '../routing/owner-registry';
-import { useRoutingConfig } from '../routing/router-adapter';
+import type { MosaicLocation } from '../routing/modals';
 import {
+  ModalSlotContext,
   useFixedRoutingMode,
   useHostPathname,
   useMosaicLocation,
-  useMosaicLocationWriter,
-} from '../routing/use-mosaic-location';
+  useOwnerRegistry,
+  useRoutingConfig,
+  useSlot,
+} from '../routing/modals';
 import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
 import { ModalCloseGuardContext } from './use-modal-close-guard';
 
@@ -66,13 +68,15 @@ export function ModalSurfaceHost<Options>({
   surface: ModalSurface<Options>;
   children: React.ReactNode;
 }): React.ReactElement {
-  const routing = useFixedRoutingMode(useRoutingConfig().modals ?? 'virtual', {
+  const { modals = 'virtual' } = useRoutingConfig();
+  const routing = useFixedRoutingMode(surface.canBeInUrl ? modals : 'virtual', {
     name: '"routing.modals"',
     remount: 'Remount the provider to change it.',
   });
-  const writer = useMosaicLocationWriter({ routing, path: surface.base });
+  const slot = useSlot({ routing, routingKey: surface.key, modal: true, name: `the ${surface.id} modal` });
+  const location = useMosaicLocation(slot);
   const { own } = useOwnerRegistry();
-  React.useEffect(() => own({ base: surface.base, mode: routing }), [own, surface.base, routing]);
+  React.useEffect(() => own({ ...slot, scope: false }), [own, slot]);
   const [request, setRequest] = React.useState<ModalRequest<Options> | undefined>(undefined);
 
   const modal = React.useMemo<ModalHandle<Options>>(() => {
@@ -81,15 +85,15 @@ export function ModalSurfaceHost<Options>({
       open: (options, portal) => {
         preload();
         setRequest({ options, portal });
-        writer.write(surface.initialParts?.(options) ?? []);
+        location.write(surface.initialParts?.(options) ?? []);
       },
       close: () => {
-        writer.clear();
+        location.clear();
         setRequest(undefined);
       },
       preload,
     };
-  }, [surface, writer]);
+  }, [surface, location]);
 
   return (
     <surface.context.Provider value={modal}>
@@ -98,6 +102,7 @@ export function ModalSurfaceHost<Options>({
         <ModalSurfaceRoute
           surface={surface}
           routing={routing}
+          location={location}
           request={request}
           close={modal.close}
         />
@@ -112,11 +117,13 @@ export function ModalSurfaceHost<Options>({
 function ModalSurfaceRoute<Options>({
   surface,
   routing,
+  location,
   request,
   close,
 }: {
   surface: ModalSurface<Options>;
   routing: ModalRoutingMode;
+  location: MosaicLocation;
   request: ModalRequest<Options> | undefined;
   close: () => void;
 }) {
@@ -131,7 +138,6 @@ function ModalSurfaceRoute<Options>({
   // opening/closing is just writing to the appropriate routing state. This means that in a mode
   // that writes to the url, the modal opens automatically on page load if the url says so,
   // the Back button just works etc. The public modal open/close are just routing writes.
-  const location = useMosaicLocation({ routing, path: surface.base });
   const isOpen = location.useSegmentParts() !== undefined;
   const page = useHostPathname(routing);
   const pending = request !== undefined && request !== state.taken ? request : undefined;
@@ -184,7 +190,7 @@ function ModalSurfaceRoute<Options>({
       surface={surface}
       content={state.content}
       open={shown}
-      base={surface.base}
+      routingKey={surface.key}
       routing={routing}
       close={close}
       dismissible={isTop}
@@ -196,7 +202,7 @@ function ModalSlot<Options>({
   surface,
   content,
   open,
-  base,
+  routingKey,
   routing,
   close,
   dismissible,
@@ -204,7 +210,7 @@ function ModalSlot<Options>({
   surface: ModalSurface<Options>;
   content: ModalContent<Options>;
   open: boolean;
-  base: string;
+  routingKey: string;
   routing: ModalRoutingMode;
   close: () => void;
   dismissible: boolean;
@@ -226,13 +232,15 @@ function ModalSlot<Options>({
       <Dialog.Popup variant={surface.variant}>
         {Content ? (
           <ModalCloseGuardContext.Provider value={setCanClose}>
-            <Content
-              key={content.key}
-              options={content.options}
-              close={close}
-              path={base}
-              routing={routing}
-            />
+            <ModalSlotContext.Provider value={routingKey}>
+              <Content
+                key={content.key}
+                options={content.options}
+                close={close}
+                routing={routing}
+                routingKey={routingKey}
+              />
+            </ModalSlotContext.Provider>
           </ModalCloseGuardContext.Provider>
         ) : failed ? (
           <LoadFailed />

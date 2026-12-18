@@ -3,7 +3,8 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { OwnerRegistryProvider, useVirtualSegment } from '../../../routing/owner-registry';
+import { OwnerRegistryProvider } from '../../../routing';
+import { useVirtualSegment } from '../../../routing/owner-registry';
 import { useProfilePagesController } from '../profile-pages.controller';
 
 const wrapper = ({ children }: { children: ReactNode }) => <OwnerRegistryProvider>{children}</OwnerRegistryProvider>;
@@ -13,8 +14,8 @@ describe('useProfilePagesController', () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
     const { result } = renderHook(
       () => ({
-        pages: useProfilePagesController([], { routing: 'virtual', path: '/organization' }),
-        segment: useVirtualSegment('/organization'),
+        pages: useProfilePagesController([], { routing: 'virtual', routingKey: 'organization' }),
+        segment: useVirtualSegment('organization'),
       }),
       { wrapper },
     );
@@ -27,8 +28,8 @@ describe('useProfilePagesController', () => {
   it('makes the first page the root and gives the others their segments', () => {
     const { result } = renderHook(
       () => ({
-        pages: useProfilePagesController(['general', 'apiKeys'], { routing: 'virtual', path: '/organization' }),
-        segment: useVirtualSegment('/organization'),
+        pages: useProfilePagesController(['general', 'apiKeys'], { routing: 'virtual', routingKey: 'organization' }),
+        segment: useVirtualSegment('organization'),
       }),
       { wrapper },
     );
@@ -39,13 +40,13 @@ describe('useProfilePagesController', () => {
   it('reports no page and leaves the entry alone while the page ids are unknown', () => {
     const { result, rerender } = renderHook(
       ({ pageIds }: { pageIds: readonly string[] | undefined }) => ({
-        pages: useProfilePagesController(pageIds, { routing: 'virtual', path: '/organization' }),
-        segment: useVirtualSegment('/organization'),
+        pages: useProfilePagesController(pageIds, { routing: 'virtual', routingKey: 'organization' }),
+        segment: useVirtualSegment('organization'),
       }),
       {
         initialProps: { pageIds: undefined },
         wrapper: ({ children }) => (
-          <OwnerRegistryProvider initial={{ '/organization': ['members'] }}>{children}</OwnerRegistryProvider>
+          <OwnerRegistryProvider initial={{ organization: ['members'] }}>{children}</OwnerRegistryProvider>
         ),
       },
     );
@@ -60,12 +61,12 @@ describe('useProfilePagesController', () => {
   it("canonicalises the root page's own segment to the base", () => {
     const { result } = renderHook(
       () => ({
-        pages: useProfilePagesController(['general', 'members'], { routing: 'virtual', path: '/organization' }),
-        segment: useVirtualSegment('/organization'),
+        pages: useProfilePagesController(['general', 'members'], { routing: 'virtual', routingKey: 'organization' }),
+        segment: useVirtualSegment('organization'),
       }),
       {
         wrapper: ({ children }) => (
-          <OwnerRegistryProvider initial={{ '/organization': ['general'] }}>{children}</OwnerRegistryProvider>
+          <OwnerRegistryProvider initial={{ organization: ['general'] }}>{children}</OwnerRegistryProvider>
         ),
       },
     );

@@ -16,7 +16,7 @@ import type {
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useContextProps } from '../../../primitives/utils/context';
-import { useReturnUrl } from '../../../routing/use-router';
+import { useReturnUrl } from '../../../routing';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import { isMonochromeProvider } from '../../../utils/provider';
 import type { ReverificationController } from '../../reverification';

@@ -21,7 +21,7 @@ const FORCE_REDIRECT = 'sign_in_force_redirect_url=%2Ffrom-one-tap';
 
 const shownUrl = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
-async function arriveAt(url: string, pending: 'first factor' | 'second factor') {
+async function arriveAt(url: string, pending: 'first factor' | 'second factor', props: SignInProps = PATH_ROUTING) {
   visit('/sign-in');
   const rendered = await renderSignIn(
     { signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['totp'] } } } },
@@ -36,7 +36,7 @@ async function arriveAt(url: string, pending: 'first factor' | 'second factor') 
   rendered.unmount();
   resetAuthSignals();
   visit(url);
-  const view = await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+  const view = await renderWithClerk(<SignIn {...props} />);
   return { ...rendered, ...view };
 }
 
@@ -94,4 +94,19 @@ describe('opening the second factor from a legacy link, in path routing', () => 
     expect(await screen.findByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
     await waitFor(() => expect(shownUrl()).toBe('/sign-in'));
   });
+});
+
+describe('opening a step from a legacy link, in virtual routing', () => {
+  it.each([
+    { link: `/app#/factor-one?${FORCE_REDIRECT}`, pending: 'first factor', heading: passwordHeading },
+    { link: `/app#/factor-two?${FORCE_REDIRECT}`, pending: 'second factor', heading: totpHeading },
+  ] as const)(
+    'shows the $pending screen and moves only the redirect into the query',
+    async ({ link, pending, heading }) => {
+      await arriveAt(link, pending, {});
+
+      expect(await heading()).toBeInTheDocument();
+      expect(shownUrl()).toBe(`/app?${FORCE_REDIRECT}`);
+    },
+  );
 });

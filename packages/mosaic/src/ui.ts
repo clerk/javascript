@@ -1,5 +1,6 @@
 'use client';
 
+export type { ModalRoutingMode, RouterAdapter, RoutingMode, RoutingOptions } from './routing';
 export type { APIKeysProps } from './features/api-keys/api-keys.types';
 export { APIKeys } from './features/api-keys/api-keys';
 export type { CreateOrganizationProps } from './features/create-organization/create-organization.types';
@@ -91,5 +92,3 @@ export type { MosaicProviderProps as UIProviderProps } from './mosaic-provider';
 export { MosaicProvider as UIProvider } from './mosaic-provider';
 export type { PortalContainer, PortalProviderProps } from './primitives/portal';
 export { PortalProvider } from './primitives/portal';
-export type { ModalRoutingMode, RoutingOptions, RouterAdapter } from './routing/router-adapter';
-export type { RoutingMode } from './routing/use-mosaic-location';

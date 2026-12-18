@@ -3,7 +3,8 @@ import { useCallback } from 'react';
 
 import type { MosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
-import { useRemoveQueryParams, useReturnUrl } from '../../../routing/use-router';
+import { useRemoveQueryParams, useReturnUrl } from '../../../routing';
+// eslint-disable-next-line no-restricted-imports -- The profile reads this before it has a route, and useSearchParams can only be called after.
 import { useWindowUrl } from '../../../routing/window-location';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import { save } from '../../../utils/errors';
@@ -30,7 +31,7 @@ const LINK_STATUSES = new Map<string, UserProfileEmailLinkStatus>([
 ]);
 
 export function useUserProfileEmailLinkReturn(): UserProfileEmailLinkReturn {
-  const search = useWindowUrl(true)?.search;
+  const search = useWindowUrl()?.search;
   const removeQueryParams = useRemoveQueryParams();
   const forget = useCallback(() => removeQueryParams([LINK_RETURN_PARAM, LINK_STATUS_PARAM]), [removeQueryParams]);
   return {

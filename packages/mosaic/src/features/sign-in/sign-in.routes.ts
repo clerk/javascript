@@ -1,4 +1,4 @@
-import type { RouteName } from '../../routing/routes';
+import type { RouteName } from '../../routing';
 import type { AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import type { SignInNext, SignInResult, SignInStatus } from './sign-in.types';
 

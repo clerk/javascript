@@ -515,7 +515,7 @@ describe('SignUp', () => {
 
     it('activates the session the link created when a virtual sign-up mounts after Clerk has loaded', async () => {
       visitWithQuery(
-        `/app?redirect_url=%2Fafter&__clerk_status=verified&__clerk_created_session=${newSession.id}&l.sign-up=verify`,
+        `/app?redirect_url=%2Fafter&__clerk_status=verified&__clerk_created_session=${newSession.id}#/verify`,
       );
       serveFapi({ environment: byLink(), client: fapiClient([signedInSession, newSession]) });
       const { navigate, clerk, rerender } = await renderWithClerk(<div />);

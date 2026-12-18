@@ -24,13 +24,13 @@ function PatchesHistoryOnMount({ onReplace, children }: { onReplace: (url: strin
 }
 
 function Owner() {
-  const { route } = useRouterScope(routes, { routing: 'hash', path: '/user', root: 'index' });
+  const { route } = useRouterScope(routes, { routing: 'hash', routingKey: 'user', root: 'index' });
   return <output>{route}</output>;
 }
 
 describe('a correction made in the first commit', () => {
   it('lands after a history patch an ancestor installs in its own first effect', async () => {
-    window.history.replaceState(null, '', '/#.user=nowhere');
+    window.history.replaceState(null, '', '/#user=/nowhere&a=1');
     const onReplace = vi.fn();
 
     render(
@@ -48,6 +48,6 @@ describe('a correction made in the first commit', () => {
       await Promise.resolve();
     });
     expect(onReplace).toHaveBeenCalledTimes(1);
-    expect(window.location.hash).toBe('#.user=');
+    expect(window.location.hash).toBe('#a=1');
   });
 });

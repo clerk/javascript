@@ -25,7 +25,7 @@ import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { useErrorText, useLocale, useMessages } from '../../localization';
-import { useRemoveQueryParams, useReturnUrl } from '../../routing/use-router';
+import { useRemoveQueryParams, useReturnUrl } from '../../routing';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpArrivalQuery } from './sign-up.arrival';

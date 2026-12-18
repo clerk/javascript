@@ -56,7 +56,7 @@ import { signInStart } from './sign-in-start/sign-in-start.model';
 
 export interface SignInModelOptions {
   redirects: SignInRedirectProps;
-  routing: { routing: 'virtual' | 'path'; path: string };
+  routing: { routing: 'virtual' | 'path'; path?: string };
 }
 
 export interface SignInStartModel {

@@ -25,7 +25,7 @@ describe('readWindowUrl', () => {
 
 describe('useWindowUrl', () => {
   it('follows popstate and hashchange', () => {
-    const { result } = renderHook(() => useWindowUrl(true));
+    const { result } = renderHook(() => useWindowUrl());
     expect(result.current?.pathname).toBe('/');
 
     act(() => {
@@ -45,7 +45,7 @@ describe('useWindowUrl', () => {
     const navigation = new EventTarget();
     Object.defineProperty(window, 'navigation', { value: navigation, configurable: true });
     try {
-      const { result, unmount } = renderHook(() => useWindowUrl(true));
+      const { result, unmount } = renderHook(() => useWindowUrl());
       act(() => {
         window.history.pushState({ __NA: true }, '', '/page#.tabs=settings');
         navigation.dispatchEvent(new Event('currententrychange'));
@@ -62,25 +62,14 @@ describe('useWindowUrl', () => {
   });
 
   it('follows its own writes without an event', () => {
-    const { result } = renderHook(() => useWindowUrl(true));
+    const { result } = renderHook(() => useWindowUrl());
     act(() => writeWindowUrl('/user?.user=security', false));
     expect(result.current).toEqual({ pathname: '/user', search: '.user=security', hash: '' });
   });
 
-  it('reads nothing and does not re-render when disabled', () => {
-    let renders = 0;
-    const { result } = renderHook(() => {
-      renders += 1;
-      return useWindowUrl(false);
-    });
-    act(() => writeWindowUrl('/user', false));
-    expect(result.current).toBeUndefined();
-    expect(renders).toBe(1);
-  });
-
   it('reads nothing on the server', () => {
     function Probe() {
-      return <output>{JSON.stringify(useWindowUrl(true) ?? null)}</output>;
+      return <output>{JSON.stringify(useWindowUrl() ?? null)}</output>;
     }
     expect(renderToString(<Probe />)).toBe('<output>null</output>');
     const { container } = render(<Probe />);

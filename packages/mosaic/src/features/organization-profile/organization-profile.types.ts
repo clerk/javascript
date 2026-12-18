@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing';
 import type { APIKeysPageProps } from '../api-keys/api-keys.types';
 import type { OrganizationProfileDangerSectionProps } from './organization-profile-danger-section/organization-profile-danger-section.types';
 
@@ -69,20 +69,31 @@ export interface OrganizationProfileProps extends Pick<
    */
   pageOrder?: readonly (OrganizationProfilePageId | (string & {}))[];
   /**
-   * Where the profile's pages live. With `routing='path'` it's the URL path the pages are nested
-   * under, such as `/organization` for `/organization/members`. With `query` or `hash` it names the
-   * param that holds the page. Two profiles on one page need different values.
-   *
-   * @default '/organization'
+   * The path of the page the profile is on, such as `/organization`. Its pages are added after it, as in
+   * `/organization/members`, so this tells Clerk which part of the URL is yours and which part is the
+   * profile's page. Required with path routing. The other routing modes don't use it.
    */
   path?: string;
   /**
    * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL doesn't
-   * change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the query string or the hash.
+   * change. `path` puts it in the URL's pathname under `path`, `hash` in the URL's hash, as in
+   * `#/members`, and `query` in a query param, as in `?route=/members`.
    *
    * @default 'virtual'
    */
   routing?: RoutingMode;
+  /**
+   * A name that tells this component apart from others on the page. You only need it when the page also
+   * has another Clerk component with its own pages or steps, such as `<UserProfile />` or `<SignUp />`.
+   * Only one of them can be without a key, and no two can share one.
+   *
+   * The same goes for virtual routing. The URL doesn't show the open page there, but a link can still
+   * open one, as in `#organization=/members`. The key makes sure it opens in the right component.
+   *
+   * In hash and query routing, the open page is stored under the key, as in `#organization=/members` or
+   * `?organization=/members`. Path routing doesn't use it.
+   */
+  routingKey?: string;
   /**
    * Rendered while Clerk loads. Nothing renders once Clerk loads if there's no active
    * Organization.

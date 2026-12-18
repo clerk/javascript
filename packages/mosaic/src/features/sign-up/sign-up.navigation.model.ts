@@ -1,7 +1,7 @@
 import type { DisplayConfigResource, LoadedClerk, SessionTask } from '@clerk/shared/types';
 
 import type { MosaicRouter } from '../../hooks/use-mosaic-router';
-import type { ReturnUrl } from '../../routing/use-router';
+import type { ReturnUrl } from '../../routing';
 import { navigateAfter } from '../../utils/redirect';
 import type { SignUpInstanceModel, SignUpNavigationModel } from './sign-up.model';
 import { type SignUpRedirectProps, signUpRedirects } from './sign-up.redirects';

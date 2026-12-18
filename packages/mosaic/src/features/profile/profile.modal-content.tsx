@@ -1,7 +1,7 @@
 import { useUser } from '@clerk/shared/react';
 import React from 'react';
 
-import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing';
 import { profileModalOptions, useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useUserProfileEmailLinkStatusController } from '../user-profile/user-profile-email-section/user-profile-email-link-status.controller';
 import { useUserProfileEmailLinkReturn } from '../user-profile/user-profile-email-section/user-profile-email-section.model';
@@ -11,16 +11,16 @@ import type { ProfileModalContentProps, ProfileModalOptions } from './profile.mo
 export default function ProfileModalContent({
   options,
   close,
-  path,
   routing,
+  routingKey,
 }: ProfileModalContentProps): React.ReactElement {
   const profile = useMosaicProfile();
   return (
     <ModalProfile
       options={options ?? profileModalOptions(profile)}
       close={close}
-      path={path}
       routing={routing}
+      routingKey={routingKey}
       combined
     />
   );
@@ -29,14 +29,14 @@ export default function ProfileModalContent({
 export function ModalProfile({
   options: { page: _page, ...props },
   close,
-  path,
   routing,
+  routingKey,
   combined,
 }: {
   options: ProfileModalOptions;
   close: () => void;
-  path: string;
   routing: RoutingMode;
+  routingKey: string;
   combined: boolean;
 }): React.ReactElement {
   const { isLoaded, user } = useUser();
@@ -53,8 +53,8 @@ export function ModalProfile({
     <UserProfileSurface
       {...props}
       combined={combined}
-      path={path}
       routing={routing}
+      routingKey={routingKey}
     />
   );
 }

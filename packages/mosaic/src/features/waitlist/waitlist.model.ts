@@ -2,6 +2,7 @@ import { useClerk } from '@clerk/shared/react';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
+import { useSearchParams } from '../../routing';
 import { save } from '../../utils/errors';
 import type { WaitlistField, WaitlistModel, WaitlistProps } from './waitlist.types';
 
@@ -13,6 +14,7 @@ export function useWaitlistModel(options: WaitlistModelOptions = {}): WaitlistMo
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
+  const searchParams = useSearchParams();
 
   if (!clerk.loaded || !environment) {
     return { status: 'loading' };
@@ -24,7 +26,7 @@ export function useWaitlistModel(options: WaitlistModelOptions = {}): WaitlistMo
 
   return {
     status: 'ready',
-    initialEmailAddress: router.getSearchParams().get('email_address') ?? '',
+    initialEmailAddress: searchParams.get('email_address') ?? '',
     renderBranding: displayConfig.branded,
     onJoinWaitlist: emailAddress => save(() => clerk.joinWaitlist({ emailAddress }), WAITLIST_FIELDS),
     onSignIn: () => void router.navigate(clerk.buildUrlWithAuth(signInUrl)),

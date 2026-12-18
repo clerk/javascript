@@ -44,10 +44,6 @@ function subscribe(listener: Listener): () => void {
   };
 }
 
-function subscribeToNothing(): () => void {
-  return () => {};
-}
-
 function readNothing(): undefined {
   return undefined;
 }
@@ -67,14 +63,8 @@ export function readWindowUrl(): HostUrl | undefined {
   return memoizedUrl.url;
 }
 
-// Disabled, it neither subscribes nor reads, so a component in virtual mode does not re-render on
-// the page's navigations.
-export function useWindowUrl(enabled: boolean): HostUrl | undefined {
-  return useSyncExternalStore(
-    enabled ? subscribe : subscribeToNothing,
-    enabled ? readWindowUrl : readNothing,
-    readNothing,
-  );
+export function useWindowUrl(): HostUrl | undefined {
+  return useSyncExternalStore(subscribe, readWindowUrl, readNothing);
 }
 
 export function notifyWindowUrl(): void {
@@ -90,6 +80,14 @@ export function markSettled(): void {
   }
 }
 
+export function afterParkedWrites(callback: () => void): void {
+  if (settled) {
+    callback();
+  } else {
+    parked.push(callback);
+  }
+}
+
 export function isSameOrigin(url: string): boolean {
   if (!hasWindow()) {
     return true;
@@ -101,19 +99,23 @@ export function isSameOrigin(url: string): boolean {
   }
 }
 
+export function refusesOtherOrigin(url: string): boolean {
+  if (isSameOrigin(url)) {
+    return false;
+  }
+  logger.warnOnce(
+    `[Clerk] "${url}" was not navigated to: it resolves to another origin, as a pathname that starts with "//" does. Serve the page at a pathname with a single leading slash.`,
+  );
+  return true;
+}
+
 export function writeWindowUrl(target: string | (() => string | undefined), replace: boolean): void {
   if (!hasWindow()) {
     return;
   }
   const write = () => {
     const url = typeof target === 'string' ? target : target();
-    if (url === undefined) {
-      return;
-    }
-    if (!isSameOrigin(url)) {
-      logger.warnOnce(
-        `[Clerk] "${url}" was not navigated to: it resolves to another origin, as a pathname that starts with "//" does. Serve the page at a pathname with a single leading slash.`,
-      );
+    if (url === undefined || refusesOtherOrigin(url)) {
       return;
     }
     if (replace) {
@@ -126,9 +128,5 @@ export function writeWindowUrl(target: string | (() => string | undefined), repl
   };
 
   // See comment about settled/parked up top
-  if (settled) {
-    write();
-  } else {
-    parked.push(write);
-  }
+  afterParkedWrites(write);
 }

@@ -42,7 +42,12 @@ export function createRouter<const Routes extends RouteTable>(
       logger.warnOnce(`[Clerk] "${name}" is not a route of this router, so nothing was navigated to.`);
       return;
     }
-    location.write(buildParts(pattern, params), options);
+    const parts = buildParts(pattern, params);
+    if (parts.some(part => part.includes('/'))) {
+      logger.warnOnce(`[Clerk] "${name}" was not navigated to: a param cannot hold a slash.`);
+      return;
+    }
+    location.write(parts, options);
   };
 
   return {

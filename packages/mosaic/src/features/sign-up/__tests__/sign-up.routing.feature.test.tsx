@@ -1,13 +1,13 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { MosaicProvider } from '../../../mosaic-provider';
-import type { RoutingMode } from '../../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../../routing';
 import { SignUp, type SignUpProps } from '../sign-up';
 import {
   codeSent,
@@ -65,7 +65,7 @@ describe('sending an email link', () => {
     environment({ attributes: { email_address: { required: true, verifications: ['email_link'] } } });
 
   it.each([
-    { ...MODES[0], link: `/app?redirect_url=${DASHBOARD}&l.sign-up=verify` },
+    { ...MODES[0], link: `/app?redirect_url=${DASHBOARD}#/verify` },
     { ...MODES[1], link: `/sign-up/verify?redirect_url=${DASHBOARD}` },
   ])('sends a link to the verify route, in $routing routing', async ({ page, props, link }) => {
     visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
@@ -210,6 +210,14 @@ describe('prefilling the form from the URL', () => {
     expect(emailField()).toHaveValue(OTHER_EMAIL);
   });
 
+  it.each(MODES)('prefills the email from the hash over the query, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(`${page}?email_address=${encodeURIComponent(EMAIL)}#/?email_address=${QUERY_EMAIL}`);
+    await renderSignUp({}, props);
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+  });
+
   it('takes a value from the query over the same value from initialValues, and keeps the rest of initialValues', async () => {
     visitWithQuery(`/sign-up?email_address=${QUERY_EMAIL}`);
     await renderSignUp(
@@ -234,8 +242,6 @@ describe('prefilling the form from the URL', () => {
 
     expect(fapi.signUp.creations[0].get('first_name')).toBe('Alice');
   });
-
-  it.todo('prefills the email from the hash, as Clerk URL builders send it, in path routing');
 });
 
 describe('opening sign-up on a sign-up that is already complete', () => {
@@ -268,6 +274,15 @@ describe('opening sign-up on a sign-up that is already complete', () => {
       expect(fapi.client.sessions).toHaveLength(1);
     },
   );
+});
+
+describe('path routing without a path', () => {
+  it('throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // @ts-expect-error path routing needs the path the sign-up is mounted at
+    await expect(renderSignUp({}, { routing: 'path' })).rejects.toThrow('SignUp in path routing needs a "path"');
+  });
 });
 
 describe('changing the routing of a mounted sign-up', () => {

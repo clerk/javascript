@@ -1,20 +1,20 @@
 import { logger } from '@clerk/shared/logger';
+import { useSafeLayoutEffect } from '@clerk/shared/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { MosaicLocation, SegmentParts } from './location';
+import type { HasRoute, MosaicLocation, SegmentParts } from './location';
 import type { Route, RouteArgs, Router } from './router';
 import { createRouter } from './router';
-import type { RoutingConfig } from './router-adapter';
 import { useRoutingConfig } from './router-adapter';
 import type { RouteName, RouteTable } from './routes';
-import { isRouteName, routeParts } from './routes';
+import { compileRoutes, isRouteName, matchRoute, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
-import type { SegmentCodec } from './url-location';
-import { createLinkCodec, createSegmentCodec, urlOf, withParts } from './url-location';
-import { LINK_PREFIX, withReturnParams } from './url-params';
-import type { MosaicLocationOptions } from './use-mosaic-location';
-import { navigateTo, useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
+import type { RoutingMode } from './slot';
+import { createSegmentCodec, urlOf, withParts } from './url-location';
+import { holdsRouteFor, withReturnParams, writePair } from './url-params';
+import { navigateTo, useMosaicLocation, useSlot } from './use-mosaic-location';
+import { useUrlWait } from './use-url';
 import { readWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
@@ -38,20 +38,15 @@ function useStableTable<Routes extends RouteTable>(routes: Routes): Routes {
   return useStableByKey(routes, Object.entries(routes).flat().join(KEY_SEPARATOR));
 }
 
-// The scope owns its base while its effects are live, and returns the segment it should render
-// from. When the last owner leaves, the location drops the segment, so the next mount starts fresh the way
-// a URL would after the host navigated away. Effects also stop when React parks the component
-// without unmounting it (Activity), and then the component's state survives. In virtual mode the
-// cleanup therefore parks the segment in state, the scope keeps rendering from the parked segment while
-// it is hidden, so the page's subtree keeps its state, and the effects that run on resume write it
-// back, unless something else wrote the base in between. In virtual mode the ownership effect's
-// dependencies never change on a navigation, so its cleanup only runs on hide, unmount or a change
-// of location; it reads the segment to park from a ref that is written in an effect and read nowhere
-// else. A park
-// is tied to the location it was taken from, so a scope that moves to another base does not carry
-// its page along. The parked value is consumed during render as soon as a segment is present again,
-// so a mounted scope never falls back to it, and a segment cleared from outside shows the root. A
-// URL mode reads its segment from the URL and parks nothing.
+// Owns the slot while the component's effects are live, and returns the segment to render from.
+//
+// Effects also stop when React hides a component without unmounting it (Activity). The registry then
+// sees the owner leave and drops a virtual segment, as it should for an unmount. So that a hidden
+// component comes back where it was, the cleanup keeps the segment in state (parks it), the component
+// renders from that while hidden, and the effect that runs on resume writes it back, unless something
+// else has written the slot since. A parked segment belongs to the location it came from, and is
+// dropped as soon as the location has a segment again. Only virtual routing parks: in the other modes
+// the segment is in the URL.
 interface ParkedSegment {
   location: MosaicLocation;
   parts: SegmentParts;
@@ -61,6 +56,7 @@ function useOwnedSegment(
   location: MosaicLocation,
   segment: SegmentParts | undefined,
   parks: boolean,
+  hasRoute: HasRoute,
 ): SegmentParts | undefined {
   const [parked, setParked] = useState<ParkedSegment | undefined>(undefined);
   if (parked !== undefined && (segment !== undefined || parked.location !== location)) {
@@ -77,7 +73,7 @@ function useOwnedSegment(
     }
   }, [location, parks, held, segment]);
   useEffect(() => {
-    const release = location.own();
+    const release = location.own(hasRoute);
     return () => {
       const parts = latest.current;
       if (parks && parts !== undefined) {
@@ -85,7 +81,7 @@ function useOwnedSegment(
       }
       release();
     };
-  }, [location, parks]);
+  }, [location, parks, hasRoute]);
   return segment ?? held;
 }
 
@@ -93,40 +89,23 @@ function missingScope(): never {
   throw new Error('[Clerk] useRouter needs a <MosaicRoutingScope> above it; the segment owner calls useRouterScope.');
 }
 
-interface Routing<Routes extends RouteTable> {
-  location: MosaicLocation;
-  table: Routes;
-  router: Router<Routes>;
-  segment: SegmentParts | undefined;
-}
-
-function useRouting<Routes extends RouteTable>(routes: Routes, options: MosaicLocationOptions): Routing<Routes> {
-  const location = useMosaicLocation(options);
-  const table = useStableTable(routes);
-  const router = useMemo(() => createRouter(table, location), [table, location]);
-  const segment = location.useSegmentParts();
-  return { location, table, router, segment };
-}
-
-function useMatch<Routes extends RouteTable>(router: Router<Routes>, segment: SegmentParts | undefined) {
-  const parts = segment ?? EMPTY_PARTS;
-  const matched = useMemo(() => router.parse(parts), [router, parts]);
-  return { parts, matched };
-}
-
 export interface RouterScopeOptions<Routes extends RouteTable> {
-  routing: MosaicLocationOptions['routing'];
+  routing: RoutingMode;
   path?: string;
+  routingKey?: string;
+  modal?: boolean;
+  name?: string;
   // The route that lives at the base. It is matched by the segment with no parts and `go` writes
   // that segment for it, whatever pattern the table gives it; that pattern is accepted too and
   // canonicalised to the base. Any other parts no route matches show the root and are replaced
-  // with the base as well. The owner of a segment always decides what unknown parts mean, so
-  // `route` below is never undefined, and because every owner's fallback is its base, two owners
-  // of one base cannot redirect each other.
+  // with the base as well. The owner of a segment always decides what unknown parts mean, and
+  // because every owner's fallback is its base, two owners of one base cannot redirect each other,
+  // unless `notFound` sends them to different pages.
   root: RouteName<Routes>;
   // Whether the table is settled. While false the scope reports no route and writes nothing, so a
   // segment the table cannot match yet is kept until it can. Pass it when the routes depend on data
-  // that has not arrived, and handle the undefined route that comes with it.
+  // that has not arrived. The scope also reports no route until a route for it in the hash has been
+  // handed over, so every owner handles the undefined route.
   ready?: boolean;
   // Where parts nothing matches go instead of the root, asked with the parts; a profile
   // sends an unknown page in the organization group to that group's first page. Returning nothing,
@@ -141,25 +120,44 @@ export interface RouterScope<Routes extends RouteTable, Name = RouteName<Routes>
   scope: RoutingScope<Routes>;
 }
 
+export type PendingRouterScope<Routes extends RouteTable> = RouterScope<Routes> | RouterScope<Routes, undefined>;
+
 // For the component that owns a segment of the location. It creates the scope nested routers read,
 // and it is the only router that redirects.
 export function useRouterScope<const Routes extends RouteTable>(
   routes: Routes,
-  options: RouterScopeOptions<Routes> & { ready: boolean },
-): RouterScope<Routes, RouteName<Routes> | undefined>;
-export function useRouterScope<const Routes extends RouteTable>(
-  routes: Routes,
-  options: Omit<RouterScopeOptions<Routes>, 'ready'>,
-): RouterScope<Routes>;
-export function useRouterScope<const Routes extends RouteTable>(
-  routes: Routes,
-  { routing: requested, path, root, ready = true, notFound }: RouterScopeOptions<Routes>,
-): RouterScope<Routes, RouteName<Routes> | undefined> {
-  const routing = useFixedRoutingMode(requested);
-  const rooted: Routes = { ...routes, [root]: '' };
-  const { location, table, router, segment } = useRouting(rooted, { routing, path });
-  const held = useOwnedSegment(location, segment, routing === 'virtual');
-  const { parts, matched } = useMatch(router, held);
+  { routing, path, routingKey, modal, name, root, ready: knowsRoutes = true, notFound }: RouterScopeOptions<Routes>,
+): PendingRouterScope<Routes> {
+  const slot = useSlot({ routing, path, routingKey, modal, name });
+  const location = useMosaicLocation(slot);
+  const table = useStableTable<Routes>({ ...routes, [root]: '' });
+  const router = useMemo(() => createRouter(table, location), [table, location]);
+  const segment = location.useSegmentParts();
+  const answer = (parts: SegmentParts) => {
+    if (!knowsRoutes) {
+      return undefined;
+    }
+    if (matchRoute(compileRoutes(routes), parts) !== undefined) {
+      return true;
+    }
+    const other = notFound?.(parts);
+    return other !== undefined && isRouteName(table, other);
+  };
+  // `hasRoute` stays the same function and answers from the latest render, since a new one every
+  // render would make the component leave and join the registry each time. It matches the routes as
+  // given, so a link to the first page by its own name counts too. It is updated in a layout effect
+  // because the one in `useUrlWait` calls it, and has to get the answer of the same render.
+  const latestAnswer = useRef<HasRoute>(answer);
+  useSafeLayoutEffect(() => {
+    latestAnswer.current = answer;
+  });
+  const hasRoute = useCallback<HasRoute>(parts => latestAnswer.current(parts), []);
+  const holdsRoute = useCallback((hash: string) => holdsRouteFor(hash, slot, hasRoute), [slot, hasRoute]);
+  const hasRendered = useCallback(() => location.hasRendered(segment), [location, segment]);
+  const isUrlReady = useUrlWait({ holdsRoute, hasRendered, knowsRoutes, table });
+  const ready = knowsRoutes && isUrlReady;
+  const parts = useOwnedSegment(location, segment, slot.mode === 'virtual', hasRoute) ?? EMPTY_PARTS;
+  const matched = useMemo(() => router.parse(parts), [router, parts]);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
     if (!ready || matched !== undefined) {
       return undefined;
@@ -184,11 +182,10 @@ export function useRouterScope<const Routes extends RouteTable>(
   const scope = useMemo(
     () =>
       createRoutingScope<Routes>({
-        routing,
-        path,
+        slot,
         router: { route: current?.name, params: current?.params ?? EMPTY_PARAMS, go: router.write, table },
       }),
-    [routing, path, current, router, table],
+    [slot, current, router, table],
   );
 
   useEffect(() => {
@@ -197,8 +194,11 @@ export function useRouterScope<const Routes extends RouteTable>(
     }
   }, [parts, fallback, location, table]);
 
-  return useMemo(
-    () => ({ route: current?.name, params: current?.params ?? EMPTY_PARAMS, go: router.go, scope }),
+  return useMemo<PendingRouterScope<Routes>>(
+    () =>
+      current === undefined
+        ? { route: undefined, params: EMPTY_PARAMS, go: router.go, scope }
+        : { route: current.name, params: current.params, go: router.go, scope },
     [router, scope, current],
   );
 }
@@ -234,13 +234,8 @@ export function useRemoveQueryParams(): (names: ReadonlyArray<string>) => void {
     names => {
       navigateTo(
         from => {
-          const params = new URLSearchParams(from.search);
-          const present = names.filter(name => params.has(name));
-          if (present.length === 0) {
-            return undefined;
-          }
-          present.forEach(name => params.delete(name));
-          return urlOf({ ...from, search: params.toString() });
+          const search = names.reduce((body, name) => writePair(body, name, undefined), from.search);
+          return search === from.search ? undefined : urlOf({ ...from, search });
         },
         true,
         replace,
@@ -264,24 +259,17 @@ export interface ReturnUrl<Routes extends RouteTable> {
   <Name extends RouteName<Routes>>(name: Name, ...args: RouteArgs<Routes[Name], ReturnUrlOptions>): string;
 }
 
-function returnCodec(
-  { routing, path = '/' }: MosaicLocationOptions,
-  { queryPrefix, hashPrefix, linkPrefix }: RoutingConfig,
-): SegmentCodec {
-  return routing === 'virtual'
-    ? createLinkCodec(linkPrefix, path)
-    : createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix });
-}
-
 export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUrl<Routes> {
   const scope = useInheritedScope();
-  const config = useRoutingConfig();
-  const routing = scope?.routing;
-  const path = scope?.path;
+  const { queryParam } = useRoutingConfig();
+  const slot = scope?.slot;
   const router = scope?.router;
   const codec = useMemo(
-    () => (routing === undefined ? undefined : returnCodec({ routing, path }, config)),
-    [routing, path, config],
+    () =>
+      slot === undefined
+        ? undefined
+        : createSegmentCodec({ ...slot, mode: slot.mode === 'virtual' ? 'hash' : slot.mode }, queryParam),
+    [slot, queryParam],
   );
 
   return useMemo<ReturnUrl<Routes>>(
@@ -302,12 +290,9 @@ export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUr
         if (query === undefined) {
           return `${window.location.origin}${urlOf(url)}`;
         }
-        const search =
-          routing === 'path'
-            ? query.toString()
-            : withReturnParams(url.search, query, [LINK_PREFIX, config.linkPrefix, config.queryPrefix]);
+        const search = slot?.mode === 'path' ? query.toString() : withReturnParams(url.search, query);
         return `${window.location.origin}${urlOf({ ...url, search })}`;
       },
-    [codec, router, routing, config],
+    [codec, router, slot],
   );
 }

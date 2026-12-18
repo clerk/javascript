@@ -17,13 +17,13 @@ export interface MosaicProfile {
    */
   combined?: boolean;
   /**
-   * Options for the user profile, whichever component opens or mounts it. `routing` and `path`
+   * Options for the user profile, whichever component opens or mounts it. `routing`, `path` and `routingKey`
    * apply only when the profile is mounted on a page.
    */
   userProfileProps?: ProfileUserProps;
   /**
    * Options for the Organization profile, or the Organization's pages in a combined profile,
-   * whichever component opens or mounts it. `routing` and `path` apply only when the Organization
+   * whichever component opens or mounts it. `routing`, `path` and `routingKey` apply only when the Organization
    * profile is mounted on a page on its own. A combined profile takes them from `userProfileProps`.
    */
   organizationProfileProps?: ProfileOrganizationProps;
@@ -56,10 +56,10 @@ export interface ProfilePages<PageId extends string> {
 export interface ProfileUserProps
   extends
     ProfilePages<UserProfilePageId>,
-    Pick<UserProfileProps, 'additionalOAuthScopes' | 'apiKeysProps' | 'path' | 'routing'> {}
+    Pick<UserProfileProps, 'additionalOAuthScopes' | 'apiKeysProps' | 'path' | 'routing' | 'routingKey'> {}
 
 /** Options for the underlying `<OrganizationProfile />` component. */
 export interface ProfileOrganizationProps
   extends
     ProfilePages<OrganizationProfilePageId>,
-    Pick<OrganizationProfileProps, 'afterLeaveOrganizationUrl' | 'apiKeysProps' | 'path' | 'routing'> {}
+    Pick<OrganizationProfileProps, 'afterLeaveOrganizationUrl' | 'apiKeysProps' | 'path' | 'routing' | 'routingKey'> {}

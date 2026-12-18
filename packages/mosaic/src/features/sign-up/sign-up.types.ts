@@ -6,7 +6,7 @@ import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { CardElevationProps } from '../../components/card';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing';
 import type { AuthFlowSubmitEvent, AuthFlowValues } from '../auth-flow/auth-flow.types';
 import type {
   SignUpCreateResult,
@@ -160,7 +160,7 @@ export interface SignUpViewProps {
   taskChooseOrganization?: ReactNode;
 }
 
-export interface SignUpProps extends CardElevationProps {
+export interface SignUpOptions extends CardElevationProps {
   /**
    * Full URL or path to navigate to after the user signs up. Takes precedence over every other redirect
    * setting, including `redirect_url` in the page URL, except a `sign_up_force_redirect_url` query parameter.
@@ -212,12 +212,23 @@ export interface SignUpProps extends CardElevationProps {
    */
   routing?: Extract<RoutingMode, 'virtual' | 'path'>;
   /**
-   * The URL path the sign-up's screens sit under when `routing` is `'path'`, such as `/sign-up` for
-   * `/sign-up/verify-email-address`.
-   *
-   * @default '/sign-up'
+   * The path of the page the sign-up is on, such as `/sign-up`. Its steps are added after it, as in
+   * `/sign-up/verify-email-address`, so this tells Clerk which part of the URL is yours and which part
+   * is the step. Required with path routing. The other routing modes don't use it.
    */
   path?: string;
+  /**
+   * A name that tells this component apart from others on the page. You only need it when the page also
+   * has another Clerk component with its own pages or steps, such as `<UserProfile />` or
+   * `<OrganizationProfile />`. Only one of them can be without a key, and no two can share one.
+   *
+   * The same goes for virtual routing. The URL doesn't show the open step there, but some actions leave
+   * your app and come back, such as signing up with a social account. The key makes sure the user comes
+   * back to the right component.
+   *
+   * Path routing doesn't use it.
+   */
+  routingKey?: string;
   /** Rendered while Clerk loads. */
   fallback?: ReactNode;
   /**
@@ -239,3 +250,5 @@ export interface SignUpProps extends CardElevationProps {
    */
   showOptionalFields?: boolean;
 }
+
+export type SignUpProps = SignUpOptions & ({ routing?: 'virtual' } | { routing: 'path'; path: string });

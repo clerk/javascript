@@ -2,8 +2,7 @@
 
 import { UserProfile } from '@clerk/mosaic/features/user-profile/user-profile';
 import { MosaicProvider } from '@clerk/mosaic/mosaic-provider';
-import type { RoutingOptions } from '@clerk/mosaic/routing/router-adapter';
-import type { RoutingMode } from '@clerk/mosaic/routing/use-mosaic-location';
+import type { RoutingMode, RoutingOptions } from '@clerk/mosaic/routing';
 import { useUser } from '@clerk/nextjs';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';

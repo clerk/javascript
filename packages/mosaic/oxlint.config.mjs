@@ -25,6 +25,8 @@ const restrictedImports = {
 };
 const chartInternalMessage =
   'The chart selection engine is for chart-type hooks. Import it only from a chart-type folder under src/primitives/chart/, such as chart/bars/.';
+const routingInternalMessage =
+  'Import routing from src/routing, its index file. Everything else in the folder is internal. If what you need is missing, stop and ask before exporting it.';
 const SHARED = ['primitives', 'icons', 'machine', 'utils', 'hooks', 'styles', 'components', 'localization', 'root'];
 const FLOW_UI = { file: { categories: { anyOf: ['view', 'controller'] } } };
 const CLERK_DATA_HOOKS = [
@@ -500,6 +502,23 @@ export default defineConfig({
                 group: ['**/chart/internal', '**/chart/internal/*'],
                 message: chartInternalMessage,
               },
+              { group: ['**/routing/*'], message: routingInternalMessage },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/modals/**/*'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            ...restrictedImports,
+            patterns: [
+              ...restrictedImports.patterns,
+              { group: ['**/routing/*', '!**/routing/modals'], message: routingInternalMessage },
             ],
           },
         ],

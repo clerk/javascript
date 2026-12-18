@@ -11,7 +11,7 @@ import { useEnforceCatchAllRoute } from './hooks/useEnforceCatchAllRoute';
  * Everything `<SignUp />` takes: where its screens live, what the form starts with, what the new user carries, and
  * where the user goes next.
  */
-export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'> {
+export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path' | 'routingKey'> {
   /**
    * Where the sign-up keeps the screen that is open. `path` puts it in the URL's pathname, and it is the only mode
    * for now. Path routing supports the App Router without a `basePath`. The Pages Router and a `basePath` aren't
@@ -21,8 +21,9 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
    */
   routing?: 'path';
   /**
-   * The route the sign-up's screens are nested under, such as `/sign-up` for `/sign-up/verify-email-address`. It is
-   * required with path routing, and it must be the route `<SignUp />` renders on.
+   * The path of the page the sign-up is on, such as `/sign-up`. Its steps are added after it, as in
+   * `/sign-up/verify-email-address`, so this tells Clerk which part of the URL is yours and which part is the step.
+   * Required with path routing.
    */
   path: string;
 }

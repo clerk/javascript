@@ -1,9 +1,8 @@
-import type { SegmentParts } from '../../routing/location';
-import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
-import { useRouterScope } from '../../routing/use-router';
+import type { SegmentParts, SlotOptions } from '../../routing';
+import { useRouterScope } from '../../routing';
 import { pageSegment } from './profile-pages.layout';
 
-export interface ProfilePagesOptions extends MosaicLocationOptions {
+export interface ProfilePagesOptions extends SlotOptions {
   notFound?: (parts: SegmentParts) => string | undefined;
 }
 

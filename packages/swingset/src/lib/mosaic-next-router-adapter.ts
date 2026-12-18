@@ -12,8 +12,9 @@
  *   round trip `router.push` would make. Under a `basePath`, path routing needs it in both places Next
  *   leaves it out: `usePathname: () => basePath + usePathname()` here and in the component's `path`.
  * - Mosaic's own reads of both hooks, for links and modals, sit inside `<Suspense>` boundaries it
- *   renders itself. A component calls `useSearchParams` as it renders only in `query` mode, and
- *   `usePathname` only in `path` mode; the hash is read from `window`. In a statically rendered route,
+ *   renders itself. On the server a component calls `useSearchParams` as it renders only in `query`
+ *   mode, and `usePathname` only in `path` mode; the hash is read from `window`. `SignUp` and
+ *   `Waitlist` call `useSearchParams` too, but only in the browser. In a statically rendered route,
  *   `useSearchParams` opts the tree up to the nearest `<Suspense>` boundary into client rendering, and
  *   with Cache Components so does `usePathname` on a dynamic segment, so such a component needs one.
  */
