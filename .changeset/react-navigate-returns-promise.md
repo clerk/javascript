@@ -1,5 +1,5 @@
 ---
-'@clerk/react': patch
+'@clerk/react': major
 ---
 
 **Breaking:** `clerk.navigate()` from `useClerk()` now returns your router's promise. Before, it always returned `undefined`.
