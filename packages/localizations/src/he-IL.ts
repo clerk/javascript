@@ -1842,6 +1842,8 @@ export const heIL: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1961,6 +1963,8 @@ export const heIL: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2085,6 +2089,7 @@ export const heIL: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2429,6 +2434,7 @@ export const heIL: LocalizationResource = {
         inputLabel__unableToScan1: 'וודא שסיסמאות מבוססות-זמן או חד-פעמיות מופעלות, ואז סיים לחבר את החשבון שלך.',
         inputLabel__unableToScan2:
           'לחלופין, אם האותנטיקטור שלך תומך בכתובת URI של TOTP, תוכל גם להעתיק את הכתובת המלאה.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'קודי האימות מהאותנטיקטור הזה לא יהיו נדרשים יותר בעת ההתחברות.',

@@ -69,7 +69,7 @@ Chrome that stays across steps goes under the surface, outside the flow. A step'
 
 - `Card.Description` holds text that describes the card, and may hold an inline link or an extra line such as the identity preview or a "Didn't receive a link? Resend" line. On a centered card the header centers every line in it.
 - `Card.Content` does not follow the card's `align`. A prompt that links elsewhere, such as "Don't have any of these? Get help" or "Already have an account? Sign in", goes in `Card.Footer`, which does. The footer gives its `Text` the size and color, and its link `Button` stays inline (`verification-method-picker.tsx`).
-- A screen's buttons go in `Card.Actions`. A `relaxed` card, like sign-in and sign-up, stacks them in a column with the primary first; a default card, like reverification, sets them in a row with the primary last. Every secondary, "Back" included, is `variant='outline'` and `color='neutral'`. A block rendered in both reads `useCardActionsLayout()` to order its buttons (`verification-code.tsx`). A link phrased as a question, such as "Can't use SSO?", is a prompt and goes in `Card.Footer`. Content holds no button that leaves the screen.
+- A screen's buttons go in `Card.Actions`. A `relaxed` card, like sign-in and sign-up, stacks them in a column with the primary first; a default card, like reverification, sets them in a row with the primary last. Every secondary, "Back" included, is `variant='outline'` and `color='neutral'`. A block rendered in both reads `actionsLayout` from `InternalCardContext` to order its buttons (`verification-code.tsx`). A link phrased as a question, such as "Can't use SSO?", is a prompt and goes in `Card.Footer`. Content holds no button that leaves the screen.
 - A field, a list or a copyable value goes in `Card.Content`, never in the header.
 
 ## Forms on a card
@@ -92,6 +92,8 @@ To add copy for a new section, step or dialog:
 1. Put the strings in the `*.messages.ts` next to the view that renders them. Name each key for what the string is (`label`, `resend`, `confirm`), not where it sits in the markup.
 2. Mount the object in `src/localization/registry.ts` under the public component the user sees it in (see the key tree below).
 3. Read it inside the component that renders it, with `useMessages` and the root: `const m = useMessages('userProfile').mfa;`. A module-level helper takes the messages as a parameter rather than importing them.
+
+New message catalogs belong in `src/features/`, never in `components/` or `blocks/`. Shared controls accept resolved copy through props and retain standalone English fallbacks. Existing non-feature catalogs predate this boundary; do not add more.
 
 A block shared by several features (`blocks/verification`) does not read a feature's messages. It takes its copy as a `messages` prop, and the step that renders it reads the feature's messages and passes them in. Copy that branches on step data, such as a code step's title by purpose and channel, is a pure helper in the feature's `*.utils.ts` with a test.
 

@@ -13,18 +13,20 @@ import {
   type ChartYLineProps as PrimitiveChartYLineProps,
   type ChartYTickProps as PrimitiveChartYTickProps,
 } from '../../primitives/chart';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
-import { partStyles } from './chart-parts.styles';
-import { type ChartAxis, usePlotStyle } from './internal/chart-style';
+import { cursorStyles, partStyles, yLineStyles } from './chart-parts.styles';
+import { zoomStyles } from './chart-zoom.styles';
+import { type ChartAxis, ChartPlotContext, type ChartType } from './internal/chart-style';
 
 type Styled<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
 
 /** Reserves an axis gutter beside the plot while the axis is mounted. */
-function useAxisGutter(axis: ChartAxis, part: string) {
-  const context = usePlotStyle(part);
+function useAxisGutter(axis: ChartAxis) {
+  const context = useRequiredContext(ChartPlotContext, 'Plot');
   const { registerAxis } = context;
   React.useLayoutEffect(() => registerAxis(axis), [axis, registerAxis]);
   return context;
@@ -32,12 +34,12 @@ function useAxisGutter(axis: ChartAxis, part: string) {
 
 export type ChartGridProps = Styled<PrimitiveChartGridProps>;
 
-/** Dotted lines at the Y ticks, below the bars. Children replace the lines. */
+/** Dotted lines at the Y ticks, below the marks. Children replace the lines. */
 export const ChartGrid = React.forwardRef<SVGSVGElement, ChartGridProps>(function ChartGrid(
   { children, xstyle, ...rest },
   ref,
 ) {
-  usePlotStyle('Grid');
+  useRequiredContext(ChartPlotContext, 'Plot');
   return (
     <Primitive.Grid
       ref={ref}
@@ -58,15 +60,16 @@ export const ChartGrid = React.forwardRef<SVGSVGElement, ChartGridProps>(functio
 
 export type ChartYLineProps = Styled<PrimitiveChartYLineProps>;
 
-/** A solid line at a Y value, such as the zero line inside `BarChart.Bars`. */
+/** A solid line at a Y value, such as the zero line inside `BarChart.Bars` or `LineChart.Lines`. */
 export const ChartYLine = React.forwardRef<SVGLineElement, ChartYLineProps>(function ChartYLine(
   { xstyle, ...rest },
   ref,
 ) {
+  const { style } = useRequiredContext(ChartPlotContext, 'Plot');
   return (
     <Primitive.YLine
       ref={ref}
-      {...mergeStyleProps(themeProps('chart-y-line'), stylex.props(partStyles.yLine, xstyle), rest)}
+      {...mergeStyleProps(themeProps('chart-y-line'), stylex.props(yLineStyles[style.type], xstyle), rest)}
     />
   );
 });
@@ -95,7 +98,7 @@ export const ChartYAxis = React.forwardRef<SVGSVGElement, ChartYAxisProps>(funct
   { format, children, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useAxisGutter('y', 'YAxis');
+  const { style } = useAxisGutter('y');
   const formatValue = style.format.value;
   const formatTick = React.useCallback((value: number) => formatValue(value, 'axis'), [formatValue]);
   return (
@@ -139,7 +142,7 @@ export const ChartXAxis = React.forwardRef<SVGSVGElement, ChartXAxisProps>(funct
   { format, children, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useAxisGutter('x', 'XAxis');
+  const { style } = useAxisGutter('x');
   const formatCategory = style.format.category;
   const formatTick = React.useCallback((key: string) => formatCategory(key, 'axis'), [formatCategory]);
   return (
@@ -160,14 +163,17 @@ export const ChartXAxis = React.forwardRef<SVGSVGElement, ChartXAxisProps>(funct
   );
 });
 
-/** The hover band behind the bars. */
-function ChartCursor() {
-  return <Primitive.Cursor {...mergeStyleProps(themeProps('chart-cursor'), stylex.props(partStyles.cursor))} />;
+/** Shows the selected period behind the marks: a band for bars, a rule for lines. */
+function ChartCursor({ type }: Readonly<{ type: ChartType }>) {
+  return <Primitive.Cursor {...mergeStyleProps(themeProps('chart-cursor'), stylex.props(cursorStyles[type]))} />;
 }
+
+/** A bar ends where it is painted. A point needs room for its dot and the line around it. */
+const TOOLTIP_OFFSET: Readonly<Record<ChartType, number>> = { bar: 4, line: 12 };
 
 export type ChartTooltipProps = Styled<Omit<PrimitiveChartTooltipProps, 'children'>> & {
   /**
-   * Draws the hover band behind the bars.
+   * Draws the hover band behind the bars, or the rule behind the lines.
    *
    * @default true
    */
@@ -175,27 +181,34 @@ export type ChartTooltipProps = Styled<Omit<PrimitiveChartTooltipProps, 'childre
 };
 
 /**
- * Pointer and keyboard selection, the hover band and the tooltip, which shows what the chart's
+ * Pointer and keyboard selection, the hover band or rule and the tooltip, which shows what the chart's
  * `tooltip` prop renders. Leave it out for a chart that takes no focus.
  */
 export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(function ChartTooltip(
   { cursor = true, xstyle, ...rest },
   ref,
 ) {
-  const { style } = usePlotStyle('Tooltip');
+  const { style, chart, disabled } = useRequiredContext(ChartPlotContext, 'Plot');
+  const brush = chart.brush;
   return (
     <Primitive.Selection
       {...mergeStyleProps(
         themeProps('chart-selection'),
-        stylex.props(partStyles.selection, focusOutline.within, style.activatable && partStyles.activatable),
+        stylex.props(
+          partStyles.selection,
+          focusOutline.within,
+          style.activatable && partStyles.activatable,
+          !disabled && chart.zoom && chart.categories.length > 2 && zoomStyles.selectable,
+        ),
       )}
     >
-      {cursor ? <ChartCursor /> : null}
+      {cursor && !brush ? <ChartCursor type={style.type} /> : null}
       <Primitive.Tooltip
         ref={ref}
+        sideOffset={TOOLTIP_OFFSET[style.type]}
         {...mergeStyleProps(themeProps('chart-tooltip'), stylex.props(reset.base, partStyles.tooltip, xstyle), rest)}
       >
-        {() => style.tooltip}
+        {() => (brush ? null : style.tooltip)}
       </Primitive.Tooltip>
     </Primitive.Selection>
   );

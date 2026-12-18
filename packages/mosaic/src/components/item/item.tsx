@@ -9,7 +9,8 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
-import { useOptionalFieldContext, useRegisterFieldPartId } from '../field/field.context';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
+import { FieldContext, useRegisterFieldPartId } from '../field/field.context';
 import * as slots from './item.styles';
 
 export type ItemProps = MosaicComponentProps<'div'>;
@@ -21,7 +22,7 @@ export type ItemProps = MosaicComponentProps<'div'>;
  *
  * @example
  * <Item.Root render={({ children, ...props }) => <a {...props} href='/org'>{children}</a>}>
- *   <Item.Media><Avatar.Root size='fit'>…</Avatar.Root></Item.Media>
+ *   <Item.Media><Avatar.Root>…</Avatar.Root></Item.Media>
  *   <Item.Content><Item.Label>Clerk</Item.Label></Item.Content>
  * </Item.Root>
  */
@@ -47,7 +48,7 @@ const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(func
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'div',
     render,
     ref,
@@ -55,6 +56,8 @@ const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(func
       ...mergeStyleProps(themeProps('item-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
     },
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 /** Vertical stack (label + description) that grows to fill the row between media and actions. */
@@ -95,7 +98,7 @@ const Label = React.forwardRef<HTMLDivElement, ItemLabelProps>(function MosaicIt
   { variant = DEFAULT_LABEL_VARIANT, render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-item-${generatedId}-label` : undefined);
   useRegisterFieldPartId(id, context?.setLabelIds);
@@ -119,7 +122,7 @@ const Description = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>
   { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-item-${generatedId}-description` : undefined);
   useRegisterFieldPartId(id, context?.setMessageIds);

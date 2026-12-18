@@ -48,7 +48,6 @@ export function TaskChooseOrganizationSkeletonSteps({
                   <RowAvatar
                     name={name}
                     shape='square'
-                    size='fit'
                   />
                 </Item.Media>
               </Skeleton>

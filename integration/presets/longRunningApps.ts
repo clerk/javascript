@@ -47,6 +47,8 @@ export const createLongRunningApps = () => {
      * NextJS apps - Mosaic
      */
     { id: 'next.appRouterMosaic.withEmailCodes', config: next.appRouterMosaic, env: envs.withEmailCodes },
+    { id: 'next.appRouterMosaic.withCustomRoles', config: next.appRouterMosaic, env: envs.withCustomRoles },
+    { id: 'next.appRouterMosaic.withLegalConsent', config: next.appRouterMosaic, env: envs.withLegalConsent },
 
     /**
      * NextJS apps - cache components

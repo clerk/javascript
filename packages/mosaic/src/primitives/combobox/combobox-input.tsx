@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../utils/context';
+import { ComboboxContext } from './combobox-context';
 
 export type ComboboxInputProps = ComponentProps<'input'>;
 
@@ -13,13 +14,14 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     open,
     inputValue,
     activeIndex,
+    activeId,
     refs,
     getReferenceProps,
     handleInputChange,
     handleSelect,
     labelsRef,
     valuesByIndexRef,
-  } = useComboboxContext();
+  } = useRequiredContext(ComboboxContext, 'Combobox.Root');
 
   const state = { open };
 
@@ -41,6 +43,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         }
       },
     }),
+    'aria-activedescendant': open ? activeId : undefined,
   };
 
   return useRender({

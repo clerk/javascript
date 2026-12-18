@@ -33,21 +33,22 @@ export function Default() {
       inputValue={inputValue}
       onInputValueChange={setInputValue}
     >
-      <Autocomplete.Input placeholder='Search fruits…' />
+      <Autocomplete.Input
+        aria-label='Search fruits'
+        placeholder='Search fruits…'
+      />
       <Autocomplete.Portal>
         <Autocomplete.Positioner>
           <Autocomplete.Popup>
-            <Autocomplete.List>
-              {filtered.map(fruit => (
-                <Autocomplete.Option
-                  key={fruit}
-                  value={fruit}
-                  label={fruit}
-                >
-                  {fruit}
-                </Autocomplete.Option>
-              ))}
-            </Autocomplete.List>
+            {filtered.map(fruit => (
+              <Autocomplete.Option
+                key={fruit}
+                value={fruit}
+                label={fruit}
+              >
+                {fruit}
+              </Autocomplete.Option>
+            ))}
           </Autocomplete.Popup>
         </Autocomplete.Positioner>
       </Autocomplete.Portal>

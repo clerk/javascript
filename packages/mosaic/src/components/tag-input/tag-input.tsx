@@ -41,6 +41,7 @@ export interface TagInputProps
   removeLabel?: (value: string) => string;
 }
 
+// eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
 const defaultRemoveLabel = (value: string) => `Remove ${value}`;
 
 type LayoutItemProps = ReturnType<typeof useLayoutAnimation>['itemProps'];

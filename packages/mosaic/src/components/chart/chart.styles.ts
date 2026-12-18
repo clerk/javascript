@@ -40,12 +40,14 @@ export const swatchStyles = stylex.create({
     flexShrink: 0,
   },
   square: {
+    // eslint-disable-next-line mosaic/use-style-tokens -- Small legend marks need radii below the control radius scale to preserve their shapes.
     borderRadius: '2px',
     backgroundColor: swatchColor,
     height: '0.625rem',
     width: '0.625rem',
   },
   line: {
+    // eslint-disable-next-line mosaic/use-style-tokens -- Small legend marks need radii below the control radius scale to preserve their shapes.
     borderRadius: '1px',
     backgroundColor: swatchColor,
     height: '0.875rem',
@@ -69,6 +71,9 @@ export const tooltipContentStyles = stylex.create({
     flexDirection: 'column',
     fontSize: typeScaleVars['--cl-text-sm-size'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
+  },
+  // Keeps labels and values apart. A heading alone takes its own width, so it fits beside a point on a narrow chart.
+  withBody: {
     minWidth: '10rem',
   },
   heading: {

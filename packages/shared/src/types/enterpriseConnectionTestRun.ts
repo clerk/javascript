@@ -10,6 +10,7 @@ export interface EnterpriseConnectionTestRunInitResource {
   url: string;
 }
 
+/** @inline */
 export type EnterpriseConnectionTestRunStatus = 'pending' | 'success' | 'failed';
 
 export interface EnterpriseConnectionTestRunParsedUserInfoJSON {

@@ -3,9 +3,10 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { useFlowStepActive } from '../../primitives/flow/flow-step-context';
+import { FlowStepContext } from '../../primitives/flow/flow-step-context';
 import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
+import { Provider, useContextProps } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -14,18 +15,20 @@ import { hasMessage, useHeldMessage } from '../../utils/feedback';
 import type { BannerRootProps } from '../banner';
 import { Banner } from '../banner';
 import { Branding } from '../branding';
-import { ButtonContext } from '../button/button.context';
-import type { DialogContextValue } from '../dialog';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
 import { InputContext } from '../input';
+import { InputGroupContext } from '../input-group';
 import { ProviderButtonGroupContext } from '../provider-button/provider-button-group.context';
+import { scrollAreaViewport } from '../scroll-area';
 import type { TextProps } from '../text';
 import { TextContext } from '../text';
+import { CardContext, InternalCardContext } from './card.context';
 import { cardMediaMarker } from './card.markers.stylex';
 import * as slots from './card.styles';
 
-type CardElevation = 'card' | 'flush' | 'overlay';
+export type CardElevation = 'card' | 'flush' | 'overlay';
 
 export type CardSize = keyof typeof slots.sizes;
 
@@ -43,20 +46,6 @@ const FOOTER_BUTTON_DEFAULTS: Record<CardDensity, { size?: 'lg'; fullWidth: true
   relaxed: { size: 'lg', fullWidth: true },
 };
 
-// The enclosing card and the dialog it was rendered in. Context crosses portals, so a card in a
-// dialog opened from inside another card is still the dialog's outermost one.
-interface CardContextValue {
-  elevation: CardElevation;
-  align: CardAlign;
-  density: CardDensity;
-  size: CardSize;
-  actionsLayout: CardActionsLayout;
-  dialog: DialogContextValue | null;
-  hasCloseButton: boolean;
-}
-
-export const CardContext = React.createContext<CardContextValue | null>(null);
-
 function CardBranding({ flush }: { flush: boolean }) {
   return (
     <div {...stylex.props(reset.base, slots.branding.base)}>
@@ -65,6 +54,15 @@ function CardBranding({ flush }: { flush: boolean }) {
       </div>
     </div>
   );
+}
+
+export interface CardElevationProps {
+  /**
+   * `card` draws the border and shadow. `flush` removes them so the component blends into the page.
+   *
+   * @default 'card'
+   */
+  elevation?: Exclude<CardElevation, 'overlay'>;
 }
 
 export interface CardProps extends MosaicComponentProps<'div'> {
@@ -85,8 +83,8 @@ export interface CardProps extends MosaicComponentProps<'div'> {
   renderBranding?: boolean;
 }
 
-const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
-  {
+const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(rawProps, ref) {
+  const {
     elevation: elevationProp,
     size = 'md',
     density = 'default',
@@ -96,20 +94,19 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
     xstyle,
     children,
     ...rest
-  },
-  ref,
-) {
+  } = useContextProps(rawProps, CardContext);
   const align = density === 'relaxed' ? 'center' : alignProp;
   const dialog = React.useContext(DialogContext);
   const elevation = elevationProp ?? (isInDialog(dialog) ? 'overlay' : DEFAULT_ELEVATION);
-  const enclosing = React.useContext(CardContext);
+  const enclosing = React.useContext(InternalCardContext);
   const isOutermostInDialog = enclosing === null || enclosing.dialog !== dialog;
   const isSurface = isOutermostInDialog && elevation !== 'flush';
+  const fixedHeight = isOutermostInDialog && !!dialog?.fixedHeight;
   const hasCloseButton = isOutermostInDialog && isInDialog(dialog) && dialog.showCloseButton;
   const actionsLayout: CardActionsLayout = size === 'lg' ? 'row-end' : density === 'relaxed' ? 'column' : 'row';
   const context = React.useMemo(
-    () => ({ elevation, align, density, size, actionsLayout, dialog, hasCloseButton }),
-    [elevation, align, density, size, actionsLayout, dialog, hasCloseButton],
+    () => ({ elevation, align, density, size, actionsLayout, dialog, hasCloseButton, fixedHeight }),
+    [elevation, align, density, size, actionsLayout, dialog, hasCloseButton, fixedHeight],
   );
   const controlDefaults = CONTROL_DEFAULTS[density];
   const element = useRender({
@@ -129,6 +126,7 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
           elevation === 'flush' && slots.flushInset.root,
           !renderBranding && slots.root.end,
           isSurface && slots.surface.root,
+          fixedHeight && slots.root.fixedHeight,
           xstyle,
         ),
         rest,
@@ -144,13 +142,19 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
   });
 
   return (
-    <CardContext.Provider value={context}>
-      <InputContext.Provider value={controlDefaults}>
-        <ButtonContext.Provider value={controlDefaults}>
-          <ProviderButtonGroupContext.Provider value={controlDefaults}>{element}</ProviderButtonGroupContext.Provider>
-        </ButtonContext.Provider>
-      </InputContext.Provider>
-    </CardContext.Provider>
+    <Provider
+      values={[
+        [InternalCardContext, context],
+        [CardContext, null],
+        [InputContext, controlDefaults],
+        [InputGroupContext, controlDefaults],
+        [ButtonContext, controlDefaults],
+        [InternalButtonContext, null],
+        [ProviderButtonGroupContext, controlDefaults],
+      ]}
+    >
+      {element}
+    </Provider>
   );
 });
 
@@ -158,7 +162,7 @@ const Header = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fun
   { render, xstyle, children, ...rest },
   ref,
 ) {
-  const card = React.useContext(CardContext);
+  const card = React.useContext(InternalCardContext);
   const align = card?.align ?? 'start';
   const besideCloseButton = card?.hasCloseButton ?? false;
   return useRender({
@@ -217,9 +221,9 @@ const Title = React.forwardRef<HTMLHeadingElement, MosaicComponentProps<'h2'>>(f
   { render, xstyle, ...rest },
   ref,
 ) {
-  const density = React.useContext(CardContext)?.density ?? 'default';
+  const density = React.useContext(InternalCardContext)?.density ?? 'default';
   const dialog = React.useContext(DialogContext);
-  const stepActive = useFlowStepActive();
+  const stepActive = React.useContext(FlowStepContext).active;
   return useRender({
     defaultTagName: 'h2',
     render,
@@ -243,7 +247,7 @@ const Description = React.forwardRef<HTMLParagraphElement, MosaicComponentProps<
   ref,
 ) {
   const dialog = React.useContext(DialogContext);
-  const stepActive = useFlowStepActive();
+  const stepActive = React.useContext(FlowStepContext).active;
   return useRender({
     defaultTagName: 'p',
     render,
@@ -305,12 +309,22 @@ const Content = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fu
   { render, xstyle, ...rest },
   ref,
 ) {
+  const fixedHeight = React.useContext(InternalCardContext)?.fixedHeight;
   return useRender({
     defaultTagName: 'div',
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('card-content'), stylex.props(reset.base, slots.content.base, xstyle), rest),
+      ...mergeStyleProps(
+        themeProps('card-content'),
+        stylex.props(
+          reset.base,
+          slots.content.base,
+          fixedHeight && [...scrollAreaViewport(), slots.content.scroll],
+          xstyle,
+        ),
+        rest,
+      ),
     },
   });
 });
@@ -323,15 +337,17 @@ export interface CardActionsProps extends MosaicComponentProps<'div'> {
    * @default 'row', 'column' in a `relaxed` card, or 'row-end' in a `lg` card
    */
   layout?: CardActionsLayout;
+  showDivider?: boolean;
 }
 
 const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function CardActions(
-  { layout: layoutProp, render, xstyle, ...rest },
+  { layout: layoutProp, showDivider: showDividerProp, render, xstyle, ...rest },
   ref,
 ) {
-  const card = React.useContext(CardContext);
+  const card = React.useContext(InternalCardContext);
   const density = card?.density ?? 'default';
   const layout = layoutProp ?? card?.actionsLayout ?? 'row';
+  const showDivider = showDividerProp ?? card?.fixedHeight ?? false;
   const fullWidth = layout !== 'row-end';
   const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
   const element = useRender({
@@ -340,21 +356,37 @@ const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function Card
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('card-actions', { layout }),
-        stylex.props(reset.base, slots.actions.base, slots.actionsLayout[layout], xstyle),
+        themeProps('card-actions', { layout, divider: showDivider }),
+        stylex.props(
+          reset.base,
+          slots.actions.base,
+          slots.actionsLayout[layout],
+          showDivider && slots.actions.divider,
+          card?.fixedHeight && slots.actions.pinned,
+          xstyle,
+        ),
         rest,
       ),
     },
   });
 
-  return <ButtonContext.Provider value={buttonDefaults}>{element}</ButtonContext.Provider>;
+  return (
+    <Provider
+      values={[
+        [ButtonContext, buttonDefaults],
+        [InternalButtonContext, null],
+      ]}
+    >
+      {element}
+    </Provider>
+  );
 });
 
 const Footer = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function CardFooter(
   { render, xstyle, ...rest },
   ref,
 ) {
-  const card = React.useContext(CardContext);
+  const card = React.useContext(InternalCardContext);
   const elevation = card?.elevation ?? DEFAULT_ELEVATION;
   const align = card?.align ?? 'start';
   const buttonDefaults = FOOTER_BUTTON_DEFAULTS[card?.density ?? 'default'];
@@ -372,9 +404,15 @@ const Footer = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fun
   });
 
   return (
-    <ButtonContext.Provider value={buttonDefaults}>
-      <TextContext.Provider value={FOOTER_TEXT_DEFAULTS}>{element}</TextContext.Provider>
-    </ButtonContext.Provider>
+    <Provider
+      values={[
+        [ButtonContext, buttonDefaults],
+        [InternalButtonContext, null],
+        [TextContext, FOOTER_TEXT_DEFAULTS],
+      ]}
+    >
+      {element}
+    </Provider>
   );
 });
 

@@ -20,12 +20,12 @@ export const meta: StoryMeta = {
     _variants: {
       status: { neutral: {}, success: {}, error: {} },
       size: { sm: {}, md: {} },
-      length: { 6: {}, 8: {} },
+      maxLength: { 6: {}, 8: {} },
     },
     _defaultVariants: {
       status: 'neutral',
       size: 'md',
-      length: '6',
+      maxLength: '6',
     },
   },
 };
@@ -52,19 +52,19 @@ function knobsAsProps(props: Record<string, unknown>) {
 }
 
 export function Default(props: Record<string, unknown>) {
-  const { length: lengthKnob, ...rest } = knobsAsProps(props);
-  const length = Number(lengthKnob ?? 6);
+  const { maxLength: lengthKnob, ...rest } = knobsAsProps(props);
+  const maxLength = Number(lengthKnob ?? 6);
   return (
     <CodePlayground
-      key={length}
+      key={maxLength}
       {...rest}
-      length={length}
+      maxLength={maxLength}
     />
   );
 }
 
-function CodePlayground({ status: statusKnob, length, ...rest }: OtpProps) {
-  const correctCode = CORRECT_DIGITS.slice(0, length);
+function CodePlayground({ status: statusKnob, maxLength, ...rest }: OtpProps) {
+  const correctCode = CORRECT_DIGITS.slice(0, maxLength);
   const [value, setValue] = useState('');
   const [result, setResult] = useState<OtpStatus>('neutral');
   const status = statusKnob && statusKnob !== 'neutral' ? statusKnob : result;
@@ -76,8 +76,8 @@ function CodePlayground({ status: statusKnob, length, ...rest }: OtpProps) {
     >
       <Otp
         {...rest}
-        length={length}
-        groupSize={length === 8 ? 4 : undefined}
+        maxLength={maxLength}
+        groupSize={maxLength === 8 ? 4 : undefined}
         aria-label='Verification code'
         value={value}
         status={status}
@@ -167,9 +167,9 @@ export function DeviceCode() {
     <Field.Root xstyle={styles.stack}>
       <Field.Label>Device code</Field.Label>
       <Otp
-        length={8}
+        maxLength={8}
         groupSize={4}
-        pattern='alpha'
+        pattern='letters'
         size='sm'
       />
     </Field.Root>

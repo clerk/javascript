@@ -56,6 +56,11 @@ describe('applyRelativeLinkReplacements', () => {
       '[x](/docs/reference/backend/types/backend-user-search-metadata-filter)',
     ],
     [
+      'organization-search-metadata-filter routes to its Backend type page from a nested method page',
+      '[x](../organization-search-metadata-filter.mdx)',
+      '[x](/docs/reference/backend/types/backend-organization-search-metadata-filter)',
+    ],
+    [
       'OAuth device verification info routes to its future standalone page',
       '[x](o-auth-device-verification-info.mdx)',
       '[x](/docs/reference/types/oauth-device-verification-info)',

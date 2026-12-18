@@ -5,23 +5,23 @@ import React from 'react';
 
 import { useMessages } from '../../localization/context';
 import { Chart as Primitive, type ChartInstance } from '../../primitives/chart';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { Banner } from '../banner';
 import { Button } from '../button';
 import { EmptyState } from '../empty-state';
-import { ChartBars } from './bars/chart-bars';
 import { ChartLegend } from './chart';
 import { ChartGrid, ChartTooltip, ChartXAxis, ChartYAxis } from './chart-parts';
 import { rootStyles } from './chart-root.styles';
+import { ChartBrush, ZoomMarks } from './chart-zoom';
 import {
   type ChartAxis,
   ChartPlotContext,
   type ChartStyle,
   ChartStyleContext,
   type ChartStyleContextValue,
-  useChartStyle,
 } from './internal/chart-style';
 import { seriesColors } from './internal/series.styles';
 import { SERIES_SLOTS } from './internal/series-bridge';
@@ -44,7 +44,7 @@ export interface ChartFrameProps extends Omit<MosaicElementProps<'div'>, 'aria-l
   /** Called when the Canvas fails to paint, before the built-in retry appears. */
   onRenderError?: (error: Error) => void;
   /**
-   * The layout: `BarChart.Legend`, `BarChart.Plot` and anything beside them. Default: the legend when
+   * The layout: `Legend`, `Plot` and anything beside them. Default: the legend when
    * there are two entries or more, then the plot
    */
   children?: React.ReactNode;
@@ -63,6 +63,8 @@ const PlotStateContext = React.createContext<PlotState | null>(null);
 type FrameProps = ChartFrameProps &
   Readonly<{
     chart: ChartInstance;
+    overview: React.ReactNode;
+    disabled?: boolean;
     chartStyle: ChartStyle;
     registerAxis: (axis: ChartAxis) => () => void;
     forwardedRef: React.ForwardedRef<HTMLDivElement>;
@@ -75,6 +77,8 @@ type FrameProps = ChartFrameProps &
 export function ChartFrame({
   chart,
   chartStyle: style,
+  overview,
+  disabled = false,
   registerAxis,
   forwardedRef,
   'aria-label': ariaLabel,
@@ -88,8 +92,15 @@ export function ChartFrame({
   const [renderError, setRenderError] = React.useState<Error | null>(null);
   const [attempt, setAttempt] = React.useState(0);
   const context = React.useMemo(
-    (): ChartStyleContextValue => ({ chart, style, ariaLabel, registerAxis }),
-    [ariaLabel, chart, registerAxis, style],
+    (): ChartStyleContextValue => ({
+      chart,
+      style,
+      ariaLabel,
+      registerAxis,
+      disabled,
+      overview: renderError ? null : overview,
+    }),
+    [ariaLabel, chart, disabled, overview, registerAxis, renderError, style],
   );
   const plotState = React.useMemo(
     (): PlotState => ({
@@ -143,7 +154,7 @@ export function ChartFrame({
 }
 
 export interface ChartPlotProps extends MosaicElementProps<'div'> {
-  /** The layers drawn on the plot, in paint order. Default: grid, bars, both axes and the tooltip */
+  /** The layers drawn on the plot, in paint order. Default: grid, marks, both axes and the tooltip */
   children?: React.ReactNode;
 }
 
@@ -156,12 +167,11 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
   { children, xstyle, ...rest },
   ref,
 ) {
-  const { chart, ariaLabel, style } = useChartStyle('Plot');
-  const plotState = React.useContext(PlotStateContext);
+  const context = useRequiredContext(ChartStyleContext, 'Root');
+  const { chart, ariaLabel, style } = context;
+  const Marks = style.marks;
+  const plotState = useRequiredContext(PlotStateContext, 'Root');
   const messages = useMessages('chart');
-  if (!plotState) {
-    throw new Error('<Plot> must be used within a chart root, such as <BarChart.Root>');
-  }
   const { renderError, attempt, fail, retry, renderEmptyState } = plotState;
 
   return (
@@ -175,15 +185,12 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
             color='negative'
             role='alert'
           >
-            <Banner.Label>{messages.renderError}</Banner.Label>
-            <Button
-              variant='outline'
-              size='sm'
-              xstyle={rootStyles.retry}
-              onClick={retry}
-            >
-              {messages.retry}
-            </Button>
+            <Banner.Content>
+              <Banner.Label>{messages.renderError}</Banner.Label>
+            </Banner.Content>
+            <Banner.Actions>
+              <Button onClick={retry}>{messages.retry}</Button>
+            </Banner.Actions>
           </Banner.Root>
         </ChartOverlay>
       ) : (
@@ -191,7 +198,7 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
           key={attempt}
           onError={fail}
         >
-          <ChartPlotContext.Provider value>
+          <ChartPlotContext.Provider value={context}>
             <Primitive.Root
               chart={chart}
               aria-label={ariaLabel}
@@ -201,10 +208,20 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
               {children ?? (
                 <>
                   <ChartGrid />
-                  <ChartBars />
+                  {chart.zoom ? (
+                    <ZoomMarks
+                      chart={chart}
+                      zoom={chart.zoom}
+                    >
+                      <Marks />
+                    </ZoomMarks>
+                  ) : (
+                    <Marks />
+                  )}
                   <ChartYAxis />
                   <ChartXAxis />
                   <ChartTooltip />
+                  {chart.zoom ? <ChartBrush /> : null}
                 </>
               )}
             </Primitive.Root>

@@ -1,7 +1,7 @@
 import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BarChart, type ChartSeries } from '..';
+import { BarChart, type ChartSeries, LineChart } from '..';
 import { bridgeSeries } from '../internal/series-bridge';
 import { useChartFormat } from '../internal/use-chart-format';
 
@@ -47,8 +47,8 @@ describe('BarChart.Legend', () => {
 });
 
 describe('Chart parts outside their container', () => {
-  it('throws, naming the part', () => {
-    expect(() => render(<BarChart.Grid />)).toThrow('<Grid> must be used within a chart root, such as <BarChart.Root>');
+  it('throws outside a chart root, naming the plot', () => {
+    expect(() => render(<BarChart.Grid />)).toThrow('Must be rendered inside <Plot>.');
   });
 
   it('throws for a drawn layer outside the plot', () => {
@@ -63,7 +63,7 @@ describe('Chart parts outside their container', () => {
           <BarChart.Grid />
         </BarChart.Root>,
       ),
-    ).toThrow('<Grid> must be used within <BarChart.Plot>');
+    ).toThrow('Must be rendered inside <Plot>.');
   });
 });
 
@@ -97,6 +97,19 @@ describe('BarChart.TooltipContent', () => {
 describe('series boundary', () => {
   it('rejects a repeated key', () => {
     expect(() => bridgeSeries([...series, signups])).toThrow('Two chart series share the key "signups"');
+  });
+
+  it('rejects a repeated key on a line chart', () => {
+    expect(() =>
+      render(
+        <LineChart.Root
+          aria-label='Growth'
+          data={[]}
+          index={() => ''}
+          series={[...series, signups]}
+        />,
+      ),
+    ).toThrow('Two chart series share the key "signups"');
   });
 
   it('rejects more series than the chart has slots, naming the fix', () => {

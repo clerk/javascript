@@ -1,5 +1,5 @@
 import type { RequestState } from '@clerk/backend/internal';
-import { AuthStatus, constants, createClerkRequest } from '@clerk/backend/internal';
+import { AuthStatus, constants, createClerkRequest, getPoppyResponse } from '@clerk/backend/internal';
 import { handleNetlifyCacheInDevInstance } from '@clerk/shared/netlifyCacheHandler';
 import { patchRequest } from '@clerk/shared/patchRequest';
 import type { PendingSessionOptions } from '@clerk/shared/types';
@@ -20,9 +20,19 @@ export const clerkMiddleware = (
     // Resolve options: if function, call it with context object; otherwise use as-is
     const resolvedOptions = typeof options === 'function' ? await options({ url: clerkRequest.clerkUrl }) : options;
 
-    const loadedOptions = loadOptions(clerkRequest, resolvedOptions);
+    const { poppy, ...loadedOptions } = loadOptions(clerkRequest, resolvedOptions);
 
-    const requestState = await clerkClient().authenticateRequest(clerkRequest, {
+    if (poppy) {
+      const { publishableKey, secretKey, apiUrl } = loadedOptions;
+      const response = await getPoppyResponse(clerkRequest, poppy, () =>
+        clerkClient({ publishableKey, secretKey, apiUrl }).artifacts.getPoppyJson(),
+      );
+      if (response) {
+        return response;
+      }
+    }
+
+    const requestState = await clerkClient(loadedOptions).authenticateRequest(clerkRequest, {
       ...loadedOptions,
       acceptsToken: 'any',
     });

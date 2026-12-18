@@ -99,4 +99,4 @@ export type SsoModel =
 
 The feature test covers the model, against a real Clerk with FAPI faked ([Testing](testing.md)). It is the highest-risk layer: when a migration loses behavior, it is usually a model rule (revalidate timing, a permission gate, an empty state) that went missing, so give each of those a feature test. A rule with many combinations can move into a pure function with a unit test.
 
-For time-dependent labels, supply a fixed `Date` through `MosaicNowProvider`, assert the label, then advance fake timers across a label boundary and assert the update. If the feature supports SSR, also check that the server and the client render the same initial time; sharing one provider tree does not guarantee that by itself.
+For time-dependent labels, supply a fixed `Date` through `MosaicNowContext.Provider`, assert the label, then advance fake timers across a label boundary and assert the update. If the feature supports SSR, also check that the server and the client render the same initial time; sharing one provider tree does not guarantee that by itself.

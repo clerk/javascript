@@ -1,8 +1,7 @@
-import { bandScale, linearScale, niceDomain, ticks } from '../internal/scales';
+import { plotArea, valueAxis } from '../internal/cartesian';
+import { bandScale } from '../internal/scales';
 import type { ChartMargin, ChartSize } from '../types';
 import type { BarCategory, BarMark, BarProjection, BarSeries } from './types';
-
-const Y_TICK_COUNT = 5;
 
 type PrepareOptions<TDatum> = Readonly<{
   data: readonly TDatum[];
@@ -33,6 +32,8 @@ type ProjectOptions = Readonly<{
   margin: ChartMargin;
   categoryGap: number;
   projection?: BarProjection;
+  start?: number;
+  end?: number;
 }>;
 
 /** Bar geometry read from `Chart.Bar`'s computed style. */
@@ -119,23 +120,13 @@ function createStackedBarScales({
   categoryGap: number;
   projection?: BarProjection;
 }>) {
-  const innerWidth = Math.max(0, size.width - margin.left - margin.right);
-  const innerHeight = Math.max(0, size.height - margin.top - margin.bottom);
-  const band = bandScale(indexes, [margin.left, margin.left + innerWidth], {
+  const plot = plotArea(size, margin);
+  const band = bandScale(indexes, [plot.x, plot.x + plot.width], {
     paddingInner: Math.min(0.95, Math.max(0, categoryGap)),
     paddingOuter: Math.min(0.5, Math.max(0, categoryGap / 2)),
   });
-  const domain: [number, number] = [
-    Math.min(0, preparedDomain[0]),
-    Math.max(0, preparedDomain[1], projection?.value ?? 0),
-  ];
-  if (domain[0] === domain[1]) {
-    domain[1] = domain[0] + 1;
-  }
-  const yDomain = niceDomain(domain, Y_TICK_COUNT);
-  const y = linearScale(yDomain, [margin.top + innerHeight, margin.top]);
-
-  return { band, y, yDomain, innerWidth, innerHeight };
+  const extent = [preparedDomain[0], Math.max(preparedDomain[1], projection?.value ?? 0)] as const;
+  return { band, plot, ...valueAxis(extent, plot) };
 }
 
 type StackedBarScales = ReturnType<typeof createStackedBarScales>;
@@ -168,7 +159,7 @@ export function snapToDevicePixels(value: number, pixelRatio: number) {
  * Centers a bar of at most `maxWidth` in its category band. Snapping keeps the sides of the bars, the
  * projection and its outline on the same whole device pixels, so they paint crisp and line up.
  */
-function fitBarToBand(band: Readonly<{ x: number; width: number }>, maxWidth: number, pixelRatio: number) {
+export function fitBarToBand(band: Readonly<{ x: number; width: number }>, maxWidth: number, pixelRatio: number) {
   const width = Math.min(band.width, maxWidth);
   const x = band.x + (band.width - width) / 2;
   if (width < MIN_SNAPPED_WIDTH) {
@@ -189,8 +180,9 @@ function projectMarksAndPaintInsets<TDatum>(
 
   // Gap insets affect paint only, so stack endpoints stay on the Y scale. Internal neighbours split
   // the gap; marks beside zero take the full clearance.
+  const offset = categories[0]?.datumIndex ?? 0;
   for (const point of layout.prepared.points) {
-    const category = categories[point.datumIndex];
+    const category = categories[point.datumIndex - offset];
     if (category === undefined) {
       continue;
     }
@@ -256,7 +248,7 @@ function applyCornerRadii<TDatum>(marks: readonly BarMark<TDatum>[], { outerRadi
 function projectOptionalProjection(
   indexes: readonly string[],
   projection: BarProjection | undefined,
-  { band, y }: StackedBarScales,
+  { band, scaleY }: StackedBarScales,
 ) {
   if (!projection) {
     return null;
@@ -265,13 +257,13 @@ function projectOptionalProjection(
   if (categoryX === undefined) {
     return null;
   }
-  const top = y(projection.value);
+  const top = scaleY(projection.value);
   return {
     datumIndex: projection.datumIndex,
     x: categoryX,
     y: top,
     width: band.bandwidth,
-    height: Math.max(0, y(0) - top),
+    height: Math.max(0, scaleY(0) - top),
   };
 }
 
@@ -299,6 +291,7 @@ function projectCategories(
   { indexes, points }: PreparedStackedBars<unknown>,
   projection: ReturnType<typeof projectOptionalProjection>,
   { band }: StackedBarScales,
+  start: number,
 ): BarCategory[] {
   const positive = new Set<number>();
   const negative = new Set<number>();
@@ -306,7 +299,8 @@ function projectCategories(
     (point.positive ? positive : negative).add(point.datumIndex);
   }
   const projected = projection && projection.width > 0 && projection.height > 0 ? projection.datumIndex : undefined;
-  return indexes.map((key, datumIndex) => {
+  return indexes.map((key, position) => {
+    const datumIndex = start + position;
     const bandX = band.x(key) ?? 0;
     return {
       key,
@@ -334,32 +328,29 @@ function projectCategories(
  */
 export function projectStackedBars<TDatum>(
   prepared: PreparedStackedBars<TDatum>,
-  { size, margin, categoryGap, projection }: ProjectOptions,
+  { size, margin, categoryGap, projection, start = 0, end = prepared.indexes.length - 1 }: ProjectOptions,
 ) {
+  const indexes =
+    start === 0 && end === prepared.indexes.length - 1 ? prepared.indexes : prepared.indexes.slice(start, end + 1);
   const acceptedProjection = acceptProjection(projection, prepared);
   const scales = createStackedBarScales({
-    indexes: prepared.indexes,
+    indexes,
     preparedDomain: prepared.domain,
     size,
     margin,
     categoryGap,
     projection: acceptedProjection,
   });
-  const { y, yDomain, innerWidth, innerHeight } = scales;
+  const { plot, scaleY, yTicks } = scales;
   const projectedBar = projectOptionalProjection(prepared.indexes, acceptedProjection, scales);
 
   return {
     prepared,
-    scaleY: y,
-    categories: projectCategories(prepared, projectedBar, scales),
-    zeroY: y(0),
-    yTicks: ticks(yDomain, Y_TICK_COUNT).map(value => ({ value, y: y(value) })),
-    plot: {
-      x: margin.left,
-      y: margin.top,
-      width: innerWidth,
-      height: innerHeight,
-    },
+    scaleY,
+    categories: projectCategories({ ...prepared, indexes }, projectedBar, scales, start),
+    zeroY: scaleY(0),
+    yTicks,
+    plot,
     projection: projectedBar,
   };
 }

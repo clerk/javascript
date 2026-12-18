@@ -86,6 +86,11 @@ export default {
         "The card's buttons. In `column` and `row` they default to `fullWidth`; in `row-end` they keep their own width. Carries `data-layout`.",
       slot: 'cl-card-actions',
       props: {
+        showDivider: {
+          type: 'boolean',
+          doc: 'Draws a full-width line above the actions and sets `data-divider`.',
+          default: 'true on the outer card in a fixed-height dialog, false otherwise',
+        },
         layout: {
           type: "'column' | 'row' | 'row-end'",
           doc: 'How the buttons lay out.',
@@ -97,6 +102,12 @@ export default {
       description:
         'Secondary text or links below the actions. `Text` inside defaults to `xs` and `foreground-secondary`. Buttons inside default to `fullWidth`, except a `link` button, which stays in its line of text. Carries `data-elevation`.',
       slot: 'cl-card-footer',
+    },
+  },
+  exports: {
+    CardContext: {
+      description:
+        'Sets default props for every `Card.Root` inside it. A prop set on the card wins. A card nested in a card, or opened in a `Dialog` or `Popover`, does not inherit them.',
     },
   },
   playground: {

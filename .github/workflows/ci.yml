@@ -395,6 +395,9 @@ jobs:
   mosaic-feature-tests:
     needs: [check-permissions, build-packages]
     name: Mosaic Feature Tests
+    outputs:
+      has-flakes: ${{ steps.mosaic-tests.outputs.has-flakes }}
+      flake-artifact-id: ${{ steps.flake-report.outputs.artifact-id }}
     permissions:
       contents: read
     runs-on: 'blacksmith-8vcpu-ubuntu-2204'
@@ -425,20 +428,123 @@ jobs:
       - name: Build Mosaic and its dependencies
         run: pnpm turbo build $TURBO_ARGS --filter=@clerk/mosaic...
 
-      - name: Run feature tests
-        run: pnpm --filter @clerk/mosaic test:feature
+      - name: Run feature and browser tests
+        id: mosaic-tests
+        run: pnpm --filter @clerk/mosaic exec vitest run --project feature --project browser --retry=1 --reporter=default --reporter=../../scripts/mosaic-flaky-reporter.mjs
+        env:
+          MOSAIC_FLAKY_DIR: ${{ runner.temp }}/mosaic-flaky
 
-      - name: Run browser tests
-        run: pnpm --filter @clerk/mosaic test:browser
+      - name: Upload flake report
+        id: flake-report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: mosaic-flaky-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mosaic-flaky
+          retention-days: 7
+          if-no-files-found: ignore
 
-      - name: Upload failure artifacts
-        if: ${{ cancelled() || failure() }}
+      - name: Upload failure and retry artifacts
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4.6.2
         with:
           name: mosaic-feature-failure-artifacts-${{ github.run_id }}-${{ github.run_attempt }}
           path: packages/mosaic/.vitest/attachments
+          include-hidden-files: true
           retention-days: 1
           if-no-files-found: ignore
+
+  mosaic-report-flaky:
+    name: Report Mosaic flakes to Slack
+    needs: mosaic-feature-tests
+    if: ${{ !cancelled() && needs.mosaic-feature-tests.outputs.has-flakes == 'true' && needs.mosaic-feature-tests.outputs.flake-artifact-id != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: mosaic-flaky-notifications
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      actions: read
+      contents: read
+    env:
+      HAS_WEBHOOK: ${{ secrets.SLACK_MOSAIC_ALERTS_WEBHOOK_URL != '' }}
+    steps:
+      - name: Download flake report
+        if: env.HAS_WEBHOOK == 'true'
+        id: report
+        continue-on-error: true
+        uses: actions/download-artifact@v4.3.0
+        with:
+          artifact-ids: ${{ needs.mosaic-feature-tests.outputs.flake-artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/mosaic-flaky
+
+      - name: Checkout notification scripts
+        if: steps.report.outcome == 'success'
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/mosaic-flaky-exclusions.json
+            scripts/mosaic-flaky-notification.mjs
+            scripts/verify-flaky.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4.4.0
+        if: steps.report.outcome == 'success'
+        with:
+          node-version: 24.15.0
+
+      - name: Identify new Mosaic files
+        if: steps.report.outcome == 'success'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          git fetch --depth=1 --no-tags --filter=blob:none origin "$BASE_SHA"
+          git diff --diff-filter=A --name-only -z --relative=packages/mosaic "$BASE_SHA" HEAD -- packages/mosaic > "$RUNNER_TEMP/mosaic-added"
+
+      - name: Read the latest notification history
+        if: steps.report.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          artifacts="repos/$GITHUB_REPOSITORY/actions/artifacts"
+          id=$(gh api "$artifacts?name=mosaic-flaky-notified&per_page=100" --jq '
+            [.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | max_by(.created_at) | .id // empty')
+          if [ -n "$id" ]; then
+            gh api "$artifacts/$id/zip" > "$RUNNER_TEMP/history.zip"
+            unzip -p "$RUNNER_TEMP/history.zip" notified.json > "$RUNNER_TEMP/notified.json"
+          fi
+
+      - name: Filter recently notified tests
+        if: steps.report.outcome == 'success'
+        id: notification
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: node scripts/mosaic-flaky-notification.mjs
+
+      - name: Send flaky tests to proj-mosaic
+        if: steps.notification.outputs.payload != ''
+        id: slack
+        uses: slackapi/slack-github-action@v1.27.1
+        with:
+          payload: ${{ steps.notification.outputs.payload }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_MOSAIC_ALERTS_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+      - name: Save notification history
+        if: steps.slack.outcome == 'success'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: mosaic-flaky-notified
+          path: ${{ runner.temp }}/notified.json
+          retention-days: 2
+          overwrite: true
+          if-no-files-found: error
 
   mosaic-visual-tests:
     needs: [check-permissions, build-packages]

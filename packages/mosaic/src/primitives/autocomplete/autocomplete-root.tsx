@@ -17,10 +17,12 @@ import {
   useListNavigation,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
+import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import {
   AutocompleteContext,
@@ -63,11 +65,13 @@ function AutocompleteInner(props: AutocompleteProps) {
 
   const [selectedValue, setSelectedValue] = useControllableState<string | undefined>(props.value, props.defaultValue);
 
+  const [activeId, setActiveId] = useState<string>();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [inlineMode, setInlineMode] = useState(false);
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
+  const isUnmountedIndex = useCallback((index: number) => elementsRef.current[index] == null, []);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -103,6 +107,7 @@ function AutocompleteInner(props: AutocompleteProps) {
     placement,
   } = useFloating<HTMLInputElement>({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,
@@ -151,6 +156,7 @@ function AutocompleteInner(props: AutocompleteProps) {
     virtual: true,
     loop: true,
     scrollItemIntoView: true,
+    disabledIndices: isUnmountedIndex,
   });
 
   const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([dismiss, role, listNav]);
@@ -198,6 +204,7 @@ function AutocompleteInner(props: AutocompleteProps) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeId,
       selectedIndex,
       elementsRef,
       labelsRef,
@@ -221,6 +228,7 @@ function AutocompleteInner(props: AutocompleteProps) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeId,
       selectedIndex,
       handleSelect,
       handleInputChange,
@@ -237,6 +245,7 @@ function AutocompleteInner(props: AutocompleteProps) {
       valuesByIndexRef,
       registerSelectedIndex,
       registerItem,
+      setActiveId,
     }),
     [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
   );
@@ -248,13 +257,15 @@ function AutocompleteInner(props: AutocompleteProps) {
 
   return (
     <FloatingNode id={nodeId}>
-      <AutocompleteContext.Provider value={contextValue}>
-        <AutocompleteOptionsContext.Provider value={optionsContextValue}>
-          <AutocompleteHighlightContext.Provider value={highlightContextValue}>
-            {children}
-          </AutocompleteHighlightContext.Provider>
-        </AutocompleteOptionsContext.Provider>
-      </AutocompleteContext.Provider>
+      <Provider
+        values={[
+          [AutocompleteContext, contextValue],
+          [AutocompleteOptionsContext, optionsContextValue],
+          [AutocompleteHighlightContext, highlightContextValue],
+        ]}
+      >
+        {children}
+      </Provider>
     </FloatingNode>
   );
 }

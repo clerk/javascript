@@ -28,7 +28,4 @@ export const rootStyles = stylex.create({
     position: 'absolute',
     zIndex: 2,
   },
-  retry: {
-    alignSelf: 'flex-start',
-  },
 });

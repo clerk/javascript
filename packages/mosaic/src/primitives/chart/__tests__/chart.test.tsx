@@ -47,7 +47,7 @@ describe('composing parts', () => {
     ['Chart.Bars', <Chart.Bars key='bars' />],
   ])('throws when %s is used outside Chart.Root', (part, element) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderComponent(element)).toThrow(`<${part}> must be used within <Chart.Root>`);
+    expect(() => renderComponent(element)).toThrow('Must be rendered inside <Chart.Root>.');
   });
 
   it.each([
@@ -55,9 +55,7 @@ describe('composing parts', () => {
     ['Tooltip', <Chart.Tooltip key='tooltip'>{() => 'Growth'}</Chart.Tooltip>],
   ])('throws when Chart.%s is used outside Chart.Selection', (part, element) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<StackedChart>{element}</StackedChart>)).toThrow(
-      `<Chart.${part}> must be used within <Chart.Selection>`,
-    );
+    expect(() => render(<StackedChart>{element}</StackedChart>)).toThrow('Must be rendered inside <Chart.Selection>.');
   });
 
   it('throws when Chart.Bar is used outside Chart.Bars', () => {
@@ -68,7 +66,7 @@ describe('composing parts', () => {
           <Chart.Bar />
         </StackedChart>,
       ),
-    ).toThrow('<Chart.Bar> must be used within <Chart.Bars>');
+    ).toThrow('Must be rendered inside <Chart.Bars>.');
   });
 
   function ChartWithoutValueAxis({ children }: { children: React.ReactNode }) {
@@ -257,7 +255,7 @@ describe('choosing a period with the keyboard', () => {
         ],
       },
       keys: ['ArrowRight'],
-      announcement: 'No values for this period',
+      announcement: 'Feb, No values for this period',
     },
   ])('announces $name', ({ props, keys, announcement }) => {
     const { interaction, getByRole } = renderChart<ChartRow>(props);
@@ -296,7 +294,20 @@ describe('choosing a period with the keyboard', () => {
       messages: french,
     });
     press(interaction, 'ArrowRight');
-    expect(getByRole('status')).toHaveTextContent('Aucune valeur pour cette période');
+    expect(getByRole('status').textContent).toBe('Feb, Aucune valeur pour cette période');
+  });
+
+  it('keeps the cursor on a period with no values', () => {
+    const { interaction, getByTestId } = renderChart({
+      data: [
+        { period: 'Jan', value: 10 },
+        { period: 'Feb', value: 0 },
+      ],
+    });
+    press(interaction);
+    const start = getByTestId('cursor').style.left;
+    press(interaction, 'ArrowRight');
+    expect(getByTestId('cursor').style.left).not.toBe(start);
   });
 
   it('leaves Up and Down out of the keys when no value is negative', () => {

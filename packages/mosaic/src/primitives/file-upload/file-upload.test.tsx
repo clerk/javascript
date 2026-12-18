@@ -432,7 +432,9 @@ describe('FileUpload', () => {
   describe('context guards', () => {
     it('throws when a part is used outside Root', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(() => render(<FileUpload.Trigger>x</FileUpload.Trigger>)).toThrow(/must be used within <FileUpload.Root>/);
+      expect(() => render(<FileUpload.Trigger>x</FileUpload.Trigger>)).toThrow(
+        /Must be rendered inside <FileUpload.Root>/,
+      );
     });
   });
 

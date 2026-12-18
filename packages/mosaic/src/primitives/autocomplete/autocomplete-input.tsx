@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useAutocompleteContext } from './autocomplete-context';
+import { useRequiredContext } from '../utils/context';
+import { AutocompleteContext } from './autocomplete-context';
 
 export type AutocompleteInputProps = ComponentProps<'input'>;
 
@@ -14,13 +15,14 @@ export const AutocompleteInput = React.forwardRef<HTMLInputElement, Autocomplete
       open,
       inputValue,
       activeIndex,
+      activeId,
       refs,
       getReferenceProps,
       handleInputChange,
       handleSelect,
       labelsRef,
       valuesByIndexRef,
-    } = useAutocompleteContext();
+    } = useRequiredContext(AutocompleteContext, 'Autocomplete.Root');
 
     const state = { open };
 
@@ -42,6 +44,7 @@ export const AutocompleteInput = React.forwardRef<HTMLInputElement, Autocomplete
           }
         },
       }),
+      'aria-activedescendant': open ? activeId : undefined,
     };
 
     return useRender({

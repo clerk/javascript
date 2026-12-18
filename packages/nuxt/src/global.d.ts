@@ -1,5 +1,7 @@
 import type { PluginOptions } from '@clerk/vue';
 
+import type { ModuleOptions } from './module';
+
 declare global {
   const PACKAGE_NAME: string;
   const PACKAGE_VERSION: string;
@@ -9,6 +11,7 @@ declare global {
 declare module 'nuxt/schema' {
   interface RuntimeConfig {
     clerk: {
+      poppy?: ModuleOptions['poppy'];
       secretKey?: string;
       machineSecretKey?: string;
       jwtKey?: string;

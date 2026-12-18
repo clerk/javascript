@@ -18,9 +18,7 @@ export type MosaicIconOverride = React.ReactElement;
 /** The `icons` prop: per-name glyph overrides, applied globally. */
 export type MosaicIconOverrides = Partial<Record<IconName, MosaicIconOverride>>;
 
-const MosaicIconsContext = React.createContext<MosaicIconOverrides>({});
-
-export const MosaicIconsProvider = MosaicIconsContext.Provider;
+export const MosaicIconsContext = React.createContext<MosaicIconOverrides>({});
 
 /** Returns the icon glyph overrides from the nearest `MosaicProvider` (or `{}` standalone). */
 export const useMosaicIcons = (): MosaicIconOverrides => React.useContext(MosaicIconsContext);

@@ -1,4 +1,4 @@
-import { removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import { forwardClerkQueryParams, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
 import { useClerk } from '@clerk/shared/react';
 import type { SignInResource } from '@clerk/shared/types';
 import { useEffect, useRef, useState } from 'react';
@@ -23,12 +23,15 @@ import {
 function SignInProtectCheckInternal(): JSX.Element | null {
   const card = useCardState();
   const signIn = useCoreSignIn();
-  const { navigate } = useRouter();
+  const { navigate, queryParams } = useRouter();
   const { navigateToFlowStart } = useNavigateToFlowStart();
   const clerk = useClerk();
   const { setActive, __internal_resumeAfterProtectCheck } = clerk;
   const ctx = useSignInContext();
   const { afterSignInUrl, navigateOnSetActive } = ctx;
+
+  const navigateWithTicket = (to: string) =>
+    queryParams.__clerk_ticket ? navigate(to, { searchParams: forwardClerkQueryParams() }) : navigate(to);
 
   // persist the original status of whether the sign-in is pending an OAuth transfer
   const startedAsOAuthTransfer = useRef(isSignInPendingOAuthTransfer(signIn));
@@ -53,6 +56,8 @@ function SignInProtectCheckInternal(): JSX.Element | null {
     getResource: () => signIn,
     reload: () => signIn.reload(),
     submitProtectCheck: params => signIn.submitProtectCheck(params),
+    // An expired challenge is replaced only by starting over, so retrying it returns to the start.
+    onRestart: () => navigateWithTicket('..'),
     // Routes on the resolved resource. This single path finalizes `complete` from both the normal
     // success and the `protect_check_already_resolved` reload, so neither strands the user with an
     // unactivated session.
@@ -70,6 +75,10 @@ function SignInProtectCheckInternal(): JSX.Element | null {
             await navigateOnSetActive({ session, redirectUrl: afterSignInUrl, decorateUrl });
           },
         });
+        return;
+      }
+      if (isSignInProtectGated(updatedSignIn)) {
+        await navigateWithTicket('.');
         return;
       }
       await resumeSignInAfterProtectCheck(updatedSignIn, {
@@ -91,7 +100,7 @@ function SignInProtectCheckInternal(): JSX.Element | null {
             // Preparing the hand-off can raise a further challenge, in which case no redirect was
             // issued: stay here and run it on the next render.
             if (isProtectCheckRequiredError(err) && isSignInProtectGated(signIn)) {
-              await navigate('.');
+              await navigateWithTicket('.');
               return;
             }
             throw err;

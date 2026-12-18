@@ -1,55 +1,6 @@
-'use client';
-
-export {
-  APIKeys,
-  CreateOrganization,
-  InviteMembersButton,
-  OAuthConsent,
-  OrganizationList,
-  OrganizationProfile,
-  OrganizationSwitcher,
-  PortalProvider,
-  Profile,
-  SignInButton,
-  SignInWithMetamaskButton,
-  SignOutButton,
-  SignUpButton,
-  Switcher,
-  TaskChooseOrganization,
-  TaskSetupMFA,
-  UIProvider,
-  UserAvatar,
-  UserButton,
-  UserProfile,
-  Waitlist,
-} from '@clerk/mosaic/ui';
-
-export type {
-  APIKeysProps,
-  CreateOrganizationProps,
-  InviteMembersButtonProps,
-  ModalRoutingMode,
-  OAuthConsentProps,
-  OrganizationListProps,
-  OrganizationProfileProps,
-  OrganizationSwitcherProps,
-  PortalContainer,
-  PortalProviderProps,
-  ProfileOptions,
-  ProfileProps,
-  RouterAdapter,
-  RoutingMode,
-  RoutingOptions,
-  SignInButtonProps,
-  SignInWithMetamaskButtonProps,
-  SignOutButtonProps,
-  SignUpButtonProps,
-  SwitcherProps,
-  TaskChooseOrganizationProps,
-  TaskSetupMFAProps,
-  UIProviderProps,
-  UserAvatarProps,
-  UserButtonProps,
-  UserProfileProps,
-  WaitlistProps,
-} from '@clerk/mosaic/ui';
+/* eslint-disable import/export */
+// The star export carries Mosaic's SignUp. The named exports below replace it with the one that has Next.js routing
+// defaults, and a named export wins over a star export.
+export * from '@clerk/mosaic/ui';
+export { SignUp } from './client-boundary/previewComponents';
+export type { SignUpProps } from './client-boundary/previewComponents';

@@ -4,7 +4,7 @@ import { Skeleton } from '../../../components/skeleton';
 import { VisuallyHidden } from '../../../components/visually-hidden';
 import { useMessages } from '../../../localization';
 import { UserProfileSecurityIcon } from '../user-profile-security-icon';
-import type { UserProfileDevice } from './user-profile-active-devices.types';
+import type { UserProfileDevice } from './user-profile-active-devices-section.types';
 
 const PLACEHOLDER_DEVICES: UserProfileDevice[] = [
   { id: 'current', name: 'Chrome on macOS', description: 'San Francisco, US', type: 'desktop' },

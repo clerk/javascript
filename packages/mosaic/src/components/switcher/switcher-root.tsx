@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { PopoverRootProps } from '../popover';
 import { Popover } from '../popover';
-import { SwitcherRootProvider } from './switcher.context';
+import { SwitcherRootContext } from './switcher.context';
 
 export type SwitcherRootProps = Pick<
   PopoverRootProps,
@@ -18,7 +18,7 @@ export function SwitcherRoot({ placement = 'bottom-start', children, ...rest }: 
       placement={placement}
       {...rest}
     >
-      <SwitcherRootProvider value>{children}</SwitcherRootProvider>
+      <SwitcherRootContext.Provider value>{children}</SwitcherRootContext.Provider>
     </Popover.Root>
   );
 }

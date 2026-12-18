@@ -1862,6 +1862,8 @@ export const ptBR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1983,6 +1985,8 @@ export const ptBR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2109,6 +2113,7 @@ export const ptBR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2471,6 +2476,7 @@ export const ptBR: LocalizationResource = {
           "Certifique-se de que o 'One-time passwords' está habilitado, em seguida, conclua a vinculação de sua conta.",
         inputLabel__unableToScan2:
           'Alternativamente, se seu autenticador suportar URIs TOTP, você também pode copiar a URI completa.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

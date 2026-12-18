@@ -1843,6 +1843,8 @@ export const kkKZ: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1963,6 +1965,8 @@ export const kkKZ: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2087,6 +2091,7 @@ export const kkKZ: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2432,6 +2437,7 @@ export const kkKZ: LocalizationResource = {
         inputLabel__unableToScan1:
           'Уақыт не Бір реттік құпия сөздер қосылғанын тексеріп, есептік жазбаны байланыстырыңыз.',
         inputLabel__unableToScan2: 'Аутентификаторыңыз TOTP URI қолдаса, толық URI мекенжайын да көшіре аласыз.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Осы аутентификатордан растау кодтары енді талап етілмейді.',

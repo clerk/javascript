@@ -105,7 +105,7 @@ export default {
     },
     'Menu.Media': {
       description:
-        'A square column at either end of the row that centers an icon, image, avatar or spinner. Keeps its width while empty.',
+        'A square column at either end of the row that centers an icon, image, avatar or spinner. Keeps its width while empty. `Avatar.Root` fills the box by default.',
       slot: 'cl-menu-item-media',
     },
     'Menu.Label': {

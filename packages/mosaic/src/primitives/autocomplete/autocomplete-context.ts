@@ -5,7 +5,7 @@ import type {
   ReferenceType,
   UseInteractionsReturn,
 } from '@floating-ui/react';
-import { createContext, type CSSProperties, useContext } from 'react';
+import { createContext, type CSSProperties } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 
@@ -20,6 +20,7 @@ export interface AutocompleteContextValue {
   getReferenceProps: UseInteractionsReturn['getReferenceProps'];
   getFloatingProps: UseInteractionsReturn['getFloatingProps'];
   activeIndex: number | null;
+  activeId: string | undefined;
   selectedIndex: number | null;
   elementsRef: React.MutableRefObject<Array<HTMLElement | null>>;
   labelsRef: React.MutableRefObject<Array<string | null>>;
@@ -35,27 +36,11 @@ export interface AutocompleteContextValue {
 
 export const AutocompleteContext = createContext<AutocompleteContextValue | null>(null);
 
-export function useAutocompleteContext() {
-  const ctx = useContext(AutocompleteContext);
-  if (!ctx) {
-    throw new Error('Autocomplete compound components must be used within <Autocomplete>');
-  }
-  return ctx;
-}
-
 export interface AutocompleteHighlightContextValue {
   activeIndex: number | null;
   selectedValue: string | undefined;
 }
 export const AutocompleteHighlightContext = createContext<AutocompleteHighlightContextValue | null>(null);
-
-export function useAutocompleteHighlightContext() {
-  const ctx = useContext(AutocompleteHighlightContext);
-  if (!ctx) {
-    throw new Error('Autocomplete.Option must be used within <Autocomplete>');
-  }
-  return ctx;
-}
 
 export interface AutocompleteOptionsContextValue {
   getItemProps: UseInteractionsReturn['getItemProps'];
@@ -64,14 +49,7 @@ export interface AutocompleteOptionsContextValue {
   valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
   registerSelectedIndex: (index: number, selected: boolean) => void;
   registerItem: (index: number) => void;
+  setActiveId: (id: string | undefined) => void;
 }
 
 export const AutocompleteOptionsContext = createContext<AutocompleteOptionsContextValue | null>(null);
-
-export function useAutocompleteOptionsContext() {
-  const ctx = useContext(AutocompleteOptionsContext);
-  if (!ctx) {
-    throw new Error('Autocomplete.Option must be used within <Autocomplete>');
-  }
-  return ctx;
-}

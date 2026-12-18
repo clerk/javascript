@@ -11,6 +11,7 @@ import type {
   SelectSelectAllProps,
   SelectSeparatorProps,
   SelectTriggerProps,
+  SelectValueProps,
 } from './select';
 
 export default {
@@ -47,6 +48,10 @@ export default {
           doc: 'Makes the value an array. Picking an item toggles it and keeps the popup open.',
           default: 'false',
         },
+        maxSelected: {
+          type: 'number',
+          doc: 'With `multiple`, how many values can be selected. Once reached, the unselected items are disabled. A value above it is kept.',
+        },
         value: { type: 'Value | Value[] | null', doc: 'The selection, when controlled. An array with `multiple`.' },
         defaultValue: { type: 'Value | Value[] | null', doc: 'The selection on mount, when uncontrolled.' },
         onValueChange: {
@@ -82,7 +87,21 @@ export default {
         placeholder: { type: 'React.ReactNode', doc: 'Shown while nothing is selected.' },
         children: {
           type: 'React.ReactNode | ((value: unknown[]) => React.ReactNode)',
-          doc: 'A function receives the selected values and renders inside the value slot (`cl-select-value`); anything else replaces it.',
+          doc: 'A function formats the selected values. Custom children replace the value. Include `Select.Value` to keep the selection in the accessible name.',
+        },
+      },
+    },
+    'Select.Value': {
+      description: 'Shows the selected labels and supplies the value portion of the trigger’s accessible name.',
+      slot: 'cl-select-value',
+      props: {
+        placeholder: {
+          type: 'React.ReactNode',
+          doc: 'Shown while nothing is selected. Defaults to the trigger’s placeholder.',
+        },
+        children: {
+          type: 'React.ReactNode | ((value: unknown[]) => React.ReactNode)',
+          doc: 'Custom content or a function that formats the selected values in selection order.',
         },
       },
     },
@@ -106,7 +125,7 @@ export default {
         value: { type: 'unknown', doc: 'The value this item selects.' },
         label: { type: 'string', doc: 'Shown in the row and the trigger; drives typeahead.' },
         description: { type: 'string', doc: 'A secondary line under the label.' },
-        disabled: { type: 'boolean', doc: 'Keeps the item focusable but not selectable.' },
+        disabled: { type: 'boolean', doc: 'Keeps the item focusable but not selectable. Typeahead skips it.' },
         children: {
           type: 'React.ReactNode',
           doc: 'Composes the row from `Select.Media` and `Select.Content`. Without it the row shows `label` and `description`.',
@@ -127,7 +146,7 @@ export default {
     },
     'Select.SelectAll': {
       description:
-        "A `role='option'` row that selects every enabled item, or clears them once all are selected. Shows a check when all are selected and a dash when some are. Disabled items keep their state. Renders nothing unless the root is `multiple`. Carries `data-checked`, `data-indeterminate`, `data-active`, and `data-disabled` when there is no enabled item.",
+        "A `role='option'` row that selects every enabled item, or clears them once all are selected. Shows a check when all are selected and a dash when some are. Disabled items keep their state. Renders nothing unless the root is `multiple`. Carries `data-checked`, `data-indeterminate`, `data-active`, and `data-disabled` when there is no enabled item or selecting them all would pass `maxSelected`.",
       slot: 'cl-select-select-all',
       props: {
         label: { type: 'string', doc: 'Shown in the row; drives typeahead.' },
@@ -138,7 +157,8 @@ export default {
       slot: 'cl-select-separator',
     },
     'Select.Media': {
-      description: 'A square leading column for an icon, image or avatar.',
+      description:
+        'Leading icon, image or avatar in an item or trigger. Hidden from assistive technology in the trigger. `Avatar.Root` fills the box by default.',
       slot: 'cl-select-item-media',
     },
     'Select.Content': {
@@ -196,6 +216,7 @@ export default {
 } satisfies ComponentDoc<{
   'Select.Root': SelectProps;
   'Select.Trigger': SelectTriggerProps;
+  'Select.Value': SelectValueProps;
   'Select.Popup': SelectPopupProps;
   'Select.Item': SelectItemProps;
   'Select.ItemIndicator': SelectItemIndicatorProps;

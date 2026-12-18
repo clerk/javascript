@@ -2,22 +2,13 @@
 
 import React from 'react';
 
-import { ChartTooltipContent } from '../chart';
-import { ChartFrame, type ChartFrameProps } from '../chart-root';
-import { type ChartTooltipData, useAxisGutters } from '../internal/chart-style';
+import { renderTooltipContent } from '../chart';
+import { ChartFrame, type ChartFrameProps, ChartPlot } from '../chart-root';
+import { useAxisGutters } from '../internal/chart-style';
+import { ChartBars } from './chart-bars';
 import { type BarChartOptions, useBarChart } from './use-bar-chart';
 
 export type BarChartRootProps<TDatum> = ChartFrameProps & BarChartOptions<TDatum>;
-
-function renderTooltipContent({ heading, metrics, rows }: ChartTooltipData) {
-  return (
-    <ChartTooltipContent
-      heading={heading}
-      metrics={metrics}
-      rows={rows}
-    />
-  );
-}
 
 /**
  * A stacked bar chart. Without children it draws the legend, a grid, the bars, both axes and a
@@ -25,7 +16,7 @@ function renderTooltipContent({ heading, metrics, rows }: ChartTooltipData) {
  */
 // eslint-disable-next-line typescript/consistent-type-assertions -- The ref wrapper drops the row type parameter, which `data` sets for `series` and `tooltip`.
 export const BarChartRoot = React.forwardRef<HTMLDivElement, BarChartRootProps<unknown>>(
-  function BarChartRoot(props, ref) {
+  function BarChartRootImpl(props, ref) {
     const {
       data,
       index,
@@ -42,6 +33,7 @@ export const BarChartRoot = React.forwardRef<HTMLDivElement, BarChartRootProps<u
       onSelectionChange,
       onActivate,
       disabled,
+      zoom,
       ...frame
     } = props;
     const { x, y, registerAxis } = useAxisGutters();
@@ -61,6 +53,7 @@ export const BarChartRoot = React.forwardRef<HTMLDivElement, BarChartRootProps<u
         onSelectionChange,
         onActivate,
         disabled,
+        zoom,
       },
       { x, y },
       tooltip,
@@ -68,6 +61,24 @@ export const BarChartRoot = React.forwardRef<HTMLDivElement, BarChartRootProps<u
     return (
       <ChartFrame
         {...frame}
+        overview={
+          chart.zoom && data.length > 0 ? (
+            <BarChartRoot
+              aria-label={frame['aria-label']}
+              data={data}
+              index={index}
+              series={series}
+              height='100%'
+              projection={projection}
+              categoryGap={categoryGap}
+            >
+              <ChartPlot>
+                <ChartBars />
+              </ChartPlot>
+            </BarChartRoot>
+          ) : null
+        }
+        disabled={disabled}
         chart={chart}
         chartStyle={style}
         registerAxis={registerAxis}

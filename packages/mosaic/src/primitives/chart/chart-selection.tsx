@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { hasArea, SelectionContext, type SelectionContextValue, useChartContext } from './chart-context';
+import { useRequiredContext } from '../utils/context';
+import { ChartContext, hasArea, SelectionContext, type SelectionContextValue } from './chart-context';
 import type { ChartInstance } from './types';
 
 const VISUALLY_HIDDEN_STYLE: React.CSSProperties = {
@@ -45,7 +46,7 @@ function KeyboardInstructions({
 
 export const ChartSelection = React.forwardRef<HTMLDivElement, ChartSelectionProps>(
   function ChartSelection(props, ref) {
-    const { chart, ariaLabel, registerInteraction } = useChartContext('Selection');
+    const { chart, ariaLabel, registerInteraction } = useRequiredContext(ChartContext, 'Chart.Root');
     React.useLayoutEffect(registerInteraction, [registerInteraction]);
     if (!hasArea(chart.size) || chart.categories.length === 0) {
       return null;
@@ -53,7 +54,7 @@ export const ChartSelection = React.forwardRef<HTMLDivElement, ChartSelectionPro
     return (
       <SelectionSurface
         {...props}
-        forwardedRef={ref}
+        ref={ref}
         chart={chart}
         ariaLabel={ariaLabel}
       />
@@ -62,12 +63,14 @@ export const ChartSelection = React.forwardRef<HTMLDivElement, ChartSelectionPro
 );
 
 type SurfaceProps = ChartSelectionProps & {
-  forwardedRef: React.ForwardedRef<HTMLDivElement>;
   chart: ChartInstance;
   ariaLabel: string;
 };
 
-function SelectionSurface({ forwardedRef, chart, ariaLabel, children, render, ...otherProps }: SurfaceProps) {
+export const SelectionSurface = React.forwardRef<HTMLDivElement, SurfaceProps>(function SelectionSurface(
+  { chart, ariaLabel, children, render, ...otherProps },
+  ref,
+) {
   const chartBoxRef = React.useRef<HTMLDivElement | null>(null);
   const keyboardInstructionsId = React.useId();
   const [tooltipCount, setTooltipCount] = React.useState(0);
@@ -98,6 +101,10 @@ function SelectionSurface({ forwardedRef, chart, ariaLabel, children, render, ..
             width: plot.width,
             height: plot.height,
             pointerEvents: 'auto',
+            touchAction:
+              chart.zoom && chart.categories.length > 2 && !interaction['aria-disabled']
+                ? 'pan-y pinch-zoom'
+                : undefined,
           }}
           aria-describedby={keyboardInstructionsId}
           aria-label={focusable || surfaceProps['aria-disabled'] ? ariaLabel : undefined}
@@ -116,9 +123,9 @@ function SelectionSurface({ forwardedRef, chart, ariaLabel, children, render, ..
   const element = useRender({
     defaultTagName: 'div',
     render,
-    ref: [chartBoxRef, forwardedRef],
+    ref: [chartBoxRef, ref],
     props: mergeProps<'div'>(ownProps, otherProps),
   });
 
   return <SelectionContext.Provider value={selectionContext}>{element}</SelectionContext.Provider>;
-}
+});

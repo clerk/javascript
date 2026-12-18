@@ -15,8 +15,9 @@ import React, {
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { autoUpdate, getDimensions } from '../utils/dom';
-import { ToastRootContext, type ToastRootContextValue, useToastContext } from './toast-context';
+import { ToastContext, ToastRootContext, type ToastRootContextValue } from './toast-context';
 import { isAnchored, type ToastObject } from './toast-manager';
 
 export interface ToastRootProps extends ComponentProps<'div'> {
@@ -80,7 +81,7 @@ export const ToastRoot = React.forwardRef<HTMLDivElement, ToastRootProps>(functi
     frontmost,
     setHeight,
     registerRoot,
-  } = useToastContext();
+  } = useRequiredContext(ToastContext, 'Toast.Provider');
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const rootId = useId();

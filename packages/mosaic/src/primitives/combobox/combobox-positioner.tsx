@@ -4,8 +4,9 @@ import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
-import { useComboboxContext } from './combobox-context';
+import { ComboboxContext } from './combobox-context';
 
 export interface ComboboxPositionerProps extends ComponentProps<'div'> {
   /** Element used for popup positioning. Defaults to the input group, then the input. */
@@ -25,7 +26,7 @@ export const ComboboxPositioner = React.forwardRef<HTMLDivElement, ComboboxPosit
       elementsRef,
       labelsRef,
       inputGroup,
-    } = useComboboxContext();
+    } = useRequiredContext(ComboboxContext, 'Combobox.Root');
     const reference = anchor ?? inputGroup;
 
     const restoreReference = React.useCallback(() => refs.setPositionReference(refs.domReference.current), [refs]);

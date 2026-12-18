@@ -111,10 +111,14 @@ const RequestRow = withCardStateProvider(
 const AcceptRejectRequestButtons = (props: { onAccept: () => unknown; onReject: () => unknown }) => {
   const card = useCardState();
   return (
-    <Flex gap={2}>
+    <Flex
+      gap={2}
+      justify='end'
+    >
       <Button
         textVariant='buttonSmall'
         variant='ghost'
+        size='xs'
         isLoading={card.isLoading && card.loadingMetadata === 'reject'}
         isDisabled={card.isLoading && card.loadingMetadata !== 'reject'}
         onClick={props.onReject}
@@ -123,6 +127,7 @@ const AcceptRejectRequestButtons = (props: { onAccept: () => unknown; onReject: 
 
       <Button
         textVariant='buttonSmall'
+        size='xs'
         isLoading={card.isLoading && card.loadingMetadata === 'accept'}
         isDisabled={card.isLoading && card.loadingMetadata !== 'accept'}
         onClick={props.onAccept}

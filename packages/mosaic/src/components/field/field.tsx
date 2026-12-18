@@ -1,5 +1,7 @@
 'use client';
 
+import { inertProps } from '@clerk/shared/inert';
+import { useSafeLayoutEffect } from '@clerk/shared/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -8,7 +10,7 @@ import { Checkmark } from '../../icons/glyphs/checkmark';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
-import type { MosaicComponentProps } from '../../props';
+import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { feedbackHeight, feedbackStyles } from '../../styles/feedback.styles';
 import { reset } from '../../styles/reset.styles';
@@ -16,11 +18,14 @@ import { sizes as typographySizes, styles as typographyStyles } from '../../styl
 import { visuallyHidden } from '../../styles/visually-hidden.styles';
 import { FeedbackBody, hasMessage, useHeldMessage, useMessageHeight } from '../../utils/feedback';
 import type { FieldFeedback as FormFieldFeedback } from '../form';
+import { reveal } from '../reveal/reveal.styles';
 import type { FieldOrientation } from './field.context';
 import {
+  FieldContext,
   FieldMessageProvider,
   FieldProvider,
-  useOptionalFieldContext,
+  FieldReset,
+  mergeIds,
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
@@ -113,7 +118,7 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
   { render, xstyle, id: idProp, htmlFor: htmlForProp, visuallyHidden: isVisuallyHidden = false, onClick, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-label` : undefined);
   // A `<label>` activates the control it names, which would open a select; those get a span
@@ -126,8 +131,8 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
   useNativeLabelWarning(nativeLabel ? label : null);
   const handleClick = (event: React.MouseEvent<HTMLLabelElement>) => {
     onClick?.(event);
-    if (!nativeLabel && controlId && !event.defaultPrevented) {
-      document.getElementById(controlId)?.focus();
+    if (!nativeLabel && !event.defaultPrevented) {
+      context?.focusControl();
     }
   };
   return useRender({
@@ -184,6 +189,92 @@ const Content = React.forwardRef<HTMLDivElement, FieldContentProps>(function Mos
   });
 });
 
+/** Props for the fields a checkbox, switch or radio choice shows while it is checked. */
+export interface FieldDetailsProps extends MosaicElementProps<'div'> {
+  /**
+   * Shows the details regardless of the field's control. Leave it unset to follow the control's
+   * checked state.
+   */
+  open?: boolean;
+}
+
+const Details = React.forwardRef<HTMLDivElement, FieldDetailsProps>(function MosaicFieldDetails(
+  { open: openProp, ...rest },
+  ref,
+) {
+  const checked = React.useContext(FieldContext)?.checked;
+  return (
+    <DetailsPanel
+      key={openProp === undefined && checked === undefined ? 'unreported' : 'reported'}
+      ref={ref}
+      open={openProp ?? checked ?? false}
+      {...rest}
+    />
+  );
+});
+
+const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open: boolean }>(
+  function MosaicFieldDetailsPanel({ open, xstyle, children, ...rest }, ref) {
+    const context = React.useContext(FieldContext);
+    const element = React.useRef<HTMLDivElement | null>(null);
+    const focusInside = React.useRef(false);
+    const [disabled, setDisabled] = React.useState(!open);
+    const focusControl = context?.focusControl;
+    useSafeLayoutEffect(() => {
+      if (!open && focusInside.current) {
+        focusControl?.();
+      }
+      setDisabled(!open);
+    }, [open, focusControl]);
+    const { mounted, transitionProps } = useTransition({ open, ref: element });
+    return useRender({
+      defaultTagName: 'div',
+      ref: [ref, element],
+      props: {
+        ...mergeStyleProps(
+          themeProps('field-details'),
+          stylex.props(reset.base, reveal.root, styles.details, xstyle),
+          {
+            ...transitionProps,
+            role: open ? 'group' : undefined,
+            'aria-labelledby': open ? mergeIds(...(context?.labelIds ?? [])) : undefined,
+          },
+          rest,
+        ),
+        children: (
+          <div
+            {...mergeStyleProps(
+              themeProps('field-details-clip'),
+              stylex.props(reset.base, reveal.clip, styles.detailsClip),
+              inertProps(!open),
+            )}
+          >
+            {mounted ? (
+              <fieldset
+                role='none'
+                disabled={disabled}
+                onFocus={() => {
+                  focusInside.current = true;
+                }}
+                onBlur={() => {
+                  focusInside.current = false;
+                }}
+                {...mergeStyleProps(
+                  themeProps('field-details-content'),
+                  stylex.props(reset.base, styles.detailsContent),
+                  { ...transitionProps },
+                )}
+              >
+                <FieldReset>{children}</FieldReset>
+              </fieldset>
+            ) : null}
+          </div>
+        ),
+      },
+    });
+  },
+);
+
 /** Props for supporting field text. */
 export type FieldDescriptionProps = MosaicComponentProps<'p'>;
 
@@ -191,7 +282,7 @@ const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps
   { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-description` : undefined);
   useRegisterFieldPartId(id, context?.setMessageIds);
@@ -265,7 +356,7 @@ const FieldFeedback = React.forwardRef<HTMLParagraphElement, FieldFeedbackPartPr
   ref,
 ) {
   const { slot, icon, color } = FEEDBACK[kind];
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-${kind}` : undefined);
   const open = hasMessage(children);
@@ -363,6 +454,7 @@ export {
   Header as FieldHeader,
   Label as FieldLabel,
   Content as FieldContent,
+  Details as FieldDetails,
   Description as FieldDescription,
   Message as FieldMessage,
   Feedback as FieldFeedback,
