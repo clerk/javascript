@@ -85,11 +85,11 @@ export function useTaskSetupMfaFlow(options: TaskSetupMfaModelOptions): TaskSetu
   return useTaskSetupMfaHold(useTaskSetupMfaModel(options));
 }
 
-export function taskSetupMfaStatus({ model, isHolding }: TaskSetupMfaHold): AuthTaskStatus {
+export function taskSetupMfaStatus({ model, isBusy }: TaskSetupMfaHold): AuthTaskStatus {
   if (model.status === 'loading') {
     return 'loading';
   }
-  return isHolding ? 'busy' : 'ready';
+  return isBusy ? 'busy' : 'ready';
 }
 
 export function TaskSetupMfaContent({ flow }: { flow: TaskSetupMfaHold }): ReactElement | null {

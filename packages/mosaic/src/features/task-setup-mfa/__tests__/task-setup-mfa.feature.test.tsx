@@ -210,6 +210,37 @@ describe('TaskSetupMFA', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('keeps Continue pending once the navigation settles on the same page', async () => {
+    const { navigate } = await renderTask();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
+    await screen.findByRole('heading', { name: 'Authenticator app verification enabled' });
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeDisabled();
+  });
+
+  it('locks the methods while signing out', async () => {
+    const { fapi } = await renderTask();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Set up two-step verification' });
+    const signOut = holdRequests('post', '/v1/client/sessions');
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(signOut.requests).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
+
+    expect(screen.getByRole('button', { name: /Authenticator app/ })).toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: 'Verification code' })).toBeNull();
+    expect(fapi.mfa.totpCreations).toBe(0);
+    signOut.release();
+  });
+
   it('keeps the card up, Sign out pending, while the browser leaves after signing out', async () => {
     const { navigate } = await renderTask();
     const user = userEvent.setup();

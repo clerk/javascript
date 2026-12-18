@@ -130,12 +130,15 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
     redirectUrlComplete: model.afterSignInUrl,
     hostsTask: model.hostsTask,
   });
-  const task = hostedTaskStatus(model.session, {
+  // Clerk ends setup-mfa as soon as a method is added, before the user has seen the backup codes, so the card keeps the
+  // task and its route until Continue settles, even once the session names the next task or none.
+  const session: SignInReadyModel['session'] = mfaTask.keepsTask ? { type: 'task', key: 'setup-mfa' } : model.session;
+  const task = hostedTaskStatus(session, {
     'choose-organization': taskChooseOrganizationStatus(chooseOrganization),
     'reset-password': taskResetPasswordStatus(passwordTask),
     'setup-mfa': taskSetupMfaStatus(mfaTask),
   });
-  const controller = useSignInController(model, { router, task });
+  const controller = useSignInController({ ...model, session }, { router, task });
 
   if (controller.status === 'hidden') {
     return null;
@@ -225,15 +228,11 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
 }
 
 // The card shows the task the session names. An action on a task, such as signing out, can drop that session while it
-// runs, so once the session names no task a busy task still holds the card. Clerk ends setup-mfa as soon as a method is added, before the user has seen the backup codes, so a busy setup-mfa
-// holds the card even when the session already names the next task.
+// runs, so once the session names no task a busy task still holds the card.
 function hostedTaskStatus(
   session: SignInReadyModel['session'],
   statuses: Record<SignInTaskKey, AuthTaskStatus>,
 ): AuthTaskStatus {
-  if (statuses['setup-mfa'] === 'busy') {
-    return 'busy';
-  }
   if (session.type === 'task') {
     return statuses[session.key];
   }

@@ -1,7 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import {
+  demandReverificationOnce,
+  holdRequests,
+  serveFapi,
+  VERIFICATION_CODE,
+} from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEnvironment,
@@ -580,6 +585,63 @@ describe('finishing a sign-in whose session has the two-step verification task',
     expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('keeps the backup codes up with the error when Continue fails, and continues on a retry', async () => {
+    const { user, navigate } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      SETUP_MFA_TASK,
+    );
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    const touch = holdRequests('post', '/v1/client/sessions/:id/touch', {}, { once: true });
+
+    await user.click(continueToApp());
+    await waitFor(() => expect(touch.requests).toHaveLength(1));
+    touch.fail('session_touch_failed', 'Something went wrong.');
+
+    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+    await user.click(continueToApp());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+  });
+
+  it('keeps the backup codes up, pending, while signing out from them', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, SETUP_MFA_TASK);
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    holdNavigation(navigate);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expectHeldTask(AUTHENTICATOR_ENABLED);
+    expect(continueToApp()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the task up through the reverification prompt and shows the backup codes after it', async () => {
+    visit('/sign-in');
+    const { user } = await renderSignIn({
+      ...withTasks(SETUP_MFA_TASK),
+      verification: { secrets: { password: PASSWORD } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+    await setupMfaHeading();
+    demandReverificationOnce('/v1/me/phone_numbers/:id');
+
+    await user.click(await screen.findByRole('button', { name: /SMS code/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'Phone' }), '5555550123');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
+    await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+
+    expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeInTheDocument();
+  });
+
   it('goes on to the organization task in the card once Continue is chosen', async () => {
     const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
       ...SETUP_MFA_TASK,
@@ -592,6 +654,53 @@ describe('finishing a sign-in whose session has the two-step verification task',
 
     expect(await taskHeading()).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the backup codes up, Continue pending, until the organization task loads', async () => {
+    const { user, clerk } = await signInToTask('/sign-in', {}, undefined, [
+      ...SETUP_MFA_TASK,
+      ...CHOOSE_ORGANIZATION_TASK,
+    ]);
+    await setupMfaHeading();
+    const memberships = holdRequests('get', '/v1/me/organization_memberships');
+    await setUpAuthenticator(user);
+    await waitFor(() => expect(memberships.requests.length).toBeGreaterThan(0));
+    const setActive = vi.spyOn(clerk, 'setActive');
+
+    await user.click(continueToApp());
+    await act(() => setActive.mock.results[0]?.value);
+
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    expect(continueToApp()).toHaveAttribute('aria-busy', 'true');
+    memberships.release();
+    expect(await taskHeading()).toBeInTheDocument();
+  });
+
+  it('shows the backup codes again for a second sign-in after signing out of the next task', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/' }, [
+      ...SETUP_MFA_TASK,
+      ...CHOOSE_ORGANIZATION_TASK,
+    ]);
+    navigate.mockImplementation(to => {
+      window.history.pushState(null, '', to);
+      return Promise.resolve();
+    });
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    await user.click(continueToApp());
+    await taskHeading();
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await startHeading();
+
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+    await user.click(await screen.findByRole('button', { name: /SMS code/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'Phone' }), '5555550123');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
+
+    expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeInTheDocument();
   });
 
   it('goes on to two-step verification in the card once an organization is created', async () => {

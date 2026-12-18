@@ -253,6 +253,25 @@ describe('the two-step verification task in path routing', () => {
     await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
   });
 
+  it('keeps the backup codes and their route when the browser goes back, until Continue', async () => {
+    const { user, navigate } = await signInToTask(
+      '/sign-in',
+      { ...PATH_ROUTING, fallbackRedirectUrl: '/welcome' },
+      undefined,
+      SETUP_MFA_TASK,
+    );
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
+
+    act(() => window.history.back());
+
+    await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+  });
+
   it('keeps the task and its route while the browser leaves after signing out', async () => {
     const { user, navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, SETUP_MFA_TASK);
     await setupMfaHeading();

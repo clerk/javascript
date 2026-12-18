@@ -31,6 +31,8 @@ import type { TaskSetupMfaMethod, TaskSetupMfaStep } from './task-setup-mfa.type
 export interface TaskSetupMfaSelectProps {
   methods: readonly TaskSetupMfaMethod[];
   pendingMethod?: 'authenticator';
+  /** Another action on the card runs, such as signing out. */
+  isDisabled: boolean;
   errorMessage?: string;
   onSelect: (method: TaskSetupMfaMethod) => void;
 }
@@ -43,6 +45,8 @@ export interface TaskSetupMfaSuccessProps {
   onDownload: () => void;
   onContinue: () => void;
   pendingAction?: 'copy' | 'complete';
+  /** Another action on the card runs, such as signing out. */
+  isDisabled: boolean;
   errorMessage?: string;
 }
 
@@ -119,7 +123,7 @@ export function TaskSetupMfaSteps(props: TaskSetupMfaStepsProps) {
   );
 }
 
-function SelectStep({ methods, pendingMethod, errorMessage, onSelect }: TaskSetupMfaSelectProps) {
+function SelectStep({ methods, pendingMethod, isDisabled, errorMessage, onSelect }: TaskSetupMfaSelectProps) {
   const m = useMessages('taskSetupMfa').start;
   const firstMethodRef = useFlowAutoFocus<HTMLDivElement>();
 
@@ -144,7 +148,7 @@ function SelectStep({ methods, pendingMethod, errorMessage, onSelect }: TaskSetu
               render={
                 <button
                   type='button'
-                  disabled={pendingMethod !== undefined}
+                  disabled={pendingMethod !== undefined || isDisabled}
                   aria-busy={pendingMethod === method}
                   onClick={() => onSelect(method)}
                 />
@@ -179,6 +183,7 @@ function SuccessStep({
   onDownload,
   onContinue,
   pendingAction,
+  isDisabled,
   errorMessage,
 }: TaskSetupMfaSuccessProps) {
   const m = useMessages('taskSetupMfa').success;
@@ -222,7 +227,7 @@ function SuccessStep({
               variant='outline'
               color='neutral'
               fullWidth
-              disabled={pendingAction !== undefined}
+              disabled={pendingAction !== undefined || isDisabled}
               onClick={onDownload}
             >
               <Icon glyph={Download} />
@@ -234,7 +239,7 @@ function SuccessStep({
               color='neutral'
               fullWidth
               isPending={pendingAction === 'copy'}
-              disabled={pendingAction === 'complete'}
+              disabled={pendingAction === 'complete' || isDisabled}
               pendingLabel={m.copy}
               onClick={onCopy}
             >
@@ -249,7 +254,7 @@ function SuccessStep({
           ref={continueRef}
           type='button'
           isPending={pendingAction === 'complete'}
-          disabled={pendingAction === 'copy'}
+          disabled={pendingAction === 'copy' || isDisabled}
           focusableWhenDisabled
           pendingLabel={m.pending}
           onClick={onContinue}
