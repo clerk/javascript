@@ -2,6 +2,7 @@
 import type { VerifyWebhookOptions } from '@clerk/backend/webhooks';
 import { verifyWebhook as verifyWebhookBase } from '@clerk/backend/webhooks';
 import type { Context } from 'hono';
+import { env } from 'hono/adapter';
 
 // Re-export everything from backend webhooks
 export * from '@clerk/backend/webhooks';
@@ -38,5 +39,7 @@ export async function verifyWebhook(c: Context, options?: VerifyWebhookOptions) 
   const clonedRequest = new Request(c.req.raw, {
     body,
   });
-  return verifyWebhookBase(clonedRequest, options);
+  const signingSecret =
+    options?.signingSecret ?? env<{ CLERK_WEBHOOK_SIGNING_SECRET?: string }>(c)?.CLERK_WEBHOOK_SIGNING_SECRET;
+  return verifyWebhookBase(clonedRequest, { ...options, signingSecret });
 }

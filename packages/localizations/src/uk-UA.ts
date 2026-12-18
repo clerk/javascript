@@ -1858,6 +1858,8 @@ export const ukUA: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1977,6 +1979,8 @@ export const ukUA: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2101,6 +2105,7 @@ export const ukUA: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2458,6 +2463,7 @@ export const ukUA: LocalizationResource = {
           "Переконайтеся, що ввімкнено одноразові паролі на основі часу, потім завершіть зв'язування свого облікового запису.",
         inputLabel__unableToScan2:
           'Крім того, якщо ваш додаток аутентифікації підтримує URI TOTP, ви також можете скопіювати повний URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

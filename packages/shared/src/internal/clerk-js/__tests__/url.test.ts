@@ -660,6 +660,16 @@ describe('stripOrigin(url)', () => {
     Object.defineProperty(window, 'location', { value: originalLocation });
   });
 
+  it.each([
+    'myapp://host/a?redirect=null',
+    'myapp:/null-route',
+    'myapp://null/path#null',
+    'exp+myapp://expo-development-client/?url=null',
+  ])('should return custom-scheme URLs unchanged (%s)', url => {
+    expect(stripOrigin(url)).toBe(url);
+    expect(stripOrigin(new URL(url))).toBe(url);
+  });
+
   it('should handle undefined window.location gracefully', () => {
     const originalLocation = window.location;
     Object.defineProperty(window, 'location', {

@@ -5,10 +5,9 @@ import {
   assertPublishableKeyInSpaMode,
   assertValidClerkState,
   isSpaMode as _isSpaMode,
-  warnForSsr,
+  isSsrDisabled,
 } from '../utils/assert';
 import { getPublicEnvVariables } from '../utils/env';
-import { ClerkReactRouterOptionsProvider } from './ReactRouterOptionsContext';
 import type { ClerkState, ReactRouterClerkProviderProps } from './types';
 import { useAwaitableNavigate } from './useAwaitableNavigate';
 
@@ -43,7 +42,7 @@ function ClerkProviderBase<TUi extends Ui = Ui>({ children, ...rest }: ClerkProv
 
   const { clerkState, ...restProps } = rest;
 
-  if (typeof isSpaMode !== 'undefined' && !isSpaMode) {
+  if (isSpaMode === false && (clerkState || !isSsrDisabled())) {
     assertValidClerkState(clerkState);
   }
 
@@ -71,12 +70,6 @@ function ClerkProviderBase<TUi extends Ui = Ui>({ children, ...rest }: ClerkProv
     __keylessClaimUrl,
     __keylessApiKeysUrl,
   } = clerkState?.__internal_clerk_state || {};
-
-  React.useEffect(() => {
-    if (typeof isSpaMode !== 'undefined' && !isSpaMode) {
-      warnForSsr(clerkState);
-    }
-  }, []);
 
   React.useEffect(() => {
     (window as any).__clerk_debug = __clerk_debug;
@@ -115,19 +108,17 @@ function ClerkProviderBase<TUi extends Ui = Ui>({ children, ...rest }: ClerkProv
     : {};
 
   return (
-    <ClerkReactRouterOptionsProvider options={mergedProps}>
-      <ReactClerkProvider
-        routerPush={(to: string) => awaitableNavigateRef.current?.(to)}
-        routerReplace={(to: string) => awaitableNavigateRef.current?.(to, { replace: true })}
-        initialState={__clerk_ssr_state}
-        sdkMetadata={SDK_METADATA}
-        {...mergedProps}
-        {...keylessProps}
-        {...restProps}
-      >
-        {children}
-      </ReactClerkProvider>
-    </ClerkReactRouterOptionsProvider>
+    <ReactClerkProvider
+      routerPush={(to: string) => awaitableNavigateRef.current?.(to)}
+      routerReplace={(to: string) => awaitableNavigateRef.current?.(to, { replace: true })}
+      initialState={__clerk_ssr_state}
+      sdkMetadata={SDK_METADATA}
+      {...mergedProps}
+      {...keylessProps}
+      {...restProps}
+    >
+      {children}
+    </ReactClerkProvider>
   );
 }
 
@@ -150,7 +141,7 @@ export const ClerkProvider = <TUi extends Ui = Ui>({ children, loaderData, ...op
   }
 
   // In SPA mode the publishable key is required on the ClerkProvider
-  if (typeof isSpaMode !== 'undefined' && isSpaMode) {
+  if (isSpaMode || (isSsrDisabled() && !clerkState)) {
     assertPublishableKeyInSpaMode(opts.publishableKey);
   }
 

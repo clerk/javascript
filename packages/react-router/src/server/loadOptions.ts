@@ -25,29 +25,21 @@ export const loadOptions = (args: DataFunctionArgs, overrides: ClerkMiddlewareOp
   // 3. Then try from import.meta.env if exists (Vite).
   // 4. Then try from globalThis (Cloudflare Workers).
   // 5. Then from loader context (Cloudflare Pages).
+  const publicEnv = getPublicEnvVariables(context);
   const secretKey = overrides.secretKey || getEnvVariable('CLERK_SECRET_KEY', context);
   const machineSecretKey = overrides.machineSecretKey || getEnvVariable('CLERK_MACHINE_SECRET_KEY', context);
-  const publishableKey = overrides.publishableKey || getPublicEnvVariables(context).publishableKey;
+  const publishableKey = overrides.publishableKey || publicEnv.publishableKey;
   const jwtKey = overrides.jwtKey || getEnvVariable('CLERK_JWT_KEY', context);
   const apiUrl = getEnvVariable('CLERK_API_URL', context) || apiUrlFromPublishableKey(publishableKey);
-  const domain = handleValueOrFn(overrides.domain, new URL(request.url)) || getPublicEnvVariables(context).domain;
-  const isSatellite =
-    handleValueOrFn(overrides.isSatellite, new URL(request.url)) || getPublicEnvVariables(context).isSatellite;
-  const relativeOrAbsoluteProxyUrl = handleValueOrFn(
-    overrides?.proxyUrl,
-    clerkRequest.clerkUrl,
-    getPublicEnvVariables(context).proxyUrl,
-  );
-  const signInUrl = overrides.signInUrl || getPublicEnvVariables(context).signInUrl;
-  const signUpUrl = overrides.signUpUrl || getPublicEnvVariables(context).signUpUrl;
-  const signInForceRedirectUrl =
-    overrides.signInForceRedirectUrl || getPublicEnvVariables(context).signInForceRedirectUrl;
-  const signUpForceRedirectUrl =
-    overrides.signUpForceRedirectUrl || getPublicEnvVariables(context).signUpForceRedirectUrl;
-  const signInFallbackRedirectUrl =
-    overrides.signInFallbackRedirectUrl || getPublicEnvVariables(context).signInFallbackRedirectUrl;
-  const signUpFallbackRedirectUrl =
-    overrides.signUpFallbackRedirectUrl || getPublicEnvVariables(context).signUpFallbackRedirectUrl;
+  const domain = handleValueOrFn(overrides.domain, new URL(request.url)) || publicEnv.domain;
+  const isSatellite = handleValueOrFn(overrides.isSatellite, new URL(request.url)) || publicEnv.isSatellite;
+  const relativeOrAbsoluteProxyUrl = handleValueOrFn(overrides?.proxyUrl, clerkRequest.clerkUrl, publicEnv.proxyUrl);
+  const signInUrl = overrides.signInUrl || publicEnv.signInUrl;
+  const signUpUrl = overrides.signUpUrl || publicEnv.signUpUrl;
+  const signInForceRedirectUrl = overrides.signInForceRedirectUrl || publicEnv.signInForceRedirectUrl;
+  const signUpForceRedirectUrl = overrides.signUpForceRedirectUrl || publicEnv.signUpForceRedirectUrl;
+  const signInFallbackRedirectUrl = overrides.signInFallbackRedirectUrl || publicEnv.signInFallbackRedirectUrl;
+  const signUpFallbackRedirectUrl = overrides.signUpFallbackRedirectUrl || publicEnv.signUpFallbackRedirectUrl;
 
   let proxyUrl;
   if (!!relativeOrAbsoluteProxyUrl && isProxyUrlRelative(relativeOrAbsoluteProxyUrl)) {

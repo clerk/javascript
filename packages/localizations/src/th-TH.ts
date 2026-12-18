@@ -1858,6 +1858,8 @@ export const thTH: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1978,6 +1980,8 @@ export const thTH: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2102,6 +2106,7 @@ export const thTH: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2451,6 +2456,7 @@ export const thTH: LocalizationResource = {
         inputLabel__unableToScan1:
           'ตรวจสอบให้แน่ใจว่าได้เปิดใช้ Time-based หรือ One-time passwords แล้ว จากนั้นจึงเชื่อมโยงบัญชีของคุณให้เสร็จสิ้น',
         inputLabel__unableToScan2: 'หรือ หากแอป Authenticator ของคุณรองรับ TOTP URIs คุณยังสามารถคัดลอก URI เต็มได้',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'รหัสยืนยันจาก Authenticator นี้จะไม่จำเป็นต้องใช้เมื่อเข้าสู่ระบบอีกต่อไป',

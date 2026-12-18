@@ -1871,6 +1871,8 @@ export const isIS: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1992,6 +1994,8 @@ export const isIS: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2123,6 +2127,7 @@ export const isIS: LocalizationResource = {
           'Settu upp nýja innskráningaraðferð í auðkennisforritinu þínu og sláðu inn lykilinn hér að neðan.',
         inputLabel__unableToScan1:
           'Gakktu úr skugga um að Tímatengdir eða Einnota lykilorð séu virkjuð, og ljúktu síðan við að tengja reikninginn þinn.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Halda áfram',
@@ -2489,6 +2494,7 @@ export const isIS: LocalizationResource = {
           'Gakktu úr skugga um að Tímatengdir eða Einnota lykilorð séu virkjað, og ljúktu síðan við að tengja reikninginn þinn.',
         inputLabel__unableToScan2:
           'Að öðrum kosti, ef auðkennisforritið þitt styður TOTP URI, geturðu einnig afritað fullan URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Staðfestingarkóðar frá þessu auðkennisforriti verða ekki lengur nauðsynlegir við innskráningu.',

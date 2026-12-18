@@ -18,7 +18,7 @@ import { assertOAuthAudienceClaim } from './assertions';
 
 export type JwtMachineVerifyOptions = Pick<LoadClerkJWKFromRemoteOptions, 'secretKey' | 'apiUrl' | 'skipJwksCache'> & {
   audience?: string | string[];
-  jwtKey?: string;
+  jwtKey?: string | string[];
   clockSkewInMs?: number;
 };
 

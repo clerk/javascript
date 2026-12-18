@@ -21,7 +21,7 @@ const nativeClientInvalidatedEvent = 'clerkNativeClientInvalidated';
 function createNativeModule(
   native: FakeNativeClerk,
   calls: string[],
-  { failConfigure }: { failConfigure: boolean },
+  { failConfigure, configureGate }: { failConfigure: boolean; configureGate: Promise<void> | null },
 ): ClerkExpoNativeModule {
   const listeners = new Set<() => void>();
   native.onChange(() => {
@@ -54,22 +54,26 @@ function createNativeModule(
       listeners.add(invalidated);
       return { remove: () => listeners.delete(invalidated) };
     },
-    configure: (_publishableKey, seedDeviceToken) => {
+    configure: async (_publishableKey, seedDeviceToken) => {
       calls.push('configure');
+      await configureGate;
       if (failConfigure) {
-        return Promise.reject(new Error('native configure failed'));
+        throw new Error('native configure failed');
       }
       native.token ??= seedDeviceToken;
       native.isConfigured = true;
-      return Promise.resolve();
     },
     getDeviceToken: () => {
       calls.push('getDeviceToken');
+      if (native.deviceTokenReadFailures > 0) {
+        native.deviceTokenReadFailures -= 1;
+        return Promise.reject(new Error('native device token read failed'));
+      }
       return Promise.resolve(native.token);
     },
     setDeviceToken: async (token, expected) => {
       calls.push('setDeviceToken');
-      if (native.token !== expected) {
+      if (native.deviceTokenWritesFail || native.token !== expected) {
         return false;
       }
       await notifyIfChanged(() => {
@@ -99,8 +103,17 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     scenario.persistentTokenCache || scenario.jsDeviceToken !== undefined
       ? new FakePersistentTokenCache(scenario.jsDeviceToken ? { [CLERK_CLIENT_JWT_KEY]: scenario.jsDeviceToken } : {})
       : null;
+  if (persistentTokenCache && scenario.lockedTokenCache) {
+    persistentTokenCache.locked = true;
+  }
   const releaseNativeStartup = scenario.delayNativeStartup ? native.delayStartup() : () => undefined;
   const nativeModuleCalls: string[] = [];
+  let releaseNativeConfigure: () => void = () => {};
+  const configureGate = scenario.delayNativeConfigure
+    ? new Promise<void>(resolve => {
+        releaseNativeConfigure = resolve;
+      })
+    : null;
 
   // Fresh engine modules per scenario: the native module is resolved at import time and the native
   // configuration, active engine and Clerk instance are module singletons.
@@ -113,7 +126,10 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     nativeModule:
       scenario.nativeModule === 'absent'
         ? null
-        : createNativeModule(native, nativeModuleCalls, { failConfigure: !!scenario.failNativeConfigure }),
+        : createNativeModule(native, nativeModuleCalls, {
+            failConfigure: !!scenario.failNativeConfigure,
+            configureGate,
+          }),
   });
   const { ClerkProvider } = await import('../../ClerkProvider');
 
@@ -123,7 +139,8 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
       tokenCache={persistentTokenCache ?? undefined}
     />
   );
-  const view = render(scenario.strictMode ? <StrictMode>{provider}</StrictMode> : provider);
+  const element = scenario.strictMode ? <StrictMode>{provider}</StrictMode> : provider;
+  let view = render(element);
 
   const settle = async () => {
     for (let round = 0; round < 8; round++) {
@@ -133,12 +150,14 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     }
   };
 
-  await waitFor(() => {
-    if (!js.loaded) {
-      throw new Error('Clerk has not loaded yet');
-    }
-  });
-  await settle();
+  if (!scenario.skipInitialLoad) {
+    await waitFor(() => {
+      if (!js.loaded) {
+        throw new Error('Clerk has not loaded yet');
+      }
+    });
+    await settle();
+  }
 
   const harness: NativeSyncHarness = {
     server,
@@ -156,6 +175,11 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     },
     settle,
     releaseNativeStartup,
+    releaseNativeConfigure: () => releaseNativeConfigure(),
+    remount: () => {
+      view.unmount();
+      view = render(element);
+    },
     unmount: () => view.unmount(),
   };
   return harness;

@@ -7,6 +7,7 @@ import { useCardState } from '@/ui/elements/contexts';
 import { OrganizationPreview } from '@/ui/elements/OrganizationPreview';
 import { PersonalWorkspacePreview } from '@/ui/elements/PersonalWorkspacePreview';
 import { PopoverCard } from '@/ui/elements/PopoverCard';
+import { membershipRequestsEnabled } from '@/ui/utils/membershipRequests';
 
 import { NotificationCountBadge, withProtect } from '../../common';
 import { useEnvironment, useOrganizationSwitcherContext } from '../../contexts';
@@ -173,10 +174,10 @@ const NotificationCountBadgeManageButton = withProtect(
   ({ sx }: { sx?: ThemableCssProp }) => {
     const { organizationSettings } = useEnvironment();
 
-    const isDomainsEnabled = organizationSettings?.domains?.enabled;
+    const isMembershipRequestsEnabled = membershipRequestsEnabled(organizationSettings);
 
     const { membershipRequests } = useOrganization({
-      membershipRequests: isDomainsEnabled || undefined,
+      membershipRequests: isMembershipRequestsEnabled || undefined,
     });
 
     if (!membershipRequests?.count) {

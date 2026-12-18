@@ -1867,6 +1867,8 @@ export const itIT: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1987,6 +1989,8 @@ export const itIT: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2112,6 +2116,7 @@ export const itIT: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2470,6 +2475,7 @@ export const itIT: LocalizationResource = {
           'Assicurarsi che le password Time-based oppure One-time siano abilitate, poi continua il collegamento al tuo account.',
         inputLabel__unableToScan2:
           "Alternativamente, se il tuo autenticatore supporta TOTP URIs, puoi anche copiare l'intera URI.",
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: "I codici di verifica di questo autenticatore non saranno piú richiesti all'accesso.",

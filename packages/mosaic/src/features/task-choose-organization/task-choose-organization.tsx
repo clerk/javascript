@@ -1,9 +1,10 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
-import { useEffect } from 'react';
+import type { ReactElement } from 'react';
+import { useEffect, useMemo } from 'react';
 
-import { Card } from '../../components/card';
+import { ApplicationLogo } from '../../blocks/application-logo';
+import { Card, CardContext } from '../../components/card';
 import { fill, useMessages } from '../../localization';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
@@ -19,46 +20,49 @@ import {
 import type { TaskChooseOrganizationModelOptions } from './task-choose-organization.model';
 import { useTaskChooseOrganizationModel } from './task-choose-organization.model';
 import { TaskChooseOrganizationSkeletonSteps } from './task-choose-organization.skeleton';
-import type { TaskChooseOrganizationData } from './task-choose-organization.types';
+import type { TaskChooseOrganizationData, TaskChooseOrganizationProps } from './task-choose-organization.types';
 import { TaskChooseOrganizationSteps } from './task-choose-organization.view';
 
-/** Everything `<TaskChooseOrganization />` takes: where to go once the session has no tasks left. */
-export type TaskChooseOrganizationProps = TaskChooseOrganizationModelOptions & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-   */
-  fallback?: ReactNode;
-};
-
 /**
- * The `choose-organization` session task: a card where a signed-in user whose session is pending
- * picks the organization to continue with. It lists the organizations they belong to, and the
- * ones they are invited to or may request to join. Where the user may create organizations, a
- * button opens the create-organization flow in place of the list. Once an organization is active,
- * the user goes on to their next task, or to `redirectUrlComplete` when none is left. A user whose
- * session has no `choose-organization` task is sent on straight away.
+ * A card where a signed-in user who must belong to an Organization picks one to continue with. It
+ * lists the Organizations they belong to, and the ones they're invited to or can ask to join. If
+ * they're allowed to create Organizations, a button opens the create-organization form in place of
+ * the list. Once the user chooses an Organization, they go on to their next task, or to
+ * `redirectUrlComplete` when none is left. A user who doesn't need to choose an Organization is redirected
+ * right away.
  *
  * @example
  * ```tsx
  * <TaskChooseOrganization redirectUrlComplete='/dashboard' />
  * ```
  */
-export function TaskChooseOrganization({ fallback, ...options }: TaskChooseOrganizationProps): ReactElement | null {
+export function TaskChooseOrganization({
+  fallback,
+  elevation,
+  ...options
+}: TaskChooseOrganizationProps): ReactElement | null {
   const task = useTaskChooseOrganizationFlow(options);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (task.status === 'loading') {
     return <>{fallback}</>;
   }
 
-  if (task.status === 'ready') {
-    return (
-      <Card.Root renderBranding={task.renderBranding}>
+  return (
+    <CardContext.Provider value={cardDefaults}>
+      {task.status === 'ready' ? (
+        <Card.Root
+          density='relaxed'
+          renderBranding={task.renderBranding}
+        >
+          {task.applicationLogo ? <ApplicationLogo {...task.applicationLogo} /> : null}
+          <TaskChooseOrganizationContent controller={task} />
+        </Card.Root>
+      ) : (
         <TaskChooseOrganizationContent controller={task} />
-      </Card.Root>
-    );
-  }
-
-  return <TaskChooseOrganizationContent controller={task} />;
+      )}
+    </CardContext.Provider>
+  );
 }
 
 export type TaskChooseOrganizationFlowController =

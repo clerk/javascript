@@ -1870,6 +1870,8 @@ export const ptPT: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1990,6 +1992,8 @@ export const ptPT: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2120,6 +2124,7 @@ export const ptPT: LocalizationResource = {
           'Configure um novo método de início de sessão no seu autenticador e introduza a chave indicada abaixo.',
         inputLabel__unableToScan1:
           'Certifique-se de que as palavras-passe baseadas no tempo ou de utilização única estão ativadas e, em seguida, conclua a associação da sua conta.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Continuar',
@@ -2484,6 +2489,7 @@ export const ptPT: LocalizationResource = {
           "Certifique-se de que a opção 'One-time passwords' está ativa e, em seguida, conclua a associação da sua conta.",
         inputLabel__unableToScan2:
           'Alternativamente, se o seu autenticador suportar URIs TOTP, também pode copiar a URI completa.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Os códigos de verificação deste autenticador deixarão de ser necessários ao iniciar sessão.',

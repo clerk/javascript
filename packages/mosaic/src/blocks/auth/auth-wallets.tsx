@@ -7,9 +7,9 @@ import { Card } from '../../components/card';
 import { Link } from '../../components/link';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
 import { Spinner } from '../../components/spinner';
-import { Text } from '../../components/text';
 import { fill, rich } from '../../localization';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
+import { ProviderIcon } from '../provider-icon';
 import { styles } from './auth.styles';
 import type { AuthProvider } from './auth.types';
 
@@ -80,48 +80,42 @@ export function AuthWallets({
             ? rich(messages.noneAvailable, { components: NONE_AVAILABLE_COMPONENTS })
             : undefined)}
       </Card.Banner>
-      <Card.Content>
-        {loading ? (
-          <div {...stylex.props(styles.walletsLoading)}>
-            <Spinner label={messages.loading} />
-          </div>
-        ) : null}
-        <ProviderButtonGroup disabled={isDisabled}>
-          {wallets.map((wallet, index) => (
-            <ProviderButton
-              key={wallet.id}
-              ref={index === 0 ? firstRef : undefined}
-              icon={
-                <img
-                  src={wallet.iconUrl}
-                  alt=''
-                  {...stylex.props(styles.providerIcon)}
+      {loading || wallets.length > 0 ? (
+        <Card.Content>
+          {loading ? (
+            <div {...stylex.props(styles.walletsLoading)}>
+              <Spinner label={messages.loading} />
+            </div>
+          ) : null}
+          {wallets.length > 0 ? (
+            <ProviderButtonGroup disabled={isDisabled}>
+              {wallets.map((wallet, index) => (
+                <ProviderButton
+                  key={wallet.id}
+                  ref={index === 0 ? firstRef : undefined}
+                  icon={<ProviderIcon {...wallet} />}
+                  longLabel={wallets.length === 1 ? fill(messages.continueWith, { wallet: wallet.name }) : wallet.name}
+                  shortLabel={wallet.name}
+                  isPending={pendingWalletId === wallet.id}
+                  pendingLabel={messages.pendingLabel}
+                  onClick={() => onSelectWallet(wallet.id)}
                 />
-              }
-              longLabel={wallets.length === 1 ? fill(messages.continueWith, { wallet: wallet.name }) : wallet.name}
-              shortLabel={wallet.name}
-              isPending={pendingWalletId === wallet.id}
-              pendingLabel={messages.pendingLabel}
-              onClick={() => onSelectWallet(wallet.id)}
-            />
-          ))}
-        </ProviderButtonGroup>
-        <Text
-          size='sm'
-          xstyle={styles.footerText}
+              ))}
+            </ProviderButtonGroup>
+          ) : null}
+        </Card.Content>
+      ) : null}
+      <Card.Actions>
+        <Button
+          type='button'
+          variant='outline'
+          color='neutral'
+          disabled={isDisabled}
+          onClick={onBack}
         >
-          <Button
-            type='button'
-            size='sm'
-            variant='link'
-            color='neutral'
-            disabled={isDisabled}
-            onClick={onBack}
-          >
-            {messages.backButton}
-          </Button>
-        </Text>
-      </Card.Content>
+          {messages.backButton}
+        </Button>
+      </Card.Actions>
     </>
   );
 }

@@ -1861,6 +1861,8 @@ export const svSE: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1982,6 +1984,8 @@ export const svSE: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2106,6 +2110,7 @@ export const svSE: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2461,6 +2466,7 @@ export const svSE: LocalizationResource = {
           'Se till att tidsbaserade eller engångslösenord är aktiverade och slutför sedan länkningen till ditt konto.',
         inputLabel__unableToScan2:
           'Alternativt, om din autentiseringsapp stödjer TOTP URI kan du också kopiera hela URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verifieringskoder från denna autentiseringsapp kommer inte längre att krävas vid inloggning.',

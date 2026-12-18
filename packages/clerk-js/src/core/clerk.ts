@@ -93,6 +93,7 @@ import type {
   CreateOrganizationParams,
   CreateOrganizationProps,
   CredentialReturn,
+  DecorateUrl,
   DomainOrProxyUrl,
   EnvironmentJSON,
   EnvironmentJSONSnapshot,
@@ -2011,16 +2012,35 @@ export class Clerk implements ClerkInterface {
         );
       }
 
+      const blockingActiveContext = this.session === null ? this.#authService?.getBlockingActiveContext() : undefined;
+      let clientRefreshed = false;
+      const refreshClient = async () => {
+        const sessionsBeforeReload = this.client?.sessions;
+        await this.client?.reload();
+        clientRefreshed = this.client?.sessions !== sessionsBeforeReload;
+      };
+
       if (typeof session === 'string') {
         const sessionId = session;
         const findSession = () =>
           (this.client?.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? null;
         session = findSession();
         if (!session) {
-          await this.client.reload();
+          await refreshClient();
           session = findSession();
         }
       }
+
+      if (session && blockingActiveContext && !clientRefreshed) {
+        const sessionId = session.id;
+        await refreshClient().catch(error => {
+          debugLogger.warn('Client reload failed when setting active session', { error, sessionId }, 'clerk');
+        });
+        session =
+          (this.client.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? session;
+      }
+
+      const activationContext = session && clientRefreshed ? blockingActiveContext : undefined;
 
       const onBeforeSetActive: SetActiveHook =
         typeof window !== 'undefined' && typeof window.__internal_onBeforeSetActive === 'function'
@@ -2129,6 +2149,12 @@ export class Clerk implements ClerkInterface {
         const token = await newSession?.getToken();
         if (!token) {
           eventBus.emit(events.TokenUpdate, { token: null });
+        } else if (newSession && activationContext) {
+          this.#authService?.writeActivationCookie(token, {
+            sessionId: newSession.id,
+            organizationId: newSession.lastActiveOrganizationId || '',
+            expectedContext: activationContext,
+          });
         }
       } catch (error) {
         if (ClerkOfflineError.is(error)) {
@@ -2801,22 +2827,24 @@ export class Clerk implements ClerkInterface {
       session,
       baseUrl,
       redirectUrl,
+      decorateUrl,
     }: {
       session: SessionResource;
       baseUrl: string;
       redirectUrl: string;
+      decorateUrl: DecorateUrl;
     }) => {
       if (internalNavigateOnSetActive) {
         await internalNavigateOnSetActive({
           session,
           redirectUrl,
-          decorateUrl: url => this.buildUrlWithAuth(url),
+          decorateUrl: url => decorateUrl(this.buildUrlWithAuth(url)),
         });
         return;
       }
 
       if (!session.currentTask) {
-        await this.navigate(redirectUrl);
+        await this.navigate(decorateUrl(redirectUrl));
         return;
       }
 
@@ -2829,11 +2857,12 @@ export class Clerk implements ClerkInterface {
     if (si.status === 'complete') {
       return this.setActive({
         session: si.sessionId,
-        navigate: async ({ session }) => {
+        navigate: async ({ session, decorateUrl }) => {
           await setActiveNavigate({
             session,
             baseUrl: signInUrl,
             redirectUrl: redirectUrls.getAfterSignInUrl(),
+            decorateUrl,
           });
         },
       });
@@ -2873,11 +2902,12 @@ export class Clerk implements ClerkInterface {
         case 'complete':
           return this.setActive({
             session: res.createdSessionId,
-            navigate: async ({ session }) => {
+            navigate: async ({ session, decorateUrl }) => {
               await setActiveNavigate({
                 session,
                 baseUrl: signUpUrl,
                 redirectUrl: redirectUrls.getAfterSignInUrl(),
+                decorateUrl,
               });
             },
           });
@@ -2929,11 +2959,12 @@ export class Clerk implements ClerkInterface {
         case 'complete':
           return this.setActive({
             session: res.createdSessionId,
-            navigate: async ({ session }) => {
+            navigate: async ({ session, decorateUrl }) => {
               await setActiveNavigate({
                 session,
                 baseUrl: signUpUrl,
                 redirectUrl: redirectUrls.getAfterSignUpUrl(),
+                decorateUrl,
               });
             },
           });
@@ -2955,11 +2986,12 @@ export class Clerk implements ClerkInterface {
     if (su.status === 'complete') {
       return this.setActive({
         session: su.sessionId,
-        navigate: async ({ session }) => {
+        navigate: async ({ session, decorateUrl }) => {
           await setActiveNavigate({
             session,
             baseUrl: signUpUrl,
             redirectUrl: redirectUrls.getAfterSignUpUrl(),
+            decorateUrl,
           });
         },
       });
@@ -2985,11 +3017,12 @@ export class Clerk implements ClerkInterface {
       if (sessionId) {
         return this.setActive({
           session: sessionId,
-          navigate: async ({ session }) => {
+          navigate: async ({ session, decorateUrl }) => {
             await setActiveNavigate({
               session,
               baseUrl: suUserAlreadySignedIn ? signUpUrl : signInUrl,
               redirectUrl: redirectUrls.getAfterSignInUrl(),
+              decorateUrl,
             });
           },
         });
@@ -3312,9 +3345,17 @@ export class Clerk implements ClerkInterface {
       }
     }
 
-    const setActiveNavigate = async ({ session, redirectUrl }: { session: SessionResource; redirectUrl: string }) => {
+    const setActiveNavigate = async ({
+      session,
+      redirectUrl,
+      decorateUrl,
+    }: {
+      session: SessionResource;
+      redirectUrl: string;
+      decorateUrl: DecorateUrl;
+    }) => {
       if (!session.currentTask) {
-        await this.navigate(redirectUrl);
+        await this.navigate(decorateUrl(redirectUrl));
         return;
       }
 
@@ -3341,8 +3382,12 @@ export class Clerk implements ClerkInterface {
         if (signInOrSignUp.createdSessionId) {
           await this.setActive({
             session: signInOrSignUp.createdSessionId,
-            navigate: async ({ session }) => {
-              await setActiveNavigate({ session, redirectUrl: redirectUrl ?? this.buildAfterSignInUrl() });
+            navigate: async ({ session, decorateUrl }) => {
+              await setActiveNavigate({
+                session,
+                redirectUrl: redirectUrl ?? this.buildAfterSignInUrl(),
+                decorateUrl,
+              });
             },
           });
         }

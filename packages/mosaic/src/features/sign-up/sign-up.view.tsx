@@ -1,15 +1,13 @@
+import { ApplicationLogo } from '../../blocks/application-logo';
 import {
   AuthActionBlocked,
   AuthAlternativeChannel,
-  AuthEmailLink,
   AuthEmailLinkStatus,
   AuthEnterpriseConnections,
   AuthLoading,
-  AuthProtectCheck,
   AuthStartOver,
   AuthWallets,
 } from '../../blocks/auth';
-import { verificationResend } from '../../blocks/verification';
 import { Card } from '../../components/card';
 import { Flow } from '../../components/flow';
 import { useMessages } from '../../localization';
@@ -20,14 +18,14 @@ import { SignUpRestricted } from './sign-up-restricted/sign-up-restricted';
 
 export function SignUpView(props: SignUpViewProps) {
   const m = useMessages('signUp');
-  const { applicationName, applicationLogoUrl } = props;
-  const logo = applicationLogoUrl ? { src: applicationLogoUrl, alt: applicationName } : undefined;
+  const { applicationName, applicationLogo } = props;
 
   return (
     <Card.Root
-      align='center'
+      density='relaxed'
       renderBranding={props.renderBranding}
     >
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <Flow.Root
         value={props.screen}
         state={props}
@@ -41,7 +39,6 @@ export function SignUpView(props: SignUpViewProps) {
           actionBlocked,
           startOver,
           alternativePhone,
-          verifyEmailLink,
           emailLinkStatus,
           enterpriseConnections,
           wallets,
@@ -50,17 +47,11 @@ export function SignUpView(props: SignUpViewProps) {
         }) => (
           <>
             <Flow.Step ids={['start']}>
-              <SignUpDetailsStep
-                {...start}
-                logo={logo}
-              />
+              <SignUpDetailsStep {...start} />
             </Flow.Step>
 
             <Flow.Step ids={['continue']}>
-              <SignUpDetailsStep
-                {...continueDetails}
-                logo={logo}
-              />
+              <SignUpDetailsStep {...continueDetails} />
             </Flow.Step>
 
             <Flow.Step ids={['verifyEmail', 'continueVerifyEmail']}>{verifyEmail}</Flow.Step>
@@ -71,7 +62,6 @@ export function SignUpView(props: SignUpViewProps) {
               <SignUpRestricted
                 {...restricted}
                 waitlist={false}
-                logo={logo}
               />
             </Flow.Step>
 
@@ -79,7 +69,6 @@ export function SignUpView(props: SignUpViewProps) {
               <SignUpRestricted
                 {...restricted}
                 waitlist
-                logo={logo}
               />
             </Flow.Step>
 
@@ -122,7 +111,6 @@ export function SignUpView(props: SignUpViewProps) {
                   }}
                   channel={alternativePhone.channel}
                   applicationName={applicationName}
-                  logo={logo}
                   form={alternativePhone.form}
                   globalErrorMessage={alternativePhone.globalErrorMessage}
                   isPending={alternativePhone.isPending}
@@ -138,28 +126,6 @@ export function SignUpView(props: SignUpViewProps) {
                     />
                   ) : null}
                 </AuthAlternativeChannel>
-              ) : null}
-            </Flow.Step>
-
-            <Flow.Step ids={['verifyEmailLink']}>
-              {verifyEmailLink ? (
-                <AuthEmailLink
-                  messages={{
-                    title: m.verifyEmailLink.title,
-                    description: m.verifyEmailLink.description,
-                    editIdentifier: m.editIdentifier,
-                    secondaryActionLabel: m.useAnotherMethod,
-                  }}
-                  identifier={verifyEmailLink.identifier}
-                  onEditIdentifier={verifyEmailLink.onEditIdentifier}
-                  globalErrorMessage={verifyEmailLink.globalErrorMessage}
-                  isPending={verifyEmailLink.isPending}
-                  resend={verificationResend(m.verifyEmailLink, {
-                    onResend: verifyEmailLink.onResend,
-                    canResend: verifyEmailLink.canResend,
-                    remainingSeconds: verifyEmailLink.resendRemainingSeconds,
-                  })}
-                />
               ) : null}
             </Flow.Step>
 
@@ -180,12 +146,13 @@ export function SignUpView(props: SignUpViewProps) {
                     title: m.enterpriseConnections.title,
                     description: m.enterpriseConnections.description,
                     pendingLabel: m.enterpriseConnections.pending,
+                    secondaryActionLabel: m.back,
                   }}
-                  logo={logo}
                   connections={enterpriseConnections.options}
                   globalErrorMessage={enterpriseConnections.globalErrorMessage}
                   pendingConnectionId={enterpriseConnections.pendingConnectionId}
                   onSelectConnection={enterpriseConnections.onSelectConnection}
+                  onCancel={enterpriseConnections.onCancel}
                 />
               ) : null}
             </Flow.Step>
@@ -195,6 +162,7 @@ export function SignUpView(props: SignUpViewProps) {
                 <AuthWallets
                   messages={{ ...m.wallets, backButton: m.back, pendingLabel: m.verifying, loading: m.loading }}
                   wallets={wallets.options}
+                  loading={wallets.loading}
                   globalErrorMessage={wallets.globalErrorMessage}
                   pendingWalletId={wallets.pendingWalletId}
                   isDisabled={wallets.isDisabled}
@@ -204,19 +172,7 @@ export function SignUpView(props: SignUpViewProps) {
               ) : null}
             </Flow.Step>
 
-            <Flow.Step ids={['protectCheck']}>
-              {protectCheck ? (
-                <AuthProtectCheck
-                  messages={{ ...m.protectCheck, loading: m.loading }}
-                  challenge={protectCheck.challenge}
-                  logo={logo}
-                  globalErrorMessage={protectCheck.globalErrorMessage}
-                  isPending={protectCheck.isPending}
-                  containerRef={protectCheck.containerRef}
-                  onRetry={protectCheck.onRetry}
-                />
-              ) : null}
-            </Flow.Step>
+            <Flow.Step ids={['protectCheck', 'continueProtectCheck']}>{protectCheck}</Flow.Step>
           </>
         )}
       </Flow.Root>

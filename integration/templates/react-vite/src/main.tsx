@@ -143,6 +143,14 @@ const router = createBrowserRouter([
         path: '/clerk-status',
         element: <ClerkStatusPage />,
       },
+      {
+        path: '/preview-user-button',
+        lazy: () => import('./preview-user-button').then(m => ({ Component: m.default })),
+      },
+      {
+        path: '/preview-sign-up',
+        lazy: () => import('./preview-sign-up').then(m => ({ Component: m.default })),
+      },
     ],
   },
 ]);

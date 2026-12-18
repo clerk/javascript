@@ -143,7 +143,7 @@ export const styles = stylex.create({
     fontWeight: fontWeightVars['--cl-font-normal'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
     overflowWrap: 'anywhere',
-    textWrap: 'balance',
+    textWrap: 'pretty',
   },
   actions: {
     alignItems: 'center',

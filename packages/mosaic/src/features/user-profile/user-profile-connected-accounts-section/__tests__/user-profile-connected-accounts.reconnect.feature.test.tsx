@@ -78,6 +78,44 @@ describe('connected accounts', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
   });
 
+  it('takes the requested scopes from its prop, over the provider', async () => {
+    serveFapi(signedIn([{ ...disconnectedGoogle, approved_scopes: '' }]));
+    const { clerk } = await renderWithClerk(
+      <UserProfileProvider additionalOAuthScopes={{ google: ['calendar'] }}>
+        <UserProfileConnectedAccountsSection additionalOAuthScopes={{ google: ['drive'] }} />
+      </UserProfileProvider>,
+    );
+    const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
+    const request = holdRequests('post', '/v1/me/external_accounts');
+    const user = userEvent.setup();
+
+    await startReconnect(user, 'Google');
+
+    await waitFor(() => expect(request.requests).toHaveLength(1));
+    const body = new URLSearchParams(await request.requests[0]?.text());
+    expect(body.getAll('additional_scope')).toEqual(['drive']);
+    request.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
+  });
+
+  it('takes the requested scopes from its prop when mounted on its own', async () => {
+    serveFapi(signedIn([{ ...disconnectedGoogle, approved_scopes: '' }]));
+    const { clerk } = await renderWithClerk(
+      <UserProfileConnectedAccountsSection additionalOAuthScopes={{ google: ['calendar'] }} />,
+    );
+    const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
+    const request = holdRequests('post', '/v1/me/external_accounts');
+    const user = userEvent.setup();
+
+    await startReconnect(user, 'Google');
+
+    await waitFor(() => expect(request.requests).toHaveLength(1));
+    const body = new URLSearchParams(await request.requests[0]?.text());
+    expect(body.getAll('additional_scope')).toEqual(['calendar']);
+    request.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
+  });
+
   it('reports an unavailable recovery when the account changes during redirect preparation', async () => {
     serveFapi(signedIn([disconnectedGoogle]));
     const redirect = deferred<string>();

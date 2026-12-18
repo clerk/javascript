@@ -1,309 +1,239 @@
 import { describe, expect, it } from 'vitest';
 
 import { signInMessages } from '../sign-in.messages';
-import type { SignInStep } from '../sign-in.types';
-import type { SignInStepKey } from '../sign-in.utils';
+import type {
+  SignInCodeMethod,
+  SignInFactorTwoMethod,
+  SignInMethod,
+  SignInOverlay,
+  SignInScreen,
+  SignInStatus,
+} from '../sign-in.types';
+import type { FactorVerificationState } from '../sign-in.utils';
 import {
-  backupCodeDescription,
-  choiceCopy,
-  codeCopy,
-  codeIdentity,
-  codeNotice,
-  codeSecondaryAction,
-  emailLinkStatusMessages,
-  factorLabel,
-  identifierFieldCopy,
-  splitLastUsedProvider,
-  startPrompt,
-  stepIds,
-  stepKey,
+  factorTwoMethodLabel,
+  initialPreparedMethodId,
+  methodLabel,
+  needsCodeSent,
+  otherMethods,
+  showsNewDeviceNotice,
+  signInScreen,
+  startingFactorTwoMethod,
 } from '../sign-in.utils';
 
-const provider = { id: 'whatsapp', name: 'WhatsApp', iconUrl: 'https://img.clerk.com/static/whatsapp.svg' };
-
-const stepsByKey: Record<SignInStepKey, SignInStep> = {
-  identifier: { kind: 'identifier', field: 'email' },
-  'identifier:channel': { kind: 'identifier', field: 'phone', channel: provider },
-  'credential:password': { kind: 'credential', credential: 'password', identifier: 'jane@acme.com' },
-  'credential:backup-code': { kind: 'credential', credential: 'backup-code', identifier: 'jane@acme.com' },
-  'credential:passkey': { kind: 'credential', credential: 'passkey', identifier: 'jane@acme.com' },
-  'code:first-factor': { kind: 'code', purpose: 'first-factor', channel: 'email', identifier: 'jane@acme.com' },
-  'code:second-factor': { kind: 'code', purpose: 'second-factor', channel: 'totp' },
-  'code:client-trust': { kind: 'code', purpose: 'client-trust', channel: 'email' },
-  'code:sso-bypass': { kind: 'code', purpose: 'sso-bypass', channel: 'email' },
-  'code:reset-password': { kind: 'code', purpose: 'reset-password', channel: 'email', identifier: 'jane@acme.com' },
-  'code:verify-email': { kind: 'code', purpose: 'verify-email', channel: 'email', identifier: 'new@acme.com' },
-  'code:verify-phone': { kind: 'code', purpose: 'verify-phone', channel: 'phone' },
-  'choice:methods': { kind: 'choice', purpose: 'methods', options: [] },
-  'choice:reset-methods': { kind: 'choice', purpose: 'reset-methods', options: [] },
-  'choice:enterprise-connections': { kind: 'choice', purpose: 'enterprise-connections', options: [] },
-  'choice:accounts': { kind: 'choice', purpose: 'accounts', options: [] },
-  'choice:wallets': { kind: 'choice', purpose: 'wallets', options: [] },
-  'notice:help': { kind: 'notice', purpose: 'help' },
-  'notice:forgot-password': { kind: 'notice', purpose: 'forgot-password', identifier: 'jane@acme.com' },
-  'notice:no-methods': { kind: 'notice', purpose: 'no-methods' },
-  'notice:action-blocked': { kind: 'notice', purpose: 'action-blocked' },
-  'notice:password-compromised': { kind: 'notice', purpose: 'password-compromised' },
-  'notice:enterprise-sso': { kind: 'notice', purpose: 'enterprise-sso' },
-  'notice:email-link': { kind: 'notice', purpose: 'email-link', identifier: 'jane@acme.com' },
-  'notice:email-link-status': { kind: 'notice', purpose: 'email-link-status', status: 'expired', flow: 'sign-in' },
-  'notice:verify-email-link': { kind: 'notice', purpose: 'verify-email-link', identifier: 'new@acme.com' },
-  'notice:start-over': { kind: 'notice', purpose: 'start-over' },
-  'notice:loading': { kind: 'notice', purpose: 'loading' },
-  'notice:protect-check': { kind: 'notice', purpose: 'protect-check', challenge: false },
-  'notice:restricted': { kind: 'notice', purpose: 'restricted' },
-  'notice:waitlist': { kind: 'notice', purpose: 'waitlist' },
-  'new-password:forgot': { kind: 'new-password', reason: 'forgot' },
-  'new-password:required': { kind: 'new-password', reason: 'required' },
-  'sign-up': { kind: 'sign-up', fields: {} },
+const PASSWORD: SignInMethod = { id: 'password', strategy: 'password' };
+const EMAIL_A: SignInCodeMethod = {
+  id: 'email_code:idn_a',
+  strategy: 'email_code',
+  emailAddressId: 'idn_a',
+  identifier: 'ada@example.com',
+};
+const EMAIL_B: SignInCodeMethod = {
+  id: 'email_code:idn_b',
+  strategy: 'email_code',
+  emailAddressId: 'idn_b',
+  identifier: 'ada.work@example.com',
+};
+const PHONE: SignInCodeMethod = {
+  id: 'phone_code:idn_p',
+  strategy: 'phone_code',
+  phoneNumberId: 'idn_p',
+  identifier: '+15555550100',
 };
 
-describe('stepKey', () => {
-  it('keys each step by its kind and the variant that changes its copy', () => {
-    const steps = Object.entries(stepsByKey);
+const TOTP: SignInFactorTwoMethod = { id: 'totp', strategy: 'totp' };
+const BACKUP_CODE: SignInFactorTwoMethod = { id: 'backup_code', strategy: 'backup_code' };
 
-    expect(steps.map(([, step]) => stepKey(step))).toEqual(steps.map(([key]) => key));
-  });
-
-  it('gives every step a key the view lists in a flow step, and lists no key a step cannot produce', () => {
-    const listed = Object.values(stepIds).flat();
-    const produced = Object.values(stepsByKey).map(step => stepKey(step));
-
-    expect([...listed].sort()).toEqual([...produced].sort());
-  });
-});
-
-describe('backupCodeDescription', () => {
-  const m = signInMessages;
-
-  it('says why a backup code is asked for while resetting a password', () => {
+describe('initialPreparedMethodId', () => {
+  it('returns null when a second email address could hold the code', () => {
     expect(
-      backupCodeDescription(
-        { kind: 'credential', credential: 'backup-code', identifier: 'jane@acme.com', resetting: true },
-        m,
-      ),
-    ).toBe('We need to verify your identity before resetting your password.');
-    expect(
-      backupCodeDescription({ kind: 'credential', credential: 'backup-code', identifier: 'jane@acme.com' }, m),
-    ).toBe(m.backupCodeMfa.description);
+      initialPreparedMethodId(EMAIL_A, [EMAIL_A, EMAIL_B], { status: 'unverified', strategy: 'email_code' }),
+    ).toBeNull();
+  });
+
+  it.each<[string, SignInMethod | SignInFactorTwoMethod | null, FactorVerificationState, string | null]>([
+    [
+      'returns the starting code id when an unverified code is already out',
+      EMAIL_A,
+      { status: 'unverified', strategy: 'email_code' },
+      EMAIL_A.id,
+    ],
+    ['returns null when no code has been sent yet', EMAIL_A, { status: null, strategy: null }, null],
+    [
+      'returns null when the pending verification is for a different strategy',
+      EMAIL_A,
+      { status: 'unverified', strategy: 'phone_code' },
+      null,
+    ],
+    [
+      'returns null when the starting method is password',
+      PASSWORD,
+      { status: 'unverified', strategy: 'email_code' },
+      null,
+    ],
+    [
+      'returns null when the starting method is an authenticator app',
+      TOTP,
+      { status: 'unverified', strategy: 'totp' },
+      null,
+    ],
+    ['returns null when there is no starting method', null, { status: 'unverified', strategy: 'email_code' }, null],
+    ['returns null when the previous code expired', EMAIL_A, { status: 'expired', strategy: 'email_code' }, null],
+  ])('%s', (_name, startingMethod, verification, expected) => {
+    expect(initialPreparedMethodId(startingMethod, [EMAIL_A, PHONE, PASSWORD], verification)).toBe(expected);
   });
 });
 
-describe('identifierFieldCopy', () => {
-  it('labels each identifier field and the link that switches to it', () => {
-    const m = signInMessages;
-    expect(identifierFieldCopy('email', m)).toEqual({
-      label: 'Email address',
-      placeholder: 'Enter your email address',
-      switchLabel: 'Use email',
-    });
-    expect(identifierFieldCopy('email-or-username', m)).toEqual({
-      label: 'Email address or username',
-      placeholder: 'Enter email or username',
-      switchLabel: 'Use email or username',
-    });
-    expect(identifierFieldCopy('username', m)).toEqual({
-      label: 'Username',
-      placeholder: 'Enter your username',
-      switchLabel: 'Use username',
-    });
-    expect(identifierFieldCopy('phone', m)).toEqual({
-      label: 'Phone number',
-      placeholder: 'Enter your phone number',
-      switchLabel: 'Use phone',
-    });
+describe('needsCodeSent', () => {
+  it.each<[string, SignInCodeMethod, FactorVerificationState, string | null, boolean]>([
+    ['sends when nothing has been prepared', EMAIL_A, { status: null, strategy: null }, null, true],
+    [
+      'skips when the same method is already unverified',
+      EMAIL_A,
+      { status: 'unverified', strategy: 'email_code' },
+      EMAIL_A.id,
+      false,
+    ],
+    [
+      'skips when the same method is already verified',
+      EMAIL_A,
+      { status: 'verified', strategy: 'email_code' },
+      EMAIL_A.id,
+      false,
+    ],
+    [
+      'sends for a second email address even while the first is unverified',
+      EMAIL_B,
+      { status: 'unverified', strategy: 'email_code' },
+      EMAIL_A.id,
+      true,
+    ],
+    [
+      'sends when returning after another strategy was prepared',
+      EMAIL_A,
+      { status: 'unverified', strategy: 'phone_code' },
+      PHONE.id,
+      true,
+    ],
+    [
+      'sends after a reload on password even if a code was sent before',
+      EMAIL_A,
+      { status: 'unverified', strategy: 'email_code' },
+      null,
+      true,
+    ],
+    [
+      'sends when the prepared verification expired',
+      EMAIL_A,
+      { status: 'expired', strategy: 'email_code' },
+      EMAIL_A.id,
+      true,
+    ],
+    [
+      'sends when the prepared verification failed',
+      EMAIL_A,
+      { status: 'failed', strategy: 'email_code' },
+      EMAIL_A.id,
+      true,
+    ],
+  ])('%s', (_name, method, verification, preparedMethodId, expected) => {
+    expect(needsCodeSent(method, verification, preparedMethodId)).toBe(expected);
   });
 });
 
-describe('startPrompt', () => {
-  it('offers the waitlist over sign-up, and nothing without either', () => {
-    const onSignUp = () => undefined;
-    const onJoinWaitlist = () => undefined;
-    expect(startPrompt(signInMessages, { onSignUp })).toEqual({
-      text: 'Don’t have an account?',
-      link: 'Sign up',
-      onClick: onSignUp,
-    });
-    expect(startPrompt(signInMessages, { onSignUp, onJoinWaitlist })).toEqual({
-      text: 'Want early access?',
-      link: 'Join waitlist',
-      onClick: onJoinWaitlist,
-    });
-    expect(startPrompt(signInMessages, {})).toBeUndefined();
+describe('signInScreen', () => {
+  const NO_FACTOR_TWO = { method: null, overlay: [] };
+
+  it.each<[string, SignInMethod | null, readonly SignInOverlay[], boolean, SignInScreen]>([
+    ['shows the password card for password', PASSWORD, [], false, 'password'],
+    ['shows the code card for a code method', PHONE, [], false, 'code'],
+    ['shows the methods list over a card', EMAIL_A, ['methods'], false, 'methods'],
+    ['shows help over the methods list', EMAIL_A, ['methods', 'help'], false, 'help'],
+    ['shows help over a card with no other method', PASSWORD, ['help'], false, 'help'],
+    ['shows no-methods when the sign-in has no first factor', null, [], true, 'noMethods'],
+    ['falls back to the password card when no method has a screen yet', null, [], false, 'password'],
+  ])('%s', (_name, method, overlay, noMethods, expected) => {
+    expect(signInScreen('factorOne', { method, overlay }, NO_FACTOR_TWO, noMethods)).toBe(expected);
+  });
+
+  it('shows start on the start route whatever the factors hold', () => {
+    const factorOne = { method: EMAIL_A, overlay: ['methods'] as const };
+    const factorTwo = { method: TOTP, overlay: ['help'] as const };
+    expect(signInScreen('start', factorOne, factorTwo, false)).toBe('start');
+  });
+
+  it.each<[string, SignInFactorTwoMethod | null, readonly SignInOverlay[], SignInScreen]>([
+    ['shows the code card for an authenticator app', TOTP, [], 'factorTwoCode'],
+    ['shows the code card for an SMS code', PHONE, [], 'factorTwoCode'],
+    ['shows the code card for an email code', EMAIL_A, [], 'factorTwoCode'],
+    ['shows the backup code card for a backup code', BACKUP_CODE, [], 'factorTwoBackupCode'],
+    ['shows the second-factor list over a card', TOTP, ['methods'], 'factorTwoMethods'],
+    ['shows help over the second-factor list', TOTP, ['methods', 'help'], 'factorTwoHelp'],
+    ['shows loading when a finished sign-in has no second factor to draw', null, [], 'loading'],
+  ])('%s, on factor-two and on the new-device check', (_name, method, overlay, expected) => {
+    const factorOne = { method: PASSWORD, overlay: ['methods'] as const };
+    expect(signInScreen('factorTwo', factorOne, { method, overlay }, false)).toBe(expected);
+    expect(signInScreen('clientTrust', factorOne, { method, overlay }, false)).toBe(expected);
   });
 });
 
-describe('splitLastUsedProvider', () => {
-  const google = { id: 'oauth_google', name: 'Google', iconUrl: 'google.svg' };
-  const github = { id: 'oauth_github', name: 'GitHub', iconUrl: 'github.svg' };
-  const x = { id: 'oauth_x', name: 'X', iconUrl: 'x.svg' };
-
-  it('takes the last used provider out of the others, keeping their order', () => {
-    expect(splitLastUsedProvider([google, github, x], 'oauth_github')).toEqual({
-      lastUsed: github,
-      others: [google, x],
-    });
-  });
-
-  it('leaves every provider in the others when none was used last or it is not offered', () => {
-    expect(splitLastUsedProvider([google, github], undefined)).toEqual({
-      lastUsed: undefined,
-      others: [google, github],
-    });
-    expect(splitLastUsedProvider([google, github], 'oauth_apple')).toEqual({
-      lastUsed: undefined,
-      others: [google, github],
-    });
+describe('startingFactorTwoMethod', () => {
+  it.each<[string, readonly SignInFactorTwoMethod[], SignInFactorTwoMethod | null]>([
+    ['prefers the authenticator app', [BACKUP_CODE, PHONE, TOTP], TOTP],
+    ['then an SMS code', [BACKUP_CODE, EMAIL_A, PHONE], PHONE],
+    ['then the first one listed', [EMAIL_A, BACKUP_CODE], EMAIL_A],
+    ['has none when the sign-in lists none it draws', [], null],
+  ])('%s', (_name, methods, expected) => {
+    expect(startingFactorTwoMethod(methods)).toBe(expected);
   });
 });
 
-describe('emailLinkStatusMessages', () => {
-  const m = signInMessages;
-
-  it('uses the sign-in wording for a sign-in link', () => {
-    expect(emailLinkStatusMessages('sign-in', m).signedIn).toEqual({
-      title: 'Successfully signed in',
-      description: 'Return to original tab to continue',
-    });
-    expect(emailLinkStatusMessages('sign-in', m).signedInOtherTab).toEqual({
-      title: 'Signed in on other tab',
-      description: 'Return to the newly opened tab to continue',
-    });
-  });
-
-  it('uses the sign-up wording where it differs, and the sign-in wording elsewhere', () => {
-    const signUp = emailLinkStatusMessages('sign-up', m);
-
-    expect(signUp.loading.title).toBe('Signing up...');
-    expect(signUp.signedIn.title).toBe('Successfully signed up');
-    expect(signUp.signedInOtherTab).toEqual({
-      title: 'Successfully verified email',
-      description: 'Return to previous tab to continue',
-    });
-    expect(signUp.clientMismatch.description).toContain('sign-up');
-    expect(signUp.expired).toEqual(emailLinkStatusMessages('sign-in', m).expired);
-    expect(signUp.closeTab).toBe('You may close this tab');
+describe('showsNewDeviceNotice', () => {
+  it.each<[string, SignInStatus, 'new' | 'known' | undefined, boolean, boolean]>([
+    ['shows on the new-device check', 'client_trust', 'new', false, true],
+    ['shows on the new-device check whatever second factors the instance has', 'client_trust', 'new', true, true],
+    [
+      'shows on a second factor from a new client when the instance has none of its own',
+      'second_factor',
+      'new',
+      false,
+      true,
+    ],
+    ['hides on a second factor the instance has of its own', 'second_factor', 'new', true, false],
+    ['hides on a second factor from a known client', 'second_factor', 'known', false, false],
+    ['hides on a second factor with no client trust state', 'second_factor', undefined, false, false],
+  ])('%s', (_name, status, clientTrustState, hasSecondFactorAttribute, expected) => {
+    expect(showsNewDeviceNotice(status, clientTrustState, hasSecondFactorAttribute)).toBe(expected);
   });
 });
 
-describe('code step copy', () => {
-  const m = signInMessages;
-
-  it('names the alternative phone channel in the title and offers SMS instead', () => {
-    const step = { kind: 'code', purpose: 'first-factor', channel: 'phone', provider: 'WhatsApp' } as const;
-
-    expect(codeCopy(step, m, 'Acme').title).toBe('Check your WhatsApp');
-    expect(codeSecondaryAction(step, m, { onCancel: () => undefined, onBack: () => undefined }).label).toBe(
-      'Send code via SMS instead',
-    );
-  });
-
-  it('shows an editable identifier on its own line before the second factor', () => {
-    const step = { kind: 'code', purpose: 'first-factor', channel: 'phone', identifier: '+1******0123' } as const;
-
-    expect(codeIdentity(step, m)).toEqual({ identifier: '+1******0123', editLabel: 'Edit phone number' });
-    expect(codeCopy(step, m, 'Acme').description).toBe('Enter the verification code to continue to Acme');
-  });
-
-  it('names the identifier in the description when it cannot be edited', () => {
-    const step = { kind: 'code', purpose: 'second-factor', channel: 'email', identifier: 'jane@acme.com' } as const;
-
-    expect(codeIdentity(step, m).identifier).toBeUndefined();
-    expect(codeCopy(step, m, 'Acme').description).toBe('Enter the verification code sent to jane@acme.com');
-  });
-
-  it('shows the identifier on its own line, with an edit button, when resetting a password', () => {
-    const step = { kind: 'code', purpose: 'reset-password', channel: 'email', identifier: 'jane@acme.com' } as const;
-
-    expect(codeIdentity(step, m).identifier).toBe('jane@acme.com');
-    expect(codeCopy(step, m, 'Acme').description).toBe('First, enter the code sent to your email address');
-  });
-
-  it('formats a phone number named in the description', () => {
-    const step = { kind: 'code', purpose: 'second-factor', channel: 'phone', identifier: '+15555550123' } as const;
-
-    expect(codeCopy(step, m, 'Acme').description).toBe('Enter the verification code sent to +1 (555) 555-0123');
-  });
-
-  it('leaves a masked phone number as FAPI sent it', () => {
-    const step = { kind: 'code', purpose: 'reset-password', channel: 'phone', identifier: '+1******0123' } as const;
-
-    expect(codeIdentity(step, m).identifier).toBe('+1******0123');
-  });
-
-  it('says why a second factor is asked for while resetting a password', () => {
-    const step = { kind: 'code', purpose: 'second-factor', channel: 'phone', resetting: true } as const;
-
-    expect(codeCopy(step, m, 'Acme').description).toBe(
-      'We need to verify your identity before resetting your password.',
-    );
-    expect(codeCopy({ ...step, channel: 'totp' }, m, 'Acme').description).toBe(
-      'We need to verify your identity before resetting your password.',
-    );
-  });
-
-  it('names the phone a second factor was sent to while resetting a password', () => {
-    const step = {
-      kind: 'code',
-      purpose: 'second-factor',
-      channel: 'phone',
-      identifier: '+1******0123',
-      resetting: true,
-    } as const;
-
-    expect(codeCopy(step, m, 'Acme').description).toBe(
-      'Enter the verification code sent to +1******0123. We need to verify your identity before resetting your password.',
-    );
-    expect(codeNotice(step, m)).toBeUndefined();
-  });
-
-  it('warns on a new device and on an SSO bypass', () => {
-    expect(codeNotice({ kind: 'code', purpose: 'client-trust', channel: 'email' }, m)).toBe(m.clientTrust.notice);
-    expect(codeNotice({ kind: 'code', purpose: 'sso-bypass', channel: 'email' }, m)).toBe(m.ssoBypass.notice);
-    expect(codeNotice({ kind: 'code', purpose: 'first-factor', channel: 'email' }, m)).toBeUndefined();
-  });
-
-  it('lets a phone being verified be edited and offers no other method', () => {
-    const step = { kind: 'code', purpose: 'verify-phone', channel: 'phone', identifier: '+1 555 555 0123' } as const;
-
-    expect(codeCopy(step, m, 'Acme').title).toBe('Verify your phone');
-    expect(codeIdentity(step, m).identifier).toBe('+1 (555) 555-0123');
-    expect(
-      codeSecondaryAction(step, m, { onCancel: () => undefined, onBack: () => undefined }).onClick,
-    ).toBeUndefined();
-  });
-
-  it('goes back from a second factor when there is no other method', () => {
-    const onBack = () => undefined;
-    const onCancel = () => undefined;
-    const step = { kind: 'code', purpose: 'second-factor', channel: 'phone' } as const;
-
-    expect(codeSecondaryAction(step, m, { onBack })).toEqual({ label: 'Back', onClick: onBack });
-    expect(codeSecondaryAction(step, m, { onCancel, onBack })).toEqual({
-      label: 'Use another method',
-      onClick: onCancel,
-    });
+describe('otherMethods', () => {
+  it.each<[string, SignInMethod | null, readonly SignInMethod[]]>([
+    ['drops the card method and keeps the rest in order', EMAIL_A, [EMAIL_B, PHONE, PASSWORD]],
+    ['keeps a second email address, matched by id', EMAIL_B, [EMAIL_A, PHONE, PASSWORD]],
+    ['keeps every method when there is no card method', null, [EMAIL_A, EMAIL_B, PHONE, PASSWORD]],
+  ])('%s', (_name, method, expected) => {
+    expect(otherMethods([EMAIL_A, EMAIL_B, PHONE, PASSWORD], method)).toEqual(expected);
   });
 });
 
-describe('choice step copy', () => {
-  const m = signInMessages;
-
-  it('names where each method sends its code', () => {
-    expect(
-      factorLabel(
-        { id: '1', stage: 'first', strategy: 'email_code', emailAddressId: 'idn_1', identifier: 'jane@acme.com' },
-        m,
-      ),
-    ).toBe('Email code to jane@acme.com');
-    expect(
-      factorLabel({ id: '2', stage: 'first', strategy: 'reset_password_phone_code', identifier: '+1******0123' }, m),
-    ).toBe('Text a code to +1******0123');
-    expect(factorLabel({ id: '3', stage: 'second', strategy: 'totp' }, m)).toBe('Use your authenticator app');
+describe('methodLabel', () => {
+  it.each<[SignInMethod, string]>([
+    [PASSWORD, 'Sign in with your password'],
+    [EMAIL_A, 'Email code to ada@example.com'],
+    [PHONE, 'Send SMS code to +1 (555) 555-0100'],
+  ])('labels %o', (method, expected) => {
+    expect(methodLabel(method, signInMessages)).toBe(expected);
   });
+});
 
-  it('titles the reset methods apart from the other ways to sign in', () => {
-    expect(choiceCopy({ kind: 'choice', purpose: 'reset-methods', options: [] }, m).title).toBe('Forgot password?');
-    expect(choiceCopy({ kind: 'choice', purpose: 'methods', options: [] }, m).title).toBe('Use another method');
+describe('factorTwoMethodLabel', () => {
+  it.each<[SignInFactorTwoMethod, string]>([
+    [TOTP, 'Use your authenticator app'],
+    [BACKUP_CODE, 'Use a backup code'],
+    [EMAIL_A, 'Email code to ada@example.com'],
+    [PHONE, 'Send SMS code to +1 (555) 555-0100'],
+  ])('labels %o', (method, expected) => {
+    expect(factorTwoMethodLabel(method, signInMessages)).toBe(expected);
   });
 });

@@ -7,24 +7,9 @@ import { holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi
 import { fapiVerification, fapiWeb3Wallet } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { registerWallets, stubEvmModules } from '../../../../__tests__/feature/wallets';
 import { UserProfileWeb3WalletsSection } from '../user-profile-web3-wallets-section';
-import { registerWallets, signedInWallets } from './user-profile-web3-wallets.fixtures';
-
-function stubEvmModules(clerk: Awaited<ReturnType<typeof renderWithClerk>>['clerk']) {
-  Object.defineProperty(clerk, '__internal_moduleManager', {
-    value: {
-      import: async (module: string) => {
-        if (module === '@base-org/account') {
-          return { createBaseAccountSDK: () => ({ getProvider: () => window.ethereum }) };
-        }
-        if (module === '@coinbase/wallet-sdk') {
-          return { createCoinbaseWalletSDK: () => ({ getProvider: () => window.ethereum }) };
-        }
-        return undefined;
-      },
-    },
-  });
-}
+import { signedInWallets } from './user-profile-web3-wallets.fixtures';
 
 describe('Web3 connection rows', () => {
   it.each([

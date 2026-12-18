@@ -8,7 +8,6 @@ import type {
   ExternalAccountResource,
   OAuthProvider,
   OAuthProviders,
-  OAuthScope,
   OAuthStrategy,
   UserResource,
   VerificationResource,
@@ -16,13 +15,16 @@ import type {
 
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
+import { useContextProps } from '../../../primitives/utils/context';
 import { useReturnUrl } from '../../../routing/use-router';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
+import { isMonochromeProvider } from '../../../utils/provider';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
-import { useUserProfileOptions } from '../user-profile.provider';
-import { isMonochromeProvider } from '../user-profile-provider.utils';
+import type { UserProfileOptions } from '../user-profile.provider';
+import { UserProfileContext } from '../user-profile.provider';
 import type {
+  AdditionalOAuthScopes,
   ConnectedAccountActionResult,
   ConnectedAccountProviderDisplay,
   UserProfileConnectedAccount,
@@ -38,8 +40,6 @@ type ProjectedUser = {
   verifiedExternalAccounts: AccountData[];
   unverifiedExternalAccounts: AccountData[];
 };
-
-export type AdditionalOAuthScopes = Partial<Record<OAuthProvider, OAuthScope[]>>;
 
 export type ConnectedAccountRecovery =
   | { kind: 'reauthorize'; additionalScopes: string[] }
@@ -226,8 +226,8 @@ function unavailable() {
   });
 }
 
-export function useUserProfileConnectedAccountsModel(): UserProfileConnectedAccountsModel {
-  const { additionalOAuthScopes } = useUserProfileOptions();
+export function useUserProfileConnectedAccountsModel(options: UserProfileOptions): UserProfileConnectedAccountsModel {
+  const { additionalOAuthScopes } = useContextProps(options, UserProfileContext);
   const returnUrl = useReturnUrl();
   const clerk = useClerk();
   const { isLoaded, user } = useUser();

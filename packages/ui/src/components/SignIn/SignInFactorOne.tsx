@@ -1,4 +1,5 @@
 import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
+import { determineStartingSignInFactor } from '@clerk/shared/internal/clerk-js/startingSignInFactor';
 import { useClerk } from '@clerk/shared/react';
 import type { SignInFactor } from '@clerk/shared/types';
 import React from 'react';
@@ -27,7 +28,7 @@ import { passwordErrorModes, SignInFactorOnePasswordCard } from './SignInFactorO
 import { SignInFactorOnePhoneCodeCard } from './SignInFactorOnePhoneCodeCard';
 import { SignInFactorOneSSOBypass } from './SignInFactorOneSSOBypass';
 import { useResetPasswordFactor } from './useResetPasswordFactor';
-import { determineStartingSignInFactor, factorHasLocalStrategy } from './utils';
+import { factorHasLocalStrategy } from './utils';
 
 const factorKey = (factor: SignInFactor | null | undefined) => {
   if (!factor) {

@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 import { Button } from '../../../components/button';
 import { Section } from '../../../components/section';
+import { useMessages } from '../../../localization';
 import { styles } from '../user-profile-billing-panel.styles';
 
 export interface UserProfileSubscription {
@@ -20,12 +21,13 @@ export function UserProfileSubscriptionSectionView({
   subscription,
   onChangePlan,
 }: UserProfileSubscriptionSectionViewProps) {
+  const m = useMessages('userProfile').subscription;
   return (
     <Section.Root>
       <Section.Group>
         <Section.Header>
           <Section.Content>
-            <Section.Title>Subscription</Section.Title>
+            <Section.Title>{m.title}</Section.Title>
           </Section.Content>
         </Section.Header>
         <Section.Body>
@@ -43,7 +45,7 @@ export function UserProfileSubscriptionSectionView({
                     variant='outline'
                     onClick={onChangePlan}
                   >
-                    Change plan
+                    {m.changePlan}
                   </Button>
                 </Section.Actions>
               ) : null}
@@ -52,7 +54,7 @@ export function UserProfileSubscriptionSectionView({
           <Section.Row>
             <Section.Item>
               <Section.Content>
-                <Section.Label>Total due</Section.Label>
+                <Section.Label>{m.totalDue}</Section.Label>
                 <Section.Description>{subscription.renewsAtLabel}</Section.Description>
               </Section.Content>
               <Section.Actions>

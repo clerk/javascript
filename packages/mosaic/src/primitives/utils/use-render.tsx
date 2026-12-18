@@ -45,6 +45,10 @@ export type ComponentProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit
   React.ComponentPropsWithRef<Tag>,
   'color'
 > & {
+  /**
+   * Swaps the rendered element for your own. Takes an element, such as `<MyButton />`, and merges the
+   * component's props into it, or a function that receives those props and returns an element.
+   */
   render?: RenderPropOrElement;
 };
 

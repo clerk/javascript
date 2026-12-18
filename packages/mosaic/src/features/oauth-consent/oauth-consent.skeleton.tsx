@@ -103,10 +103,7 @@ export function OAuthConsentSkeleton({ messages: m }: { messages: OAuthConsentMe
         <Button disabled>{m.allow}</Button>
       </Card.Actions>
       <Card.Footer xstyle={styles.footer}>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
+        <Text>
           {PLACEHOLDER_NOTICE.map(line => (
             <Skeleton
               key={line}
@@ -116,10 +113,7 @@ export function OAuthConsentSkeleton({ messages: m }: { messages: OAuthConsentMe
             </Skeleton>
           ))}
         </Text>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
+        <Text>
           <Skeleton xstyle={styles.skeletonCentered}>{PLACEHOLDER_FOOTER}</Skeleton>
         </Text>
       </Card.Footer>

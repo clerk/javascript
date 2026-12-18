@@ -1868,6 +1868,8 @@ export const caES: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1989,6 +1991,8 @@ export const caES: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2113,6 +2117,7 @@ export const caES: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2478,6 +2483,7 @@ export const caES: LocalizationResource = {
           "Assegura't que els contrasenyes basades en temps o d'ús únic estan habilitats, després finalitza la vinculació del teu compte.",
         inputLabel__unableToScan2:
           "Alternativament, si el teu autenticador suporta URI de TOTP, també pots copiar l'URI completa.",
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: "Els codis de verificació d'aquest autenticador ja no seran necessaris quan iniciïs sessió.",

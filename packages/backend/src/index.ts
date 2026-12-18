@@ -1,15 +1,19 @@
 import type { TelemetryCollectorOptions } from '@clerk/shared/telemetry';
 import { TelemetryCollector } from '@clerk/shared/telemetry';
-import type { SDKMetadata } from '@clerk/shared/types';
+import type { JwtPayload, SDKMetadata } from '@clerk/shared/types';
 
 import type { ApiClient, CreateBackendApiOptions } from './api';
 import { createBackendApiClient } from './api';
 import { withLegacyReturn } from './jwt/legacyReturn';
 import type { CreateAuthenticateRequestOptions } from './tokens/factory';
 import { createAuthenticateRequest } from './tokens/factory';
+import type { VerifyTokenOptions } from './tokens/verify';
 import { verifyToken as _verifyToken } from './tokens/verify';
 
-export const verifyToken = withLegacyReturn(_verifyToken);
+type AllowUndefined<T> = { [K in keyof T]: T[K] | undefined };
+
+export const verifyToken: (token: string, options: AllowUndefined<VerifyTokenOptions>) => Promise<JwtPayload> =
+  withLegacyReturn(_verifyToken);
 
 export type ClerkOptions = Omit<CreateBackendApiOptions, 'skipApiVersionInUrl' | 'useMachineSecretKey'> &
   Partial<
@@ -48,7 +52,7 @@ export function createClerkClient(options: ClerkOptions): ClerkClient {
 /**
  * General Types
  */
-export type { OrganizationMembershipRole } from './api/resources';
+export type { EnterpriseConnectionTestRunStatus, OrganizationMembershipRole } from './api/resources';
 export type { VerifyTokenOptions } from './tokens/verify';
 /**
  * JSON types
@@ -71,6 +75,11 @@ export type {
   EnterpriseConnectionOauthConfigJSON,
   EnterpriseConnectionSamlConnectionJSON,
   EnterpriseConnectionSamlConnectionLoginHintJSON,
+  EnterpriseConnectionTestRunJSON,
+  EnterpriseConnectionTestRunLogJSON,
+  EnterpriseConnectionTestRunOauthPayloadJSON,
+  EnterpriseConnectionTestRunParsedUserInfoJSON,
+  EnterpriseConnectionTestRunSamlPayloadJSON,
   ExternalAccountJSON,
   IdentificationLinkJSON,
   InstanceJSON,
@@ -139,6 +148,11 @@ export type {
   EnterpriseConnectionOauthConfig,
   EnterpriseConnectionSamlConnection,
   EnterpriseConnectionSamlConnectionLoginHint,
+  EnterpriseConnectionTestRun,
+  EnterpriseConnectionTestRunLog,
+  EnterpriseConnectionTestRunOauthPayload,
+  EnterpriseConnectionTestRunParsedUserInfo,
+  EnterpriseConnectionTestRunSamlPayload,
   ExternalAccount,
   Feature,
   Instance,

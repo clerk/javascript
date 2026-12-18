@@ -16,12 +16,16 @@ import type {
   SelectSingleProps as PrimitiveSelectSingleProps,
 } from '../../primitives/select';
 import { Select as Primitive } from '../../primitives/select';
+import { SelectContext } from '../../primitives/select/select-context';
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { Button } from '../button';
 import { mergeIds, useOptionalFieldControlProps, useRegisterFieldPartId } from '../field/field.context';
 import { Icon } from '../icon';
@@ -78,6 +82,13 @@ export function SelectRoot<Value = string>({
   );
 }
 
+interface TriggerContextValue {
+  placeholder?: React.ReactNode;
+  setValueIds: React.Dispatch<React.SetStateAction<string[]>>;
+}
+
+const TriggerContext = React.createContext<TriggerContextValue | null>(null);
+
 export type SelectTriggerVariant = 'outline' | 'ghost';
 
 export type SelectTriggerProps = Omit<MosaicComponentProps<'button'>, 'children'> & {
@@ -122,6 +133,8 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
 ) {
   const generatedId = React.useId();
   const valueId = `${generatedId}-value`;
+  const [valueIds, setValueIds] = React.useState<string[]>([]);
+  const context = React.useMemo(() => ({ placeholder, setValueIds }), [placeholder]);
   const fieldProps = useOptionalFieldControlProps({
     id: idProp,
     disabled: disabledProp,
@@ -143,41 +156,67 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
         variant={variant}
         color='neutral'
         size='md'
-        xstyle={[slots.trigger.base, slots.triggerVariant[variant]]}
+        xstyle={[slots.trigger.base, slots.triggerVariant[variant], valueIds.length > 0 && slots.trigger.composed]}
         {...props}
       />
     ));
 
-  return (
+  const element = (
     <Primitive.Trigger
       ref={ref}
       render={trigger}
       id={id}
       disabled={fieldProps?.disabled ?? disabledProp}
       aria-label={ariaLabel}
-      aria-labelledby={mergeIds(labelledBy, content === undefined ? valueId : undefined)}
+      aria-labelledby={mergeIds(labelledBy, ...(content == null ? [valueId] : valueIds))}
       aria-describedby={fieldProps?.['aria-describedby'] ?? ariaDescribedBy}
       aria-invalid={fieldProps?.['aria-invalid'] ?? ariaInvalid}
       aria-required={ariaRequired ?? (fieldProps?.required ? true : undefined)}
       {...mergeStyleProps(themeProps('select-trigger', { variant }), stylex.props(xstyle), rest)}
     >
       {content ?? (
-        <Primitive.Value
+        <SelectValue
           id={valueId}
           placeholder={placeholder}
-          {...mergeStyleProps(
-            themeProps('select-value'),
-            stylex.props(reset.base, truncationStyles.singleLine, slots.value.base),
-          )}
         >
           {renderValue}
-        </Primitive.Value>
+        </SelectValue>
       )}
       <Icon
         glyph={ChevronDown}
         {...themeProps('select-trigger-icon')}
       />
     </Primitive.Trigger>
+  );
+  return <TriggerContext.Provider value={content == null ? null : context}>{element}</TriggerContext.Provider>;
+});
+
+export type SelectValueProps = Omit<MosaicComponentProps<'span'>, 'children'> & {
+  placeholder?: React.ReactNode;
+  children?: React.ReactNode | ((value: unknown[]) => React.ReactNode);
+};
+
+export const SelectValue = React.forwardRef<HTMLSpanElement, SelectValueProps>(function MosaicSelectValue(
+  { id: idProp, placeholder, xstyle, ...rest },
+  ref,
+) {
+  const context = React.useContext(TriggerContext);
+  const generatedId = React.useId();
+  const renderId = React.isValidElement<{ id?: string }>(rest.render) ? rest.render.props.id : undefined;
+  const id = renderId ?? idProp ?? generatedId;
+  useRegisterFieldPartId(id, context?.setValueIds);
+
+  return (
+    <Primitive.Value
+      ref={ref}
+      id={id}
+      placeholder={placeholder ?? context?.placeholder}
+      {...mergeStyleProps(
+        themeProps('select-value'),
+        stylex.props(reset.base, truncationStyles.singleLine, slots.value.base, xstyle),
+        rest,
+      )}
+    />
   );
 });
 
@@ -196,6 +235,7 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(fu
   ref,
 ) {
   const items = React.useContext(ItemsContext);
+  const { alignItemWithTrigger } = useRequiredContext(SelectContext, 'Select.Root');
 
   return (
     <Primitive.Portal root={portalRoot}>
@@ -206,7 +246,13 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(fu
           ref={ref}
           {...mergeStyleProps(
             themeProps('select-popup'),
-            stylex.props(reset.base, scrollAreaRoot, slots.popup.base, xstyle),
+            stylex.props(
+              reset.base,
+              scrollAreaRoot,
+              slots.popup.base,
+              !alignItemWithTrigger && slots.popup.scale,
+              xstyle,
+            ),
             rest,
           )}
         >
@@ -268,7 +314,14 @@ export const SelectItem = React.forwardRef<HTMLButtonElement, SelectItemProps>(f
       aria-describedby={mergeIds(...descriptionIds)}
       {...mergeStyleProps(
         themeProps('select-item', { described }),
-        stylex.props(reset.base, focusOutline.visible, slots.item.base, described && slots.item.described, xstyle),
+        stylex.props(
+          reset.base,
+          focusOutline.visible,
+          listItem.base,
+          slots.item.base,
+          described && slots.item.described,
+          xstyle,
+        ),
         rest,
       )}
     >
@@ -297,7 +350,7 @@ export const SelectItemIndicator = React.forwardRef<HTMLSpanElement, SelectItemI
       <Primitive.ItemIndicator
         ref={ref}
         keepMounted={keepMounted}
-        {...mergeStyleProps(themeProps('select-item-indicator'), stylex.props(slots.indicator.base, xstyle), rest)}
+        {...mergeStyleProps(themeProps('select-item-indicator'), stylex.props(listItem.indicator, xstyle), rest)}
       >
         {children ?? <Icon glyph={Checkmark} />}
       </Primitive.ItemIndicator>
@@ -331,7 +384,7 @@ export const SelectSelectAll = React.forwardRef<HTMLButtonElement, SelectSelectA
       label={label}
       {...mergeStyleProps(
         themeProps('select-select-all'),
-        stylex.props(reset.base, focusOutline.visible, selectAllScope, slots.item.base, xstyle),
+        stylex.props(reset.base, focusOutline.visible, selectAllScope, listItem.base, slots.item.base, xstyle),
         rest,
       )}
     >
@@ -341,13 +394,13 @@ export const SelectSelectAll = React.forwardRef<HTMLButtonElement, SelectSelectA
       <Icon
         glyph={Checkmark}
         size='md'
-        xstyle={[slots.indicator.base, slots.selectAllIndicator.checked]}
+        xstyle={[listItem.indicator, slots.selectAllIndicator.checked]}
         {...themeProps('select-select-all-indicator', { state: 'checked' })}
       />
       <Icon
         glyph={Minus}
         size='md'
-        xstyle={[slots.indicator.base, slots.selectAllIndicator.indeterminate]}
+        xstyle={[listItem.indicator, slots.selectAllIndicator.indeterminate]}
         {...themeProps('select-select-all-indicator', { state: 'indeterminate' })}
       />
     </Primitive.SelectAll>
@@ -377,12 +430,20 @@ export const SelectMedia = React.forwardRef<HTMLSpanElement, SelectMediaProps>(f
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const trigger = React.useContext(TriggerContext);
+  const element = useRender({
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(themeProps('select-item-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
+    props: mergeStyleProps(
+      themeProps('select-item-media'),
+      stylex.props(reset.base, listItem.media, trigger && slots.trigger.media, xstyle),
+      { 'aria-hidden': trigger ? true : undefined },
+      rest,
+    ),
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 export type SelectContentProps = MosaicComponentProps<'span'>;
@@ -396,11 +457,7 @@ export const SelectContent = React.forwardRef<HTMLSpanElement, SelectContentProp
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(
-      themeProps('select-item-content'),
-      stylex.props(reset.base, slots.content.base, xstyle),
-      rest,
-    ),
+    props: mergeStyleProps(themeProps('select-item-content'), stylex.props(reset.base, listItem.content, xstyle), rest),
   });
 });
 
@@ -448,7 +505,7 @@ export const SelectDescription = React.forwardRef<HTMLSpanElement, SelectDescrip
       props: {
         ...mergeStyleProps(
           themeProps('select-item-description'),
-          stylex.props(reset.base, slots.description.base, xstyle),
+          stylex.props(reset.base, listItem.description, xstyle),
           rest,
         ),
         id,

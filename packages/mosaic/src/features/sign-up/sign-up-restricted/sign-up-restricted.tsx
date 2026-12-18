@@ -1,5 +1,4 @@
 import { useMergeRefs } from '@floating-ui/react';
-import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
 import { Button } from '../../../components/button';
@@ -7,18 +6,15 @@ import { Card } from '../../../components/card';
 import { Text } from '../../../components/text';
 import { useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
-import { styles } from '../sign-up.styles';
 import type { SignUpRestrictedScreen } from '../sign-up.types';
 
 interface SignUpRestrictedProps extends SignUpRestrictedScreen {
   waitlist: boolean;
-  logo?: { src: string; alt: string };
   focusRef?: Ref<HTMLElement>;
 }
 
 export function SignUpRestricted({
   waitlist,
-  logo,
   globalErrorMessage,
   onEmailSupport,
   onJoinWaitlist,
@@ -35,15 +31,6 @@ export function SignUpRestricted({
   return (
     <>
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{copy.title}</Card.Title>
         <Card.Description>{copy.description}</Card.Description>
       </Card.Header>
@@ -53,23 +40,20 @@ export function SignUpRestricted({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Content>
-        {action.onClick ? (
+      {action.onClick ? (
+        <Card.Actions>
           <Button
             ref={ref}
             type='button'
-            fullWidth
             onClick={action.onClick}
           >
             {action.label}
           </Button>
-        ) : null}
-        {onSignIn ? (
-          <Text
-            size='sm'
-            color='foreground-secondary'
-            xstyle={styles.footerText}
-          >
+        </Card.Actions>
+      ) : null}
+      {onSignIn ? (
+        <Card.Footer>
+          <Text>
             {m.signInPrompt}{' '}
             <Button
               type='button'
@@ -80,8 +64,8 @@ export function SignUpRestricted({
               {m.signInLink}
             </Button>
           </Text>
-        ) : null}
-      </Card.Content>
+        </Card.Footer>
+      ) : null}
     </>
   );
 }

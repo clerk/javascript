@@ -394,7 +394,7 @@ describe('Mosaic Avatar', () => {
 
   it('throws when a part is rendered outside <Avatar.Root>', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<Avatar.Fallback>CN</Avatar.Fallback>)).toThrow(/must be rendered inside <Avatar.Root>/);
-    expect(() => render(<Avatar.Icon />)).toThrow(/must be rendered inside <Avatar.Root>/);
+    expect(() => render(<Avatar.Fallback>CN</Avatar.Fallback>)).toThrow(/Must be rendered inside <Avatar.Root>/);
+    expect(() => render(<Avatar.Icon />)).toThrow(/Must be rendered inside <Avatar.Root>/);
   });
 });

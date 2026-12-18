@@ -1875,6 +1875,8 @@ export const frFR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1997,6 +1999,8 @@ export const frFR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2120,6 +2124,7 @@ export const frFR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2484,6 +2489,7 @@ export const frFR: LocalizationResource = {
           'Assurez-vous que les mots de passe basés sur le temps ou à usage unique sont activés, puis terminez la liaison de votre compte.',
         inputLabel__unableToScan2:
           "Alternativement, si votre authentificateur prend en charge les URI TOTP, vous pouvez également copier l'URI complet.",
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Les codes de vérification de cet authentificateur ne seront plus requis lors de la connexion.',

@@ -16,10 +16,12 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions-cool/check-user-permission@v2.4.0'
         - 'actions/checkout@v4.4.0'
+        - 'actions/download-artifact@v4.3.0'
         - 'actions/github-script@v7.1.0'
         - 'actions/setup-node@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
         - 'pnpm/action-setup@v6.1.0'
+        - 'slackapi/slack-github-action@v1.27.1'
         - 'useblacksmith/cache@v5'
         - 'useblacksmith/setup-node@v5.0.4'
     '.github/workflows/e2e-cleanups.yml':

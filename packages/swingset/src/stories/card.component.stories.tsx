@@ -1,3 +1,4 @@
+import { ProviderIcon } from '@clerk/mosaic/blocks/provider-icon';
 import { Avatar } from '@clerk/mosaic/components/avatar';
 import { Button } from '@clerk/mosaic/components/button';
 import type { CardProps } from '@clerk/mosaic/components/card';
@@ -26,8 +27,8 @@ import type { StoryMeta } from '@/lib/types';
 export { default as __source } from './card.component.stories?raw';
 
 const PROVIDERS = [
-  { name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
-  { name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg' },
+  { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
+  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
 ];
 
 const styles = stylex.create({
@@ -94,14 +95,7 @@ export function Default(props: Record<string, unknown>) {
           {PROVIDERS.map(provider => (
             <ProviderButton
               key={provider.name}
-              icon={
-                <img
-                  src={provider.iconUrl}
-                  alt=''
-                  width={16}
-                  height={16}
-                />
-              }
+              icon={<ProviderIcon {...provider} />}
               longLabel={`Continue with ${provider.name}`}
               shortLabel={provider.name}
             />
@@ -274,7 +268,7 @@ export function WithFooter() {
 
 function ResendDescription() {
   return (
-    <Field.Description align='center'>
+    <Field.Description>
       Didn’t receive a code?{' '}
       <Button
         type='button'
@@ -305,7 +299,7 @@ export function ActionsColumn() {
         <Card.Description>Enter the verification code sent to sam@example.com</Card.Description>
       </Card.Header>
       <Card.Content>
-        <Field.Root>
+        <Field.Root align='center'>
           <Field.Label visuallyHidden>Verification code</Field.Label>
           <Otp name='code' />
           <ResendDescription />
@@ -464,7 +458,7 @@ export function WithFlow() {
                 <Card.Description>Enter the verification code sent to sam@example.com</Card.Description>
               </Card.Header>
               <Card.Content>
-                <Field.Root>
+                <Field.Root align='center'>
                   <Field.Label visuallyHidden>Verification code</Field.Label>
                   <Otp name='code' />
                   <ResendDescription />

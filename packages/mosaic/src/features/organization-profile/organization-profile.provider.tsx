@@ -1,28 +1,16 @@
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useMemo } from 'react';
 
-export interface OrganizationProfileOptions {
-  /**
-   * Where the user lands after leaving or deleting the organization.
-   *
-   * @default the instance's `afterLeaveOrganizationUrl`
-   */
-  afterLeaveOrganizationUrl?: string;
-}
+import type { OrganizationProfileDangerSectionProps } from './organization-profile-danger-section/organization-profile-danger-section.types';
+
+export type OrganizationProfileOptions = Pick<OrganizationProfileDangerSectionProps, 'afterLeaveOrganizationUrl'>;
 
 export interface OrganizationProfileProviderProps extends OrganizationProfileOptions {
   children: ReactNode;
 }
 
-const OrganizationProfileContext = createContext<OrganizationProfileOptions>({});
+export const OrganizationProfileContext = createContext<OrganizationProfileOptions | null>(null);
 
 export function OrganizationProfileProvider({ afterLeaveOrganizationUrl, children }: OrganizationProfileProviderProps) {
-  return (
-    <OrganizationProfileContext.Provider value={{ afterLeaveOrganizationUrl }}>
-      {children}
-    </OrganizationProfileContext.Provider>
-  );
-}
-
-export function useOrganizationProfileOptions(): OrganizationProfileOptions {
-  return useContext(OrganizationProfileContext);
+  const value = useMemo(() => ({ afterLeaveOrganizationUrl }), [afterLeaveOrganizationUrl]);
+  return <OrganizationProfileContext.Provider value={value}>{children}</OrganizationProfileContext.Provider>;
 }

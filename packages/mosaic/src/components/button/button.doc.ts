@@ -52,7 +52,11 @@ export default {
           doc: '`default`, `square` or `circle`. Use `square` or `circle` for an icon-only button.',
           default: "'default'",
         },
-        fullWidth: { type: 'boolean', doc: 'Stretches to the width of the container.', default: 'false' },
+        fullWidth: {
+          type: 'boolean',
+          doc: 'Stretches to the width of the container. A `link` button takes it only from this prop, never from a surrounding default.',
+          default: 'false',
+        },
         touchTarget: {
           type: 'boolean',
           doc: 'Floors the hit area at the touch target size under a coarse pointer, without changing the rendered size. No effect on `link`.',
@@ -76,4 +80,10 @@ export default {
     },
   ],
   related: ['SubmitButton', 'ProviderButton', 'useForm', 'usePendingAction'],
+  exports: {
+    ButtonContext: {
+      description:
+        'Sets default props for every `Button`, `SubmitButton` and `ProviderButton` inside it. A prop set on the button wins. `Card`, `InputGroup` and `ProviderButtonGroup` provide it.',
+    },
+  },
 } satisfies ComponentDoc<{ Button: ButtonProps }>;

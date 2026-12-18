@@ -2,8 +2,9 @@ import { ClerkRuntimeError } from '@clerk/shared/error';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
-import type { PhoneNumberResource, TaskSetupMFAProps, UserResource } from '@clerk/shared/types';
+import type { PhoneNumberResource, UserResource } from '@clerk/shared/types';
 
+import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { allowsIdentificationCreation } from '../../utils/allows-identification-creation';
@@ -15,9 +16,9 @@ import {
   requireIdentity,
 } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.model';
 import type { MfaPhone } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.types';
-import type { TaskSetupMfaMethod, TaskSetupMfaModel } from './task-setup-mfa.types';
+import type { TaskSetupMfaMethod, TaskSetupMfaModel, TaskSetupMFAProps } from './task-setup-mfa.types';
 
-export type TaskSetupMfaModelOptions = Partial<Pick<TaskSetupMFAProps, 'redirectUrlComplete'>>;
+export type TaskSetupMfaModelOptions = Pick<TaskSetupMFAProps, 'redirectUrlComplete'>;
 
 function hasOtherIdentification(user: UserResource): boolean {
   return (
@@ -103,6 +104,7 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
     isOnTask: Boolean(task) && (task?.key === 'setup-mfa' || clerk.__internal_setActiveInProgress),
     onLeave: () => void router.navigate(redirectUrlComplete),
     renderBranding: environment.displayConfig.branded,
+    applicationLogo: applicationLogo(environment.displayConfig),
     applicationName: environment.displayConfig.applicationName,
     identifier: getIdentifier(user),
     methods,

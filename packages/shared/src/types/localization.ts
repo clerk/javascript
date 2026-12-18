@@ -434,6 +434,8 @@ export type __internal_LocalizationResource = {
       subtitle: LocalizationValue;
       loading: LocalizationValue;
       retryButton: LocalizationValue;
+      restartButton: LocalizationValue;
+      referenceLabel: LocalizationValue;
     };
   };
   signIn: {
@@ -649,6 +651,8 @@ export type __internal_LocalizationResource = {
       subtitle: LocalizationValue;
       loading: LocalizationValue;
       retryButton: LocalizationValue;
+      restartButton: LocalizationValue;
+      referenceLabel: LocalizationValue;
     };
   };
   reverification: {
@@ -984,6 +988,7 @@ export type __internal_LocalizationResource = {
         inputLabel__unableToScan2: LocalizationValue;
         buttonAbleToScan__nonPrimary: LocalizationValue;
         buttonUnableToScan__nonPrimary: LocalizationValue;
+        qrCodeLabel: LocalizationValue;
       };
       removeResource: {
         title: LocalizationValue;
@@ -2516,6 +2521,7 @@ export type __internal_LocalizationResource = {
         buttonAbleToScan__nonPrimary: LocalizationValue;
         formButtonPrimary: LocalizationValue;
         formButtonReset: LocalizationValue;
+        qrCodeLabel: LocalizationValue;
       };
       verifyTotp: {
         title: LocalizationValue;

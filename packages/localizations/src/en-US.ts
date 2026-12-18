@@ -1908,6 +1908,8 @@ export const enUS: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Loading…',
+      referenceLabel: 'Reference',
+      restartButton: 'Start over',
       retryButton: 'Try again',
       subtitle: 'Please wait while we verify your request.',
       title: 'Verifying your request',
@@ -2029,6 +2031,8 @@ export const enUS: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Loading…',
+      referenceLabel: 'Reference',
+      restartButton: 'Start over',
       retryButton: 'Try again',
       subtitle: 'Please wait while we verify your request.',
       title: 'Verifying your request',
@@ -2158,6 +2162,7 @@ export const enUS: LocalizationResource = {
         infoText__unableToScan: 'Set up a new sign-in method in your authenticator and enter the Key provided below.',
         inputLabel__unableToScan1:
           'Make sure Time-based or One-time passwords is enabled, then finish linking your account.',
+        qrCodeLabel: 'Authenticator setup QR code',
       },
       success: {
         finishButton: 'Continue',
@@ -2526,6 +2531,7 @@ export const enUS: LocalizationResource = {
           'Make sure Time-based or One-time passwords is enabled, then finish linking your account.',
         inputLabel__unableToScan2:
           'Alternatively, if your authenticator supports TOTP URIs, you can also copy the full URI.',
+        qrCodeLabel: 'Authenticator setup QR code',
       },
       removeResource: {
         messageLine1: 'Verification codes from this authenticator will no longer be required when signing in.',

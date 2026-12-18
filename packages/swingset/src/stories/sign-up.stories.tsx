@@ -1,14 +1,16 @@
+import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
+import type { AuthProvider } from '@clerk/mosaic/blocks/auth';
 import { useForm } from '@clerk/mosaic/components/form';
-import type { SignInProvider } from '@clerk/mosaic/features/sign-in';
 import type {
   SignUpDetails,
   SignUpDetailsScreen,
+  SignUpEmailLinkScreen,
   SignUpScreen,
   SignUpValues,
   SignUpVerifyScreen,
   SignUpViewProps,
 } from '@clerk/mosaic/features/sign-up';
-import { SignUpVerify, SignUpView } from '@clerk/mosaic/features/sign-up';
+import { SignUpEmailLink, SignUpProtect, SignUpVerify, SignUpView } from '@clerk/mosaic/features/sign-up';
 import { useRef, useState } from 'react';
 
 import { useTestTurnstile } from '@/lib/test-turnstile';
@@ -25,16 +27,25 @@ export const meta: StoryMeta = {
 };
 
 const APPLICATION_NAME = 'Acme';
-const APPLICATION_LOGO_URL = 'https://avatars.githubusercontent.com/u/49538330?v=4';
+const APPLICATION_LOGO = applicationLogo({
+  logoImageUrl: 'https://avatars.githubusercontent.com/u/49538330?v=4',
+  applicationName: APPLICATION_NAME,
+  homeUrl: 'https://example.com',
+});
 const EMAIL = 'new@acme.com';
 const PHONE = '+1 555 555 0123';
 
-const socialProviders: SignInProvider[] = [
+const socialProviders: AuthProvider[] = [
   { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
-  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg' },
+  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
 ];
 
-const whatsApp: SignInProvider = {
+const walletProviders: AuthProvider[] = [
+  { id: 'web3_metamask_signature', name: 'MetaMask', iconUrl: 'https://img.clerk.com/static/metamask.svg' },
+  { id: 'web3_solana_signature', name: 'Solana', iconUrl: 'https://img.clerk.com/static/solana.svg' },
+];
+
+const whatsApp: AuthProvider = {
   id: 'whatsapp',
   name: 'WhatsApp',
   iconUrl: 'https://img.clerk.com/static/whatsapp.svg',
@@ -84,10 +95,21 @@ function verifyScreen(target: string): SignUpVerifyScreen {
   };
 }
 
+const emailLinkScreen: SignUpEmailLinkScreen = {
+  link: {
+    target: EMAIL,
+    send: () => Promise.resolve(),
+    wait: () => ({ outcome: new Promise(noop), cancel: noop }),
+  },
+  onNext: noop,
+  isPending: false,
+  onEditIdentifier: noop,
+};
+
 type DetailsOverrides = Partial<Omit<SignUpDetailsScreen, 'form'>>;
 
 type ScreenOverrides = Partial<
-  Omit<SignUpViewProps, 'screen' | 'start' | 'continue' | 'alternativePhone' | 'applicationName' | 'applicationLogoUrl'>
+  Omit<SignUpViewProps, 'screen' | 'start' | 'continue' | 'alternativePhone' | 'applicationName' | 'applicationLogo'>
 >;
 
 function ScreenPanel({
@@ -123,7 +145,7 @@ function ScreenPanel({
     <SignUpView
       screen={screen}
       applicationName={APPLICATION_NAME}
-      applicationLogoUrl={APPLICATION_LOGO_URL}
+      applicationLogo={APPLICATION_LOGO}
       start={{ ...details, ...start }}
       continue={{ ...details, ...continueDetails }}
       verifyEmail={
@@ -139,6 +161,7 @@ function ScreenPanel({
         />
       }
       restricted={{ onSignIn: noop }}
+      protectCheck={null}
       startOver={{ isPending: false, onStartOver: noop }}
       alternativePhone={
         alternativePhone
@@ -246,6 +269,15 @@ export function StartCaptcha() {
   );
 }
 
+export function StartWallets() {
+  return (
+    <ScreenPanel
+      screen='start'
+      start={{ socialProviders: [...socialProviders, ...walletProviders] }}
+    />
+  );
+}
+
 export function StartProviderPending() {
   return (
     <ScreenPanel
@@ -340,8 +372,7 @@ export function VerifyPhoneAlternativeChannel() {
         <SignUpVerify
           channel='phone'
           {...verifyScreen(PHONE)}
-          provider='WhatsApp'
-          onCancel={noop}
+          verification={{ ...verifyScreen(PHONE).verification, provider: 'WhatsApp' }}
         />
       }
     />
@@ -351,14 +382,8 @@ export function VerifyPhoneAlternativeChannel() {
 export function VerifyEmailLink() {
   return (
     <ScreenPanel
-      screen='verifyEmailLink'
-      verifyEmailLink={{
-        identifier: EMAIL,
-        isPending: false,
-        onEditIdentifier: noop,
-        onResend: noop,
-        canResend: true,
-      }}
+      screen='verifyEmail'
+      verifyEmail={<SignUpEmailLink {...emailLinkScreen} />}
     />
   );
 }
@@ -372,16 +397,40 @@ export function EmailLinkSignedUp() {
   );
 }
 
+const enterpriseConnections = {
+  options: [
+    { id: 'acme-okta', name: 'Acme Okta', iconUrl: 'https://img.clerk.com/static/okta.svg', monochromeIcon: true },
+    { id: 'acme-google', name: 'Acme Google Workspace', iconUrl: 'https://img.clerk.com/static/google.svg' },
+  ],
+  onSelectConnection: noop,
+  onCancel: noop,
+};
+
 export function EnterpriseConnections() {
   return (
     <ScreenPanel
       screen='enterpriseConnections'
+      enterpriseConnections={enterpriseConnections}
+    />
+  );
+}
+
+export function EnterpriseConnectionsPending() {
+  return (
+    <ScreenPanel
+      screen='enterpriseConnections'
+      enterpriseConnections={{ ...enterpriseConnections, pendingConnectionId: 'acme-okta' }}
+    />
+  );
+}
+
+export function EnterpriseConnectionsError() {
+  return (
+    <ScreenPanel
+      screen='enterpriseConnections'
       enterpriseConnections={{
-        options: [
-          { id: 'acme-okta', name: 'Acme Okta', iconUrl: 'https://img.clerk.com/static/okta.svg' },
-          { id: 'acme-google', name: 'Acme Google Workspace', iconUrl: 'https://img.clerk.com/static/google.svg' },
-        ],
-        onSelectConnection: noop,
+        ...enterpriseConnections,
+        globalErrorMessage: 'Something went wrong. Please try again.',
       }}
     />
   );
@@ -414,6 +463,24 @@ export function WalletsSingle() {
         onSelectWallet: noop,
         onBack: noop,
       }}
+    />
+  );
+}
+
+export function WalletsLoading() {
+  return (
+    <ScreenPanel
+      screen='wallets'
+      wallets={{ options: [], loading: true, isDisabled: false, onSelectWallet: noop, onBack: noop }}
+    />
+  );
+}
+
+export function WalletsNone() {
+  return (
+    <ScreenPanel
+      screen='wallets'
+      wallets={{ options: [], isDisabled: false, onSelectWallet: noop, onBack: noop }}
     />
   );
 }
@@ -452,7 +519,14 @@ export function ProtectCheck() {
   return (
     <ScreenPanel
       screen='protectCheck'
-      protectCheck={{ challenge: false, isPending: true }}
+      protectCheck={
+        <SignUpProtect
+          protect={{ challengeId: 'ptk_story', resolve: () => new Promise(noop) }}
+          expiredReloads={{ current: 0 }}
+          onNext={noop}
+          isPending={false}
+        />
+      }
     />
   );
 }

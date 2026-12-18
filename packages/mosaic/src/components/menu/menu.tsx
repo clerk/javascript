@@ -1,5 +1,6 @@
 'use client';
 
+import { inertProps } from '@clerk/shared/inert';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -22,11 +23,16 @@ import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { Button } from '../button';
+import { CheckboxContext } from '../checkbox/checkbox.context';
 import { Icon } from '../icon';
+import { RadioContext } from '../radio/radio.context';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
+import { menuIndicatorScope } from './menu.markers.stylex';
 import * as slots from './menu.styles';
 
 export type { MenuProps };
@@ -124,14 +130,16 @@ export const MenuMedia = React.forwardRef<HTMLSpanElement, MenuMediaProps>(funct
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'span',
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('menu-item-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
+      ...mergeStyleProps(themeProps('menu-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
     },
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 /** `span`, not `div`: the item this sits in is a button, so its children are phrasing content. */
@@ -153,7 +161,7 @@ export const MenuLabel = React.forwardRef<HTMLSpanElement, MenuLabelProps>(funct
     props: {
       ...mergeStyleProps(
         themeProps('menu-item-label'),
-        stylex.props(reset.base, slots.label.base, truncationStyles.singleLine, xstyle),
+        stylex.props(reset.base, listItem.label, truncationStyles.singleLine, xstyle),
         rest,
       ),
     },
@@ -189,6 +197,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
         stylex.props(
           reset.base,
           focusOutline.visible,
+          listItem.base,
           slots.item.base,
           color === 'negative' && slots.item.negative,
           xstyle,
@@ -218,7 +227,7 @@ export const MenuCheckboxItem = React.forwardRef<HTMLButtonElement, MenuCheckbox
         ref={ref}
         {...mergeStyleProps(
           themeProps('menu-checkbox-item'),
-          stylex.props(reset.base, focusOutline.visible, slots.item.base, xstyle),
+          stylex.props(reset.base, focusOutline.visible, listItem.base, slots.item.base, xstyle),
           rest,
         )}
       />
@@ -263,30 +272,64 @@ export const MenuRadioItem = React.forwardRef<HTMLButtonElement, MenuRadioItemPr
       ref={ref}
       {...mergeStyleProps(
         themeProps('menu-radio-item'),
-        stylex.props(reset.base, focusOutline.visible, slots.item.base, xstyle),
+        stylex.props(reset.base, focusOutline.visible, listItem.base, slots.item.base, xstyle),
         rest,
       )}
     />
   );
 });
 
+const INDICATOR_DEFAULTS = {
+  checked: {
+    enabled: { checked: true, disabled: false, readOnly: true, size: 'sm' },
+    disabled: { checked: true, disabled: true, readOnly: true, size: 'sm' },
+  },
+  unchecked: {
+    enabled: { checked: false, disabled: false, readOnly: true, size: 'sm' },
+    disabled: { checked: false, disabled: true, readOnly: true, size: 'sm' },
+  },
+} satisfies Record<
+  string,
+  Record<string, React.ContextType<typeof CheckboxContext> & React.ContextType<typeof RadioContext>>
+>;
+
 export type MenuCheckboxItemIndicatorProps = Omit<PrimitiveMenuCheckboxItemIndicatorProps, 'className' | 'style'> &
   MosaicStyleProps;
 
 /** Square column with a check in the secondary icon color, in every row and shown only while its `Menu.CheckboxItem` is checked. */
 export const MenuCheckboxItemIndicator = React.forwardRef<HTMLSpanElement, MenuCheckboxItemIndicatorProps>(
-  function MosaicMenuCheckboxItemIndicator({ xstyle, children, keepMounted = true, ...rest }, ref) {
+  function MosaicMenuCheckboxItemIndicator({ xstyle, children, keepMounted = true, render, ...rest }, ref) {
     return (
       <Primitive.CheckboxItemIndicator
         ref={ref}
         keepMounted={keepMounted}
+        render={
+          render ??
+          ((props, { checked, disabled }) => (
+            <span
+              {...props}
+              {...inertProps(true)}
+            >
+              <CheckboxContext.Provider
+                value={INDICATOR_DEFAULTS[checked ? 'checked' : 'unchecked'][disabled ? 'disabled' : 'enabled']}
+              >
+                {props.children}
+              </CheckboxContext.Provider>
+            </span>
+          ))
+        }
         {...mergeStyleProps(
           themeProps('menu-checkbox-item-indicator'),
-          stylex.props(reset.base, slots.indicator.base, xstyle),
+          stylex.props(reset.base, menuIndicatorScope, listItem.media, slots.indicator.base, xstyle),
           rest,
         )}
       >
-        {children ?? <Icon glyph={Checkmark} />}
+        {children ?? (
+          <Icon
+            glyph={Checkmark}
+            xstyle={slots.indicator.check}
+          />
+        )}
       </Primitive.CheckboxItemIndicator>
     );
   },
@@ -297,18 +340,38 @@ export type MenuRadioItemIndicatorProps = Omit<PrimitiveMenuRadioItemIndicatorPr
 
 /** Square column with a check in the secondary icon color, in every row and shown only while its `Menu.RadioItem` is checked. */
 export const MenuRadioItemIndicator = React.forwardRef<HTMLSpanElement, MenuRadioItemIndicatorProps>(
-  function MosaicMenuRadioItemIndicator({ xstyle, children, keepMounted = true, ...rest }, ref) {
+  function MosaicMenuRadioItemIndicator({ xstyle, children, keepMounted = true, render, ...rest }, ref) {
     return (
       <Primitive.RadioItemIndicator
         ref={ref}
         keepMounted={keepMounted}
+        render={
+          render ??
+          ((props, { checked, disabled }) => (
+            <span
+              {...props}
+              {...inertProps(true)}
+            >
+              <RadioContext.Provider
+                value={INDICATOR_DEFAULTS[checked ? 'checked' : 'unchecked'][disabled ? 'disabled' : 'enabled']}
+              >
+                {props.children}
+              </RadioContext.Provider>
+            </span>
+          ))
+        }
         {...mergeStyleProps(
           themeProps('menu-radio-item-indicator'),
-          stylex.props(reset.base, slots.indicator.base, xstyle),
+          stylex.props(reset.base, menuIndicatorScope, listItem.media, slots.indicator.base, xstyle),
           rest,
         )}
       >
-        {children ?? <Icon glyph={Checkmark} />}
+        {children ?? (
+          <Icon
+            glyph={Checkmark}
+            xstyle={slots.indicator.check}
+          />
+        )}
       </Primitive.RadioItemIndicator>
     );
   },

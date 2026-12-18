@@ -5,8 +5,8 @@ import { space } from '../../tokens.stylex';
 export const styles = stylex.create({
   codeActions: {
     gap: space['2'],
-    display: 'flex',
-    flexWrap: 'wrap',
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
   },
   footer: {
     justifyContent: 'center',

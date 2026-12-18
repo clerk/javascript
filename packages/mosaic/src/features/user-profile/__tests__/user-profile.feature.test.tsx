@@ -63,6 +63,23 @@ describe('UserProfile', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toBeVisible();
   });
 
+  it('localizes navigation and headings through the connected profile', async () => {
+    serve();
+    await renderWithClerk(<UserProfile />, undefined, {
+      overrides: {
+        'userProfile.pages.account': 'Compte',
+        'userProfile.pages.security': 'Sécurité',
+      },
+    });
+    expect(screen.getByRole('tab', { name: 'Compte' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { level: 3, name: 'Compte' })).toBeVisible();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Sécurité' }));
+    expect(screen.getByRole('tab', { name: 'Sécurité' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { level: 3, name: 'Sécurité' })).toBeVisible();
+  });
+
   it('renders nothing when signed out', async () => {
     const fapi = serve();
     fapi.client = fapiClient();

@@ -24,18 +24,25 @@ describe('UserVerificationFactorOne', () => {
 
   it('renders the component for with strategy:password', async () => {
     const { wrapper, fixtures } = await createFixtures(f => {
-      f.withUser({ username: 'clerkuser' });
+      f.withUser({
+        identifier: 'email@test.com',
+        email_addresses: ['primary@test.com', 'email@test.com'],
+        username: 'clerkuser',
+      });
     });
     fixtures.session?.startVerification.mockResolvedValue({
       status: 'needs_first_factor',
       supportedFirstFactors: [{ strategy: 'password' }],
     });
-    const { getByLabelText, getByText } = render(<UserVerificationFactorOne />, { wrapper });
+    const { getByLabelText, getByTestId, getByText } = render(<UserVerificationFactorOne />, { wrapper });
 
     await waitFor(() => {
       getByText('Verification required');
       getByText('Enter your current password to continue');
-      getByLabelText(/^password/i);
+      expect(getByLabelText(/^password/i)).toHaveAttribute('autocomplete', 'current-password');
+      const identifierField = getByTestId('hidden-identifier');
+      expect(identifierField).toHaveValue('email@test.com');
+      expect(identifierField).toHaveAttribute('autocomplete', 'username');
     });
   });
 
@@ -526,7 +533,7 @@ describe('UserVerificationFactorOne', () => {
       expect(screen.queryByText('Too many requests. Please try again in a bit.')).not.toBeInTheDocument();
     });
 
-    it("keeps the change password form's sign-out choice when its new password is rejected", async () => {
+    it('keeps the prefilled sign-out choice when the prefilled new password is rejected', async () => {
       const { userEvent, fixtures } = await submitPwnedPassword({
         resetPassword: { password: 'from-the-form-123', signOutOfOtherSessions: false },
         resetButtonText: 'Email code to xxx@hello.com',
