@@ -41,7 +41,7 @@ export default {
     { do: false, text: 'Wrap `Section.Note` in `Section.Actions`. It holds its own trailing position.' },
     {
       do: false,
-      text: 'Swap rows for a loading state with a conditional in the view. Build a skeleton with `Skeleton` (`mosaic guides inspect skeletons`).',
+      text: 'Swap rows for a loading state with a conditional. Build a skeleton with `Skeleton`.',
     },
   ],
   parts: {
@@ -79,7 +79,8 @@ export default {
       },
     },
     'Section.Media': {
-      description: 'A leading box for an avatar, logo or icon. Carries `data-size`.',
+      description:
+        'A leading box for an avatar, logo or icon. Carries `data-size`. `Avatar.Root` fills the box by default.',
       slot: 'cl-section-media',
       props: { size: { type: 'SectionMediaSize', doc: '`sm`, `md`, `lg` or `xl`.', default: "'md'" } },
     },

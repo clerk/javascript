@@ -293,6 +293,7 @@ const Cell = React.forwardRef<HTMLTableCellElement, TableCellProps>(function Mos
         stylex.props(
           reset.base,
           styles.cell,
+          styles.divider,
           aligns[align],
           noWrap && styles.noWrap,
           focusOutline.visible,
@@ -306,13 +307,12 @@ const Cell = React.forwardRef<HTMLTableCellElement, TableCellProps>(function Mos
   );
 });
 
-const selectCellProps = () =>
-  mergeStyleProps(themeProps('table-select-cell'), stylex.props(reset.base, styles.cell, styles.selectCell));
-
 const SelectionColumn = React.forwardRef<HTMLInputElement, TableSelectionColumnProps>(
   function MosaicTableSelectionColumn(props, ref) {
     return (
-      <Primitive.Column {...selectCellProps()}>
+      <Primitive.Column
+        {...mergeStyleProps(themeProps('table-select-cell'), stylex.props(reset.base, styles.cell, styles.selectCell))}
+      >
         <Primitive.SelectionCheckbox
           ref={ref}
           render={<Checkbox />}
@@ -326,7 +326,12 @@ const SelectionColumn = React.forwardRef<HTMLInputElement, TableSelectionColumnP
 const SelectionCell = React.forwardRef<HTMLInputElement, TableSelectionCellProps>(
   function MosaicTableSelectionCell(props, ref) {
     return (
-      <Primitive.Cell {...selectCellProps()}>
+      <Primitive.Cell
+        {...mergeStyleProps(
+          themeProps('table-select-cell'),
+          stylex.props(reset.base, styles.cell, styles.selectCell, styles.divider),
+        )}
+      >
         <Primitive.SelectionCheckbox
           ref={ref}
           render={<Checkbox />}

@@ -6,11 +6,11 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MosaicLocation } from '../location';
+import { OwnerRegistryProvider } from '../owner-registry';
 import type { RouterAdapter, RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
 import type { MosaicLocationOptions } from '../use-mosaic-location';
 import { useMosaicLocation } from '../use-mosaic-location';
-import { VirtualStoreProvider } from '../virtual-store';
 import { markSettled } from '../window-location';
 
 beforeEach(() => {
@@ -24,7 +24,7 @@ const warnings = () => vi.spyOn(logger, 'warnOnce').mockImplementation(() => {})
 function wrapperWith(routing: RoutingOptions = {}) {
   return ({ children }: { children: ReactNode }) => (
     <RoutingConfigProvider {...routing}>
-      <VirtualStoreProvider>{children}</VirtualStoreProvider>
+      <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
     </RoutingConfigProvider>
   );
 }
@@ -174,11 +174,10 @@ describe.each(codecs)('$routing location', ({ routing, seeded, written, cleared,
     expect(result.current.parts).toBe(first);
   });
 
-  it('owns nothing and leaves the URL alone', () => {
+  it('leaves the URL alone when owned and released', () => {
     at(seeded);
     const { result } = renderLocation(options);
-    const release = result.current.location.own();
-    release();
+    act(() => result.current.location.own()());
     expect(url()).toBe(seeded);
   });
 
@@ -188,7 +187,7 @@ describe.each(codecs)('$routing location', ({ routing, seeded, written, cleared,
       const location = useMosaicLocation(options);
       return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
     }
-    expect(renderToString(wrapperWith()({ children: <Probe /> }))).toBe('<output>null</output>');
+    expect(renderToString(wrapperWith()({ children: <Probe /> }))).toContain('<output>null</output>');
   });
 });
 
@@ -419,7 +418,7 @@ describe('with an adapter', () => {
       const location = useMosaicLocation({ routing: 'hash', path: '/user' });
       return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
     }
-    expect(renderToString(wrapperWith({ adapter })({ children: <Probe /> }))).toBe('<output>null</output>');
+    expect(renderToString(wrapperWith({ adapter })({ children: <Probe /> }))).toContain('<output>null</output>');
 
     const { result } = renderLocation({ routing: 'hash', path: '/user' }, { adapter });
     expect(result.current.parts).toEqual(['security']);
@@ -483,30 +482,24 @@ describe('with an adapter', () => {
     expect(url()).toBe('/page?q=1&.user=x#top');
   });
 
-  it('reads only the field its mode owns through the adapter', () => {
-    const usePathname = vi.fn(() => '/page');
-    const useSearchParams = vi.fn(() => 'q=1');
-    const useHash = vi.fn(() => '.user=security');
-    const adapter: RouterAdapter = { usePathname, useSearchParams, useHash };
+  it.each([
+    { routing: 'path', owned: 'usePathname', value: '/user/billing', parts: ['billing'] },
+    { routing: 'hash', owned: 'useHash', value: '.user=billing', parts: ['billing'] },
+    { routing: 'query', owned: 'useSearchParams', value: '.user=billing', parts: ['billing'] },
+  ] as const)(
+    'renders in $routing mode while every adapter read but its own suspends',
+    ({ routing, owned, value, parts }) => {
+      const suspend = (): string => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- Suspending is React's thrown-thenable protocol; `React.use()` needs React 19.
+        throw new Promise(() => {});
+      };
+      const adapter: RouterAdapter = { usePathname: suspend, useSearchParams: suspend, useHash: suspend };
+      adapter[owned] = () => value;
 
-    renderLocation({ routing: 'hash', path: '/user' }, { adapter });
-    expect(useHash).toHaveBeenCalled();
-    expect(usePathname).not.toHaveBeenCalled();
-    expect(useSearchParams).not.toHaveBeenCalled();
-
-    usePathname.mockClear();
-    useHash.mockClear();
-    renderLocation({ routing: 'path', path: '/user' }, { adapter });
-    expect(usePathname).toHaveBeenCalled();
-    expect(useSearchParams).not.toHaveBeenCalled();
-    expect(useHash).not.toHaveBeenCalled();
-
-    usePathname.mockClear();
-    renderLocation({ routing: 'query', path: '/user' }, { adapter });
-    expect(useSearchParams).toHaveBeenCalled();
-    expect(usePathname).not.toHaveBeenCalled();
-    expect(useHash).not.toHaveBeenCalled();
-  });
+      const { result } = renderLocation({ routing, path: '/user' }, { adapter });
+      expect(result.current.parts).toEqual(parts);
+    },
+  );
 
   it('starts a write without push or replace from the window, which has what the host adds around the pathname', () => {
     at('/docs/page?q=1');
@@ -529,9 +522,9 @@ describe('with an adapter', () => {
     }
     const tree = (go: boolean) => (
       <RoutingConfigProvider adapter={{ usePathname: () => '/a', push }}>
-        <VirtualStoreProvider>
+        <OwnerRegistryProvider>
           <Probe go={go} />
-        </VirtualStoreProvider>
+        </OwnerRegistryProvider>
       </RoutingConfigProvider>
     );
     at('/a');
@@ -553,7 +546,7 @@ describe('with an adapter', () => {
         initialProps: { tick: 0 },
         wrapper: ({ children }) => (
           <RoutingConfigProvider adapter={{ usePathname: () => host.pathname, push: url => push(url) }}>
-            <VirtualStoreProvider>{children}</VirtualStoreProvider>
+            <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
           </RoutingConfigProvider>
         ),
       },
@@ -576,9 +569,9 @@ describe('with an adapter', () => {
     }
     const tree = (adapter: RouterAdapter) => (
       <RoutingConfigProvider adapter={adapter}>
-        <VirtualStoreProvider>
+        <OwnerRegistryProvider>
           <Probe />
-        </VirtualStoreProvider>
+        </OwnerRegistryProvider>
       </RoutingConfigProvider>
     );
     const { container, rerender } = render(tree({ usePathname: () => '/user/members' }));

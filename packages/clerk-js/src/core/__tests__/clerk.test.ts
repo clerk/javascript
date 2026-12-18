@@ -1359,6 +1359,278 @@ describe('Clerk singleton', () => {
     });
   });
 
+  describe('setActive from a signed-out page that is not focused', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const jwtFor = (sid: string, org?: string | null) => {
+      const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      const payload = { sid, iat: now, exp: now + 60, ...(org ? { org_id: org } : {}) };
+      return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(payload)}.test-signature`;
+    };
+    const jwt = jwtFor('sess_new');
+    const emitToken = (raw: string) =>
+      eventBus.emit(events.TokenUpdate, { token: { jwt: {}, getRawString: () => raw } as any });
+    const activeContext = () => /clerk_active_context=([^;]*)/.exec(document.cookie)?.[1];
+    const setActiveContext = (value: string) => {
+      document.cookie = `clerk_active_context=${value}; path=/`;
+    };
+    let focusSpy: ReturnType<typeof vi.spyOn>;
+
+    const loadClerk = async ({
+      currentSessionId = undefined as string | undefined,
+      sessionsFoundOnReload = [] as { id: string }[],
+      sessionsListedBeforeReload = undefined as { id: string }[] | undefined,
+      listsNewSessionBeforeReload = false,
+      reloadFails = false,
+      reloadReturnsNoClientState = false,
+      pendingTask = false,
+    } = {}) => {
+      const newSession = {
+        id: 'sess_new',
+        status: pendingTask ? 'pending' : 'active',
+        currentTask: pendingTask ? { key: 'choose-organization' } : null,
+        user: {},
+        lastActiveOrganizationId: null as string | null,
+        lastActiveToken: { getRawString: () => jwt },
+        __internal_touch: vi.fn(() => Promise.resolve(undefined)),
+        getToken: vi.fn(() => {
+          const token = jwtFor('sess_new', newSession.lastActiveOrganizationId);
+          emitToken(token);
+          return Promise.resolve(token);
+        }),
+      };
+      const signedInAs: { id: string }[] = currentSessionId
+        ? [
+            {
+              id: currentSessionId,
+              status: 'active',
+              user: {},
+              getToken: vi.fn(),
+              lastActiveToken: { getRawString: () => jwtFor(currentSessionId) },
+            } as { id: string },
+          ]
+        : [];
+      const client = {
+        sessions: signedInAs,
+        signedInSessions: signedInAs,
+        isEligibleForTouch: () => false,
+        reload: vi.fn(() => {
+          if (reloadFails) {
+            return Promise.reject(new Error('network'));
+          }
+          if (!reloadReturnsNoClientState) {
+            client.sessions = [...sessionsFoundOnReload, newSession];
+            client.signedInSessions = [...sessionsFoundOnReload, newSession];
+          }
+          return Promise.resolve(client);
+        }),
+      };
+      mockClientFetch.mockReturnValue(Promise.resolve(client));
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ taskUrls: { 'choose-organization': '/choose-organization' } });
+      expect(sut.session?.id).toBe(currentSessionId);
+      if (listsNewSessionBeforeReload || sessionsListedBeforeReload) {
+        client.sessions = [...signedInAs, ...(sessionsListedBeforeReload ?? []), newSession];
+        client.signedInSessions = [...signedInAs, ...(sessionsListedBeforeReload ?? []), newSession];
+      }
+      return { sut, client, newSession };
+    };
+
+    const activateAndReadCookieAtNavigation = async (
+      sut: Clerk,
+      session: string | { id: string } = 'sess_new',
+      duringNavigation = () => {},
+      organization?: string,
+    ) => {
+      let cookieAtNavigation: string | undefined;
+      await sut.setActive({
+        session: session as any,
+        organization,
+        navigate: () => {
+          duringNavigation();
+          cookieAtNavigation = document.cookie;
+        },
+      });
+      return cookieAtNavigation;
+    };
+
+    const seedOtherTab = (context: string) => {
+      document.cookie = '__session=other-tab-token; path=/';
+      setActiveContext(context);
+    };
+
+    const expectOtherTabUntouched = (cookieAtNavigation: string | undefined, context: string) => {
+      expect(cookieAtNavigation).toBeDefined();
+      expect(cookieAtNavigation).toContain('__session=other-tab-token');
+      expect(cookieAtNavigation).not.toContain(jwt);
+      expect(activeContext()).toBe(context);
+    };
+
+    beforeEach(() => {
+      focusSpy = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    });
+
+    afterEach(() => {
+      focusSpy.mockRestore();
+      (window as any).__internal_onBeforeSetActive = null;
+      document.cookie.split('; ').forEach(cookie => {
+        document.cookie = `${cookie.split('=')[0]}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+      });
+    });
+
+    it('writes the session cookie before navigating when the active context names an ended session', async () => {
+      const { sut, client } = await loadClerk();
+      setActiveContext('sess_ended:org_ended');
+
+      expect(await activateAndReadCookieAtNavigation(sut)).toContain(jwt);
+      expect(client.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('reloads the client before trusting that the active context names an ended session', async () => {
+      const { sut, client, newSession } = await loadClerk({ listsNewSessionBeforeReload: true });
+      setActiveContext('sess_ended:');
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('records the activated session as the active context and keeps other sessions out while navigating', async () => {
+      const { sut } = await loadClerk();
+      setActiveContext('sess_ended:');
+      let contextAtNavigation: string | undefined;
+
+      const cookieAtNavigation = await activateAndReadCookieAtNavigation(sut, 'sess_new', () => {
+        contextAtNavigation = activeContext();
+        emitToken(jwtFor('sess_unrelated'));
+      });
+
+      expect(contextAtNavigation).toBe('sess_new:');
+      expect(cookieAtNavigation).toContain(jwt);
+      expect(cookieAtNavigation).not.toContain(jwtFor('sess_unrelated'));
+    });
+
+    it('writes the session cookie before navigating when there is no active context', async () => {
+      const { sut, client, newSession } = await loadClerk({ listsNewSessionBeforeReload: true });
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).not.toHaveBeenCalled();
+    });
+
+    it('writes the token of the organization being activated and records it in the active context', async () => {
+      const { sut } = await loadClerk();
+      setActiveContext('sess_ended:');
+      let contextAtNavigation: string | undefined;
+
+      const cookieAtNavigation = await activateAndReadCookieAtNavigation(
+        sut,
+        'sess_new',
+        () => {
+          contextAtNavigation = activeContext();
+        },
+        'org_selected',
+      );
+
+      expect(cookieAtNavigation).toContain(jwtFor('sess_new', 'org_selected'));
+      expect(contextAtNavigation).toBe('sess_new:org_selected');
+    });
+
+    it('writes the session cookie before navigating a pending session to its task', async () => {
+      const { sut } = await loadClerk({ pendingTask: true });
+      setActiveContext('sess_ended:');
+      let cookieAtNavigation: string | undefined;
+      sut.navigate = vi.fn(() => {
+        cookieAtNavigation = document.cookie;
+        return Promise.resolve();
+      });
+
+      await sut.setActive({ session: 'sess_new' });
+
+      expect(sut.navigate).toHaveBeenCalledWith('/choose-organization');
+      expect(cookieAtNavigation).toContain(jwt);
+    });
+
+    it('writes the session cookie when reloading the client shows the session in the active context has ended', async () => {
+      const { sut, newSession } = await loadClerk({ sessionsListedBeforeReload: [{ id: 'sess_ended' }] });
+      setActiveContext('sess_ended:');
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+    });
+
+    it('does not reload the client when the page is focused', async () => {
+      focusSpy.mockReturnValue(true);
+      const { sut, client, newSession } = await loadClerk({ listsNewSessionBeforeReload: true });
+      setActiveContext('sess_ended:');
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).not.toHaveBeenCalled();
+    });
+
+    it('does not reload the client or write the cookies when the page already has a session', async () => {
+      const { sut, client, newSession } = await loadClerk({
+        currentSessionId: 'sess_current',
+        listsNewSessionBeforeReload: true,
+      });
+      seedOtherTab('sess_ended:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_ended:');
+      expect(client.reload).not.toHaveBeenCalled();
+    });
+
+    it('leaves the cookies alone when the active context names a session that is signed in on the client', async () => {
+      const { sut } = await loadClerk({ sessionsFoundOnReload: [{ id: 'sess_other' }] });
+      seedOtherTab('sess_other:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut), 'sess_other:');
+    });
+
+    it('leaves the cookies alone when reloading the client shows the session in the active context is signed in', async () => {
+      const { sut, newSession } = await loadClerk({
+        listsNewSessionBeforeReload: true,
+        sessionsFoundOnReload: [{ id: 'sess_other' }],
+      });
+      seedOtherTab('sess_other:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_other:');
+    });
+
+    it('leaves the cookies alone when the client cannot be reloaded', async () => {
+      const { sut, newSession } = await loadClerk({ listsNewSessionBeforeReload: true, reloadFails: true });
+      seedOtherTab('sess_ended:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_ended:');
+    });
+
+    it('leaves the cookies alone when reloading the client returns no client state', async () => {
+      const { sut, client, newSession } = await loadClerk({
+        listsNewSessionBeforeReload: true,
+        reloadReturnsNoClientState: true,
+      });
+      seedOtherTab('sess_ended:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_ended:');
+      expect(client.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the cookies alone when another context is written while the client reloads', async () => {
+      const { sut, client } = await loadClerk();
+      setActiveContext('sess_ended:');
+      const reload = client.reload.getMockImplementation()!;
+      client.reload.mockImplementation(() => {
+        seedOtherTab('sess_other:');
+        return reload();
+      });
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut), 'sess_other:');
+    });
+
+    it('leaves the cookies alone when another context is written after the session is resolved', async () => {
+      const { sut } = await loadClerk();
+      setActiveContext('sess_ended:');
+      (window as any).__internal_onBeforeSetActive = () => seedOtherTab('sess_other:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut), 'sess_other:');
+    });
+  });
+
   describe('updateSessionCookie monotonic backstop', () => {
     const sessionId = 'sess_active';
     // The cookie guard treats an expired current cookie as no baseline, so test
@@ -2155,6 +2427,21 @@ describe('Clerk singleton', () => {
       expect(mockNavigate.mock.calls[0][0]).toBe('/');
       expect(logSpy).toHaveBeenCalledTimes(1);
     });
+
+    it.each(['myapp://host/a?redirect=null', 'myapp:/null-route', 'myapp://null/path#null'])(
+      'passes the full custom-scheme URL to the custom router (%s)',
+      async toUrl => {
+        const routerPush = vi.fn();
+        await sut.load({ routerPush, routerReplace: routerPush, allowedRedirectProtocols: ['myapp:'] });
+        await sut.navigate(toUrl);
+        expect(mockHref).not.toHaveBeenCalled();
+        expect(routerPush).toHaveBeenCalledTimes(1);
+        expect(routerPush).toHaveBeenCalledWith(
+          toUrl,
+          expect.objectContaining({ windowNavigate: expect.any(Function) }),
+        );
+      },
+    );
   });
 
   describe('.handleRedirectCallback()', () => {
@@ -2520,7 +2807,9 @@ describe('Clerk singleton', () => {
         expect(redirectUrl).toBe('http://test.host/after-sign-in');
         expect(decorateUrl('/decorated')).toBe('/decorated');
       });
-      const mockSetActive = vi.fn(async ({ navigate }) => navigate({ session: mockSession }));
+      const mockSetActive = vi.fn(async ({ navigate }) =>
+        navigate({ session: mockSession, decorateUrl: (url: string) => url }),
+      );
 
       const sut = new Clerk(productionPublishableKey);
       await sut.load(mockedLoadOptions);
@@ -2569,7 +2858,9 @@ describe('Clerk singleton', () => {
         expect(redirectUrl).toBe('http://test.host/after-sign-up');
         expect(decorateUrl('/decorated')).toBe('/decorated');
       });
-      const mockSetActive = vi.fn(async ({ navigate }) => navigate({ session: mockSession }));
+      const mockSetActive = vi.fn(async ({ navigate }) =>
+        navigate({ session: mockSession, decorateUrl: (url: string) => url }),
+      );
 
       const sut = new Clerk(productionPublishableKey);
       await sut.load(mockedLoadOptions);
@@ -4469,6 +4760,301 @@ describe('Clerk singleton', () => {
         expect(mockNavigate.mock.calls[0][0]).toBe('/sign-in#/protect-check');
       });
     });
+
+    describe('Safari ITP touch hop', () => {
+      const buildTouchUrl = ({ redirectUrl }: { redirectUrl: URL }) => {
+        const touchUrl = new URL('https://clerk.example.com/v1/client/touch');
+        touchUrl.searchParams.set('redirect_url', redirectUrl.toString());
+        return touchUrl.toString();
+      };
+
+      const createMockSession = (id: string) => ({
+        id,
+        status: 'active',
+        currentTask: null,
+        user: {},
+        touch: vi.fn(() => Promise.resolve()),
+        __internal_touch: vi.fn(() => Promise.resolve()),
+        getToken: vi.fn(() => Promise.resolve(null)),
+        lastActiveToken: { getRawString: () => 'mocked-token' },
+      });
+
+      const mockProdEnvironment = () => {
+        mockEnvironmentFetch.mockReturnValue(
+          Promise.resolve({
+            authConfig: {},
+            userSettings: mockUserSettings,
+            displayConfig: mockDisplayConfig,
+            isSingleSession: () => false,
+            isProduction: () => true,
+            isDevelopmentOrStaging: () => false,
+            onWindowLocationHost: () => false,
+          }),
+        );
+      };
+
+      it('routes handleGoogleOneTapCallback sign-in through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_onetap_signin';
+        const mockSession = createMockSession(sessionId);
+        const completedSignIn = new SignIn({
+          status: 'complete',
+          created_session_id: sessionId,
+        } as any as SignInJSON);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleGoogleOneTapCallback(completedSignIn, {
+          signInForceRedirectUrl: 'http://test.host/personal-loans?tab=rates#top',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/personal-loans?tab=rates#top');
+      });
+
+      it('routes handleGoogleOneTapCallback sign-up through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_onetap_signup';
+        const mockSession = createMockSession(sessionId);
+        const completedSignUp = new SignUp({
+          status: 'complete',
+          created_session_id: sessionId,
+        } as any as SignUpJSON);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleGoogleOneTapCallback(completedSignUp, {
+          signUpForceRedirectUrl: 'http://test.host/welcome',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/welcome');
+      });
+
+      it('does not route handleGoogleOneTapCallback through /v1/client/touch when ineligible', async () => {
+        const sessionId = 'sess_onetap_ineligible';
+        const mockSession = createMockSession(sessionId);
+        const completedSignIn = new SignIn({
+          status: 'complete',
+          created_session_id: sessionId,
+        } as any as SignInJSON);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => false,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleGoogleOneTapCallback(completedSignIn, {
+          signInForceRedirectUrl: 'http://test.host/personal-loans',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        expect(sut.navigate).toHaveBeenCalledWith('http://test.host/personal-loans');
+      });
+
+      it('routes OAuth transfer callbacks through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_oauth_transfer';
+        const mockSession = createMockSession(sessionId);
+        const mockSignUpCreate = vi.fn().mockResolvedValue({
+          status: 'complete',
+          createdSessionId: sessionId,
+        });
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn({
+              status: 'needs_identifier',
+              first_factor_verification: {
+                status: 'transferable',
+                strategy: 'oauth_google',
+                external_verification_redirect_url: '',
+                error: {
+                  code: 'external_account_not_found',
+                  long_message: 'The External Account was not found.',
+                  message: 'Invalid external account',
+                },
+              },
+              second_factor_verification: null,
+              identifier: '',
+              user_data: null,
+              created_session_id: null,
+              created_user_id: null,
+            } as any as SignInJSON),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+        sut.client!.signUp.create = mockSignUpCreate;
+
+        await sut.handleRedirectCallback({
+          signUpForceRedirectUrl: '/after-transfer',
+        });
+
+        expect(mockSignUpCreate).toHaveBeenCalledWith({ transfer: true, unsafeMetadata: undefined });
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/after-transfer');
+      });
+
+      it('passes touch-decorating decorateUrl to __internal_navigateOnSetActive when eligible', async () => {
+        const sessionId = 'sess_internal_nav';
+        const mockSession = createMockSession(sessionId);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn({
+              status: 'complete',
+              created_session_id: sessionId,
+            } as any as SignInJSON),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        let decorated: string | undefined;
+        const internalNavigateOnSetActive = vi.fn(({ redirectUrl, decorateUrl }) => {
+          decorated = decorateUrl(redirectUrl);
+          return Promise.resolve();
+        });
+
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleRedirectCallback({
+          signInForceRedirectUrl: '/after-sign-in',
+          __internal_navigateOnSetActive: internalNavigateOnSetActive,
+        });
+
+        expect(internalNavigateOnSetActive).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL(decorated!);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/after-sign-in');
+      });
+
+      it('routes authenticateWithWeb3 through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_web3';
+        const mockSession = createMockSession(sessionId);
+        const mockAuthenticateWithWeb3 = vi.fn().mockResolvedValue({
+          status: 'complete',
+          createdSessionId: sessionId,
+        });
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+        sut.client!.signIn.authenticateWithWeb3 = mockAuthenticateWithWeb3;
+
+        await sut.authenticateWithWeb3({
+          strategy: 'web3_metamask_signature',
+          redirectUrl: '/after-web3',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/after-web3');
+      });
+
+      it('does not route authenticateWithWeb3 through /v1/client/touch when ineligible', async () => {
+        const sessionId = 'sess_web3_ineligible';
+        const mockSession = createMockSession(sessionId);
+        const mockAuthenticateWithWeb3 = vi.fn().mockResolvedValue({
+          status: 'complete',
+          createdSessionId: sessionId,
+        });
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => false,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+        sut.client!.signIn.authenticateWithWeb3 = mockAuthenticateWithWeb3;
+
+        await sut.authenticateWithWeb3({
+          strategy: 'web3_metamask_signature',
+          redirectUrl: '/after-web3',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        expect(sut.navigate).toHaveBeenCalledWith('/after-web3');
+      });
+    });
   });
 
   describe('.handleEmailLinkVerification()', () => {
@@ -5101,7 +5687,7 @@ describe('Clerk singleton', () => {
     beforeEach(() => window.localStorage.clear());
     afterEach(() => window.localStorage.clear());
 
-    it('carries the notice to hosted sign-in and removes the source marker when redirecting', async () => {
+    it('keeps the notice out of the sign-in URL and clears it when redirecting to another origin', async () => {
       const sut = new Clerk(productionPublishableKey);
       await sut.load({
         signInUrl: 'https://accounts.example.com/sign-in?existing=value#/start',
@@ -5112,15 +5698,26 @@ describe('Clerk singleton', () => {
       SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
       const url = new URL(sut.buildSignInUrl({ redirectUrl: 'https://app.example.com/account' }));
       expect(url.origin).toBe('https://accounts.example.com');
-      expect(url.searchParams.get(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(notice);
+      expect(url.searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
       expect(url.searchParams.get('existing')).toBe('value');
-      expect(url.hash).toContain('/start');
-      expect(url.href).toContain(encodeURIComponent('https://app.example.com/account'));
       expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
       const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
       await sut.redirectToSignIn({ redirectUrl: 'https://app.example.com/account' });
       expect(navigate).toHaveBeenCalledWith(url.href);
       expect(SafeLocalStorage.getItem(key, null)).toBeNull();
+      navigate.mockRestore();
+    });
+
+    it('keeps the notice in local storage when redirecting to same-origin sign-in', async () => {
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ signInUrl: `${window.location.origin}/sign-in` });
+      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+      const notice = `${sut.publishableKey}:${Date.now()}`;
+      SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+      const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
+      await sut.redirectToSignIn();
+      expect(new URL(navigate.mock.calls[0][0] as string).origin).toBe(window.location.origin);
+      expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
       navigate.mockRestore();
     });
 
@@ -5136,7 +5733,6 @@ describe('Clerk singleton', () => {
         SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
         SafeLocalStorage.setItem(otherKey, 'other-notice', PASSWORD_CONFIRMATION_NOTICE_TTL);
 
-        expect(new URL(sut.buildSignInUrl()).searchParams.get(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(notice);
         expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
 
         const session = {
@@ -5162,26 +5758,8 @@ describe('Clerk singleton', () => {
         expect(returningClerk.session?.id).toBe(session.id);
         expect(SafeLocalStorage.getItem(key, null)).toBeNull();
         expect(SafeLocalStorage.getItem(otherKey, null)).toBe('other-notice');
-        await returningClerk.setActive({ session: null });
-        expect(
-          new URL(returningClerk.buildSignInUrl()).searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM),
-        ).toBe(false);
       },
     );
-
-    it.each(['expired', 'other-instance', 'missing'])('does not forward a %s notice', async kind => {
-      const sut = new Clerk(productionPublishableKey);
-      await sut.load({ signInUrl: 'https://accounts.example.com/sign-in' });
-      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
-      if (kind !== 'missing') {
-        const notice =
-          kind === 'expired'
-            ? `${sut.publishableKey}:${Date.now() - PASSWORD_CONFIRMATION_NOTICE_TTL}`
-            : `another_instance:${Date.now()}`;
-        SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
-      }
-      expect(new URL(sut.buildSignInUrl()).searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
-    });
   });
 
   describe('__internal_handleSessionEnded', () => {
@@ -5705,6 +6283,59 @@ describe('Clerk singleton', () => {
 
       await waitFor(() => {
         expect(handleUnauthenticated).toHaveBeenCalled();
+      });
+    });
+
+    describe('cross-tab client changes', () => {
+      class FakeBroadcastChannel {
+        static instances: FakeBroadcastChannel[] = [];
+        listeners: Array<(event: MessageEvent) => void> = [];
+        postMessage = vi.fn();
+        constructor() {
+          FakeBroadcastChannel.instances.push(this);
+        }
+        addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+          this.listeners.push(listener);
+        }
+      }
+
+      beforeEach(() => {
+        FakeBroadcastChannel.instances = [];
+        vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
+        vi.mocked(Client.markClientStale).mockClear();
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('marks the client stale on a client-changed message from another tab', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        const channel = FakeBroadcastChannel.instances.at(-1)!;
+        channel.listeners.forEach(listener => listener({ data: { type: 'client-changed' } } as MessageEvent));
+
+        expect(Client.markClientStale).toHaveBeenCalledTimes(1);
+      });
+
+      it('posts client-changed to other tabs when the client changed', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        eventBus.emit(events.ClientChanged, null);
+
+        expect(FakeBroadcastChannel.instances.at(-1)!.postMessage).toHaveBeenCalledWith({ type: 'client-changed' });
+      });
+
+      it('does not throw when notifying other tabs fails', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+        FakeBroadcastChannel.instances.at(-1)!.postMessage.mockImplementation(() => {
+          throw new Error('closed');
+        });
+
+        expect(() => eventBus.emit(events.ClientChanged, null)).not.toThrow();
       });
     });
 

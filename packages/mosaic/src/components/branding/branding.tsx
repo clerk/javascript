@@ -28,6 +28,7 @@ export const Branding = React.forwardRef<HTMLSpanElement, BrandingProps>(functio
       ...mergeStyleProps(themeProps('branding'), stylex.props(reset.base, styles.base, xstyle), rest),
       children: (
         <>
+          {/* eslint-disable-next-line mosaic/no-unlocalized-jsx -- Clerk branding is fixed product copy, independent of locale. */}
           Secured by{' '}
           <a
             href='https://go.clerk.com/components'

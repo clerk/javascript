@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { Panel } from '../../components/panel';
+import { useMessages } from '../../localization';
 import { themeProps } from '../../props';
 import type {
   UserProfileBillingHistoryItem,
@@ -46,28 +47,31 @@ export function UserProfileBillingPanelView({
   onBillingHistoryPageSizeChange,
   onViewInvoice,
 }: UserProfileBillingPanelViewProps): ReactElement {
+  const m = useMessages('userProfile');
   return (
     <Panel.Root render={<div {...themeProps('user-profile-billing-panel')} />}>
-      <Panel.Title>Billing</Panel.Title>
-      <Panel.Sections>
-        <UserProfileSubscriptionSectionView
-          subscription={subscription}
-          onChangePlan={onChangePlan}
-        />
-        <UserProfilePaymentMethodsSectionView
-          paymentMethods={paymentMethods}
-          onAdd={onAddPaymentMethod}
-          onMakeDefault={onMakeDefaultPaymentMethod}
-          onRemove={onRemovePaymentMethod}
-        />
-        <UserProfileBillingHistorySectionView
-          items={historyItems}
-          pagination={historyPagination}
-          onPageChange={onBillingHistoryPageChange}
-          onPageSizeChange={onBillingHistoryPageSizeChange}
-          onView={onViewInvoice}
-        />
-      </Panel.Sections>
+      <Panel.Body>
+        <Panel.Title>{m.pages.billing}</Panel.Title>
+        <Panel.Sections>
+          <UserProfileSubscriptionSectionView
+            subscription={subscription}
+            onChangePlan={onChangePlan}
+          />
+          <UserProfilePaymentMethodsSectionView
+            paymentMethods={paymentMethods}
+            onAdd={onAddPaymentMethod}
+            onMakeDefault={onMakeDefaultPaymentMethod}
+            onRemove={onRemovePaymentMethod}
+          />
+          <UserProfileBillingHistorySectionView
+            items={historyItems}
+            pagination={historyPagination}
+            onPageChange={onBillingHistoryPageChange}
+            onPageSizeChange={onBillingHistoryPageSizeChange}
+            onView={onViewInvoice}
+          />
+        </Panel.Sections>
+      </Panel.Body>
     </Panel.Root>
   );
 }

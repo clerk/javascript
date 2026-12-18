@@ -75,7 +75,7 @@ export function Default() {
           <Section.Row>
             <Section.Item>
               <Section.Media size='lg'>
-                <Avatar.Root size='fit'>
+                <Avatar.Root>
                   <Avatar.Image
                     alt='Preston Booth'
                     src='https://avatars.githubusercontent.com/u/51144033?v=4'

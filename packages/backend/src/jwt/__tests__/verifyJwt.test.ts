@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TokenVerificationError } from '../../errors';
 import {
   createJwt,
+  mockEcJwk,
   mockJwks,
   mockJwt,
   mockJwtHeader,
@@ -132,6 +133,14 @@ describe('verifyJwt(jwt, options)', () => {
     };
     const { data } = await verifyJwt(mockJwt, inputVerifyJwtOptions);
     expect(data).toEqual(mockJwtPayload);
+  });
+
+  it('rejects an RS256 JWT with an EC JWK as an invalid signature', async () => {
+    const token = createJwt({ header: { ...mockJwtHeader, alg: 'RS256' } });
+
+    const { errors } = await verifyJwt(token, { key: mockEcJwk });
+
+    expect(errors?.[0].reason).toBe('token-invalid-signature');
   });
 
   it('returns the valid JWT payload if valid key & issuer list & azp is given', async () => {
@@ -335,6 +344,25 @@ describe('verifyJwt(jwt, options)', () => {
 
     expect(error).toBeDefined();
     expect(error?.message).toContain('Invalid JWT audience claim array');
+  });
+
+  it.each([
+    ['a number', 123],
+    ['an object', { aud: 'https://my-resource.example.com' }],
+    ['an array with a non-string entry', ['https://my-resource.example.com', 42]],
+  ])('rejects JWT when aud is %s and audience is configured', async (_name, aud) => {
+    const { data: jwt } = await signJwt({ ...mockM2MJwtPayload, aud }, pemEncodedSignKey, {
+      algorithm: mockJwtHeader.alg,
+      header: mockJwtHeader,
+    });
+
+    const { errors: [error] = [] } = await verifyJwt(jwt || '', {
+      key: pemEncodedPublicKey,
+      audience: 'https://my-resource.example.com',
+    });
+
+    expect(error).toBeDefined();
+    expect(error?.message).toContain('Expected a string or an array of strings');
   });
 
   it('rejects an expired JWT when clockSkewInMs is explicitly 0', async () => {

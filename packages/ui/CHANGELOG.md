@@ -1,5 +1,136 @@
 # @clerk/ui
 
+## 1.48.0
+
+### Minor Changes
+
+- When a verification check fails during sign-in or sign-up, the card now shows a reference: the sign-in or sign-up id and the error code. Users can copy it and send it to support. It can be styled with the new `protectCheckReferenceBox`, `protectCheckReferenceLabel` and `protectCheckReference` appearance elements. ([#10884](https://github.com/clerk/javascript/pull/10884)) by [@zourzouvillys](https://github.com/zourzouvillys)
+
+  After a check that didn't complete in time, the button now says "Start over" and returns to the start of the flow, so the next attempt gets a new check. Before, "Try again" failed again with the same error. Invitation links keep their ticket when the flow starts over. With path routing, this doesn't apply to a sign-in that had already moved on to a later step, such as a second factor.
+
+  The new text can be changed with the `protectCheck.restartButton` and `protectCheck.referenceLabel` localization keys, under both `signIn` and `signUp`.
+
+### Patch Changes
+
+- Add Claude as a supported OAuth provider strategy for instances where signing in with Claude is enabled. ([#11365](https://github.com/clerk/javascript/pull/11365)) by [@brkalow](https://github.com/brkalow)
+
+- Show membership requests in `<OrganizationProfile />` and `<OrganizationSwitcher />` when Access & Onboarding is enabled, even while Verified Domains are disabled. ([#11337](https://github.com/clerk/javascript/pull/11337)) by [@gabrielmeloc22](https://github.com/gabrielmeloc22)
+
+- Remove the development warning that recommended pinning `@clerk/ui` when stylesheets or `appearance.elements` used structural CSS selectors. ([#11355](https://github.com/clerk/javascript/pull/11355)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Set `autoComplete="current-password"` and include the hidden username identifier on password verification and sign-in forms so browsers and password managers autofill the existing password instead of offering to create a new one. ([#11349](https://github.com/clerk/javascript/pull/11349)) by [@dmoerner](https://github.com/dmoerner)
+
+- Updated dependencies [[`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea)]:
+  - @clerk/shared@4.55.0
+  - @clerk/localizations@4.30.0
+
+## 1.47.6
+
+### Patch Changes
+
+- `useReverification()` accepts a `prefill` option. When a user resets a breached or compromised password to reverify, the modal saves the new password from `prefill.passwordReset` instead of asking for it again, so a password change form doesn't make the user type it twice. It's called with the request's arguments when reverification is needed, and custom `onNeedsReverification` handlers receive its values as `prefill`. ([#10851](https://github.com/clerk/javascript/pull/10851)) by [@brunol95](https://github.com/brunol95)
+
+  With `passReverificationResult: true`, the fetcher's `reverification` argument is now inferred, and the option is a type error on a fetcher that doesn't take the result first. The option's type moved from `UseReverificationOptions` to `UseReverificationWithResultOptions`, so code that passes `UseReverificationOptions` through to the hook keeps compiling. An options value annotated as `UseReverificationOptions` that sets `passReverificationResult: true` no longer compiles; pass the options to `useReverification()` inline instead. Runtime behavior is unchanged.
+
+  ```tsx
+  const updatePassword = useReverification(
+    (reverification, currentUser: UserResource, params: UpdateUserPasswordParams) =>
+      // A password reset during reverification already saved the new password.
+      reverification?.passwordReset ? currentUser.reload() : currentUser.updatePassword(params),
+    {
+      passReverificationResult: true,
+      prefill: (_currentUser, params) => ({
+        passwordReset: {
+          newPassword: params.newPassword,
+          signOutOfOtherSessions: !!params.signOutOfOtherSessions,
+        },
+      }),
+    },
+  );
+  ```
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+  - @clerk/localizations@4.29.6
+
+## 1.47.5
+
+### Patch Changes
+
+- No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignIn />` in `@clerk/ui` builds its Sign up and Join waitlist links as before, with the same `signUpUrl` and `waitlistUrl` precedence, the same query kept on each link, and the same `#/create` link in the combined sign-in-or-up flow. ([#11252](https://github.com/clerk/javascript/pull/11252)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+  - @clerk/localizations@4.29.5
+
+## 1.47.4
+
+### Patch Changes
+
+- Give the authenticator app QR code an accessible name, so screen readers announce it and axe's `svg-img-alt` check passes. The label can be localized with `userProfile.mfaTOTPPage.authenticatorApp.qrCodeLabel` and `taskSetupMfa.totpCode.addAuthenticatorApp.qrCodeLabel`. ([#11227](https://github.com/clerk/javascript/pull/11227)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/localizations@4.29.4
+  - @clerk/shared@4.53.2
+
+## 1.47.3
+
+### Patch Changes
+
+- Remove the empty button shown below "Continue" on the sign-in reset password code screen. ([#11201](https://github.com/clerk/javascript/pull/11201)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignUp />` in `@clerk/ui` reads `email_address`, `phone_number`, `username`, `first_name` and `last_name` from the URL as before. ([#11132](https://github.com/clerk/javascript/pull/11132)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  `@clerk/mosaic` does not export its `SignUp` yet, so nothing changes for its users either.
+
+- No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignUp />` in `@clerk/ui` builds its Sign in and Join waitlist links as before, with the same `signInUrl` and `waitlistUrl` precedence and the same query kept on each link. ([#11175](https://github.com/clerk/javascript/pull/11175)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Updated dependencies [[`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3)]:
+  - @clerk/shared@4.53.1
+  - @clerk/localizations@4.29.3
+
+## 1.47.2
+
+### Patch Changes
+
+- Avoid attempting password sign-in on Enterprise SSO instances when an autofilled password is present for a user who does not support password authentication. ([#11085](https://github.com/clerk/javascript/pull/11085)) by [@jescalan](https://github.com/jescalan)
+
+- Prevent the Continue button on OTP verification screens from sending empty or duplicate verification requests, showing a local validation error instead when the code is incomplete. ([#11084](https://github.com/clerk/javascript/pull/11084)) by [@jescalan](https://github.com/jescalan)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/localizations@4.29.2
+  - @clerk/shared@4.53.0
+
+## 1.47.1
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+  - @clerk/localizations@4.29.1
+
+## 1.47.0
+
+### Minor Changes
+
+- The page that opens from a `<UserProfile />` email verification link now shows whether the verification worked. Until now it always said the email was verified, even when the link had expired or could not be used. It now says when the link has expired, is invalid, or must be opened on the device and browser where it was requested. ([#10927](https://github.com/clerk/javascript/pull/10927)) by [@tmilewski](https://github.com/tmilewski)
+
+  Adds the localization key `userProfile.emailAddressPage.emailLink.clientMismatch.subtitle`, translated for every locale.
+
+  Translates the sign-in email link message for a link opened on another device into Bulgarian, Catalan, Mongolian, Serbian, Ukrainian and Simplified Chinese. The profile page reuses its title.
+
+  Corrects that message's title in Belarusian, Danish, Dutch, French, German, Greek, Italian, Portuguese (Portugal) and Spanish (Spain), where it described a client error instead of a link opened on another device.
+
+### Patch Changes
+
+- Fix verification code inputs submitting several codes at once when the input changes while a code is being verified, which could lock users out with "Too many failed attempts". This happened on iOS 26 when autofilling an SMS code with an external keyboard connected. A code entered while another is being verified now waits, and is submitted only if the first one fails. ([#11048](https://github.com/clerk/javascript/pull/11048)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- The `<SignIn />` component no longer shows the password confirmation lockout message because of a URL parameter, so a crafted link can't make it claim an account is locked. The message still appears when sign-in opens on the same origin after the lockout. When sign-in is on another origin, such as the Account Portal, the user sees the account locked error after entering their email address or username. ([#11069](https://github.com/clerk/javascript/pull/11069)) by [@tmilewski](https://github.com/tmilewski)
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`15d0c6d`](https://github.com/clerk/javascript/commit/15d0c6d948a1ba248a2d6afe8e66d2c3ef72f81b), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+  - @clerk/localizations@4.29.0
+
 ## 1.46.0
 
 ### Minor Changes

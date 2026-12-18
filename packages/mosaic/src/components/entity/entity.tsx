@@ -9,6 +9,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { withTruncatableLabel } from '../../utils/truncatable-label';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import * as slots from './entity.styles';
 
 const Root = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function MosaicEntity(
@@ -29,7 +30,7 @@ const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(func
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'div',
     render,
     ref,
@@ -37,6 +38,8 @@ const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(func
       ...mergeStyleProps(themeProps('entity-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
     },
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 const Content = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function MosaicEntityContent(

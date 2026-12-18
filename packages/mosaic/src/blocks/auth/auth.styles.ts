@@ -10,9 +10,6 @@ export const styles = stylex.create({
     gap: space['4'],
     display: 'grid',
   },
-  footerText: {
-    textAlign: 'center',
-  },
   identity: {
     gap: space['1'],
     alignItems: 'center',
@@ -28,26 +25,18 @@ export const styles = stylex.create({
     paddingBlockEnd: space['10'],
     paddingBlockStart: space['10'],
   },
-  logo: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['8'],
-    maxWidth: '100%',
-  },
   protectCheck: {
     justifyItems: 'center',
+  },
+  // The challenge container stays mounted for the script, so an idle check keeps the part but not its gap.
+  protectCheckIdle: {
+    paddingBlock: 0,
   },
   protectCheckContainer: {
     display: 'block',
   },
   protectCheckContainerEmpty: {
     position: 'absolute',
-  },
-  providerIcon: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['4'],
-    width: space['4'],
   },
   status: {
     alignItems: 'center',

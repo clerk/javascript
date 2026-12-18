@@ -1864,6 +1864,8 @@ export const huHU: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1985,6 +1987,8 @@ export const huHU: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2117,6 +2121,7 @@ export const huHU: LocalizationResource = {
           'Állíts be egy új bejelentkezési módot a hitelesítő alkalmazásodban, és írd be az alábbi kulcsot.',
         inputLabel__unableToScan1:
           'Bizonyosodj meg, hogy a Time-based vagy a One-time passwords be van kapcsolva, majd fejezd be a fiók összekötését.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Folytatás',
@@ -2219,7 +2224,7 @@ export const huHU: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Helytelen jelszó. 1 próbálkozásod maradt.',
     password_confirmation_attempts_remaining: 'Helytelen jelszó. {{remainingAttempts}} próbálkozásod maradt.',
     password_confirmation_session_ended:
-      'A munkameneted véget ért, mert elérted a jelszó-megerősítési kísérletek korlátját. A folytatáshoz jelentkezz be újra.',
+      'A munkameneted véget ért, mert elérted a jelszó-megerősítési kísérletek korlátját. A fiókod zárolva van. A feloldásához vedd fel a kapcsolatot az ügyfélszolgálattal.',
     phone_number_exists: 'Ez a telefonszám már foglalt. Kérlek próbálj meg egy másikat.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2238,6 +2243,7 @@ export const huHU: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Nem található Web3 tárca bővítmény. Kérlek telepíts egyet a folytatáshoz.',
     web3_signature_request_rejected: 'Elutasította az aláírási kérelmet. Kérjük, próbálja meg újra a folytatáshoz.',
     web3_solana_signature_generation_failed:
@@ -2415,6 +2421,9 @@ export const huHU: LocalizationResource = {
         successMessage: 'Az email: {{identifier}} hozzá lett adva a fiókodhoz.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Az email cím megerősítéséhez nyisd meg a linket azon az eszközön és böngészőben, ahol kérted',
+        },
         formHint: 'Egy visszaigazoló linket tartalmazó emailt fogunk küldeni erre az email címre.',
         formSubtitle: 'Kattints a visszaigazoló linkre az emailben, amit ide küldtünk: {{identifier}}',
         formTitle: 'Visszaigazoló link',
@@ -2477,6 +2486,7 @@ export const huHU: LocalizationResource = {
           'Bizonyosodj meg, hogy a Time-based vagy a One-time passwords be van kapcsolva, majd fejezd be a fiók összekötését a következő kulccsal:',
         inputLabel__unableToScan2:
           'Alternatívaként, ha az hitelesítő alkalmazásod támogatja a TOTP URI-kat, a teljes URI-t is be lehet másolni.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

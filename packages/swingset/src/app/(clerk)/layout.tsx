@@ -65,7 +65,8 @@ export default function ClerkLayout({ children }: { children: ReactNode }) {
     <ClerkProvider
       publishableKey={publishableKey}
       signInUrl='/sign-in'
-      signUpUrl='/sign-up'
+      signUpUrl='/live/authentication/sign-up'
+      waitlistUrl='/live/misc/waitlist'
       signInFallbackRedirectUrl='/live'
       signUpFallbackRedirectUrl='/live'
       afterSignOutUrl='/live'

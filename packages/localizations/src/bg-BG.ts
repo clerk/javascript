@@ -1745,8 +1745,9 @@ export const bgBG: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle:
+          'За да продължите, отворете линка за потвърждение на устройството и в браузъра, от които сте започнали влизането',
+        title: 'Линкът за потвърждение е невалиден за това устройство',
       },
       expired: {
         subtitle: 'Върнете се в оригиналния таб, за да продължите.',
@@ -1851,6 +1852,8 @@ export const bgBG: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1972,6 +1975,8 @@ export const bgBG: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2096,6 +2101,7 @@ export const bgBG: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2189,7 +2195,7 @@ export const bgBG: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Грешна парола. Остава ви 1 опит.',
     password_confirmation_attempts_remaining: 'Грешна парола. Остават ви {{remainingAttempts}} опита.',
     password_confirmation_session_ended:
-      'Сесията ви приключи, защото достигнахте лимита на опитите за потвърждение на паролата. Влезте отново, за да продължите.',
+      'Сесията ви приключи, защото достигнахте лимита на опитите за потвърждение на паролата. Акаунтът ви е заключен. Свържете се с поддръжката, за да го отключите.',
     phone_number_exists: 'Този телефонен номер е зает. Моля, опитайте с друг.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2208,6 +2214,7 @@ export const bgBG: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Отхвърлихте заявката за подпис. Моля, опитайте отново, за да продължите.',
     web3_solana_signature_generation_failed:
@@ -2384,6 +2391,10 @@ export const bgBG: LocalizationResource = {
         successMessage: 'Имейлът {{identifier}} беше добавен към вашия профил.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'За да потвърдите този имейл адрес, отворете линка на устройството и в браузъра, от които сте го заявили',
+        },
         formHint: 'На този имейл адрес ще бъде изпратен имейл с линк за потвърждение.',
         formSubtitle: 'Кликнете върху линка за потвърждение в имейла, изпратен на {{identifier}}',
         formTitle: 'Линк за потвърждение',
@@ -2446,6 +2457,7 @@ export const bgBG: LocalizationResource = {
           'Уверете се, че времевите или еднократните пароли са активирани, след което завършете свързването на вашия акаунт.',
         inputLabel__unableToScan2:
           'Алтернативно, ако вашият удостоверител поддържа TOTP URI, можете също да копирате пълния URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Кодовете за потвърждение от този удостоверител вече няма да са необходими при влизане.',

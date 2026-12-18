@@ -1,10 +1,11 @@
 'use client';
 
 import { useListItem } from '@floating-ui/react';
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
-import { useComboboxHighlightContext, useComboboxItemsContext } from './combobox-context';
+import { useRequiredContext } from '../utils/context';
+import { ComboboxHighlightContext, ComboboxItemsContext } from './combobox-context';
 import { ComboboxItemContext } from './combobox-item-context';
 
 export interface ComboboxItemProps extends ComponentProps<'div'> {
@@ -14,7 +15,7 @@ export interface ComboboxItemProps extends ComponentProps<'div'> {
 }
 
 export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(function ComboboxItem(props, ref) {
-  const { activeIndex, selectedValue } = useComboboxHighlightContext();
+  const { activeIndex, selectedValue } = useRequiredContext(ComboboxHighlightContext, 'Combobox.Root');
   const { ref: itemRef, index } = useListItem({ label: props.label ?? props.value });
   return (
     <ComboboxItemBody
@@ -39,11 +40,19 @@ interface ComboboxItemBodyProps extends ComboboxItemProps {
 const ComboboxItemBody = React.memo(function ComboboxItemBody(bodyProps: ComboboxItemBodyProps) {
   const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, ...props } = bodyProps;
   const { render, value, label, disabled, ...otherProps } = props;
-  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, refs } =
-    useComboboxItemsContext();
+  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, setActiveId, refs } =
+    useRequiredContext(ComboboxItemsContext, 'Combobox.Root');
 
   const id = useId();
   const displayLabel = label ?? value;
+
+  useLayoutEffect(() => {
+    if (!isActive) {
+      return;
+    }
+    setActiveId(id);
+    return () => setActiveId(undefined);
+  }, [id, isActive, setActiveId]);
 
   useEffect(() => {
     const map = valuesByIndexRef.current;

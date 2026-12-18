@@ -6,6 +6,7 @@ import { deferred } from '../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { query } from '../../../__tests__/testing';
 import type { SignOutButtonProps } from '../sign-out-button';
 import { SignOutButton } from '../sign-out-button';
 
@@ -29,14 +30,14 @@ describe('SignOutButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
     serveSignedIn();
     const client = holdRequests('get', '/v1/client');
-    const rendering = renderWithClerk(tree({ fallback: <output data-testid='fallback'>Loading</output> }));
+    const rendering = renderWithClerk(tree({ fallback: <output>Loading</output> }));
 
     await waitFor(() => expect(client.requests).toHaveLength(1));
-    expect(screen.getByTestId('fallback')).toBeInTheDocument();
+    expect(query.text('Loading')).toBeInTheDocument();
 
     client.release();
     await rendering;
-    expect(screen.queryByTestId('fallback')).toBeNull();
+    expect(query.text.maybe('Loading')).toBeNull();
     expect(await button()).toBeVisible();
   });
 
@@ -90,7 +91,7 @@ describe('SignOutButton', () => {
     const onClick = vi.fn();
     const { clerk } = await renderWithClerk(
       tree({
-        render: <span data-testid='trigger' />,
+        render: <span />,
         nativeButton: false,
         className: 'mine',
         children: 'Log out',
@@ -99,7 +100,7 @@ describe('SignOutButton', () => {
     );
     const signOut = vi.spyOn(clerk, 'signOut').mockResolvedValue(undefined);
 
-    const trigger = await screen.findByTestId('trigger');
+    const trigger = await query.button.wait('Log out');
     expect(trigger).toHaveAccessibleName('Log out');
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');

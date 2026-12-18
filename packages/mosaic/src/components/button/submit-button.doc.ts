@@ -9,7 +9,7 @@ export default {
   practices: [
     {
       do: true,
-      text: "Use `SubmitButton` for any action that waits on async work. In a form it submits; outside one, pass `type='button'` and `onClick`, as `Confirmation` does.",
+      text: "Use `SubmitButton` for any action that waits on async work. In a form it submits; outside one, pass `type='button'` and `onClick`.",
     },
     { do: false, text: 'Render a spinner inside `Button` by hand. `SubmitButton` owns the spinner delay.' },
   ],

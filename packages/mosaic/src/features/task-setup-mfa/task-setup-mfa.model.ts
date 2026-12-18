@@ -2,11 +2,13 @@ import { ClerkRuntimeError } from '@clerk/shared/error';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
-import type { PhoneNumberResource, TaskSetupMFAProps, UserResource } from '@clerk/shared/types';
+import type { DecorateUrl, PhoneNumberResource, SessionResource, SessionTask, UserResource } from '@clerk/shared/types';
 
+import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { allowsIdentificationCreation } from '../../utils/allows-identification-creation';
+import { activateAndLeave, navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import {
   configuredFactors,
@@ -15,9 +17,17 @@ import {
   requireIdentity,
 } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.model';
 import type { MfaPhone } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.types';
-import type { TaskSetupMfaMethod, TaskSetupMfaModel } from './task-setup-mfa.types';
+import type { TaskSetupMfaMethod, TaskSetupMfaModel, TaskSetupMFAProps } from './task-setup-mfa.types';
 
-export type TaskSetupMfaModelOptions = Partial<Pick<TaskSetupMFAProps, 'redirectUrlComplete'>>;
+export type TaskSetupMfaModelOptions = Pick<TaskSetupMFAProps, 'redirectUrlComplete'> & {
+  /**
+   * Whether the flow that draws this task in its card also draws the session's next task. When it does, finishing this
+   * task leaves the next one to that flow and does not navigate to the next task's URL.
+   */
+  hostsTask?: (task: SessionTask) => boolean;
+};
+
+const ABSOLUTE_URL = /^https?:\/\//;
 
 function hasOtherIdentification(user: UserResource): boolean {
   return (
@@ -88,6 +98,26 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
     methods.push('authenticator');
   }
 
+  const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl): Promise<boolean> => {
+    const nextTask = next.currentTask;
+    if (nextTask && options.hostsTask?.(nextTask)) {
+      return true;
+    }
+    if (nextTask) {
+      return navigateWhileActivating(
+        router,
+        clerk.__internal_getOption('taskUrls')?.[nextTask.key] ??
+          buildTaskUrl(nextTask, { base: clerk.buildSignInUrl() }),
+      );
+    }
+    const decorated = decorateUrl(redirectUrlComplete);
+    if (decorated !== redirectUrlComplete && ABSOLUTE_URL.test(decorated)) {
+      router.windowNavigate(decorated);
+      return true;
+    }
+    return navigateWhileActivating(router, redirectUrlComplete);
+  };
+
   const { enrollPhoneNumber, enrollSms, resendSms } = smsEnabled
     ? createSmsActions(clerk, environment, userId, sessionId, {
         makeDefault: (_current, phone) => phone.makeDefaultSecondFactor(),
@@ -103,6 +133,7 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
     isOnTask: Boolean(task) && (task?.key === 'setup-mfa' || clerk.__internal_setActiveInProgress),
     onLeave: () => void router.navigate(redirectUrlComplete),
     renderBranding: environment.displayConfig.branded,
+    applicationLogo: applicationLogo(environment.displayConfig),
     applicationName: environment.displayConfig.applicationName,
     identifier: getIdentifier(user),
     methods,
@@ -129,23 +160,8 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
         }
       : undefined,
     onComplete: () =>
-      clerk.setActive({
-        session: sessionId,
-        navigate: async ({ session: next, decorateUrl }) => {
-          const nextTask = next.currentTask;
-          if (nextTask) {
-            await router.navigate(buildTaskUrl(nextTask, { base: clerk.buildSignInUrl() }));
-            return;
-          }
-          await router.navigate(decorateUrl(redirectUrlComplete));
-        },
-      }),
-    onSignOut: () => {
-      const otherSessions = (clerk.client?.signedInSessions ?? []).filter(item => item.id !== sessionId);
-      return otherSessions.length > 0
-        ? clerk.signOut({ sessionId, redirectUrl: clerk.buildAfterMultiSessionSingleSignOutUrl() })
-        : clerk.signOut({ redirectUrl: clerk.buildAfterSignOutUrl() });
-    },
+      activateAndLeave(clerk, sessionId, ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl)),
+    onSignOut: () => signOutOfTask(clerk, sessionId),
     createPhoneReverification,
     enrollSmsReverification,
     authenticatorReverification,

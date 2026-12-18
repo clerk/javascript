@@ -13,6 +13,18 @@ import {
   Organization as APIKeysTableOrganization,
   ProposedTable as APIKeysTableProposedTable,
 } from '../stories/api-keys-table.stories';
+import {
+  Default as ApplicationLogoDefault,
+  meta as applicationLogoMeta,
+  Short as ApplicationLogoShort,
+  Small as ApplicationLogoSmall,
+  Square as ApplicationLogoSquare,
+  Tall as ApplicationLogoTall,
+  UnknownSize as ApplicationLogoUnknownSize,
+  VeryWide as ApplicationLogoVeryWide,
+  Wide as ApplicationLogoWide,
+  WithoutLink as ApplicationLogoWithoutLink,
+} from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
 import {
   Fallback as AvatarFallbackStory,
@@ -22,6 +34,14 @@ import {
   Shapes as AvatarShapes,
   Sizes as AvatarSizes,
 } from '../stories/avatar.stories';
+import {
+  InteractiveOverflow as AvatarGroupInteractiveOverflow,
+  meta as avatarGroupMeta,
+  OnColor as AvatarGroupOnColor,
+  Primary as AvatarGroupPrimary,
+  Shapes as AvatarGroupShapes,
+  Sizes as AvatarGroupSizes,
+} from '../stories/avatar-group.stories';
 import {
   Colors as BadgeColors,
   meta as badgeMeta,
@@ -38,6 +58,17 @@ import {
 import { Disabled, meta as buttonMeta, Primary, Sizes } from '../stories/button.stories';
 import { Default as CaptchaDefault, meta as captchaMeta } from '../stories/captcha.stories';
 import { Default as CardDefault, meta as cardComponentMeta } from '../stories/card.component.stories';
+import {
+  DarkMode as ChartComponentDarkMode,
+  Default as ChartComponentDefault,
+  Empty as ChartComponentEmpty,
+  Highlight as ChartComponentHighlight,
+  meta as chartComponentMeta,
+  Palette as ChartComponentPalette,
+  Projection as ChartComponentProjection,
+  RenderError as ChartComponentRenderError,
+} from '../stories/chart.component.stories';
+import { meta as chartMeta } from '../stories/chart.stories';
 import {
   Default as CheckboxDefault,
   meta as checkboxMeta,
@@ -74,7 +105,11 @@ import {
   meta as destructiveMeta,
   WithError as DestructiveWithError,
 } from '../stories/destructive.stories';
-import { Default as DialogDefault, meta as dialogComponentMeta } from '../stories/dialog.component.stories';
+import {
+  Default as DialogDefault,
+  FixedHeight as DialogFixedHeight,
+  meta as dialogComponentMeta,
+} from '../stories/dialog.component.stories';
 import { meta as dialogMeta } from '../stories/dialog.stories';
 import {
   Default as DrawerComponentDefault,
@@ -169,6 +204,14 @@ import {
 } from '../stories/localization.stories';
 import { Default as MenuComponentDefault, meta as menuComponentMeta } from '../stories/menu.component.stories';
 import { meta as menuMeta } from '../stories/menu.stories';
+import {
+  Default as MiddleTruncateDefault,
+  InlineInText as MiddleTruncateInlineInText,
+  InsideButton as MiddleTruncateInsideButton,
+  InsideEntity as MiddleTruncateInsideEntity,
+  meta as middleTruncateMeta,
+  RightToLeft as MiddleTruncateRightToLeft,
+} from '../stories/middle-truncate.stories';
 import { meta as mosaicProviderMeta } from '../stories/mosaic-provider.stories';
 import {
   Default as OAuthConsentDefault,
@@ -179,6 +222,13 @@ import {
   OfflineAccess as OAuthConsentOfflineAccess,
   UnverifiedApp as OAuthConsentUnverifiedApp,
 } from '../stories/oauth-consent.stories';
+import {
+  Confirmation as OAuthDeviceVerificationConfirmation,
+  Default as OAuthDeviceVerificationDefault,
+  InvalidCode as OAuthDeviceVerificationInvalidCode,
+  meta as oauthDeviceVerificationMeta,
+  Outcomes as OAuthDeviceVerificationOutcomes,
+} from '../stories/oauth-device-verification.stories';
 import {
   Default as OrganizationListDefault,
   Empty as OrganizationListEmpty,
@@ -279,6 +329,7 @@ import { meta as portalMeta } from '../stories/portal.stories';
 import {
   Customized as ProfileCustomized,
   Default as ProfileDefault,
+  Footer as ProfileFooter,
   meta as profileComponentMeta,
   SubPages as ProfileSubPages,
   Transitions as ProfileTransitions,
@@ -359,63 +410,66 @@ import {
   meta as separatorMeta,
 } from '../stories/separator.stories';
 import {
-  ChoiceEnterpriseConnections as SignInChoiceEnterpriseConnections,
-  ChoiceMethods as SignInChoiceMethods,
-  ChoiceResetMethods as SignInChoiceResetMethods,
-  CodeAlternativePhoneChannel as SignInCodeAlternativePhoneChannel,
-  CodeAuthenticatorApp as SignInCodeAuthenticatorApp,
-  CodeClientTrust as SignInCodeClientTrust,
-  CodeEmail as SignInCodeEmail,
-  CodePhone as SignInCodePhone,
-  CodeResetPassword as SignInCodeResetPassword,
-  CodeResetPasswordPhone as SignInCodeResetPasswordPhone,
-  CodeSecondFactorEmail as SignInCodeSecondFactorEmail,
-  CodeSecondFactorPhone as SignInCodeSecondFactorPhone,
-  CodeSsoBypass as SignInCodeSsoBypass,
-  CodeVerifyEmail as SignInCodeVerifyEmail,
-  CodeVerifyPhone as SignInCodeVerifyPhone,
-  CredentialBackupCode as SignInCredentialBackupCode,
-  CredentialPasskey as SignInCredentialPasskey,
-  CredentialPassword as SignInCredentialPassword,
-  CredentialPasswordError as SignInCredentialPasswordError,
-  CredentialPasswordPending as SignInCredentialPasswordPending,
   Default as SignInDefault,
-  IdentifierBannerError as SignInIdentifierBannerError,
-  IdentifierDefault as SignInIdentifierDefault,
-  IdentifierError as SignInIdentifierError,
-  IdentifierLocked as SignInIdentifierLocked,
-  IdentifierManyProviders as SignInIdentifierManyProviders,
-  IdentifierProviderPending as SignInIdentifierProviderPending,
-  IdentifierSignInOnly as SignInIdentifierSignInOnly,
+  FactorOneActivationError as SignInFactorOneActivationError,
+  FactorOneAlternativeMethods as SignInFactorOneAlternativeMethods,
+  FactorOneAlternativeMethodsSocial as SignInFactorOneAlternativeMethodsSocial,
+  FactorOneAlternativeMethodsSocialPending as SignInFactorOneAlternativeMethodsSocialPending,
+  FactorOneCodeError as SignInFactorOneCodeError,
+  FactorOneCodeExpired as SignInFactorOneCodeExpired,
+  FactorOneCodePending as SignInFactorOneCodePending,
+  FactorOneCodeResend as SignInFactorOneCodeResend,
+  FactorOneEmailCode as SignInFactorOneEmailCode,
+  FactorOneForgotPassword as SignInFactorOneForgotPassword,
+  FactorOneForgotPasswordOnly as SignInFactorOneForgotPasswordOnly,
+  FactorOneForgotPasswordSocial as SignInFactorOneForgotPasswordSocial,
+  FactorOneHelp as SignInFactorOneHelp,
+  FactorOneNoMethods as SignInFactorOneNoMethods,
+  FactorOnePassword as SignInFactorOnePassword,
+  FactorOnePasswordCompromised as SignInFactorOnePasswordCompromised,
+  FactorOnePasswordError as SignInFactorOnePasswordError,
+  FactorOnePasswordForgot as SignInFactorOnePasswordForgot,
+  FactorOnePasswordOnly as SignInFactorOnePasswordOnly,
+  FactorOnePasswordPwned as SignInFactorOnePasswordPwned,
+  FactorOnePending as SignInFactorOnePending,
+  FactorOnePhoneCode as SignInFactorOnePhoneCode,
+  FactorOneResetEmailCode as SignInFactorOneResetEmailCode,
+  FactorOneResetPhoneCode as SignInFactorOneResetPhoneCode,
+  FactorTwoActivationError as SignInFactorTwoActivationError,
+  FactorTwoAlternativeMethods as SignInFactorTwoAlternativeMethods,
+  FactorTwoAuthenticatorCode as SignInFactorTwoAuthenticatorCode,
+  FactorTwoAuthenticatorCodeError as SignInFactorTwoAuthenticatorCodeError,
+  FactorTwoAuthenticatorOnly as SignInFactorTwoAuthenticatorOnly,
+  FactorTwoBackupCodeCard as SignInFactorTwoBackupCodeCard,
+  FactorTwoBackupCodeError as SignInFactorTwoBackupCodeError,
+  FactorTwoCodeError as SignInFactorTwoCodeError,
+  FactorTwoCodePending as SignInFactorTwoCodePending,
+  FactorTwoCodeResend as SignInFactorTwoCodeResend,
+  FactorTwoEmailCode as SignInFactorTwoEmailCode,
+  FactorTwoHelp as SignInFactorTwoHelp,
+  FactorTwoPhoneCode as SignInFactorTwoPhoneCode,
+  Loading as SignInLoading,
   meta as signInMeta,
-  NewPasswordRequired as SignInNewPasswordRequired,
-  NewPasswordReset as SignInNewPasswordReset,
-  NoticeActionBlocked as SignInNoticeActionBlocked,
-  NoticeEmailLinkClientMismatch as SignInNoticeEmailLinkClientMismatch,
-  NoticeEmailLinkExpired as SignInNoticeEmailLinkExpired,
-  NoticeEmailLinkInvalid as SignInNoticeEmailLinkInvalid,
-  NoticeEmailLinkSent as SignInNoticeEmailLinkSent,
-  NoticeEmailLinkSignedIn as SignInNoticeEmailLinkSignedIn,
-  NoticeEmailLinkSignedInOtherTab as SignInNoticeEmailLinkSignedInOtherTab,
-  NoticeEmailLinkSigningIn as SignInNoticeEmailLinkSigningIn,
-  NoticeEmailLinkVerified as SignInNoticeEmailLinkVerified,
-  NoticeEnterpriseSso as SignInNoticeEnterpriseSso,
-  NoticeForgotPassword as SignInNoticeForgotPassword,
-  NoticeForgotPasswordPending as SignInNoticeForgotPasswordPending,
-  NoticeHelp as SignInNoticeHelp,
-  NoticeNoMethods as SignInNoticeNoMethods,
-  NoticePasswordCompromised as SignInNoticePasswordCompromised,
-  NoticePasswordCompromisedPending as SignInNoticePasswordCompromisedPending,
-  NoticeStartOver as SignInNoticeStartOver,
-  SignUpDetails as SignInSignUpDetails,
-  SignUpEmailLinkSignedUp as SignInSignUpEmailLinkSignedUp,
-  SignUpEmailOrPhone as SignInSignUpEmailOrPhone,
-  SignUpLegalConsent as SignInSignUpLegalConsent,
-  SignUpLegalConsentOnly as SignInSignUpLegalConsentOnly,
-  SignUpOptionalFields as SignInSignUpOptionalFields,
-  SignUpPasswordRequirements as SignInSignUpPasswordRequirements,
-  SignUpSettingsFields as SignInSignUpSettingsFields,
-  SignUpVerifyEmailLink as SignInSignUpVerifyEmailLink,
+  NewDeviceEmailCode as SignInNewDeviceEmailCode,
+  NewDeviceMethods as SignInNewDeviceMethods,
+  NewDevicePhoneCode as SignInNewDevicePhoneCode,
+  ResetPasswordError as SignInResetPasswordError,
+  ResetPasswordForm as SignInResetPasswordForm,
+  ResetPasswordMismatch as SignInResetPasswordMismatch,
+  ResetPasswordPending as SignInResetPasswordPending,
+  ResetPasswordRequired as SignInResetPasswordRequired,
+  ResetPasswordSuccess as SignInResetPasswordSuccess,
+  ResetPasswordWaiting as SignInResetPasswordWaiting,
+  StartEmail as SignInStartEmail,
+  StartEmailOrUsername as SignInStartEmailOrUsername,
+  StartError as SignInStartError,
+  StartPending as SignInStartPending,
+  StartRestricted as SignInStartRestricted,
+  StartSocial as SignInStartSocial,
+  StartSocialPending as SignInStartSocialPending,
+  StartSocialReturnError as SignInStartSocialReturnError,
+  StartUsername as SignInStartUsername,
+  StartWaitlist as SignInStartWaitlist,
 } from '../stories/sign-in.stories';
 import {
   CustomElement as SignInButtonCustomElement,
@@ -443,6 +497,8 @@ import {
   Default as SignUpDefault,
   EmailLinkSignedUp as SignUpEmailLinkSignedUp,
   EnterpriseConnections as SignUpEnterpriseConnections,
+  EnterpriseConnectionsError as SignUpEnterpriseConnectionsError,
+  EnterpriseConnectionsPending as SignUpEnterpriseConnectionsPending,
   Loading as SignUpLoading,
   meta as signUpMeta,
   ProtectCheck as SignUpProtectCheck,
@@ -452,14 +508,21 @@ import {
   StartFormOnly as SignUpStartFormOnly,
   StartInvitation as SignUpStartInvitation,
   StartLegalConsent as SignUpStartLegalConsent,
+  StartOver as SignUpStartOver,
+  StartOverError as SignUpStartOverError,
+  StartOverPending as SignUpStartOverPending,
   StartProviderPending as SignUpStartProviderPending,
   StartSocialOnly as SignUpStartSocialOnly,
+  StartWallets as SignUpStartWallets,
   VerifyEmail as SignUpVerifyEmail,
   VerifyEmailLink as SignUpVerifyEmailLink,
   VerifyPhone as SignUpVerifyPhone,
   VerifyPhoneAlternativeChannel as SignUpVerifyPhoneAlternativeChannel,
   Waitlist as SignUpWaitlist,
   Wallets as SignUpWallets,
+  WalletsLoading as SignUpWalletsLoading,
+  WalletsNone as SignUpWalletsNone,
+  WalletsSingle as SignUpWalletsSingle,
 } from '../stories/sign-up.stories';
 import {
   CustomElement as SignUpButtonCustomElement,
@@ -476,6 +539,12 @@ import {
   Shapes as SkeletonShapes,
   TextContent as SkeletonTextContent,
 } from '../stories/skeleton.stories';
+import {
+  Default as SpanDefault,
+  InheritedSizing as SpanInheritedSizing,
+  InlineEmphasis as SpanInlineEmphasis,
+  meta as spanMeta,
+} from '../stories/span.stories';
 import {
   Clickable as StepperClickable,
   meta as stepperMeta,
@@ -521,6 +590,13 @@ import {
   WithoutCreate as TaskChooseOrganizationWithoutCreate,
 } from '../stories/task-choose-organization.stories';
 import {
+  Default as TaskResetPasswordDefault,
+  meta as taskResetPasswordMeta,
+  PasswordMismatch as TaskResetPasswordPasswordMismatch,
+  PwnedPassword as TaskResetPasswordPwnedPassword,
+  WeakPassword as TaskResetPasswordWeakPassword,
+} from '../stories/task-reset-password.stories';
+import {
   AuthenticatorOnly as TaskSetupMfaAuthenticatorOnly,
   Default as TaskSetupMfaDefault,
   meta as taskSetupMfaMeta,
@@ -533,6 +609,7 @@ import {
   meta as textMeta,
   Sizes as TextSizes,
 } from '../stories/text.stories';
+import { Certificate, Default as TextareaDefault, meta as textareaMeta } from '../stories/textarea.stories';
 import { meta as toastPrimitiveMeta } from '../stories/toast.primitive.stories';
 import { Anchored as ToastAnchored, Default as ToastDefault, meta as toastMeta } from '../stories/toast.stories';
 import {
@@ -693,7 +770,11 @@ const sectionModule: StoryModule = {
   IconFrameMedia: SectionIconFrameMedia,
   Destructive: SectionDestructive,
 };
-const dialogComponentModule: StoryModule = { meta: dialogComponentMeta, Default: DialogDefault };
+const dialogComponentModule: StoryModule = {
+  meta: dialogComponentMeta,
+  Default: DialogDefault,
+  FixedHeight: DialogFixedHeight,
+};
 const drawerComponentModule: StoryModule = {
   meta: drawerComponentMeta,
   Default: DrawerComponentDefault,
@@ -779,6 +860,15 @@ const avatarModule: StoryModule = {
   Shapes: AvatarShapes,
 };
 
+const avatarGroupModule: StoryModule = {
+  meta: avatarGroupMeta,
+  Primary: AvatarGroupPrimary,
+  Sizes: AvatarGroupSizes,
+  Shapes: AvatarGroupShapes,
+  OnColor: AvatarGroupOnColor,
+  InteractiveOverflow: AvatarGroupInteractiveOverflow,
+};
+
 const skeletonModule: StoryModule = {
   meta: skeletonMeta,
   Primary: SkeletonPrimary,
@@ -801,6 +891,17 @@ const badgeModule: StoryModule = {
   Primary: BadgePrimary,
   Colors: BadgeColors,
   WithIcon: BadgeWithIcon,
+};
+
+const chartComponentModule: StoryModule = {
+  meta: chartComponentMeta,
+  Default: ChartComponentDefault,
+  Palette: ChartComponentPalette,
+  Highlight: ChartComponentHighlight,
+  Projection: ChartComponentProjection,
+  Empty: ChartComponentEmpty,
+  RenderError: ChartComponentRenderError,
+  DarkMode: ChartComponentDarkMode,
 };
 
 const bannerModule: StoryModule = {
@@ -839,6 +940,12 @@ const paginationModule: StoryModule = {
   Disabled: PaginationDisabled,
 };
 
+const spanModule: StoryModule = {
+  meta: spanMeta,
+  Default: SpanDefault,
+  InheritedSizing: SpanInheritedSizing,
+  InlineEmphasis: SpanInlineEmphasis,
+};
 const stepperModule: StoryModule = {
   meta: stepperMeta,
   Primary: StepperPrimary,
@@ -875,6 +982,7 @@ const profileComponentModule: StoryModule = {
   Customized: ProfileCustomized,
   Transitions: ProfileTransitions,
   SubPages: ProfileSubPages,
+  Footer: ProfileFooter,
 };
 const radioModule: StoryModule = {
   meta: radioMeta,
@@ -923,6 +1031,14 @@ const taskSetupMfaModule: StoryModule = {
   SmsOnly: TaskSetupMfaSmsOnly,
   AuthenticatorOnly: TaskSetupMfaAuthenticatorOnly,
   NewPhone: TaskSetupMfaNewPhone,
+};
+
+const taskResetPasswordModule: StoryModule = {
+  meta: taskResetPasswordMeta,
+  Default: TaskResetPasswordDefault,
+  PasswordMismatch: TaskResetPasswordPasswordMismatch,
+  WeakPassword: TaskResetPasswordWeakPassword,
+  PwnedPassword: TaskResetPasswordPwnedPassword,
 };
 
 const inviteMembersButtonModule: StoryModule = {
@@ -1044,6 +1160,7 @@ const tagInputComponentModule: StoryModule = {
 };
 
 const textModule: StoryModule = { meta: textMeta, Default: TextDefault, Sizes: TextSizes, Colors: TextColors };
+const textareaModule: StoryModule = { meta: textareaMeta, Default: TextareaDefault, Certificate };
 
 const tooltipComponentModule: StoryModule = {
   meta: tooltipComponentMeta,
@@ -1061,6 +1178,15 @@ const fieldModule: StoryModule = {
 const captchaModule: StoryModule = {
   meta: captchaMeta,
   Default: CaptchaDefault,
+};
+
+const middleTruncateModule: StoryModule = {
+  meta: middleTruncateMeta,
+  Default: MiddleTruncateDefault,
+  InsideEntity: MiddleTruncateInsideEntity,
+  InsideButton: MiddleTruncateInsideButton,
+  RightToLeft: MiddleTruncateRightToLeft,
+  InlineInText: MiddleTruncateInlineInText,
 };
 
 const visuallyHiddenModule: StoryModule = {
@@ -1096,6 +1222,7 @@ const iconFrameModule: StoryModule = {
 // `<Preview>` embeds in the MDX, which import the stories module directly.
 const accordionModule: StoryModule = { meta: accordionMeta };
 const autocompleteModule: StoryModule = { meta: autocompleteMeta };
+const chartModule: StoryModule = { meta: chartMeta };
 const comboboxPrimitiveModule: StoryModule = { meta: comboboxPrimitiveMeta };
 const collapsibleModule: StoryModule = { meta: collapsibleMeta };
 const dialogModule: StoryModule = { meta: dialogMeta };
@@ -1305,6 +1432,19 @@ const userProfileDangerSectionModule: StoryModule = {
   WithError: UserProfileDangerSectionWithError,
 };
 
+const applicationLogoModule: StoryModule = {
+  meta: applicationLogoMeta,
+  Default: ApplicationLogoDefault,
+  WithoutLink: ApplicationLogoWithoutLink,
+  Square: ApplicationLogoSquare,
+  Wide: ApplicationLogoWide,
+  VeryWide: ApplicationLogoVeryWide,
+  Tall: ApplicationLogoTall,
+  Short: ApplicationLogoShort,
+  Small: ApplicationLogoSmall,
+  UnknownSize: ApplicationLogoUnknownSize,
+};
+
 const confirmationModule: StoryModule = {
   meta: confirmationMeta,
   Default: ConfirmationDefault,
@@ -1333,6 +1473,14 @@ const oauthConsentModule: StoryModule = {
   OfflineAccess: OAuthConsentOfflineAccess,
   UnverifiedApp: OAuthConsentUnverifiedApp,
   MetadataDocument: OAuthConsentMetadataDocument,
+};
+
+const oauthDeviceVerificationModule: StoryModule = {
+  meta: oauthDeviceVerificationMeta,
+  Default: OAuthDeviceVerificationDefault,
+  InvalidCode: OAuthDeviceVerificationInvalidCode,
+  Confirmation: OAuthDeviceVerificationConfirmation,
+  Outcomes: OAuthDeviceVerificationOutcomes,
 };
 
 const reverificationModule: StoryModule = {
@@ -1366,6 +1514,7 @@ const signUpModule: StoryModule = {
   StartEmailOrPhone: SignUpStartEmailOrPhone,
   StartLegalConsent: SignUpStartLegalConsent,
   StartCaptcha: SignUpStartCaptcha,
+  StartWallets: SignUpStartWallets,
   StartProviderPending: SignUpStartProviderPending,
   Continue: SignUpContinue,
   ContinueLegalConsentOnly: SignUpContinueLegalConsentOnly,
@@ -1378,8 +1527,16 @@ const signUpModule: StoryModule = {
   VerifyEmailLink: SignUpVerifyEmailLink,
   EmailLinkSignedUp: SignUpEmailLinkSignedUp,
   EnterpriseConnections: SignUpEnterpriseConnections,
+  EnterpriseConnectionsPending: SignUpEnterpriseConnectionsPending,
+  EnterpriseConnectionsError: SignUpEnterpriseConnectionsError,
   Wallets: SignUpWallets,
+  WalletsSingle: SignUpWalletsSingle,
+  WalletsLoading: SignUpWalletsLoading,
+  WalletsNone: SignUpWalletsNone,
   Loading: SignUpLoading,
+  StartOver: SignUpStartOver,
+  StartOverPending: SignUpStartOverPending,
+  StartOverError: SignUpStartOverError,
   ProtectCheck: SignUpProtectCheck,
   ActionBlocked: SignUpActionBlocked,
 };
@@ -1387,61 +1544,64 @@ const signUpModule: StoryModule = {
 const signInModule: StoryModule = {
   meta: signInMeta,
   Default: SignInDefault,
-  IdentifierDefault: SignInIdentifierDefault,
-  IdentifierSignInOnly: SignInIdentifierSignInOnly,
-  IdentifierManyProviders: SignInIdentifierManyProviders,
-  IdentifierProviderPending: SignInIdentifierProviderPending,
-  IdentifierError: SignInIdentifierError,
-  IdentifierBannerError: SignInIdentifierBannerError,
-  IdentifierLocked: SignInIdentifierLocked,
-  CredentialPassword: SignInCredentialPassword,
-  CredentialPasswordPending: SignInCredentialPasswordPending,
-  CredentialPasswordError: SignInCredentialPasswordError,
-  CredentialBackupCode: SignInCredentialBackupCode,
-  CredentialPasskey: SignInCredentialPasskey,
-  CodeEmail: SignInCodeEmail,
-  CodeAuthenticatorApp: SignInCodeAuthenticatorApp,
-  CodeClientTrust: SignInCodeClientTrust,
-  CodeVerifyPhone: SignInCodeVerifyPhone,
-  NoticeEnterpriseSso: SignInNoticeEnterpriseSso,
-  CodePhone: SignInCodePhone,
-  CodeAlternativePhoneChannel: SignInCodeAlternativePhoneChannel,
-  CodeSecondFactorPhone: SignInCodeSecondFactorPhone,
-  CodeSecondFactorEmail: SignInCodeSecondFactorEmail,
-  CodeSsoBypass: SignInCodeSsoBypass,
-  CodeResetPassword: SignInCodeResetPassword,
-  CodeResetPasswordPhone: SignInCodeResetPasswordPhone,
-  CodeVerifyEmail: SignInCodeVerifyEmail,
-  ChoiceMethods: SignInChoiceMethods,
-  ChoiceEnterpriseConnections: SignInChoiceEnterpriseConnections,
-  ChoiceResetMethods: SignInChoiceResetMethods,
-  NoticeHelp: SignInNoticeHelp,
-  NoticeForgotPassword: SignInNoticeForgotPassword,
-  NoticeForgotPasswordPending: SignInNoticeForgotPasswordPending,
-  NoticeNoMethods: SignInNoticeNoMethods,
-  NoticeActionBlocked: SignInNoticeActionBlocked,
-  NoticePasswordCompromised: SignInNoticePasswordCompromised,
-  NoticePasswordCompromisedPending: SignInNoticePasswordCompromisedPending,
-  NoticeEmailLinkSent: SignInNoticeEmailLinkSent,
-  NoticeEmailLinkSignedInOtherTab: SignInNoticeEmailLinkSignedInOtherTab,
-  NoticeEmailLinkVerified: SignInNoticeEmailLinkVerified,
-  NoticeEmailLinkSigningIn: SignInNoticeEmailLinkSigningIn,
-  NoticeEmailLinkSignedIn: SignInNoticeEmailLinkSignedIn,
-  NoticeEmailLinkExpired: SignInNoticeEmailLinkExpired,
-  NoticeEmailLinkInvalid: SignInNoticeEmailLinkInvalid,
-  NoticeEmailLinkClientMismatch: SignInNoticeEmailLinkClientMismatch,
-  NoticeStartOver: SignInNoticeStartOver,
-  NewPasswordReset: SignInNewPasswordReset,
-  NewPasswordRequired: SignInNewPasswordRequired,
-  SignUpDetails: SignInSignUpDetails,
-  SignUpSettingsFields: SignInSignUpSettingsFields,
-  SignUpOptionalFields: SignInSignUpOptionalFields,
-  SignUpEmailOrPhone: SignInSignUpEmailOrPhone,
-  SignUpLegalConsent: SignInSignUpLegalConsent,
-  SignUpLegalConsentOnly: SignInSignUpLegalConsentOnly,
-  SignUpPasswordRequirements: SignInSignUpPasswordRequirements,
-  SignUpVerifyEmailLink: SignInSignUpVerifyEmailLink,
-  SignUpEmailLinkSignedUp: SignInSignUpEmailLinkSignedUp,
+  StartEmail: SignInStartEmail,
+  StartUsername: SignInStartUsername,
+  StartEmailOrUsername: SignInStartEmailOrUsername,
+  StartWaitlist: SignInStartWaitlist,
+  StartRestricted: SignInStartRestricted,
+  StartError: SignInStartError,
+  StartPending: SignInStartPending,
+  StartSocial: SignInStartSocial,
+  StartSocialPending: SignInStartSocialPending,
+  StartSocialReturnError: SignInStartSocialReturnError,
+  FactorOnePassword: SignInFactorOnePassword,
+  FactorOnePasswordOnly: SignInFactorOnePasswordOnly,
+  FactorOnePasswordError: SignInFactorOnePasswordError,
+  FactorOneActivationError: SignInFactorOneActivationError,
+  FactorOnePending: SignInFactorOnePending,
+  FactorOneEmailCode: SignInFactorOneEmailCode,
+  FactorOnePhoneCode: SignInFactorOnePhoneCode,
+  FactorOneCodeResend: SignInFactorOneCodeResend,
+  FactorOneCodeError: SignInFactorOneCodeError,
+  FactorOneCodeExpired: SignInFactorOneCodeExpired,
+  FactorOneCodePending: SignInFactorOneCodePending,
+  FactorOneAlternativeMethods: SignInFactorOneAlternativeMethods,
+  FactorOneAlternativeMethodsSocial: SignInFactorOneAlternativeMethodsSocial,
+  FactorOneAlternativeMethodsSocialPending: SignInFactorOneAlternativeMethodsSocialPending,
+  FactorOneHelp: SignInFactorOneHelp,
+  FactorOneNoMethods: SignInFactorOneNoMethods,
+  FactorOnePasswordForgot: SignInFactorOnePasswordForgot,
+  FactorOneForgotPassword: SignInFactorOneForgotPassword,
+  FactorOneForgotPasswordSocial: SignInFactorOneForgotPasswordSocial,
+  FactorOneForgotPasswordOnly: SignInFactorOneForgotPasswordOnly,
+  FactorOneResetEmailCode: SignInFactorOneResetEmailCode,
+  FactorOneResetPhoneCode: SignInFactorOneResetPhoneCode,
+  FactorOnePasswordPwned: SignInFactorOnePasswordPwned,
+  FactorOnePasswordCompromised: SignInFactorOnePasswordCompromised,
+  ResetPasswordForm: SignInResetPasswordForm,
+  ResetPasswordRequired: SignInResetPasswordRequired,
+  ResetPasswordMismatch: SignInResetPasswordMismatch,
+  ResetPasswordError: SignInResetPasswordError,
+  ResetPasswordPending: SignInResetPasswordPending,
+  ResetPasswordWaiting: SignInResetPasswordWaiting,
+  ResetPasswordSuccess: SignInResetPasswordSuccess,
+  FactorTwoAuthenticatorCode: SignInFactorTwoAuthenticatorCode,
+  FactorTwoAuthenticatorOnly: SignInFactorTwoAuthenticatorOnly,
+  FactorTwoAuthenticatorCodeError: SignInFactorTwoAuthenticatorCodeError,
+  FactorTwoActivationError: SignInFactorTwoActivationError,
+  FactorTwoPhoneCode: SignInFactorTwoPhoneCode,
+  FactorTwoEmailCode: SignInFactorTwoEmailCode,
+  FactorTwoCodeResend: SignInFactorTwoCodeResend,
+  FactorTwoCodeError: SignInFactorTwoCodeError,
+  FactorTwoCodePending: SignInFactorTwoCodePending,
+  FactorTwoBackupCodeCard: SignInFactorTwoBackupCodeCard,
+  FactorTwoBackupCodeError: SignInFactorTwoBackupCodeError,
+  FactorTwoAlternativeMethods: SignInFactorTwoAlternativeMethods,
+  FactorTwoHelp: SignInFactorTwoHelp,
+  NewDeviceEmailCode: SignInNewDeviceEmailCode,
+  NewDevicePhoneCode: SignInNewDevicePhoneCode,
+  NewDeviceMethods: SignInNewDeviceMethods,
+  Loading: SignInLoading,
 };
 const organizationProfileApiKeysPanelModule: StoryModule = {
   meta: organizationProfileApiKeysPanelMeta,
@@ -1517,9 +1677,11 @@ export const registry: StoryModule[] = [
   inviteMembersButtonModule,
   apiKeysTableModule,
   oauthConsentModule,
+  oauthDeviceVerificationModule,
   reverificationModule,
   waitlistModule,
   taskSetupMfaModule,
+  taskResetPasswordModule,
   signInButtonModule,
   signInWithMetamaskButtonModule,
   signUpButtonModule,
@@ -1528,17 +1690,20 @@ export const registry: StoryModule[] = [
   signInModule,
   signUpModule,
   // Blocks — flows assembled from components, wired by the caller's machine.
+  applicationLogoModule,
   confirmationModule,
   destructiveModule,
   // Components
   actionBarModule,
   avatarModule,
+  avatarGroupModule,
   badgeModule,
   skeletonModule,
   bannerModule,
   buttonModule,
   linkModule,
   cardComponentModule,
+  chartComponentModule,
   checkboxModule,
   comboboxModule,
   copyButtonModule,
@@ -1568,6 +1733,7 @@ export const registry: StoryModule[] = [
   sectionModule,
   segmentedControlModule,
   separatorModule,
+  spanModule,
   stepperModule,
   selectComponentModule,
   switchModule,
@@ -1575,14 +1741,17 @@ export const registry: StoryModule[] = [
   tabsComponentModule,
   tagInputComponentModule,
   textModule,
+  textareaModule,
   toastModule,
   tooltipComponentModule,
   fieldModule,
   captchaModule,
+  middleTruncateModule,
   visuallyHiddenModule,
   // Primitives
   accordionModule,
   autocompleteModule,
+  chartModule,
   comboboxPrimitiveModule,
   collapsibleModule,
   dialogModule,

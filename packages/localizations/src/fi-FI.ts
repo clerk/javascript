@@ -1862,6 +1862,8 @@ export const fiFI: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Ladataan…',
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: 'Yritä uudelleen',
       subtitle: 'Odota hetki, tarkistamme pyyntöäsi.',
       title: 'Tarkistetaan pyyntöäsi',
@@ -1982,6 +1984,8 @@ export const fiFI: LocalizationResource = {
     },
     protectCheck: {
       loading: 'Ladataan…',
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: 'Yritä uudelleen',
       subtitle: 'Odota hetki, tarkistamme pyyntöäsi.',
       title: 'Tarkistetaan pyyntöäsi',
@@ -2113,6 +2117,7 @@ export const fiFI: LocalizationResource = {
         infoText__unableToScan: 'Aseta uusi kirjautumistapa todennussovellukseesi ja syötä alla annettu avain.',
         inputLabel__unableToScan1:
           'Varmista, että Aikaperusteiset tai Yksittäiset salasanat on käytössä ja viimeistele tilin linkitys.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Jatka',
@@ -2216,7 +2221,7 @@ export const fiFI: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Väärä salasana. Sinulla on 1 yritys jäljellä.',
     password_confirmation_attempts_remaining: 'Väärä salasana. Sinulla on {{remainingAttempts}} yritystä jäljellä.',
     password_confirmation_session_ended:
-      'Istuntosi päättyi, koska saavutit salasanan vahvistusyritysten rajan. Kirjaudu uudelleen sisään jatkaaksesi.',
+      'Istuntosi päättyi, koska saavutit salasanan vahvistusyritysten rajan. Tilisi on lukittu. Ota yhteyttä tukeen lukituksen avaamiseksi.',
     phone_number_exists: 'Tämä puhelinnumero on jo käytössä. Kokeile toista.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2237,6 +2242,7 @@ export const fiFI: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3-lompakkoa ei löytynyt. Asenna sellainen jatkaaksesi.',
     web3_signature_request_rejected: 'Hylkäsit allekirjoituspyynnön. Yritä uudelleen jatkaaksesi.',
     web3_solana_signature_generation_failed: 'Allekirjoitusta luotaessa tapahtui virhe. Yritä uudelleen jatkaaksesi.',
@@ -2413,6 +2419,9 @@ export const fiFI: LocalizationResource = {
         successMessage: 'Sähköpostiosoitteesi {{identifier}} on nyt lisätty tilillesi.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Vahvistaaksesi tämän sähköpostiosoitteen avaa linkki laitteella ja selaimella, josta pyysit sen',
+        },
         formHint: 'Vahvistuslinkki lähetetään tähän sähköpostiosoitteeseen.',
         formSubtitle: 'Käytä sähköpostiisi lähetettyä vahvistuslinkkiä',
         formTitle: 'Vahvistuslinkki',
@@ -2475,6 +2484,7 @@ export const fiFI: LocalizationResource = {
           'Varmista, että Aikaperusteiset tai Yksittäiset salasanat on käytössä ja viimeistele tilin linkitys.',
         inputLabel__unableToScan2:
           'Vaihtoehtoisesti, jos todennussovelluksesi tukee TOTP-URI:ta, voit myös kopioida koko URI:n.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Tämän todennussovelluksen avulla ei enää tarvita vahvistuskoodia kirjautuessasi sisään.',

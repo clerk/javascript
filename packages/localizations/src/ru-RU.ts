@@ -1860,6 +1860,8 @@ export const ruRU: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1981,6 +1983,8 @@ export const ruRU: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2107,6 +2111,7 @@ export const ruRU: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2206,7 +2211,7 @@ export const ruRU: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Неверный пароль. У вас осталась 1 попытка.',
     password_confirmation_attempts_remaining: 'Неверный пароль. Осталось попыток: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Ваш сеанс завершён, так как вы достигли лимита попыток подтверждения пароля. Войдите снова, чтобы продолжить.',
+      'Ваш сеанс завершён, так как вы достигли лимита попыток подтверждения пароля. Ваша учётная запись заблокирована. Свяжитесь с поддержкой, чтобы разблокировать её.',
     phone_number_exists: 'Этот номер телефона уже занят. Пожалуйста, попробуйте другой.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2225,6 +2230,7 @@ export const ruRU: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected:
       'Вы отклонили запрос на подпись. Пожалуйста, попробуйте ещё раз, чтобы продолжить.',
@@ -2403,6 +2409,10 @@ export const ruRU: LocalizationResource = {
         successMessage: 'Адрес электронной почты {{identifier}} был добавлен в вашу учетную запись.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Чтобы подтвердить этот адрес электронной почты, откройте ссылку на устройстве и в браузере, с которых вы её запросили.',
+        },
         formHint: 'На этот адрес электронной почты будет отправлена верификационная ссылка.',
         formSubtitle: 'Нажмите на верификационную ссылку в письме, отправленном на {{identifier}}',
         formTitle: 'Верификационная ссылка',
@@ -2466,6 +2476,7 @@ export const ruRU: LocalizationResource = {
           'Убедитесь что включены одноразовые или привязанные ко времени пароли затем завершите привязку вашей учетной записи.',
         inputLabel__unableToScan2:
           'Кроме того, если ваше приложение аутентификации поддерживает URI TOTP, вы также можете скопировать полный URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

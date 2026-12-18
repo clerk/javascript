@@ -51,5 +51,5 @@ export default {
 `,
     },
   ],
-  related: ['Menu', 'useListRemovalFocus', 'useConfirmController'],
+  related: ['Menu', 'useListRemovalFocus'],
 } satisfies ComponentDoc<{ ActionMenu: ActionMenuProps }>;

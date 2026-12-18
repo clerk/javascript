@@ -45,6 +45,10 @@ export type ComponentProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit
   React.ComponentPropsWithRef<Tag>,
   'color'
 > & {
+  /**
+   * Swaps the rendered element for your own. Takes an element, such as `<MyButton />`, and merges the
+   * component's props into it, or a function that receives those props and returns an element.
+   */
   render?: RenderPropOrElement;
 };
 
@@ -136,8 +140,10 @@ function mergeStyles(aVal: unknown, bVal: unknown): unknown {
   if (!aVal) {
     return bVal;
   }
-  // eslint-disable-next-line typescript/consistent-type-assertions -- The render boundary merges element props whose specific type is not available here.
-  return { ...(aVal as object), ...(bVal as object) };
+  if (typeof aVal !== 'object' || typeof bVal !== 'object') {
+    return bVal;
+  }
+  return { ...aVal, ...bVal };
 }
 
 function mergeClassNames(aVal: unknown, bVal: unknown): unknown {

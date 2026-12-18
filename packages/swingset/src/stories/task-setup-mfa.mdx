@@ -22,7 +22,7 @@ import * as TaskSetupMfaStories from './task-setup-mfa.stories';
 
 ## Usage
 
-TaskSetupMFA is available internally in Swingset. It is not yet exported from `@clerk/mosaic`.
+TaskSetupMFA is exported from `@clerk/nextjs/preview`.
 
 ```tsx
 <TaskSetupMFA redirectUrlComplete='/dashboard' />
@@ -94,6 +94,7 @@ The footer names the signed-in account and signs it out. Other signed-in account
 | `.cl-card-description` |                                                                    |
 | `.cl-card-banner`      |                                                                    |
 | `.cl-card-content`     |                                                                    |
+| `.cl-card-actions`     | `data-layout`                                                      |
 | `.cl-card-footer`      | `data-elevation`                                                   |
 | `.cl-flow-root`        | `data-value="select \| sms \| authenticator \| success \| verify"` |
 | `.cl-flow-step`        | `data-step="select \| sms \| authenticator \| success \| verify"`  |

@@ -1,15 +1,15 @@
 import { logger } from '@clerk/shared/logger';
-import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, configure, render, screen } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { normalizeBase } from '../base-path';
 import type { SegmentParts } from '../location';
+import { OwnerRegistryProvider, useVirtualEntries, useVirtualWrite } from '../owner-registry';
 import { RoutingConfigProvider } from '../router-adapter';
 import type { MosaicLocationOptions } from '../use-mosaic-location';
 import { useRouterScope } from '../use-router';
-import { useVirtualEntries, useVirtualWrite, VirtualStoreProvider } from '../virtual-store';
 import type { HostUrl } from '../window-location';
 import { markSettled, useWindowUrl } from '../window-location';
 
@@ -40,10 +40,18 @@ interface LocationMode {
   };
 }
 
+function VirtualProvider({ initial, children }: { initial?: Record<string, SegmentParts>; children: ReactNode }) {
+  return (
+    <RoutingConfigProvider>
+      <OwnerRegistryProvider initial={initial}>{children}</OwnerRegistryProvider>
+    </RoutingConfigProvider>
+  );
+}
+
 const virtual: LocationMode = {
   name: 'virtual',
   routing: 'virtual',
-  Provider: VirtualStoreProvider,
+  Provider: VirtualProvider,
   useEntry: base => useVirtualEntries().get(normalizeBase(base)) ?? null,
   useOutsideWrite: useVirtualWrite,
   leave: { away: unmount => unmount(), back: remount => remount() },
@@ -98,7 +106,7 @@ function urlMode(
     });
     return (
       <RoutingConfigProvider>
-        <VirtualStoreProvider>{children}</VirtualStoreProvider>
+        <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
       </RoutingConfigProvider>
     );
   }
@@ -148,7 +156,12 @@ const path = urlMode(
   { severalBases: true },
 );
 
-function paramMode(routing: 'hash' | 'query', field: 'hash' | 'search', prefix: string) {
+function paramMode(
+  routing: 'hash' | 'query',
+  field: 'hash' | 'search',
+  prefix: string,
+  excludes: LocationMode['excludes'] = {},
+) {
   return urlMode(
     routing,
     {
@@ -162,11 +175,19 @@ function paramMode(routing: 'hash' | 'query', field: 'hash' | 'search', prefix: 
           [field]: withPair(url[field], paramName(prefix, base), parts === undefined ? undefined : encode(parts)),
         }),
     },
-    {},
+    excludes,
   );
 }
 
 const modes: LocationMode[] = [virtual, path, paramMode('hash', 'hash', ''), paramMode('query', 'search', '')];
+
+const flush = () =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+
+const withLink = (url: HostUrl, base: string, value: string) =>
+  urlOf({ ...url, search: withPair(url.search, paramName('__clerk_link', base), value) });
 
 beforeEach(() => {
   markSettled();
@@ -245,7 +266,7 @@ describe.each(modes)('$name location', mode => {
     const route = (path = '/user') => screen.getByTestId(`route${path}`).textContent;
     const other = (path = '/user') => screen.getByTestId(`other${path}`).textContent;
     const entry = (base = '/user') => JSON.parse(screen.getByTestId(`entry${base}`).textContent ?? 'null');
-    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const click = (name: string) => act(() => screen.getByRole('button', { name }).click());
 
     it('shows the root on a fresh mount and writes nothing', () => {
       render(
@@ -492,7 +513,7 @@ describe.each(modes)('$name location', mode => {
       click('Go to security /user');
 
       act(() => {
-        fireEvent.click(screen.getByRole('button', { name: 'Write then replace' }));
+        screen.getByRole('button', { name: 'Write then replace' }).click();
         view.rerender(<Tree generation={2} />);
       });
 
@@ -517,6 +538,82 @@ describe.each(modes)('$name location', mode => {
       expect(entry()).toEqual([]);
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();
+    });
+
+    it('opens on the page a link in the query string names, at the base in path mode too', async () => {
+      window.history.replaceState(null, '', '/user?a=1&__clerk_link.user=security#h');
+      render(
+        <Page>
+          <Owner />
+          <Entry />
+        </Page>,
+      );
+      await flush();
+      expect(route()).toBe('security');
+      expect(entry()).toEqual(['security']);
+    });
+
+    it('removes the link and keeps every other param and the hash', async () => {
+      window.history.replaceState(null, '', '/user?a=1&__clerk_link.user=security&b=2#h');
+      render(
+        <Page>
+          <Owner />
+        </Page>,
+      );
+      await flush();
+      const params = new URLSearchParams(window.location.search);
+      expect(params.has('__clerk_link.user')).toBe(false);
+      expect([params.get('a'), params.get('b')]).toEqual(['1', '2']);
+      expect(new URLSearchParams(window.location.hash.slice(1)).has('h')).toBe(true);
+    });
+
+    it('follows a link it mounts with over the entry it has', async () => {
+      window.history.replaceState(null, '', '/user?__clerk_link.user=billing/statement/s1');
+      render(
+        <Page initial={{ '/user': ['security'] }}>
+          <Owner />
+          <Entry />
+        </Page>,
+      );
+      await flush();
+      expect(route()).toBe('statement');
+      expect(entry()).toEqual(['billing', 'statement', 's1']);
+      expect(new URLSearchParams(window.location.search).has('__clerk_link.user')).toBe(false);
+    });
+
+    it('follows a link that arrives after mount, over the entry it has', async () => {
+      render(
+        <Page>
+          <Owner />
+          <Entry />
+        </Page>,
+      );
+      await flush();
+      click('Go to security /user');
+      act(() => navigate(withLink(currentUrl(), '/user', 'billing/statement/s1')));
+      await flush();
+      expect(entry()).toEqual(['billing', 'statement', 's1']);
+      expect(new URLSearchParams(window.location.search).has('__clerk_link.user')).toBe(false);
+    });
+
+    it.skipIf(mode.excludes.severalBases)('lets each owner take its own link and leaves the rest', async () => {
+      window.history.replaceState(
+        null,
+        '',
+        '/user?__clerk_link.user=security&a=1&__clerk_link.organization=members&b=2',
+      );
+      render(
+        <Page>
+          <Owner />
+          <OtherOwner path='/organization' />
+        </Page>,
+      );
+      await flush();
+      expect(route()).toBe('security');
+      expect(other('/organization')).toBe('members');
+      const params = new URLSearchParams(window.location.search);
+      expect([...params.keys()].some(key => key.startsWith('__clerk_link'))).toBe(false);
+      expect([params.get('a'), params.get('b')]).toEqual(['1', '2']);
     });
 
     it.skipIf(mode.excludes.severalBases)('keeps owners of different bases independent', () => {

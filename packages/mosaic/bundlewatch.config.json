@@ -1,7 +1,10 @@
 {
+  "prefix": "mosaic",
+  "compare": false,
   "files": [
-    { "path": "./dist/.bundlewatch/eager/index.js", "maxSize": "28KB" },
-    { "path": "./dist/.bundlewatch/total/index.js", "maxSize": "316KB" },
-    { "path": "./dist/styles.css", "maxSize": "19KB" }
+    { "path": "./dist/.bundlewatch/eager/ui.js", "maxSize": "92KB" },
+    { "path": "./dist/.bundlewatch/total/ui.js", "maxSize": "406KB" },
+    { "path": "./dist/styles.css", "maxSize": "24KB" },
+    { "path": "./dist/chart.css", "maxSize": "2KB" }
   ]
 }

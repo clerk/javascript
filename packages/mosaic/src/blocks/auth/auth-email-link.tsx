@@ -1,9 +1,9 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { Ref } from 'react';
 
-import { Banner } from '../../components/banner';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
+import { Text } from '../../components/text';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import type { VerificationCodeResend } from '../verification';
 import { AuthIdentityPreview } from './auth-identity-preview';
@@ -51,11 +51,34 @@ export function AuthEmailLink({
           disabled={isPending}
           onEdit={onEditIdentifier}
         />
-        {resend ? (
-          <Card.Description>
+      </Card.Header>
+      <Card.Banner color='warning'>{notice}</Card.Banner>
+      <Card.Banner
+        role='alert'
+        color='negative'
+      >
+        {globalErrorMessage}
+      </Card.Banner>
+      {onCancel ? (
+        <Card.Actions>
+          <Button
+            ref={ref}
+            type='button'
+            variant='outline'
+            color='neutral'
+            disabled={isPending}
+            onClick={onCancel}
+          >
+            {messages.secondaryActionLabel}
+          </Button>
+        </Card.Actions>
+      ) : null}
+      {resend ? (
+        <Card.Footer>
+          <Text>
             {resend.text}{' '}
             <Button
-              ref={ref}
+              ref={onCancel ? undefined : ref}
               type='button'
               size='sm'
               color='neutral'
@@ -65,34 +88,7 @@ export function AuthEmailLink({
             >
               {resend.label}
             </Button>
-          </Card.Description>
-        ) : null}
-      </Card.Header>
-      <Card.Banner
-        role='alert'
-        color='negative'
-      >
-        {globalErrorMessage}
-      </Card.Banner>
-      {notice ? (
-        <Card.Content>
-          <Banner.Root color='warning'>
-            <Banner.Label>{notice}</Banner.Label>
-          </Banner.Root>
-        </Card.Content>
-      ) : null}
-      {onCancel ? (
-        <Card.Footer>
-          <Button
-            ref={resend ? undefined : ref}
-            type='button'
-            variant='outline'
-            color='neutral'
-            disabled={isPending}
-            onClick={onCancel}
-          >
-            {messages.secondaryActionLabel}
-          </Button>
+          </Text>
         </Card.Footer>
       ) : null}
     </>

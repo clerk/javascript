@@ -1842,6 +1842,8 @@ export const heIL: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1961,6 +1963,8 @@ export const heIL: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2085,6 +2089,7 @@ export const heIL: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2177,7 +2182,7 @@ export const heIL: LocalizationResource = {
     password_confirmation_attempt_remaining: 'סיסמה שגויה. נותר לך ניסיון אחד.',
     password_confirmation_attempts_remaining: 'סיסמה שגויה. נותרו לך {{remainingAttempts}} ניסיונות.',
     password_confirmation_session_ended:
-      'הסשן שלך הסתיים מכיוון שהגעת למגבלת ניסיונות אימות הסיסמה. התחבר שוב כדי להמשיך.',
+      'הסשן שלך הסתיים מכיוון שהגעת למגבלת ניסיונות אימות הסיסמה. החשבון שלך נעול. פנה לתמיכה כדי לבטל את הנעילה.',
     phone_number_exists: 'מספר הטלפון הזה כבר בשימוש. אנא נסה מספר אחר.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2196,6 +2201,7 @@ export const heIL: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'דחית את בקשת החתימה. נסה/י שוב כדי להמשיך.',
     web3_solana_signature_generation_failed: 'אירעה שגיאה בעת יצירת החתימה. נסה/י שוב כדי להמשיך.',
@@ -2368,6 +2374,9 @@ export const heIL: LocalizationResource = {
         successMessage: 'האימייל {{identifier}} התווסף לחשבון שלך.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'כדי לאמת את כתובת האימייל הזו, פתח את הקישור במכשיר ובדפדפן שמהם ביקשת אותו',
+        },
         formHint: 'אימייל שמכיל קישור לאימות ישלח לכתובת זו.',
         formSubtitle: 'לחץ על קישור האימות באימייל שנשלח ל-{{identifier}}',
         formTitle: 'קישור לאימות',
@@ -2425,6 +2434,7 @@ export const heIL: LocalizationResource = {
         inputLabel__unableToScan1: 'וודא שסיסמאות מבוססות-זמן או חד-פעמיות מופעלות, ואז סיים לחבר את החשבון שלך.',
         inputLabel__unableToScan2:
           'לחלופין, אם האותנטיקטור שלך תומך בכתובת URI של TOTP, תוכל גם להעתיק את הכתובת המלאה.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'קודי האימות מהאותנטיקטור הזה לא יהיו נדרשים יותר בעת ההתחברות.',

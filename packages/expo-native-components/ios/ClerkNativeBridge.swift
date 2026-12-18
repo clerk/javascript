@@ -42,6 +42,32 @@ final class ClerkInlineAuthLogoState {
   }
 }
 
+@Observable
+final class ClerkInlineAuthStrategyState {
+  private(set) var preferredEmailStrategy: FactorStrategy?
+
+  func setPreferredEmailStrategy(_ strategy: String?) {
+    let resolved = Self.emailStrategy(from: strategy)
+    guard resolved != preferredEmailStrategy else { return }
+    preferredEmailStrategy = resolved
+  }
+
+  private static func emailStrategy(from strategy: String?) -> FactorStrategy? {
+    [FactorStrategy.emailCode, .emailLink].first { $0.rawValue == strategy }
+  }
+}
+
+@Observable
+final class ClerkInlineAuthMetadataState {
+  private(set) var unsafeMetadata: JSON?
+
+  func setUnsafeMetadata(_ metadata: [String: Any]?) {
+    let resolved = metadata.flatMap { try? JSON($0) }
+    guard resolved != unsafeMetadata else { return }
+    unsafeMetadata = resolved
+  }
+}
+
 @MainActor
 @Observable
 final class ClerkUserProfileCustomPageState {
@@ -462,7 +488,7 @@ final class ClerkNativeBridge {
   /// Configures ClerkKit without waiting for the client to load. ClerkKit's stored device token
   /// wins; `seedDeviceToken` is only adopted when ClerkKit has none.
   @MainActor
-  func configureNative(publishableKey: String, seedDeviceToken: String?, proxyUrl: String? = nil) async throws {
+  func configure(publishableKey: String, seedDeviceToken: String?, proxyUrl: String? = nil) async throws {
     configurationDepth += 1
     defer { endConfiguration() }
 
@@ -583,7 +609,7 @@ final class ClerkNativeBridge {
   /// `AuthView` only reaches `Clerk.handle(_:)` from `.onOpenURL`, which never fires for a UIKit-hosted controller.
   @MainActor
   func handle(url: URL) {
-    // A cold launch delivers the callback before, or partway through, JS calling `configureNative`.
+    // A cold launch delivers the callback before, or partway through, JS calling `configure`.
     guard Self.clerkConfigured, configurationDepth == 0 else {
       pendingURL = url
       return
@@ -698,6 +724,8 @@ final class ClerkNativeBridge {
   func makeAuthViewController(
     mode: String,
     dismissible: Bool,
+    strategyState: ClerkInlineAuthStrategyState,
+    metadataState: ClerkInlineAuthMetadataState,
     logoState: ClerkInlineAuthLogoState,
     logoMaxHeight: CGFloat?,
     hostBackAction: (() -> Void)? = nil,
@@ -711,6 +739,8 @@ final class ClerkNativeBridge {
       rootView: ClerkInlineAuthWrapperView(
         mode: Self.authMode(from: mode),
         dismissible: dismissible,
+        strategyState: strategyState,
+        metadataState: metadataState,
         hostBackAction: hostBackAction.map(ClerkHostBackAction.init),
         hostDismissAction: onDismiss.map(ClerkHostDismissAction.init),
         lightTheme: lightTheme,
@@ -953,6 +983,8 @@ struct ClerkInlineUserButtonWrapperView: View {
 struct ClerkInlineAuthWrapperView: View {
   let mode: AuthView.Mode
   let dismissible: Bool
+  let strategyState: ClerkInlineAuthStrategyState
+  let metadataState: ClerkInlineAuthMetadataState
   let hostBackAction: ClerkHostBackAction?
   let hostDismissAction: ClerkHostDismissAction?
   let lightTheme: ClerkTheme?
@@ -969,6 +1001,8 @@ struct ClerkInlineAuthWrapperView: View {
       isDismissible: dismissible,
       onAuthComplete: onAuthComplete
     )
+      .preferredEmailStrategy(strategyState.preferredEmailStrategy)
+      .unsafeMetadata(metadataState.unsafeMetadata)
       .environment(Clerk.shared)
       .environment(\.clerkHostBackAction, hostBackAction)
       .environment(\.clerkHostDismissAction, hostDismissAction)

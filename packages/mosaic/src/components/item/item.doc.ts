@@ -30,7 +30,8 @@ export default {
       slot: 'cl-item',
     },
     'Item.Media': {
-      description: 'A square column that centers an icon, image, avatar or spinner.',
+      description:
+        'A square column that centers an icon, image, avatar or spinner. `Avatar.Root` fills the box by default.',
       slot: 'cl-item-media',
     },
     'Item.Content': {
@@ -66,7 +67,7 @@ export default {
       title: 'A linked row',
       code: `
 <Item.Root render={({ children, ...props }) => <a {...props} href='/org'>{children}</a>}>
-  <Item.Media><Avatar.Root size='fit'>…</Avatar.Root></Item.Media>
+  <Item.Media><Avatar.Root>…</Avatar.Root></Item.Media>
   <Item.Content><Item.Label>Clerk</Item.Label></Item.Content>
 </Item.Root>
 `,

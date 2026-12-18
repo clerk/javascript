@@ -50,6 +50,7 @@ export function errorToJSON(error: ClerkAPIError | null): ClerkAPIErrorJSON {
       data: error?.meta?.data,
       provider_error: error?.meta?.providerError,
       remaining_attempts: error?.meta?.remainingAttempts,
+      lockout_expires_in_seconds: error?.meta?.lockoutExpiresInSeconds,
     },
   };
 }

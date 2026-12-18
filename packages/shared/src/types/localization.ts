@@ -434,6 +434,8 @@ export type __internal_LocalizationResource = {
       subtitle: LocalizationValue;
       loading: LocalizationValue;
       retryButton: LocalizationValue;
+      restartButton: LocalizationValue;
+      referenceLabel: LocalizationValue;
     };
   };
   signIn: {
@@ -646,6 +648,8 @@ export type __internal_LocalizationResource = {
       subtitle: LocalizationValue;
       loading: LocalizationValue;
       retryButton: LocalizationValue;
+      restartButton: LocalizationValue;
+      referenceLabel: LocalizationValue;
     };
   };
   reverification: {
@@ -886,6 +890,9 @@ export type __internal_LocalizationResource = {
         formSubtitle: LocalizationValue<'identifier'>;
         resendButton: LocalizationValue;
         successMessage: LocalizationValue;
+        clientMismatch: {
+          subtitle: LocalizationValue;
+        };
       };
       enterpriseSSOLink: {
         formSubtitle: LocalizationValue<'identifier'>;
@@ -974,6 +981,7 @@ export type __internal_LocalizationResource = {
         inputLabel__unableToScan2: LocalizationValue;
         buttonAbleToScan__nonPrimary: LocalizationValue;
         buttonUnableToScan__nonPrimary: LocalizationValue;
+        qrCodeLabel: LocalizationValue;
       };
       removeResource: {
         title: LocalizationValue;
@@ -2506,6 +2514,7 @@ export type __internal_LocalizationResource = {
         buttonAbleToScan__nonPrimary: LocalizationValue;
         formButtonPrimary: LocalizationValue;
         formButtonReset: LocalizationValue;
+        qrCodeLabel: LocalizationValue;
       };
       verifyTotp: {
         title: LocalizationValue;
@@ -2562,6 +2571,7 @@ type UnstableErrors = WithParamName<{
   passkey_already_exists: LocalizationValue;
   too_many_requests: LocalizationValue;
   too_many_unverified_identifications: LocalizationValue;
+  verification_failed: LocalizationValue;
   web3_missing_identifier: LocalizationValue;
   web3_solana_signature_generation_failed: LocalizationValue;
   web3_signature_request_rejected: LocalizationValue;

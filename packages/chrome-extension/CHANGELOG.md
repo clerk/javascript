@@ -1,5 +1,92 @@
 # Change Log
 
+## 3.1.126
+
+### Patch Changes
+
+- Updated dependencies [[`8522a9f`](https://github.com/clerk/javascript/commit/8522a9ff84f1180404a5e6b5b4df7edb6cb3d093)]:
+  - @clerk/react@6.22.4
+
+## 3.1.125
+
+### Patch Changes
+
+- Updated dependencies [[`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea), [`fdc7acf`](https://github.com/clerk/javascript/commit/fdc7acf37ceb54e3cb1d9fb2fbbf544bee19d535), [`9f1b8d9`](https://github.com/clerk/javascript/commit/9f1b8d998871a615f4d07d63e3a1e7b440b75ab4), [`44a0297`](https://github.com/clerk/javascript/commit/44a02973cdd1e87456ef6b5d263cca07e5f2b24d)]:
+  - @clerk/shared@4.55.0
+  - @clerk/ui@1.48.0
+  - @clerk/clerk-js@6.50.6
+  - @clerk/react@6.22.3
+
+## 3.1.124
+
+### Patch Changes
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+  - @clerk/clerk-js@6.50.5
+  - @clerk/ui@1.47.6
+  - @clerk/react@6.22.2
+
+## 3.1.123
+
+### Patch Changes
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+  - @clerk/ui@1.47.5
+  - @clerk/react@6.22.1
+  - @clerk/clerk-js@6.50.4
+
+## 3.1.122
+
+### Patch Changes
+
+- Updated dependencies [[`f68b298`](https://github.com/clerk/javascript/commit/f68b298561935941ad507775f6077b6f5861df1d), [`fe91546`](https://github.com/clerk/javascript/commit/fe91546bb5dc2feba8dd00c3d324cc9cfb48c9ce), [`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/react@6.22.0
+  - @clerk/ui@1.47.4
+  - @clerk/shared@4.53.2
+  - @clerk/clerk-js@6.50.3
+
+## 3.1.121
+
+### Patch Changes
+
+- Updated dependencies [[`fd4cea3`](https://github.com/clerk/javascript/commit/fd4cea360025805ce7601ea8d400c56965f5acd9), [`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1), [`9bc641d`](https://github.com/clerk/javascript/commit/9bc641d8b698be16d573ec1608968596fe4d72c5)]:
+  - @clerk/ui@1.47.3
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+  - @clerk/clerk-js@6.50.2
+
+## 3.1.120
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`46a91d9`](https://github.com/clerk/javascript/commit/46a91d9dc757cd266919b4e90bb74d78b6cea82e), [`a5a2c50`](https://github.com/clerk/javascript/commit/a5a2c5038ba3e8f8520f429f03b342033baf74b8), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b), [`a80a38d`](https://github.com/clerk/javascript/commit/a80a38db5bfbdb56f700cf4b4e22a77ce4f4bba3)]:
+  - @clerk/shared@4.53.0
+  - @clerk/ui@1.47.2
+  - @clerk/react@6.20.1
+  - @clerk/clerk-js@6.50.1
+
+## 3.1.119
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/clerk-js@6.50.0
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+  - @clerk/ui@1.47.1
+
+## 3.1.118
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`a2b4de1`](https://github.com/clerk/javascript/commit/a2b4de11d0ed5cd31f59dfbe24e88c67a0a45b4a), [`63e0f97`](https://github.com/clerk/javascript/commit/63e0f97133c26d15b880997d462189993b3613cc), [`15d0c6d`](https://github.com/clerk/javascript/commit/15d0c6d948a1ba248a2d6afe8e66d2c3ef72f81b), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/clerk-js@6.49.0
+  - @clerk/shared@4.51.0
+  - @clerk/ui@1.47.0
+  - @clerk/react@6.19.8
+
 ## 3.1.117
 
 ### Patch Changes

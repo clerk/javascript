@@ -1,7 +1,7 @@
 import type { AgentTaskJSON } from './JSON';
 
 /**
- * The Backend `AgentTask` object represents an Agent Task resource. Agent Tasks are used for testing purposes and allow creating sessions for users without requiring full authentication flows.
+ * The Backend `AgentTask` object represents an [Agent Task](https://clerk.com/docs/guides/ai/agent-tasks), which creates a session for a user without the standard sign-in flow.
  */
 export class AgentTask {
   constructor(

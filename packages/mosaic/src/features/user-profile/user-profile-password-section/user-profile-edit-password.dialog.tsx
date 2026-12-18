@@ -113,7 +113,7 @@ export function UserProfileEditPasswordDialog({
           </Field.Content>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -132,7 +132,7 @@ export function UserProfileEditPasswordDialog({
         >
           {m.save}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 

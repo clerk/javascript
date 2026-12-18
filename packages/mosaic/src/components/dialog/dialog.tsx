@@ -13,20 +13,30 @@ import type {
   DialogRole,
 } from '../../primitives/dialog';
 import { Dialog as Primitive } from '../../primitives/dialog';
-import { useDialogContext as useHeadlessDialogContext } from '../../primitives/dialog/dialog-context';
+import { DialogContext as HeadlessDialogContext } from '../../primitives/dialog/dialog-context';
 import type { TriggerPayloadRequirement } from '../../primitives/dialog/dialog-trigger';
+import { DrawerCssVars, registerDrawerCssVars } from '../../primitives/drawer/css-vars';
+import { useDrawerDrag } from '../../primitives/drawer/use-drawer-drag';
+import { acquireKeyboardInset, guardKeyboardFocus, guardKeyboardTouch } from '../../primitives/utils';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.context';
 import { Button } from '../button';
-import { ButtonContext, NO_BUTTON_DEFAULTS } from '../button/button.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
+import { CardContext } from '../card/card.context';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
+import { InputGroupContext, InternalInputGroupContext } from '../input-group/input-group.context';
+import { TextContext } from '../text/text';
 import { ToastProvider } from '../toast/toast';
 import {
   backdropMotion,
   closeInsets,
   compactPlacements,
   popupMotion,
+  sheetQuery,
   styles,
   trackCompactPlacements,
   trackVariants,
@@ -34,9 +44,6 @@ import {
   viewportCompactPlacements,
   viewportVariants,
 } from './dialog.styles';
-import { guardKeyboardFocus } from './keyboard-focus';
-import { acquireKeyboardInset } from './keyboard-inset';
-import { guardKeyboardTouch } from './keyboard-touch';
 
 /**
  * Which surface the dialog holds, and so the geometry it is given: `card` is a `Card` at the
@@ -45,6 +52,8 @@ import { guardKeyboardTouch } from './keyboard-touch';
  * widths — a second card width would be a size of the `card` variant.
  */
 export type DialogVariant = keyof typeof variants;
+
+const performanceNow = () => performance.now();
 
 function holdsProfile(variant: DialogVariant): boolean {
   return variant !== 'card';
@@ -85,8 +94,9 @@ export interface DialogContextValue {
    * the one way out an alert must not offer.
    */
   role: DialogRole;
-  /** Whether `Card.Header` renders its dismiss. From `showCloseButton` on the root. */
+  /** Whether `Card.Root` renders its dismiss. From `showCloseButton` on the root. */
   showCloseButton: boolean;
+  fixedHeight: boolean;
 }
 
 export const DialogContext = React.createContext<DialogContextValue | null>(null);
@@ -132,6 +142,7 @@ export interface DialogCloseButtonProps extends MosaicComponentProps<'button'> {
 export interface DialogPopupProps extends MosaicComponentProps<'div'> {
   /** Which surface the dialog holds, and so the geometry it takes. @default 'card' */
   variant?: DialogVariant;
+  height?: number | string;
   /**
    * Where the surface sits in the compact band — a window under `40rem`. `sheet` bottom-anchors it
    * flush to the sides and bottom edge and slides it up, so the answer sits within thumb's reach;
@@ -254,12 +265,13 @@ function useCloseButtonWarning(isAlert: boolean) {
  * choice away from the consumer.
  */
 const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function DialogCloseButton(
+  // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
   { 'aria-label': ariaLabel = 'Close', xstyle, ...rest },
   ref,
 ) {
   const surface = React.useContext(DialogContext);
   const showCloseButton = React.useContext(ShowCloseButtonContext);
-  const { role } = useHeadlessDialogContext();
+  const { role } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');
   const variant = surface?.variant ?? 'card';
   useCloseButtonWarning(role === 'alertdialog' && !showCloseButton);
   return (
@@ -288,11 +300,22 @@ const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(
  * The scrim behind the dialog. Owns no scroll lock or positioning — that is the viewport.
  * Rendered by `Dialog.Popup`, which is also what decides the two things it varies on.
  */
-function Backdrop({ variant, stacked }: { variant: DialogVariant; stacked: boolean }) {
+function Backdrop({
+  variant,
+  stacked,
+  swiping,
+  backdropRef,
+}: {
+  variant: DialogVariant;
+  stacked: boolean;
+  swiping: boolean;
+  backdropRef: React.Ref<HTMLDivElement>;
+}) {
   return (
     <Primitive.Backdrop
+      ref={backdropRef}
       {...mergeStyleProps(
-        themeProps('dialog-backdrop'),
+        themeProps('dialog-backdrop', { swiping }),
         // All in one `stylex.props` call so a later `backgroundColor` replaces the one in
         // `backdrop` outright — across two calls both would emit and the cascade would decide.
         stylex.props(reset.base, styles.backdrop, stacked && styles.backdropStacked, backdropMotion[variant]),
@@ -307,21 +330,74 @@ function Backdrop({ variant, stacked }: { variant: DialogVariant; stacked: boole
  * itself: the width-dependent rules have to sit one level inside the element that is the
  * container. The viewport also locks body scroll and — because the track is what owns the inset —
  * publishes the on-screen keyboard's share of the viewport for the track's bottom padding to
- * consume. See `keyboard-inset.ts`.
+ * consume. See `primitives/utils/keyboard-inset.ts`.
  */
 function Viewport({
   variant,
   compactPlacement,
+  stacked,
+  fixedHeight,
   children,
 }: {
   variant: DialogVariant;
   compactPlacement: DialogCompactPlacement;
-  children: React.ReactNode;
+  stacked: boolean;
+  fixedHeight: boolean;
+  children: (swiping: boolean) => React.ReactNode;
 }) {
+  const { open, setOpen, popupRef, closedBy, stackedChildCount, role } = useRequiredContext(
+    HeadlessDialogContext,
+    'Dialog.Root',
+  );
   const trackRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => acquireKeyboardInset(), []);
   React.useEffect(() => (trackRef.current ? guardKeyboardTouch(trackRef.current) : undefined), []);
   React.useEffect(() => (trackRef.current ? guardKeyboardFocus(trackRef.current) : undefined), []);
+  const canSwipe = compactPlacement === 'sheet' && role === 'dialog' && closedBy === 'any' && stackedChildCount === 0;
+  const backdropRef = React.useRef<HTMLDivElement>(null);
+  const curSwipe = React.useRef(0);
+  const press = React.useRef<PointerEvent | undefined>(undefined);
+  const drag = useDrawerDrag({
+    popupRef,
+    open: open && canSwipe,
+    dismissible: canSwipe,
+    handleOnly: false,
+    snap: null,
+    now: performanceNow,
+    curSwipe,
+    setSwipe(px) {
+      curSwipe.current = px;
+      popupRef.current?.style.setProperty(DrawerCssVars.swipeY, `${px}px`);
+    },
+    setVar(name, value) {
+      if (name === DrawerCssVars.swipeProgress) {
+        backdropRef.current?.style.setProperty(name, value);
+      }
+    },
+    close() {
+      curSwipe.current = 0;
+      if (canSwipe && window.matchMedia(sheetQuery).matches) {
+        setOpen(false, press.current);
+      }
+    },
+  });
+
+  const startSwipe = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary || !window.matchMedia(sheetQuery).matches) {
+      return;
+    }
+    if (
+      !(event.target instanceof Element) ||
+      !popupRef.current?.contains(event.target) ||
+      event.target.closest('input, textarea, select, button, a, [contenteditable], [role="button"]')
+    ) {
+      return;
+    }
+    registerDrawerCssVars();
+    press.current = event.nativeEvent;
+    drag.onPointerDown(event);
+  };
+
   return (
     <Primitive.Viewport
       overlay
@@ -332,18 +408,34 @@ function Viewport({
           reset.base,
           styles.viewport,
           viewportVariants[variant],
-          viewportCompactPlacements[compactPlacement],
+          fixedHeight ? viewportVariants.profile : viewportCompactPlacements[compactPlacement],
         ),
       )}
     >
       <div
         {...mergeStyleProps(
           themeProps('dialog-track', { variant }),
-          stylex.props(reset.base, styles.track, trackVariants[variant], trackCompactPlacements[compactPlacement]),
+          stylex.props(
+            reset.base,
+            styles.track,
+            trackVariants[variant],
+            trackCompactPlacements[compactPlacement],
+            fixedHeight && styles.fixedTrack,
+          ),
         )}
         ref={trackRef}
+        onPointerDown={canSwipe ? startSwipe : undefined}
+        onPointerMove={canSwipe ? drag.onPointerMove : undefined}
+        onPointerUp={canSwipe ? drag.onPointerUp : undefined}
+        onPointerCancel={canSwipe ? drag.onPointerCancel : undefined}
       >
-        {children}
+        <Backdrop
+          backdropRef={backdropRef}
+          swiping={drag.isDragging}
+          variant={variant}
+          stacked={stacked}
+        />
+        {children(drag.isDragging)}
       </div>
     </Primitive.Viewport>
   );
@@ -396,14 +488,19 @@ function useCompactPlacementWarning(variant: DialogVariant, placement: DialogCom
  * part a consumer composes, so they stay out of the public API.
  */
 const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function DialogPopup(
-  { variant = 'card', compactPlacement: compactPlacementProp, initialFocus, finalFocus, xstyle, ...rest },
+  { variant = 'card', height, compactPlacement: compactPlacementProp, initialFocus, finalFocus, xstyle, ...rest },
   ref,
 ) {
   // The dialog this one renders inside, read before this popup publishes its own.
   const host = React.useContext(DialogContext);
   // The headless flag, not the stack check below — the variant rule is about opening a dialog inside
   // ANY dialog, which is broader than the card-on-card case the stacking styles cover.
-  const { role, isStacked: isNestedInDialog, labelId, descriptionId } = useHeadlessDialogContext();
+  const {
+    role,
+    isStacked: isNestedInDialog,
+    labelId,
+    descriptionId,
+  } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');
   const showCloseButton = React.useContext(ShowCloseButtonContext);
   const isAlert = role === 'alertdialog';
   // A profile has its own compact-band treatment and takes no placement; the warning says so.
@@ -411,9 +508,10 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   useCompactPlacementWarning(variant, compactPlacementProp);
   useNestedVariantWarning(isNestedInDialog, variant);
 
+  const fixedHeight = variant === 'card' && height !== undefined;
   const surface = React.useMemo(
-    () => ({ labelId, descriptionId, variant, role, showCloseButton }),
-    [labelId, descriptionId, variant, role, showCloseButton],
+    () => ({ labelId, descriptionId, variant, role, showCloseButton, fixedHeight }),
+    [labelId, descriptionId, variant, role, showCloseButton, fixedHeight],
   );
   // Observed through state rather than a plain ref, because the warnings have to re-run when the
   // node arrives and a ref mutation does not re-render.
@@ -421,6 +519,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   useAccessibleNameWarning(node, {
     part: 'Dialog.Popup',
     roles: ['dialog', 'alertdialog'],
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- These component names are developer diagnostics, not interface copy.
     title: holdsProfile(variant) ? 'Profile.Title' : 'Card.Title',
   });
   // A name alone is enough for an ordinary dialog; an alert is announced as an interruption and
@@ -439,19 +538,20 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
     [ref],
   );
 
-  const popup = (
+  const popup = (swiping: boolean) => (
     <DialogContext.Provider value={surface}>
       <Primitive.Popup
         ref={mergedRef}
         initialFocus={initialFocus}
         finalFocus={finalFocus}
         {...mergeStyleProps(
-          themeProps('dialog-popup', { variant }),
+          themeProps('dialog-popup', { variant, swiping, fixedHeight }),
           stylex.props(
             reset.base,
             styles.popup,
             variants[variant],
             compactPlacements[compactPlacement],
+            fixedHeight && styles.fixedPopup(typeof height === 'number' ? `${height}px` : height),
             // One cell per (variant, placement) that exists, selected rather than layered: StyleX
             // dedupes by PROPERTY across a `stylex.props` call, so a thin "sheet only" atom would
             // replace the centered cell's `transform` wholesale and take the desktop scale with it.
@@ -471,23 +571,30 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
     <Viewport
       variant={variant}
       compactPlacement={compactPlacement}
+      stacked={isNestedInDialog && host?.variant === 'card'}
+      fixedHeight={fixedHeight}
     >
-      <Backdrop
-        variant={variant}
-        // A card stacked on a card paints no scrim of its own — one serves the whole stack.
-        // Decided here rather than keyed on `data-stacked`, because whether this is a stack
-        // depends on the variant of the dialog beneath, which the headless layer has no notion of.
-        stacked={isNestedInDialog && host?.variant === 'card'}
-      />
       {popup}
     </Viewport>
   );
 
   return (
     <Primitive.Portal>
-      <ButtonContext.Provider value={NO_BUTTON_DEFAULTS}>
+      <Provider
+        values={[
+          [InputContext, null],
+          [InternalInputGroupContext, null],
+          [InputGroupContext, null],
+          [ButtonContext, null],
+          [CardContext, null],
+          [InternalButtonContext, null],
+          [AvatarContext, null],
+          [InternalAvatarStylesContext, null],
+          [TextContext, null],
+        ]}
+      >
         {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}
-      </ButtonContext.Provider>
+      </Provider>
     </Primitive.Portal>
   );
 });

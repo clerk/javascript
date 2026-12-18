@@ -21,6 +21,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -48,6 +49,7 @@ class ClerkExpoModule : Module() {
     private var configuredPublishableKey: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var clientInvalidationObserverJob: Job? = null
+    private var restoreCredentialSignOutObserverJob: Job? = null
     private val clientInvalidationTracker = ClerkClientInvalidationTracker(
         schedule = { flush -> mainHandler.post(flush) },
         emit = { sendEvent(NATIVE_CLIENT_INVALIDATED_EVENT, emptyMap<String, Any?>()) }
@@ -65,7 +67,7 @@ class ClerkExpoModule : Module() {
 
         Events(NATIVE_AUTH_FLOW_CHANGED_EVENT, NATIVE_CLIENT_INVALIDATED_EVENT)
 
-        Constant("bridgeVersion") { 1 }
+        Constant("bridgeVersion") { 2 }
 
         OnCreate {
             startAuthFlowStateObserver()
@@ -76,11 +78,13 @@ class ClerkExpoModule : Module() {
             authFlowStateObserverJob = null
             clientInvalidationObserverJob?.cancel()
             clientInvalidationObserverJob = null
+            restoreCredentialSignOutObserverJob?.cancel()
+            restoreCredentialSignOutObserverJob = null
             mainHandler.removeCallbacksAndMessages(null)
         }
 
-        AsyncFunction("configureNative") { pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise ->
-            configureNative(pubKey, seedDeviceToken, proxyUrl, promise)
+        AsyncFunction("configure") { pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise ->
+            configure(pubKey, seedDeviceToken, proxyUrl, promise)
         }
 
         AsyncFunction("setUpdateRequiredViewEnabled") { enabled: Boolean ->
@@ -155,7 +159,7 @@ class ClerkExpoModule : Module() {
 
     // MARK: - single-token client sync
 
-    private fun configureNative(pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise) {
+    private fun configure(pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise) {
         val context = reactContext ?: run {
             promise.reject("E_CONFIGURE_FAILED", "React context is not available", null)
             return
@@ -187,12 +191,13 @@ class ClerkExpoModule : Module() {
 
                 val didAdoptSeed = adoptSeedDeviceTokenIfNeeded(seedDeviceToken)
                 startClientInvalidationObserver()
+                startRestoreCredentialSignOutObserver()
                 if (didAdoptSeed) {
                     // An initialization refresh started before the seed was stored is fenced off by the token change.
                     launch {
                         val result = Clerk.refreshClient()
                         if (result is ClerkResult.Failure) {
-                            debugLog(TAG, "configureNative - refresh after seed adoption failed: ${result.error}")
+                            debugLog(TAG, "configure - refresh after seed adoption failed: ${result.error}")
                         }
                         clientInvalidationTracker.observe(clientFingerprint())
                     }
@@ -220,6 +225,23 @@ class ClerkExpoModule : Module() {
         clientInvalidationObserverJob = coroutineScope.launch {
             Clerk.clientFlow.collect { client ->
                 clientInvalidationTracker.observe(clientFingerprint(client))
+            }
+        }
+    }
+
+    private fun startRestoreCredentialSignOutObserver() {
+        if (restoreCredentialSignOutObserverJob != null) {
+            return
+        }
+
+        // Collect on IO so RestoreCredentials.clear()'s synchronous file write and fsync never run
+        // on the main thread, while UNDISPATCHED enters clear() before the next client emission.
+        restoreCredentialSignOutObserverJob = coroutineScope.launch(Dispatchers.IO) {
+            val signOutDetector = ClerkSignOutDetector()
+            Clerk.clientFlow.collect { client ->
+                if (signOutDetector.signedOut(client, System.currentTimeMillis())) {
+                    launch(start = CoroutineStart.UNDISPATCHED) { clearRestoreCredential() }
+                }
             }
         }
     }
@@ -273,7 +295,7 @@ class ClerkExpoModule : Module() {
         if (!isClerkConfigured()) {
             promise.reject(
                 "E_NOT_CONFIGURED",
-                "Clerk must be configured with configureNative before syncing client state.",
+                "Clerk must be configured before syncing client state.",
                 null
             )
             return
@@ -294,6 +316,14 @@ class ClerkExpoModule : Module() {
             } catch (e: Exception) {
                 promise.reject("E_REFRESH_CLIENT_FAILED", e.message ?: "Client refresh failed", e)
             }
+        }
+    }
+
+    private suspend fun clearRestoreCredential() {
+        val result = Clerk.restoreCredentials.clear()
+        if (result is ClerkResult.Failure) {
+            val detail = result.error?.firstMessage() ?: result.throwable?.message ?: result.error
+            debugLog(TAG, "Restore credential cleanup after a sign-out did not complete: $detail")
         }
     }
 

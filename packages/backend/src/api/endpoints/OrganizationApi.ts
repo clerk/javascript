@@ -12,6 +12,7 @@ import type {
 } from '../resources';
 import type { PaginatedResourceResponse } from '../resources/Deserializer';
 import type { OrganizationMembershipRole } from '../resources/Enums';
+import type { PaginationCursorJSON } from '../resources/JSON';
 import { AbstractAPI } from './AbstractApi';
 import type { WithSign } from './util-types';
 
@@ -33,9 +34,86 @@ export type GetOrganizationListParams = ClerkPaginationRequest<{
   query?: string;
   /** Filters Organizations in a particular order. Prefix a value with `+` to sort in ascending order, or `-` to sort in descending order. Defaults to `-created_at`. */
   orderBy?: WithSign<'name' | 'created_at' | 'members_count'>;
-  /** Filters Organizations by ID. Accepts up to 100 Organization IDs. */
+  /** Filters Organizations by ID. Prepend `+` or `-` to an ID to include or exclude it. Accepts up to 100 Organization IDs. */
   organizationId?: string[];
 }>;
+
+/**
+ * A filter that matches Organizations by their public or private metadata.
+ *
+ * Pass this filter to the
+ * [`searchOrganizations()`](https://clerk.com/docs/reference/backend/organization/search-organizations) method.
+ */
+export type OrganizationSearchMetadataFilter = {
+  /** The metadata to match against. */
+  scope: 'public' | 'private';
+  /** A case-sensitive, dot-separated path into the metadata, for example `billing.tier`. Escape a literal dot in a key as `\.` and a literal backslash as `\\`. */
+  key: string;
+  /** `exists` matches Organizations that hold the key, whether it holds a value or nested keys. `equals` matches a scalar value or an array element, case-sensitively; numeric and boolean strings such as `'250'` and `'true'` also match the JSON number and boolean. */
+  match: 'exists' | 'equals';
+  /** The value to compare against. Required for `equals` and not allowed for `exists`. */
+  value?: string;
+  /**
+   * If `true`, `exists` matches Organizations that do not hold the key, and `equals` matches Organizations that hold the key with a different value.
+   * @default false
+   */
+  negate?: boolean;
+};
+
+/** @generateWithEmptyComment */
+export type OrganizationSearchParams = Omit<GetOrganizationListParams, 'limit' | 'offset' | 'orderBy'> & {
+  /**
+   * The maximum number of Organizations per page. Accepts integers from 1 to 500.
+   * @default 10
+   */
+  limit?: number;
+  /** The `cursor.startingAfter` of the previous page. Omit it for the first page, and keep every other parameter the same across pages. */
+  startingAfter?: string;
+  /**
+   * Sorts Organizations by creation date. Use `created_at` or `+created_at` for ascending order, or `-created_at` for descending order.
+   * @default '-created_at'
+   */
+  orderBy?: WithSign<'created_at'>;
+  /** Filters Organizations that include any of the specified user IDs as members. Prepend `+` or `-` to an ID to include or exclude it. */
+  userId?: string[];
+  /**
+   * Whether to indicate if each Organization lacks a member with elevated permissions.
+   * @default false
+   */
+  includeMissingMemberWithElevatedPermissions?: boolean;
+  /** Filters Organizations by a predefined criterion. `'missing_member_with_elevated_permissions'` requires `includeMissingMemberWithElevatedPermissions` to be `true`. */
+  filterBy?: 'missing_member_with_elevated_permissions' | 'without_sso_connections';
+  /** Filters Organizations created before the given Unix timestamp in milliseconds. */
+  createdAtBefore?: number;
+  /** Filters Organizations created after the given Unix timestamp in milliseconds. */
+  createdAtAfter?: number;
+  /** Filters Organizations with names that match the given query, via case-insensitive partial match. */
+  name?: string;
+  /** Filters Organizations with slugs that match the given query, via case-insensitive partial match. */
+  slug?: string;
+  /** Filters Organizations that match every one of the given metadata filters. Accepts up to 10 filters. */
+  metadata?: OrganizationSearchMetadataFilter[];
+};
+
+/**
+ * The position of a page of Organizations returned by `searchOrganizations()`.
+ */
+export type OrganizationSearchCursor = {
+  /** The value to pass as `startingAfter` to get the next page, or `null` if this is the last page. */
+  startingAfter: string | null;
+  /** Whether there are more Organizations after this page. */
+  hasNextPage: boolean;
+};
+
+/**
+ * The response of `searchOrganizations()`.
+ */
+export type OrganizationSearchResponse = {
+  /** The Organizations on this page. */
+  data: Organization[];
+  /** The cursor to the next page. */
+  cursor: OrganizationSearchCursor;
+};
 
 /** @generateWithEmptyComment */
 export type CreateParams = {
@@ -66,7 +144,13 @@ export type GetOrganizationParams = (
 
 /** @inline */
 export type UpdateParams = {
+  /**
+   * Lets Organization admins set up enterprise SSO in `<OrganizationProfile />`. Requires Clerk Organizations to be enabled for the instance and a [Pro or Business plan](https://clerk.com/pricing) in production.
+   */
   selfServeSsoEnabled?: boolean;
+  /**
+   * Lets Organization admins set up Directory Sync in `<OrganizationProfile />`. Requires Clerk Organizations to be enabled for the instance, an SSO connection, and a [Pro or Business plan](https://clerk.com/pricing) in production.
+   */
   selfServeDirectorySyncEnabled?: boolean;
   /** The name to update the Organization with. */
   name?: string;
@@ -299,6 +383,54 @@ export class OrganizationAPI extends AbstractAPI {
       path: basePath,
       queryParams: params,
     });
+  }
+
+  /**
+   * Retrieves a page of Organizations that match the specified filters.
+   * By default, Organizations are sorted by creation date, newest first.
+   *
+   * To get the next page, pass `cursor.startingAfter` as `startingAfter`
+   * and keep all other parameters unchanged. Continue until
+   * `cursor.startingAfter` is `null`. Only forward pagination is supported.
+   *
+   * Results are eventually consistent. Recently created, updated, or deleted
+   * Organizations may not be reflected immediately.
+   *
+   * @returns An object containing an array of [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization)
+   * objects in `data` and pagination information in `cursor`. The response
+   * does not include `totalCount`.
+   */
+  public async searchOrganizations(params?: OrganizationSearchParams): Promise<OrganizationSearchResponse> {
+    const {
+      metadata,
+      includeMembersCount,
+      includeMissingMemberWithElevatedPermissions,
+      createdAtBefore,
+      createdAtAfter,
+      ...queryParams
+    } = params ?? {};
+    const { data, cursor } = await this.request<{ data: Organization[]; cursor: PaginationCursorJSON }>({
+      method: 'GET',
+      path: basePath,
+      queryParams: {
+        ...queryParams,
+        // The request drops falsy query params, so `false` and `0` are sent as strings.
+        includeMembersCount: includeMembersCount?.toString(),
+        includeMissingMemberWithElevatedPermissions: includeMissingMemberWithElevatedPermissions?.toString(),
+        createdAtBefore: createdAtBefore?.toString(),
+        createdAtAfter: createdAtAfter?.toString(),
+        metadata: metadata?.map(filter => JSON.stringify(filter)),
+        // GET /v1/organizations returns a cursor only in this mode.
+        pagination: 'cursor',
+      },
+    });
+    return {
+      data,
+      cursor: {
+        startingAfter: cursor.starting_after,
+        hasNextPage: cursor.has_next_page,
+      },
+    };
   }
 
   /** Creates an [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization). */

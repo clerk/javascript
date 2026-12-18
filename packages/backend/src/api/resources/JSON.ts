@@ -3,6 +3,9 @@ import type {
   BillingSubscriptionItemNextPaymentJSON,
   BillingSubscriptionItemSeatsJSON,
   BillingTotalsJSON as SharedBillingTotalsJSON,
+  EnterpriseConnectionTestRunJSON as SharedEnterpriseConnectionTestRunJSON,
+  EnterpriseConnectionTestRunLogJSON as SharedEnterpriseConnectionTestRunLogJSON,
+  EnterpriseConnectionTestRunStatus,
   LastAuthenticationStrategy,
   SignUpStatus,
   VerificationStatus,
@@ -272,6 +275,9 @@ export interface JwksKeyJSON {
   alg: string;
   n: string;
   e: string;
+  crv?: string;
+  x?: string;
+  y?: string;
 }
 
 export interface JwtTemplateJSON extends ClerkResourceJSON {
@@ -918,6 +924,25 @@ export interface EnterpriseConnectionJSON extends ClerkResourceJSON {
   oauth_config?: EnterpriseConnectionOauthConfigJSON | null;
 }
 
+export type {
+  EnterpriseConnectionTestRunOauthPayloadJSON,
+  EnterpriseConnectionTestRunParsedUserInfoJSON,
+  EnterpriseConnectionTestRunSamlPayloadJSON,
+} from '@clerk/shared/types';
+
+export interface EnterpriseConnectionTestRunLogJSON extends SharedEnterpriseConnectionTestRunLogJSON {
+  level: string;
+  message: string;
+}
+
+export interface EnterpriseConnectionTestRunJSON extends Omit<
+  SharedEnterpriseConnectionTestRunJSON,
+  'object' | 'logs' | 'status'
+> {
+  status: EnterpriseConnectionTestRunStatus;
+  logs?: EnterpriseConnectionTestRunLogJSON[];
+}
+
 export interface SamlConnectionJSON extends ClerkResourceJSON {
   object: typeof ObjectType.SamlConnection;
   name: string;
@@ -1050,12 +1075,19 @@ export interface IdPOAuthAccessTokenJSON extends ClerkResourceJSON {
   updated_at: number;
   aud?: string[];
   act?: IdPOAuthAccessTokenActorJSON;
+  org_id?: string;
+  granted_orgs?: IdPOAuthAccessTokenGrantedOrgJSON[];
 }
 
 export interface IdPOAuthAccessTokenActorJSON {
   iss?: string;
   sub: string;
   act?: IdPOAuthAccessTokenActorJSON;
+}
+
+export interface IdPOAuthAccessTokenGrantedOrgJSON {
+  id: string;
+  name: string;
 }
 
 export interface BillingPayerJSON extends ClerkResourceJSON {

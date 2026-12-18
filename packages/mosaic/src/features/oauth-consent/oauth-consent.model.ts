@@ -4,28 +4,13 @@ import type { OAuthClientRegistration } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { toLocalizableError } from '../../utils/errors';
-import type { OAuthConsentClientIdentity, OAuthConsentModel } from './oauth-consent.types';
+import { getKnownOAuthClient } from './known-clients';
+import type { OAuthConsentClientIdentity, OAuthConsentModel, OAuthConsentProps } from './oauth-consent.types';
 import { OFFLINE_ACCESS_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
 
 const POSTED_BY_FORM = ['scope', 'organization_id', 'consented'];
 
-export interface OAuthConsentModelOptions {
-  /**
-   * Override the OAuth client ID. Defaults to the `client_id` query parameter
-   * from the current URL.
-   */
-  oauthClientId?: string;
-  /**
-   * Override the OAuth scope. Defaults to the `scope` query parameter from
-   * the current URL.
-   */
-  scope?: string;
-  /**
-   * Full URL or path to navigate to after the user allows or denies access.
-   * Defaults to the `redirect_uri` query parameter from the current URL.
-   */
-  redirectUrl?: string;
-}
+export type OAuthConsentModelOptions = Pick<OAuthConsentProps, 'oauthClientId' | 'scope' | 'redirectUrl'>;
 
 function readSearchParams(): URLSearchParams {
   return typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
@@ -67,6 +52,7 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
   }
 
   const { user } = session;
+  const redirectDomain = data.redirectDomain ?? getRedirectDisplay(redirectUrl);
   const requested = data.scopes.map(({ scope: name, description }) => ({ scope: name, description }));
   const organizations =
     environment.organizationSettings.enabled && requested.some(item => item.scope === USER_ORG_READ_SCOPE)
@@ -82,9 +68,13 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
     applicationName: environment.displayConfig.applicationName,
     oauthApplicationName: data.oauthApplicationName,
     clientIdentity: toClientIdentity(data.clientRegistration, data.clientMetadataHost),
+    oauthApplicationLogoUrl: data.oauthApplicationLogoUrl || undefined,
+    knownClient: data.oauthApplicationLogoUrl ? undefined : getKnownOAuthClient(redirectDomain),
+    applicationLogomarkUrl: environment.displayConfig.logomarkImageUrl || undefined,
+    applicationLogoUrl: environment.displayConfig.logoImageUrl || undefined,
     identifier: user.primaryEmailAddress?.emailAddress || user.primaryPhoneNumber?.phoneNumber || '',
     redirectUrl,
-    redirectDomain: data.redirectDomain ?? getRedirectDisplay(redirectUrl),
+    redirectDomain,
     actionUrl: clerk.oauthApplication.buildConsentActionUrl({ clientId: oauthClientId }),
     forwardedParams: [...search.entries()].filter(([name]) => !POSTED_BY_FORM.includes(name)),
     renderBranding: environment.displayConfig.branded,
@@ -94,7 +84,12 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
     defaultOrganizationId:
       (organizations.find(organization => organization.value === session.lastActiveOrganizationId) ?? organizations[0])
         ?.value ?? null,
+    maxOrganizations: toOrganizationLimit(data.maxOrganizations),
   };
+}
+
+function toOrganizationLimit(reported: number | undefined): number {
+  return reported !== undefined && Number.isInteger(reported) && reported >= 1 ? reported : 1;
 }
 
 function toClientIdentity(

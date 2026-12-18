@@ -1,5 +1,121 @@
 # @clerk/tanstack-react-start
 
+## 1.8.1
+
+### Patch Changes
+
+- Updated dependencies [[`f15c01e`](https://github.com/clerk/javascript/commit/f15c01e60dbdb91b6a26a8deb5c605ad9bf9758a), [`8522a9f`](https://github.com/clerk/javascript/commit/8522a9ff84f1180404a5e6b5b4df7edb6cb3d093), [`bab11cb`](https://github.com/clerk/javascript/commit/bab11cb21e41f10a40a6d5d3daf561e7c8f1be2a)]:
+  - @clerk/backend@3.41.0
+  - @clerk/react@6.22.4
+
+## 1.8.0
+
+### Minor Changes
+
+- Use `clerkMiddleware({ poppy: true })` to serve `/.well-known/poppy.json` and `/.well-known/oauth-protected-resource` without adding routes. Set `poppy: { apis: [...] }` to list your MCP or OpenAPI endpoints in `poppy.json`. ([#11301](https://github.com/clerk/javascript/pull/11301)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
+### Patch Changes
+
+- Pass the options from `clerkMiddleware()` to the Backend API client it uses to authenticate requests. ([#11379](https://github.com/clerk/javascript/pull/11379)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`35b6cb1`](https://github.com/clerk/javascript/commit/35b6cb1114d8759ae5cedfed9ba85076cc52cd1e), [`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea), [`5289c19`](https://github.com/clerk/javascript/commit/5289c1976ef93c5125602cdf657b9e2ba2134936)]:
+  - @clerk/backend@3.40.0
+  - @clerk/shared@4.55.0
+  - @clerk/react@6.22.3
+
+## 1.7.33
+
+### Patch Changes
+
+- Fix query parameters in Clerk redirects being JSON-quoted by TanStack Router. A redirect to `/dashboard?tab=1` previously arrived as `?tab=%221%22`; it now arrives as `?tab=1`. Clerk redirects are parsed by your router's `parseSearch` the same way as a URL loaded in the address bar, so routes with `validateSearch` receive the same values on a Clerk redirect as on a full page load (for example the number `1` rather than the string `"1"`). A route whose `validateSearch` turns such a value back into a string is still quoted by TanStack Router's default search serializer, as on any in-app navigation. ([#11293](https://github.com/clerk/javascript/pull/11293)) by [@brkalow](https://github.com/brkalow)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`cf2d54a`](https://github.com/clerk/javascript/commit/cf2d54a823919d88d14760d7699d215a91283548), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+  - @clerk/backend@3.39.1
+  - @clerk/react@6.22.2
+
+## 1.7.32
+
+### Patch Changes
+
+- Updated dependencies [[`d725d33`](https://github.com/clerk/javascript/commit/d725d337d72d1cdccc19f671cdd222e48571469c), [`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161), [`fef2c05`](https://github.com/clerk/javascript/commit/fef2c05e5f64273a82ba822d7ee0d408b3d143d7)]:
+  - @clerk/backend@3.39.0
+  - @clerk/shared@4.53.3
+  - @clerk/react@6.22.1
+
+## 1.7.31
+
+### Patch Changes
+
+- Updated dependencies [[`f68b298`](https://github.com/clerk/javascript/commit/f68b298561935941ad507775f6077b6f5861df1d), [`fe91546`](https://github.com/clerk/javascript/commit/fe91546bb5dc2feba8dd00c3d324cc9cfb48c9ce), [`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/react@6.22.0
+  - @clerk/shared@4.53.2
+  - @clerk/backend@3.38.1
+
+## 1.7.30
+
+### Patch Changes
+
+- Updated dependencies [[`688326d`](https://github.com/clerk/javascript/commit/688326d13c6c0f8801688f6c76e81e894c234735), [`1dbc513`](https://github.com/clerk/javascript/commit/1dbc5138d9c71df20d97b2319023714272b0e75c), [`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1)]:
+  - @clerk/backend@3.38.0
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+
+## 1.7.29
+
+### Patch Changes
+
+- Updated dependencies [[`55f11e3`](https://github.com/clerk/javascript/commit/55f11e3647ef3baa0e241abacaf31f1dd8d26489)]:
+  - @clerk/backend@3.37.0
+
+## 1.7.28
+
+### Patch Changes
+
+- Updated dependencies [[`bfd85f8`](https://github.com/clerk/javascript/commit/bfd85f8e42d06178f3e1aaafdf1b050cd0f11ca4)]:
+  - @clerk/backend@3.36.2
+
+## 1.7.27
+
+### Patch Changes
+
+- Updated dependencies [[`9111503`](https://github.com/clerk/javascript/commit/9111503d343559b1f2aea9123603897cdb89bb5f)]:
+  - @clerk/backend@3.36.1
+
+## 1.7.26
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`a070563`](https://github.com/clerk/javascript/commit/a07056322f4f30c5140d94d7cd4405039e3048bf), [`067e582`](https://github.com/clerk/javascript/commit/067e5823c43f4c1ebae0a297a472c7ca2273a136), [`274506f`](https://github.com/clerk/javascript/commit/274506f007adb6bd29fe4ee0382089972679f410), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b), [`a80a38d`](https://github.com/clerk/javascript/commit/a80a38db5bfbdb56f700cf4b4e22a77ce4f4bba3)]:
+  - @clerk/shared@4.53.0
+  - @clerk/backend@3.36.0
+  - @clerk/react@6.20.1
+
+## 1.7.25
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+
+## 1.7.24
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`421925b`](https://github.com/clerk/javascript/commit/421925bf742c3332498a3f831d62d254c6c054e9), [`fc5167e`](https://github.com/clerk/javascript/commit/fc5167eca085332d953b9a8b99444dad985c63b7), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+  - @clerk/backend@3.35.0
+  - @clerk/react@6.19.8
+
+## 1.7.23
+
+### Patch Changes
+
+- Updated dependencies [[`8e97b2d`](https://github.com/clerk/javascript/commit/8e97b2d734b1c9e2b5de4c591436720faa2eebf8), [`78edeca`](https://github.com/clerk/javascript/commit/78edeca4877148fb672bc83ed7f987b01abb2b8e)]:
+  - @clerk/backend@3.34.0
+
 ## 1.7.22
 
 ### Patch Changes

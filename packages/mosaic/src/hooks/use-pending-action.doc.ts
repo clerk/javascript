@@ -20,7 +20,7 @@ export default {
     { do: false, text: 'Wrap `run` in `try`/`catch`. It resolves `false` on failure and owns the error copy.' },
     {
       do: false,
-      text: 'Use it for a form submit or a confirm dialog. Use `useForm` or `useConfirmController` instead.',
+      text: 'Use it for a form submit. Use `useForm` instead.',
     },
   ],
   options: {
@@ -44,7 +44,7 @@ export default {
   },
   examples: [
     {
-      title: 'Row actions in a controller',
+      title: 'Row actions',
       code: `
 const actions = usePendingAction();
 
@@ -53,5 +53,5 @@ isDisabled: actions.isPending,
 `,
     },
   ],
-  related: ['useConfirmController', 'useForm', 'useListRemovalFocus'],
+  related: ['useForm', 'useListRemovalFocus'],
 } satisfies HookDoc<PendingActionOptions, PendingAction<string>>;

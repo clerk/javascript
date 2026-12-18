@@ -1,0 +1,427 @@
+import * as stylex from '@stylexjs/stylex';
+import { screen } from '@testing-library/react';
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { click, press, query, render } from '../../../__tests__/testing';
+import { scrollAreaRoot, scrollAreaViewport } from '../../scroll-area';
+import { Menu } from '..';
+
+const scrollClasses = stylex.props(...scrollAreaViewport()).className?.split(' ') ?? [];
+// The popup shares the root's atoms (both are `min-height: 0` flex columns), so only what the
+// viewport adds on top of them — the mask, the overflow, the scrollbar — distinguishes the two.
+const rootClasses = stylex.props(scrollAreaRoot).className?.split(' ') ?? [];
+// StyleX atoms are content-hashed, so an identical declaration here resolves to the same atom the
+// styles module emits. jsdom has no stylesheet, so the class is the only thing there is to assert on.
+// The debug class alongside it is derived from the source filename, so only the atoms can match.
+const noShrinkClass = (stylex.props(stylex.create({ base: { flexShrink: 0 } }).base).className ?? '')
+  .split(' ')
+  .filter(name => /^x[a-z0-9]+$/.test(name));
+const viewportOnlyClasses = scrollClasses.filter(name => !rootClasses.includes(name));
+
+async function renderMenu(props?: { onSignOut?: () => void }) {
+  return render(
+    <Menu.Root>
+      <Menu.Trigger />
+      <Menu.Popup>
+        <Menu.Item label='Add organization'>
+          <Menu.Media>
+            <svg data-testid='add-icon' />
+          </Menu.Media>
+          <Menu.Label>Add organization</Menu.Label>
+        </Menu.Item>
+        <Menu.Separator />
+        <Menu.Item
+          label='Sign out'
+          onClick={props?.onSignOut}
+        >
+          <Menu.Label>Sign out</Menu.Label>
+        </Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>,
+  );
+}
+
+describe('Mosaic Menu', () => {
+  it('renders a ghost sm icon Button as the default trigger', async () => {
+    await renderMenu();
+    const trigger = query.button();
+    expect(trigger).toHaveClass('cl-button', 'cl-menu-trigger');
+    expect(trigger).toHaveAttribute('data-variant', 'ghost');
+    expect(trigger).toHaveAttribute('data-size', 'sm');
+    expect(trigger).toHaveAttribute('data-shape', 'square');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+  });
+
+  it('keeps a disabled default trigger focusable and closed when focusableWhenDisabled is set', async () => {
+    await render(
+      <Menu.Root>
+        <Menu.Trigger
+          aria-label='Actions'
+          disabled
+          focusableWhenDisabled
+        />
+        <Menu.Popup>
+          <Menu.Item label='Add organization'>
+            <Menu.Label>Add organization</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+    const trigger = query.button('Actions');
+
+    expect(trigger).toBeEnabled();
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+
+    await press.Tab();
+    expect(trigger).toHaveFocus();
+
+    await press.Enter();
+    await click(trigger);
+    expect(query.menu.maybe()).toBeNull();
+  });
+
+  it('renders a consumer trigger passed via render', async () => {
+    await render(
+      <Menu.Root>
+        <Menu.Trigger
+          render={props => (
+            <button
+              type='button'
+              {...props}
+            />
+          )}
+        >
+          Actions
+        </Menu.Trigger>
+        <Menu.Popup>
+          <Menu.Item label='Add organization'>
+            <Menu.Label>Add organization</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+    const trigger = query.button('Actions');
+    expect(trigger).toHaveClass('cl-menu-trigger');
+    expect(trigger).not.toHaveClass('cl-button');
+  });
+
+  it('keeps the menu closed until the trigger is clicked', async () => {
+    await renderMenu();
+    expect(query.menu.maybe()).toBeNull();
+
+    await click(query.button());
+
+    // `role="menu"` sits on the positioner (floating-ui owns it); the popup is the surface inside.
+    expect(query.menu()).toHaveClass('cl-menu-positioner');
+    expect(query.menu().querySelector('.cl-menu-popup')).toBeInTheDocument();
+    expect(query.menuitem('Add organization')).toHaveAttribute('data-color', 'neutral');
+    expect(query.separator()).toHaveClass('cl-menu-separator');
+    expect(screen.getByTestId('add-icon')).toBeInTheDocument();
+  });
+
+  it('scrolls the items in a viewport inside the popup, not on the popup itself', async () => {
+    await renderMenu();
+
+    await click(query.button());
+
+    const popup = query.menu().querySelector('.cl-menu-popup');
+    const viewport = popup?.querySelector('.cl-menu-viewport');
+    expect(viewport).toBeInTheDocument();
+    expect(viewport).toHaveClass(...scrollClasses);
+    // The chrome must NOT carry them: `scrollAreaViewport()` masks the element it lands on, and a
+    // mask on the popup would clip its own background and drop shadow.
+    expect(viewportOnlyClasses).not.toHaveLength(0);
+    expect(viewportOnlyClasses.filter(name => popup?.classList.contains(name))).toEqual([]);
+    expect(query.menuitem('Sign out').closest('.cl-menu-viewport')).toBe(viewport);
+  });
+
+  it('holds row height inside the capped viewport rather than letting flex squash it', async () => {
+    await renderMenu();
+
+    await click(query.button());
+
+    // The viewport is a height-capped flex column. With flex's default shrink the rows compress to
+    // fit the cap instead of overflowing it, so the menu loses both its row height and its scroll.
+    expect(query.menuitem('Sign out')).toHaveClass(...noShrinkClass);
+    expect(query.separator()).toHaveClass(...noShrinkClass);
+  });
+
+  it('calls an item handler and closes the menu on click', async () => {
+    const onSignOut = vi.fn();
+    await renderMenu({ onSignOut });
+
+    await click(query.button());
+    await click(query.menuitem('Sign out'));
+
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+    expect(query.menu.maybe()).toBeNull();
+  });
+
+  it('marks a disabled item as aria-disabled and skips its handler', async () => {
+    const onClick = vi.fn();
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item
+            label='Sign out'
+            disabled
+            onClick={onClick}
+          >
+            <Menu.Label>Sign out</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    const item = query.menuitem('Sign out');
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+
+    await click(item);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('reflects negative color on the item', async () => {
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item
+            label='Delete user'
+            color='negative'
+          >
+            <Menu.Media>
+              <svg data-testid='delete-icon' />
+            </Menu.Media>
+            <Menu.Label>Delete user</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    expect(query.menuitem('Delete user')).toHaveAttribute('data-color', 'negative');
+    expect(screen.getByTestId('delete-icon').closest('.cl-menu-item')).toBeInTheDocument();
+  });
+
+  it('composes consumer xstyle onto the popup and items', async () => {
+    const caller = stylex.create({ popup: { marginTop: '8px' }, item: { paddingInline: 0 } });
+    await render(
+      <Menu.Root>
+        <Menu.Trigger />
+        <Menu.Popup xstyle={caller.popup}>
+          <Menu.Item
+            label='Sign out'
+            xstyle={caller.item}
+          >
+            <Menu.Label>Sign out</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    await click(query.button());
+
+    expect(query.menu().querySelector('.cl-menu-popup')).toHaveClass(
+      'cl-menu-popup',
+      stylex.props(caller.popup).className ?? '',
+    );
+    expect(query.menuitem('Sign out')).toHaveClass('cl-menu-item', stylex.props(caller.item).className ?? '');
+  });
+
+  it('merges the className a render source hands an item', async () => {
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item
+            label='Sign out'
+            render={<div className='from-render' />}
+          >
+            <Menu.Label>Sign out</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    expect(query.menuitem('Sign out')).toHaveClass('cl-menu-item', 'from-render');
+  });
+
+  it('renders the media slot as a span, so it is valid inside the item button', async () => {
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item label='Add organization'>
+            <Menu.Media>
+              <svg data-testid='add-icon' />
+            </Menu.Media>
+            <Menu.Label>Add organization</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    const media = screen.getByTestId('add-icon').parentElement;
+    expect(media?.tagName).toBe('SPAN');
+    expect(media).toHaveClass('cl-menu-item-media');
+    expect(media?.parentElement).toHaveClass('cl-menu-item');
+  });
+
+  it('holds the media column even where an item leads with nothing', async () => {
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item label='Sign out'>
+            <Menu.Media />
+            <Menu.Label>Sign out</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    // The empty slot must not name the item, or every unillustrated row would read differently.
+    expect(query.menuitem('Sign out').querySelector('.cl-menu-item-media')).toBeInTheDocument();
+  });
+
+  it('styles checkbox and radio items as rows and marks their indicator with its own slot', async () => {
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.CheckboxItem label='Show archived'>
+            <Menu.Label>Show archived</Menu.Label>
+            <Menu.CheckboxItemIndicator data-testid='archived-check' />
+          </Menu.CheckboxItem>
+          <Menu.RadioGroup
+            aria-label='Accounts'
+            defaultValue='alice'
+          >
+            <Menu.RadioItem
+              label='Alice'
+              value='alice'
+            >
+              <Menu.Label>Alice</Menu.Label>
+              <Menu.RadioItemIndicator data-testid='alice-check' />
+            </Menu.RadioItem>
+          </Menu.RadioGroup>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    const archived = query.menuitemcheckbox('Show archived');
+    expect(archived).toHaveClass('cl-menu-checkbox-item');
+    expect(query.group('Accounts')).toHaveClass('cl-menu-radio-group');
+    expect(query.menuitemradio('Alice')).toHaveClass('cl-menu-radio-item');
+    expect(screen.getByTestId('alice-check')).toHaveClass('cl-menu-radio-item-indicator');
+    expect(screen.getByTestId('archived-check')).not.toHaveAttribute('data-checked');
+
+    await click(archived);
+
+    expect(screen.getByTestId('archived-check')).toHaveClass('cl-menu-checkbox-item-indicator');
+  });
+
+  it('keeps a check mounted in every row by default, marking only the checked one', async () => {
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.RadioGroup
+            aria-label='Accounts'
+            defaultValue='alice'
+          >
+            <Menu.RadioItem
+              label='Alice'
+              value='alice'
+            >
+              <Menu.Label>Alice</Menu.Label>
+              <Menu.RadioItemIndicator data-testid='alice-check' />
+            </Menu.RadioItem>
+            <Menu.RadioItem
+              label='Bob'
+              value='bob'
+            >
+              <Menu.Label>Bob</Menu.Label>
+              <Menu.RadioItemIndicator data-testid='bob-check' />
+            </Menu.RadioItem>
+          </Menu.RadioGroup>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    expect(screen.getByTestId('alice-check').querySelector('svg')).toBeInTheDocument();
+    expect(screen.getByTestId('bob-check').querySelector('svg')).toBeInTheDocument();
+    expect(screen.getByTestId('alice-check')).toHaveAttribute('data-checked', '');
+    expect(screen.getByTestId('bob-check')).not.toHaveAttribute('data-checked');
+  });
+
+  it('forwards the media ref and swaps its element via render', async () => {
+    const ref = React.createRef<HTMLSpanElement>();
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item label='Sign out'>
+            <Menu.Media
+              ref={ref}
+              render={props => <i {...props} />}
+            />
+            <Menu.Label>Sign out</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    expect(ref.current?.tagName).toBe('I');
+    expect(ref.current).toHaveClass('cl-menu-item-media');
+  });
+
+  it('renders the label as a span inside the item, and names it', async () => {
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item label='colin@clerk.dev'>
+            <Menu.Media />
+            <Menu.Label>colin@clerk.dev</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    const label = query.menuitem('colin@clerk.dev').querySelector('.cl-menu-item-label');
+    expect(label?.tagName).toBe('SPAN');
+    expect(label).toHaveTextContent('colin@clerk.dev');
+  });
+
+  it('forwards the trigger ref', async () => {
+    const ref = React.createRef<HTMLButtonElement>();
+    await render(
+      <Menu.Root>
+        <Menu.Trigger ref={ref} />
+        <Menu.Popup>
+          <Menu.Item label='Sign out'>
+            <Menu.Label>Sign out</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+    expect(ref.current).toBe(query.button());
+  });
+
+  it('forwards a ref to the separator', async () => {
+    const ref = React.createRef<HTMLDivElement>();
+    await render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item>Cut</Menu.Item>
+          <Menu.Separator ref={ref} />
+          <Menu.Item>Copy</Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+    expect(ref.current).toBe(query.separator());
+  });
+});

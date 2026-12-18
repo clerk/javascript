@@ -7,6 +7,7 @@ import { Icon } from '../../../components/icon';
 import { Section } from '../../../components/section';
 import { ChevronLeft } from '../../../icons/glyphs/chevron-left';
 import { ChevronRight } from '../../../icons/glyphs/chevron-right';
+import { fill, useMessages } from '../../../localization';
 import { rtl } from '../../../styles/rtl.styles';
 import { styles } from './user-profile-billing-history-section.styles';
 
@@ -41,12 +42,13 @@ export function UserProfileBillingHistorySectionView({
   onPageSizeChange,
   onView,
 }: UserProfileBillingHistorySectionViewProps) {
+  const m = useMessages('userProfile').billingHistory;
   return (
     <Section.Root>
       <Section.Group>
         <Section.Header>
           <Section.Content>
-            <Section.Title>History</Section.Title>
+            <Section.Title>{m.title}</Section.Title>
           </Section.Content>
         </Section.Header>
         <Section.Body xstyle={styles.body}>
@@ -59,22 +61,22 @@ export function UserProfileBillingHistorySectionView({
                     scope='col'
                     {...stylex.props(styles.headerCell, styles.invoiceColumn)}
                   >
-                    Invoice
+                    {m.invoice}
                   </th>
                   <th
                     scope='col'
                     {...stylex.props(styles.headerCell)}
                   >
-                    Amount
+                    {m.amount}
                   </th>
                   <th
                     scope='col'
                     {...stylex.props(styles.headerCell, styles.statusColumn)}
                   >
-                    Status
+                    {m.status}
                   </th>
                   <th
-                    aria-label='Actions'
+                    aria-label={m.actions}
                     scope='col'
                     {...stylex.props(styles.headerCell, styles.viewColumn)}
                   />
@@ -103,7 +105,7 @@ export function UserProfileBillingHistorySectionView({
                             variant='link'
                             onClick={() => onView(item.id)}
                           >
-                            View
+                            {m.view}
                           </Button>
                         ) : null}
                       </td>
@@ -115,7 +117,7 @@ export function UserProfileBillingHistorySectionView({
                       colSpan={4}
                       {...stylex.props(styles.emptyCell)}
                     >
-                      No invoices yet
+                      {m.empty}
                     </td>
                   </tr>
                 )}
@@ -127,7 +129,7 @@ export function UserProfileBillingHistorySectionView({
             <div {...stylex.props(styles.pagination)}>
               <div {...stylex.props(styles.paginationControls)}>
                 <Button
-                  aria-label='Previous invoice page'
+                  aria-label={m.previousPage}
                   color='neutral'
                   disabled={pagination.page <= 1}
                   shape='square'
@@ -143,7 +145,7 @@ export function UserProfileBillingHistorySectionView({
                 </Button>
                 <Button
                   aria-current='page'
-                  aria-label={`Invoice page ${pagination.page}`}
+                  aria-label={fill(m.page, { page: pagination.page })}
                   color='neutral'
                   shape='square'
                   size='sm'
@@ -153,7 +155,7 @@ export function UserProfileBillingHistorySectionView({
                   {pagination.page}
                 </Button>
                 <Button
-                  aria-label='Next invoice page'
+                  aria-label={m.nextPage}
                   color='neutral'
                   disabled={pagination.page >= pagination.pageCount}
                   shape='square'
@@ -169,10 +171,10 @@ export function UserProfileBillingHistorySectionView({
                 </Button>
               </div>
               <label {...stylex.props(styles.pageSizeLabel)}>
-                <span>Results per page</span>
+                <span>{m.pageSize}</span>
                 {/* TODO: Replace this inline implementation with the Mosaic Select component. */}
                 <select
-                  aria-label='Results per page'
+                  aria-label={m.pageSize}
                   value={pagination.pageSize}
                   {...stylex.props(styles.pageSizeSelect)}
                   onChange={event => onPageSizeChange?.(Number(event.currentTarget.value))}

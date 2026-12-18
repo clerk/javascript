@@ -12,6 +12,8 @@ Worked examples: `src/features/switcher/switcher.controller.tsx` wraps a model; 
 - An absent model callback stays absent, so a capability the instance lacks never reaches the view as a dead affordance.
 - Only the controller decides what closes the surface. `onSelectOrganization` closes on success; a switch that leaves the menu useful does not; a navigation closes before it hands off.
 - Dismissing must not abandon an in-flight effect. Closing may hide the surface, but the busy action keeps running, and only one action runs at a time. A surface that shows the action's error refuses to close once the action can no longer be cancelled; while a reverification challenge can still be cancelled, closing cancels it (`canClose` in `src/blocks/confirm/confirm.controller.ts`).
+- Every action holds its screen until it settles. A control that starts work (a submit, a row, **Sign out**) runs through the controller's one wrapper, so it shows pending, locks the other actions and renders the model it started from ([Wrapping actions](#wrapping-actions)). An action that leaves the page, such as a sign-out or a session task's `setActive`, holds after its promise settles too, because a host router can settle its navigation before the next page renders. It holds until the page is another (`useWindowUrl`), so a host that keeps the card mounted across the navigation gets it back, usable (`left` in `organization-list.controller.ts`). No model callback reaches the view unwrapped.
+- A screen another flow embeds tells its host when an action on it is running, and the host holds too. A session task in the sign-in or sign-up card reports `'busy'` (`AuthTaskStatus` in `features/auth-flow/auth-flow.types.ts`), because signing out empties the session the host reads before the browser leaves.
 - Check [Reuse before you write](../AGENTS.md#reuse-before-you-write) before holding any state by hand.
 
 ## Which one holds the state
@@ -102,6 +104,7 @@ const form = useForm({
 - Mutations and required revalidation go in `onSubmit`. Success UI, such as closing the dialog or a toast, goes in the synchronous `onSuccess(result, submittedValues)`, whose result type comes from `onSubmit`.
 - `onSuccess` runs during the completion transition, before `isSubmitting` clears, and only while the form is mounted. Use it to close or show UI, not to reset or resubmit. Rejection and a cancelled reverification skip it.
 - A resolved `onSubmit` counts as success even if it returned early. Prevent no-op submissions with `canSubmit`, or return a result that lets `onSuccess` tell them apart.
+- **Exception: sign-up says which required fields are empty.** `canSubmit` disables the submit button, and a disabled button does not say what is missing. The sign-up details form leaves the button enabled and gives each required field a `validate` in `fields` (`requiredFields` in `sign-up-details.controller.ts`). A submit then marks every field touched, shows the errors, focuses the first one and sends nothing. A field shows its error once it is touched, and the form's first field is autofocused. So its text and phone inputs do not receive `onBlur`, and the errors wait for the submit.
 - Unmounting does not cancel the request. If an identity change should discard its completion UI, unmount the form, for example through the composing component's React `key`.
 
 ## Machines
@@ -150,12 +153,13 @@ return {
 
 The view side is in [Views → Moving between screens](views.md#moving-between-screens-on-one-surface).
 
-**Exception: sign-in and sign-up.** FAPI owns their step, so there is no step machine. The model returns the step from `getSignInNextStep` or `getSignUpNextStep`, the controller picks the screen from it, and the route holds what the step can't say, such as the factor the user picked ([Sign-in and sign-up flow](internals/sign-in-sign-up-flow.md#pick-the-screen)).
+**Exception: sign-in and sign-up.** FAPI owns their step, so there is no step machine. The model returns the step from `getSignInNextStep` or `getSignUpNextStep`, the controller picks the screen from it, and the route holds what the step can't say, such as a user who went back to `start` ([Sign-in and sign-up flow](internals/sign-in-sign-up-flow.md#pick-the-screen)). Sign-in's flow machine also keeps factor-one's selected method and the screens open over its card, which no route says. How sign-up splits its controllers across screens is in [Mount the screen](internals/sign-in-sign-up-flow.md#mount-the-screen).
 
 ## Wrapping actions
 
 - **One wrapper for every action**, so each is wrapped the same way and only one is in flight (`runAction` in `switcher.controller.tsx`).
 - **Hold the surface still while an action runs.** `setActive` swaps the active organization while its promise is in flight, so the live model would rearrange the popup mid-action. Freeze the model the action started from and render it until the action settles (`context.frozenModel ?? model`). This also covers the model dropping `ready → loading` during Clerk's transitive state.
+- **Hold it past the action when the next screen is still loading.** Keep the frozen model in context after the action settles, and decide during render whether to show it, from the machine's state and the live model (`isHolding` in `sign-up.controller.ts`, which reads `sessionOverride` in `features/auth-flow/auth-flow.utils.ts`). Don't copy the live value into the machine and sync it from an effect: the render already has both, so the hold ends in the same render the next screen is ready.
 - **Derive view props.** A `pendingKey` run through `useSpinDelay`, a `mode` forced by a capability flag: anything the view would otherwise re-derive.
 
 ## Composition and dialog lifetime
@@ -192,7 +196,7 @@ One path, so every error a user sees goes through the `errors.*` catalog.
 - **Owners hold an `ErrorDescription`**: a `LocalizableError` (Clerk gave a `code`) or an `UnlocalizableError` (`{ cause }`). `toLocalizableError` logs the second as `[Clerk] Could not localize error`. Branch with `isLocalizableError` only when a feature handles the two differently.
 - **Owners resolve copy at render; views get a string.** Owners return `errorMessage` from `useErrorText()`, which tries the catalog entry for `code__paramName`, then `code`, then Clerk's message, then the feature's `errorFallback`, then the generic error. Views never call `useErrorText` on an error they did not create.
 - **`errorFallback` is the copy for faults Clerk cannot describe** (code bugs, non-Clerk errors). An `UnlocalizableError` renders the fallback, never its cause's `.message`. `network_error` has catalog copy, but network failures can also arrive as raw, unlocalizable errors.
-- Known gaps, not precedent: `useForm` resolves copy when the save fails instead of at render (it takes an `errorFallback` and uses `form.error` when none is given), the profile picture row resolves its error in the view, and the password section maps its own errors (`user-profile-password-errors.ts`).
+- Known gaps, not precedent: `useForm` resolves copy when the save fails instead of at render (it takes an `errorFallback` and uses `form.error` when none is given), the profile picture row resolves its error in the view, the password section maps its own errors (`user-profile-password-errors.ts`), and sign-up's model maps a rejected password through the same file.
 
 ## Testing
 
@@ -200,4 +204,5 @@ The feature test covers the controller ([Testing](testing.md)). Hold the FAPI re
 
 - **Errors:** reject with `clerkApiError(code, message, { paramName })` from `src/__tests__/clerk-errors.ts` to assert catalog copy. Reject with a plain `Error` (silence `console.error`), such as `new Error('socket disconnected')`, to assert the fallback shows and the raw message does not. Test `clerkApiError('network_error', …)` separately rather than assuming every network fault has a code.
 - **Dialog lifetime:** for a dialog that clears on close, fail a submit, close, reopen, and assert the error is gone and the field is back to its initial value (or the saved draft, if it is meant to survive). Hold the submit while dismissing to check that closing neither unlocks a second mutation nor abandons the first. For a dynamic import, reject the loader and assert the error UI and recovery.
+- **Holding the screen:** for every action, hold what it waits on and assert the screen is still up, its control pending and the other actions locked. Hold the FAPI request it makes, and for an action that leaves, hold `navigate` too (`navigate.mockImplementation(() => new Promise(resolve => (leave = resolve)))`), since Clerk clears the session before it navigates. Then let `navigate` settle without changing the URL and assert the screen still holds, and push the URL and assert it is usable again.
 - **Removal focus:** test the removal, not just the cancel. Assert `toHaveFocus()` on the row that should catch it; a suite that only checks focus after cancelling passes while every real removal drops focus.

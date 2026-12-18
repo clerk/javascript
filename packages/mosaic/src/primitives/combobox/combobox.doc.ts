@@ -27,7 +27,7 @@ export default {
   practices: [
     {
       do: false,
-      text: 'Use the primitive in a feature. Use the styled `Combobox` from `src/components/combobox` instead.',
+      text: 'Use the primitive where the styled `Combobox` fits. Use `Combobox` instead.',
     },
     {
       do: true,

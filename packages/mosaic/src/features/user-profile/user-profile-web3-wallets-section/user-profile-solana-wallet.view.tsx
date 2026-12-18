@@ -1,8 +1,9 @@
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Dialog } from '../../../components/dialog';
+import { Link } from '../../../components/link';
+import type { SolanaWalletDiscovery } from '../../../hooks/use-solana-wallets';
 import { useMessages } from '../../../localization';
-import type { SolanaWalletDiscovery } from './user-profile-solana-wallet.model';
 
 export function UserProfileSolanaWalletView({
   discovery,
@@ -35,13 +36,13 @@ export function UserProfileSolanaWalletView({
         {discovery.status === 'ready' && discovery.wallets.length === 0 ? (
           <p>
             {m.solanaDialog.noneAvailable}{' '}
-            <a
+            <Link
               href='https://solana.com/solana-wallets'
               target='_blank'
               rel='noreferrer'
             >
               {m.solanaDialog.findWallet}
-            </a>
+            </Link>
           </p>
         ) : null}
         {discovery.status === 'ready'
@@ -70,7 +71,7 @@ export function UserProfileSolanaWalletView({
             ))
           : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -82,7 +83,7 @@ export function UserProfileSolanaWalletView({
             </Button>
           }
         />
-      </Card.Footer>
+      </Card.Actions>
     </Card.Root>
   );
 }

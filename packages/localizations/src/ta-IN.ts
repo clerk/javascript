@@ -1866,6 +1866,8 @@ export const taIN: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1986,6 +1988,8 @@ export const taIN: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2118,6 +2122,7 @@ export const taIN: LocalizationResource = {
           'உங்கள் அங்கீகாரத்தில் புதிய உள்நுழைவு முறையை அமைத்து, கீழே வழங்கப்பட்டுள்ள விசையை உள்ளிடவும்.',
         inputLabel__unableToScan1:
           'நேர அடிப்படையிலான அல்லது ஒரு முறை கடவுச்சொற்கள் இயக்கப்பட்டுள்ளதா என்பதை உறுதிப்படுத்தி, பின்னர் உங்கள் கணக்கை இணைப்பதை முடிக்கவும்.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'தொடரவும்',
@@ -2226,7 +2231,7 @@ export const taIN: LocalizationResource = {
     password_confirmation_attempts_remaining:
       'தவறான கடவுச்சொல். உங்களுக்கு {{remainingAttempts}} முயற்சிகள் மீதமுள்ளன.',
     password_confirmation_session_ended:
-      'கடவுச்சொல் உறுதிப்படுத்தல் முயற்சிகளின் வரம்பை அடைந்ததால் உங்கள் அமர்வு முடிந்தது. தொடர மீண்டும் உள்நுழையவும்.',
+      'கடவுச்சொல் உறுதிப்படுத்தல் முயற்சிகளின் வரம்பை அடைந்ததால் உங்கள் அமர்வு முடிந்தது. உங்கள் கணக்கு பூட்டப்பட்டுள்ளது. பூட்டைத் திறக்க ஆதரவைத் தொடர்பு கொள்ளவும்.',
     phone_number_exists: 'இந்த தொலைபேசி எண் எடுக்கப்பட்டுள்ளது. வேறொன்றை முயற்சிக்கவும்.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2245,6 +2250,7 @@ export const taIN: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 வாலட் நீட்டிப்பு காணப்படவில்லை. தொடர ஒன்றை நிறுவவும்.',
     web3_signature_request_rejected: 'நீங்கள் கையொப்ப கோரிக்கையை நிராகரித்துவிட்டீர்கள். தொடர மீண்டும் முயற்சிக்கவும்.',
     web3_solana_signature_generation_failed:
@@ -2424,6 +2430,10 @@ export const taIN: LocalizationResource = {
         successMessage: 'மின்னஞ்சல் {{identifier}} உங்கள் கணக்கில் சேர்க்கப்பட்டது.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'இந்த மின்னஞ்சல் முகவரியைச் சரிபார்க்க, நீங்கள் இணைப்பைக் கோரிய சாதனத்திலும் உலாவியிலும் அதைத் திறக்கவும்',
+        },
         formHint: 'இந்த மின்னஞ்சல் முகவரிக்கு ஒரு சரிபார்ப்பு இணைப்பு கொண்ட மின்னஞ்சல் அனுப்பப்படும்.',
         formSubtitle: '{{identifier}} க்கு அனுப்பப்பட்ட மின்னஞ்சலில் உள்ள சரிபார்ப்பு இணைப்பைக் கிளிக் செய்யவும்',
         formTitle: 'சரிபார்ப்பு இணைப்பு',
@@ -2485,6 +2495,7 @@ export const taIN: LocalizationResource = {
         inputLabel__unableToScan1:
           'நேரம் அடிப்படையிலான அல்லது ஒருமுறை கடவுச்சொற்கள் இயக்கப்பட்டுள்ளதா என்பதை உறுதிப்படுத்தி, பின்னர் உங்கள் கணக்கை இணைத்தல் முடிக்கவும்.',
         inputLabel__unableToScan2: 'மாற்றாக, உங்கள் அங்கீகாரி TOTP URI களை ஆதரித்தால், முழு URI ஐ நகலெடுக்கலாம்.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'இந்த அங்கீகாரியிலிருந்து சரிபார்ப்புக் குறியீடுகள் இனி உள்நுழையும் போது தேவைப்படாது.',

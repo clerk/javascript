@@ -12,7 +12,4 @@ export const styles = stylex.create({
     borderTopStyle: 'solid',
     borderTopWidth: '1px',
   },
-  label: {
-    textAlign: 'center',
-  },
 });

@@ -96,7 +96,7 @@ export function UserProfileBackupCodesView({
           </div>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {showSaveActions ? (
           <>
             {onPrint ? (
@@ -146,7 +146,7 @@ export function UserProfileBackupCodesView({
           {showSaveActions ? <Icon glyph={Clipboard} /> : null}
           {showSaveActions ? m.copyAndClose : m.retry}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

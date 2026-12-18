@@ -18,7 +18,7 @@ public class ClerkExpoModule: Module {
 
     Events(Self.nativeAuthFlowChangedEvent, Self.nativeClientInvalidatedEvent)
 
-    Constant("bridgeVersion") { 1 }
+    Constant("bridgeVersion") { 2 }
 
     OnCreate {
       Self.sharedInstance = self
@@ -38,11 +38,11 @@ public class ClerkExpoModule: Module {
       }
     }
 
-    AsyncFunction("configureNative") {
+    AsyncFunction("configure") {
       (publishableKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise) in
       Task { @MainActor in
         do {
-          try await ClerkNativeBridge.shared.configureNative(
+          try await ClerkNativeBridge.shared.configure(
             publishableKey: publishableKey,
             seedDeviceToken: seedDeviceToken,
             proxyUrl: proxyUrl

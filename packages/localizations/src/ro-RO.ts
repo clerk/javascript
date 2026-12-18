@@ -1864,6 +1864,8 @@ export const roRO: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1985,6 +1987,8 @@ export const roRO: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2110,6 +2114,7 @@ export const roRO: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2209,7 +2214,7 @@ export const roRO: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Parolă incorectă. Mai aveți 1 încercare.',
     password_confirmation_attempts_remaining: 'Parolă incorectă. Încercări rămase: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Sesiunea dvs. s-a încheiat deoarece ați atins limita de încercări de confirmare a parolei. Autentificați-vă din nou pentru a continua.',
+      'Sesiunea dvs. s-a încheiat deoarece ați atins limita de încercări de confirmare a parolei. Contul dvs. este blocat. Contactați suportul pentru a-l debloca.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2228,6 +2233,7 @@ export const roRO: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Nu am găsit o extensie pentru portofel Web3. Te rugăm instalează una pentru a continua.',
     web3_signature_request_rejected: 'Ați respins solicitarea de semnătură. Încercați din nou pentru a continua.',
     web3_solana_signature_generation_failed:
@@ -2404,6 +2410,10 @@ export const roRO: LocalizationResource = {
         successMessage: 'Adresa {{identifier}} a fost adăugată la contul tău.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Pentru a verifica această adresă de email, deschide linkul pe dispozitivul și în browserul de pe care l-ai solicitat',
+        },
         formHint: 'Un email cu un link de verificare va fi trimis la această adresă.',
         formSubtitle: 'Apasă pe linkul de verificare din emailul trimis la {{identifier}}',
         formTitle: 'Link de verificare',
@@ -2464,6 +2474,7 @@ export const roRO: LocalizationResource = {
         inputLabel__unableToScan1:
           'Asigură-te că parolele „Time-based” sau „One-time” sunt activate, apoi finalizează conectarea contului.',
         inputLabel__unableToScan2: 'Alternativ, dacă aplicația ta suportă URI TOTP, poți copia URI-ul complet.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Codurile de verificare din această aplicație nu vor mai fi necesare la autentificare.',

@@ -1744,7 +1744,7 @@ export const daDK: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'Klient uoverensstemmelse. Prøv igen.',
-        title: 'Klient fejl',
+        title: 'Dette bekræftelseslink er ugyldigt på denne enhed',
       },
       expired: {
         subtitle: 'Vend tilbage til den oprindelige fane for at fortsætte.',
@@ -1849,6 +1849,8 @@ export const daDK: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1968,6 +1970,8 @@ export const daDK: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2092,6 +2096,7 @@ export const daDK: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2186,7 +2191,7 @@ export const daDK: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Forkert adgangskode. Du har 1 forsøg tilbage.',
     password_confirmation_attempts_remaining: 'Forkert adgangskode. Du har {{remainingAttempts}} forsøg tilbage.',
     password_confirmation_session_ended:
-      'Din session er afsluttet, fordi du har nået grænsen for forsøg på at bekræfte adgangskoden. Log ind igen for at fortsætte.',
+      'Din session er afsluttet, fordi du har nået grænsen for forsøg på at bekræfte adgangskoden. Din konto er låst. Kontakt support for at få den låst op.',
     phone_number_exists: 'Dette telefonnummer er allerede taget. Prøv et andet.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2205,6 +2210,7 @@ export const daDK: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Du har afvist signaturanmodningen. Prøv igen for at fortsætte.',
     web3_solana_signature_generation_failed:
@@ -2381,6 +2387,10 @@ export const daDK: LocalizationResource = {
         successMessage: 'E-mailen {{identifier}} er blevet tilføjet til din konto.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'For at bekræfte denne e-mailadresse skal du åbne linket på den enhed og i den browser, hvor du anmodede om det',
+        },
         formHint: 'En e-mail indeholdende et bekræftelseslink vil blive sendt til denne e-mailadresse.',
         formSubtitle: 'Klik på bekræftelseslinket i e-mailen sendt til {{identifier}}',
         formTitle: 'Bekræftelseslink',
@@ -2442,6 +2452,7 @@ export const daDK: LocalizationResource = {
           'Sørg for, at tidsbaserede eller engangsadgangskoder er aktiveret, og afslut derefter tilknytningen af din konto.',
         inputLabel__unableToScan2:
           "Alternativt, hvis din autentificeringsapp understøtter TOTP URI'er, kan du også kopiere hele URI'en.",
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Bekræftelseskoder fra denne autentificeringsapp kræves ikke længere, når du logger ind.',

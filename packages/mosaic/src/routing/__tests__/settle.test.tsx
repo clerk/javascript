@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { OwnerRegistryProvider } from '../owner-registry';
 import { RoutingConfigProvider } from '../router-adapter';
 import { useRouterScope } from '../use-router';
-import { VirtualStoreProvider } from '../virtual-store';
 
 const routes = { index: '', security: 'security' } as const;
 
@@ -36,9 +36,9 @@ describe('a correction made in the first commit', () => {
     render(
       <PatchesHistoryOnMount onReplace={onReplace}>
         <RoutingConfigProvider>
-          <VirtualStoreProvider>
+          <OwnerRegistryProvider>
             <Owner />
-          </VirtualStoreProvider>
+          </OwnerRegistryProvider>
         </RoutingConfigProvider>
       </PatchesHistoryOnMount>,
     );

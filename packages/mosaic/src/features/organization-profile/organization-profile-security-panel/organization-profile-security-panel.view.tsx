@@ -14,8 +14,10 @@ export function OrganizationProfileSecurityPanelView({ children }: OrganizationP
   const m = useMessages('organizationProfile');
   return (
     <Panel.Root render={<div {...themeProps('organization-profile-security-panel')} />}>
-      <Panel.Title>{m.pages.security}</Panel.Title>
-      <Panel.Sections>{children}</Panel.Sections>
+      <Panel.Body>
+        <Panel.Title>{m.pages.security}</Panel.Title>
+        <Panel.Sections>{children}</Panel.Sections>
+      </Panel.Body>
     </Panel.Root>
   );
 }

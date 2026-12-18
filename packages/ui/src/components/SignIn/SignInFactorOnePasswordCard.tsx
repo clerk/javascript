@@ -154,6 +154,7 @@ export const SignInFactorOnePasswordCard = (props: SignInFactorOnePasswordProps)
                 readOnly
                 id='identifier-field'
                 name='identifier'
+                autoComplete='username'
                 value={signIn.identifier || ''}
                 style={{ display: 'none' }}
               />
@@ -162,6 +163,7 @@ export const SignInFactorOnePasswordCard = (props: SignInFactorOnePasswordProps)
                   {...passwordControl.props}
                   ref={passwordInputRef}
                   autoFocus
+                  autoComplete='current-password'
                 />
               </Form.ControlRow>
               <Form.SubmitButton hasArrow />

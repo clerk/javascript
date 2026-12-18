@@ -2,7 +2,7 @@ import { logger } from '@clerk/shared/logger';
 
 import { normalizeBase } from './base-path';
 import type { SegmentParts } from './location';
-import { decodeParts, encodeParts, paramKey, readParam, writeParam } from './url-params';
+import { decodeParts, encodeParts, linkKey, paramKey, readParam, writeParam } from './url-params';
 import type { HostUrl } from './window-location';
 
 export type UrlRoutingMode = 'path' | 'hash' | 'query';
@@ -104,18 +104,27 @@ export function createSegmentCodec(mode: UrlRoutingMode, basePath: string, prefi
   }
 }
 
+export function createLinkCodec(prefix: string, basePath: string): SegmentCodec {
+  return createParamCodec('search', linkKey(prefix, basePath));
+}
+
 export function urlOf({ pathname, search, hash }: HostUrl): string {
   return `${pathname}${search === '' ? '' : `?${search}`}${hash === '' ? '' : `#${hash}`}`;
 }
 
 // The URL with the parts written under the codec's base, everything outside the segment as it was
-export function urlWith(codec: SegmentCodec, url: HostUrl, parts: SegmentParts): string | undefined {
+export function withParts(codec: SegmentCodec, url: HostUrl, parts: SegmentParts): HostUrl | undefined {
   const refused = codec.refuse?.(parts);
   if (refused !== undefined) {
     logger.warnOnce(refused);
     return undefined;
   }
-  return urlOf({ ...url, [codec.field]: codec.write(url[codec.field], codec.encode(parts)) });
+  return { ...url, [codec.field]: codec.write(url[codec.field], codec.encode(parts)) };
+}
+
+export function urlWith(codec: SegmentCodec, url: HostUrl, parts: SegmentParts): string | undefined {
+  const written = withParts(codec, url, parts);
+  return written === undefined ? undefined : urlOf(written);
 }
 
 export function urlWithout(codec: SegmentCodec, url: HostUrl): string {

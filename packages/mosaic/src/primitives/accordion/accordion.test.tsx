@@ -1,15 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, render as renderFirstFrame, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../test-utils/axe';
+import { click, dispatch, expectAccessible, focus, press, query, render, type } from '../../__tests__/testing';
 import { Accordion } from './index';
 
 afterEach(() => cleanup());
 
-function renderAccordion(props: Partial<React.ComponentProps<typeof Accordion.Root>> = {}) {
-  return render(
+function accordion(props: Partial<React.ComponentProps<typeof Accordion.Root>> = {}) {
+  return (
     <Accordion.Root {...props}>
       <Accordion.Item
         value='item1'
@@ -38,28 +37,30 @@ function renderAccordion(props: Partial<React.ComponentProps<typeof Accordion.Ro
         </Accordion.Header>
         <Accordion.Panel data-testid='accordion-panel'>Content 3</Accordion.Panel>
       </Accordion.Item>
-    </Accordion.Root>,
+    </Accordion.Root>
   );
+}
+
+function renderAccordion(props: Partial<React.ComponentProps<typeof Accordion.Root>> = {}) {
+  return render(accordion(props));
 }
 
 describe('Accordion', () => {
   describe('expand/collapse', () => {
     it('opens an item on trigger click', async () => {
-      const user = userEvent.setup();
-      renderAccordion();
+      await renderAccordion();
 
-      await user.click(screen.getByRole('button', { name: 'Section 1' }));
+      await click(query.button('Section 1'));
 
       const item = document.querySelectorAll('[data-testid="accordion-item"]')[0];
       expect(item).toHaveAttribute('data-open', '');
-      expect(screen.getByText('Content 1')).toBeInTheDocument();
+      expect(query.text('Content 1')).toBeInTheDocument();
     });
 
     it('closes an open item on trigger click', async () => {
-      const user = userEvent.setup();
-      renderAccordion({ defaultValue: ['item1'] });
+      await renderAccordion({ defaultValue: ['item1'] });
 
-      await user.click(screen.getByRole('button', { name: 'Section 1' }));
+      await click(query.button('Section 1'));
 
       const item = document.querySelectorAll('[data-testid="accordion-item"]')[0];
       expect(item).toHaveAttribute('data-closed', '');
@@ -67,86 +68,82 @@ describe('Accordion', () => {
 
     it('calls onValueChange when toggled', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderAccordion({ onValueChange });
+      await renderAccordion({ onValueChange });
 
-      await user.click(screen.getByRole('button', { name: 'Section 1' }));
+      await click(query.button('Section 1'));
 
       expect(onValueChange).toHaveBeenCalledWith(['item1']);
     });
 
     it('allows multiple items open in multiple mode', async () => {
-      const user = userEvent.setup();
-      renderAccordion({ type: 'multiple' });
+      await renderAccordion({ type: 'multiple' });
 
-      await user.click(screen.getByRole('button', { name: 'Section 1' }));
-      await user.click(screen.getByRole('button', { name: 'Section 2' }));
+      await click(query.button('Section 1'));
+      await click(query.button('Section 2'));
 
-      expect(screen.getByText('Content 1')).toBeInTheDocument();
-      expect(screen.getByText('Content 2')).toBeInTheDocument();
+      expect(query.text('Content 1')).toBeInTheDocument();
+      expect(query.text('Content 2')).toBeInTheDocument();
     });
 
     it('allows only one item open in single mode', async () => {
-      const user = userEvent.setup();
-      renderAccordion({ type: 'single' });
+      await renderAccordion({ type: 'single' });
 
-      await user.click(screen.getByRole('button', { name: 'Section 1' }));
-      await user.click(screen.getByRole('button', { name: 'Section 2' }));
+      await click(query.button('Section 1'));
+      await click(query.button('Section 2'));
 
-      expect(screen.queryByText('Content 1')).not.toBeInTheDocument();
-      expect(screen.getByText('Content 2')).toBeInTheDocument();
+      expect(query.text.maybe('Content 1')).toBeNull();
+      expect(query.text('Content 2')).toBeInTheDocument();
     });
   });
 
   describe('controlled value', () => {
-    it('respects controlled value prop', () => {
-      renderAccordion({ value: ['item2'] });
+    it('respects controlled value prop', async () => {
+      await renderAccordion({ value: ['item2'] });
 
-      expect(screen.getByText('Content 2')).toBeInTheDocument();
-      expect(screen.queryByText('Content 1')).not.toBeInTheDocument();
+      expect(query.text('Content 2')).toBeInTheDocument();
+      expect(query.text.maybe('Content 1')).toBeNull();
     });
 
     it('does not change when controlled', async () => {
-      const user = userEvent.setup();
-      renderAccordion({ value: [] });
+      await renderAccordion({ value: [] });
 
-      await user.click(screen.getByRole('button', { name: 'Section 1' }));
+      await click(query.button('Section 1'));
 
-      expect(screen.queryByText('Content 1')).not.toBeInTheDocument();
+      expect(query.text.maybe('Content 1')).toBeNull();
     });
   });
 
   describe('ARIA attributes', () => {
-    it('trigger has aria-expanded=false when closed', () => {
-      renderAccordion();
-      const trigger = screen.getByRole('button', { name: 'Section 1' });
+    it('trigger has aria-expanded=false when closed', async () => {
+      await renderAccordion();
+      const trigger = query.button('Section 1');
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 
-    it('trigger has aria-expanded=true when open', () => {
-      renderAccordion({ defaultValue: ['item1'] });
-      const trigger = screen.getByRole('button', { name: 'Section 1' });
+    it('trigger has aria-expanded=true when open', async () => {
+      await renderAccordion({ defaultValue: ['item1'] });
+      const trigger = query.button('Section 1');
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('trigger has aria-controls linked to panel id', () => {
-      renderAccordion({ defaultValue: ['item1'] });
-      const trigger = screen.getByRole('button', { name: 'Section 1' });
+    it('trigger has aria-controls linked to panel id', async () => {
+      await renderAccordion({ defaultValue: ['item1'] });
+      const trigger = query.button('Section 1');
       const panel = document.querySelector('[data-testid="accordion-panel"]');
 
       expect(trigger).toHaveAttribute('aria-controls', panel?.getAttribute('id'));
     });
 
-    it('panel has aria-labelledby linked to trigger id', () => {
-      renderAccordion({ defaultValue: ['item1'] });
-      const trigger = screen.getByRole('button', { name: 'Section 1' });
+    it('panel has aria-labelledby linked to trigger id', async () => {
+      await renderAccordion({ defaultValue: ['item1'] });
+      const trigger = query.button('Section 1');
       const panel = document.querySelector('[data-testid="accordion-panel"]');
 
       expect(panel).toHaveAttribute('aria-labelledby', trigger.getAttribute('id'));
     });
 
-    it('keeps trigger/panel association intact when a custom id is passed to the trigger', () => {
-      render(
+    it('keeps trigger/panel association intact when a custom id is passed to the trigger', async () => {
+      await render(
         <Accordion.Root defaultValue={['item1']}>
           <Accordion.Item value='item1'>
             <Accordion.Header>
@@ -161,7 +158,7 @@ describe('Accordion', () => {
           </Accordion.Item>
         </Accordion.Root>,
       );
-      const trigger = screen.getByRole('button', { name: 'Section 1' });
+      const trigger = query.button('Section 1');
       const panel = document.querySelector('[data-testid="accordion-panel"]');
 
       // The wired ids are owned by the primitive: a consumer-supplied id must
@@ -170,38 +167,38 @@ describe('Accordion', () => {
       expect(trigger).toHaveAttribute('aria-controls', panel?.getAttribute('id'));
     });
 
-    it('panel has role=region', () => {
-      renderAccordion({ defaultValue: ['item1'] });
-      expect(screen.getByRole('region')).toBeInTheDocument();
+    it('panel has role=region', async () => {
+      await renderAccordion({ defaultValue: ['item1'] });
+      expect(query.region()).toBeInTheDocument();
     });
   });
 
   describe('animation lifecycle', () => {
-    it('panel is not in DOM when closed', () => {
-      renderAccordion();
+    it('panel is not in DOM when closed', async () => {
+      await renderAccordion();
       expect(document.querySelector('[data-testid="accordion-panel"]')).not.toBeInTheDocument();
     });
 
-    it('applies data-open on panel when open', () => {
-      renderAccordion({ defaultValue: ['item1'] });
+    it('applies data-open on panel when open', async () => {
+      await renderAccordion({ defaultValue: ['item1'] });
       const panel = document.querySelector('[data-testid="accordion-panel"]');
       expect(panel).toHaveAttribute('data-open', '');
     });
 
     it('does not apply starting-style on initially open panels', () => {
-      renderAccordion({ defaultValue: ['item1'] });
+      renderFirstFrame(accordion({ defaultValue: ['item1'] }));
       const panel = document.querySelector('[data-testid="accordion-panel"]');
       expect(panel).not.toHaveAttribute('data-starting-style');
     });
 
-    it('pins --cl-accordion-panel-height while the open animation is in progress', () => {
+    it('pins --cl-accordion-panel-height while the open animation is in progress', async () => {
       // Keep an animation pending so the idle reset (which clears the var) holds off.
       const original = (Element.prototype as { getAnimations?: unknown }).getAnimations;
       (Element.prototype as { getAnimations?: unknown }).getAnimations = () => [
         { finished: new Promise<void>(() => {}) },
       ];
       try {
-        renderAccordion({ defaultValue: ['item1'] });
+        await renderAccordion({ defaultValue: ['item1'] });
         const panel = document.querySelector('[data-testid="accordion-panel"]') as HTMLElement;
         expect(panel.getAttribute('style')).toContain('--cl-accordion-panel-height');
         expect(panel.getAttribute('style')).not.toContain('panel-width');
@@ -214,19 +211,19 @@ describe('Accordion', () => {
       }
     });
 
-    it('clears the pinned height once the panel settles open (flows at auto)', () => {
+    it('clears the pinned height once the panel settles open (flows at auto)', async () => {
       // With no running animations the panel drops the measured pixel height so it
       // flows naturally with its content.
-      renderAccordion({ defaultValue: ['item1'] });
+      await renderAccordion({ defaultValue: ['item1'] });
       const panel = document.querySelector('[data-testid="accordion-panel"]') as HTMLElement;
       expect(panel.getAttribute('style') ?? '').not.toContain('--cl-accordion-panel-height');
     });
   });
 
   describe('disabled', () => {
-    it('disables all items when disabled on root', () => {
-      renderAccordion({ disabled: true });
-      const triggers = screen.getAllByRole('button');
+    it('disables all items when disabled on root', async () => {
+      await renderAccordion({ disabled: true });
+      const triggers = query.button.all();
       triggers.forEach(trigger => {
         expect(trigger).toHaveAttribute('aria-disabled', 'true');
       });
@@ -234,18 +231,16 @@ describe('Accordion', () => {
 
     it('prevents toggle when disabled', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderAccordion({ disabled: true, onValueChange });
+      await renderAccordion({ disabled: true, onValueChange });
 
-      await user.click(screen.getByRole('button', { name: 'Section 1' }));
+      await click(query.button('Section 1'));
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
     it('disables individual item', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <Accordion.Root onValueChange={onValueChange}>
           <Accordion.Item
             value='item1'
@@ -265,15 +260,15 @@ describe('Accordion', () => {
         </Accordion.Root>,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Disabled' }));
+      await click(query.button('Disabled'));
       expect(onValueChange).not.toHaveBeenCalled();
 
-      await user.click(screen.getByRole('button', { name: 'Enabled' }));
+      await click(query.button('Enabled'));
       expect(onValueChange).toHaveBeenCalledWith(['item2']);
     });
 
-    it('applies data-disabled on item and trigger', () => {
-      render(
+    it('applies data-disabled on item and trigger', async () => {
+      await render(
         <Accordion.Root>
           <Accordion.Item
             value='item1'
@@ -297,8 +292,7 @@ describe('Accordion', () => {
 
   describe('keyboard navigation', () => {
     it('keeps a nested accordion separate from its parent', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Accordion.Root defaultValue={['outer1']}>
           <Accordion.Item value='outer1'>
             <Accordion.Header>
@@ -327,86 +321,79 @@ describe('Accordion', () => {
         </Accordion.Root>,
       );
 
-      screen.getByRole('button', { name: 'Outer 1' }).focus();
-      await user.keyboard('{ArrowDown}');
-      expect(screen.getByRole('button', { name: 'Outer 2' })).toHaveFocus();
+      await focus(query.button('Outer 1'));
+      await press.ArrowDown();
+      expect(query.button('Outer 2')).toHaveFocus();
 
-      screen.getByRole('button', { name: 'Inner 1' }).focus();
-      await user.keyboard('{ArrowDown}');
-      expect(screen.getByRole('button', { name: 'Inner 2' })).toHaveFocus();
-      await user.keyboard('{ArrowDown}');
-      expect(screen.getByRole('button', { name: 'Inner 1' })).toHaveFocus();
+      await focus(query.button('Inner 1'));
+      await press.ArrowDown();
+      expect(query.button('Inner 2')).toHaveFocus();
+      await press.ArrowDown();
+      expect(query.button('Inner 1')).toHaveFocus();
     });
 
     it('moves focus down with ArrowDown', async () => {
-      const user = userEvent.setup();
-      renderAccordion();
+      await renderAccordion();
 
-      const triggers = screen.getAllByRole('button');
+      const triggers = query.button.all();
       triggers[0].focus();
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
 
       expect(triggers[1]).toHaveFocus();
     });
 
     it('moves focus up with ArrowUp', async () => {
-      const user = userEvent.setup();
-      renderAccordion();
+      await renderAccordion();
 
-      const triggers = screen.getAllByRole('button');
+      const triggers = query.button.all();
       triggers[1].focus();
-      await user.keyboard('{ArrowUp}');
+      await press.ArrowUp();
 
       expect(triggers[0]).toHaveFocus();
     });
 
     it('toggles item with Enter', async () => {
-      const user = userEvent.setup();
-      renderAccordion();
+      await renderAccordion();
 
-      const trigger = screen.getByRole('button', { name: 'Section 1' });
+      const trigger = query.button('Section 1');
       trigger.focus();
-      await user.keyboard('{Enter}');
+      await press.Enter();
 
-      expect(screen.getByText('Content 1')).toBeInTheDocument();
+      expect(query.text('Content 1')).toBeInTheDocument();
     });
 
     it('toggles item with Space', async () => {
-      const user = userEvent.setup();
-      renderAccordion();
+      await renderAccordion();
 
-      const trigger = screen.getByRole('button', { name: 'Section 1' });
+      const trigger = query.button('Section 1');
       trigger.focus();
-      await user.keyboard(' ');
+      await press.Space();
 
-      expect(screen.getByText('Content 1')).toBeInTheDocument();
+      expect(query.text('Content 1')).toBeInTheDocument();
     });
 
     it('moves focus to first trigger with Home', async () => {
-      const user = userEvent.setup();
-      renderAccordion();
+      await renderAccordion();
 
-      const triggers = screen.getAllByRole('button');
+      const triggers = query.button.all();
       triggers[2].focus();
-      await user.keyboard('{Home}');
+      await press.Home();
 
       expect(triggers[0]).toHaveFocus();
     });
 
     it('moves focus to last trigger with End', async () => {
-      const user = userEvent.setup();
-      renderAccordion();
+      await renderAccordion();
 
-      const triggers = screen.getAllByRole('button');
+      const triggers = query.button.all();
       triggers[0].focus();
-      await user.keyboard('{End}');
+      await press.End();
 
       expect(triggers[2]).toHaveFocus();
     });
 
     it('Home skips disabled triggers', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Accordion.Root>
           <Accordion.Item
             value='item1'
@@ -432,16 +419,15 @@ describe('Accordion', () => {
         </Accordion.Root>,
       );
 
-      const section3 = screen.getByRole('button', { name: 'Section 3' });
+      const section3 = query.button('Section 3');
       section3.focus();
-      await user.keyboard('{Home}');
+      await press.Home();
 
-      expect(screen.getByRole('button', { name: 'Section 2' })).toHaveFocus();
+      expect(query.button('Section 2')).toHaveFocus();
     });
 
     it('End skips disabled triggers', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Accordion.Root>
           <Accordion.Item value='item1'>
             <Accordion.Header>
@@ -467,34 +453,34 @@ describe('Accordion', () => {
         </Accordion.Root>,
       );
 
-      const section1 = screen.getByRole('button', { name: 'Section 1' });
+      const section1 = query.button('Section 1');
       section1.focus();
-      await user.keyboard('{End}');
+      await press.End();
 
-      expect(screen.getByRole('button', { name: 'Section 2' })).toHaveFocus();
+      expect(query.button('Section 2')).toHaveFocus();
     });
   });
 
   describe('accessibility (axe)', () => {
     it('has no violations when collapsed', async () => {
-      const { container } = renderAccordion();
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderAccordion();
+      await expectAccessible(container);
     });
 
     it('has no violations when expanded', async () => {
-      const { container } = renderAccordion({ defaultValue: ['item1'] });
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderAccordion({ defaultValue: ['item1'] });
+      await expectAccessible(container);
     });
   });
 
-  it('forwards refs to the root, item, header and trigger', () => {
+  it('forwards refs to the root, item, header and trigger', async () => {
     const refs = {
       root: createRef<HTMLDivElement>(),
       item: createRef<HTMLDivElement>(),
       header: createRef<HTMLHeadingElement>(),
       trigger: createRef<HTMLButtonElement>(),
     };
-    render(
+    await render(
       <Accordion.Root
         ref={refs.root}
         data-testid='accordion-root'
@@ -513,12 +499,12 @@ describe('Accordion', () => {
     );
     expect(refs.root.current).toBe(screen.getByTestId('accordion-root'));
     expect(refs.item.current).toBe(screen.getByTestId('accordion-item'));
-    expect(refs.header.current).toBe(screen.getByRole('heading'));
-    expect(refs.trigger.current).toBe(screen.getByRole('button', { name: 'Section 1' }));
+    expect(refs.header.current).toBe(query.heading());
+    expect(refs.trigger.current).toBe(query.button('Section 1'));
   });
 
   it('leaves arrow keys inside a panel to the field that has focus', async () => {
-    render(
+    await render(
       <Accordion.Root defaultValue={['item1']}>
         <Accordion.Item value='item1'>
           <Accordion.Header>
@@ -536,9 +522,9 @@ describe('Accordion', () => {
         </Accordion.Item>
       </Accordion.Root>,
     );
-    const notes = screen.getByRole('textbox', { name: 'Notes' });
-    await userEvent.type(notes, 'a{Enter}b');
-    expect(fireEvent.keyDown(notes, { key: 'ArrowUp' })).toBe(true);
+    const notes = query.textbox('Notes');
+    await type('a\nb', notes);
+    expect(await dispatch.keyDown(notes, { key: 'ArrowUp' })).toBe(true);
     expect(notes).toHaveFocus();
   });
 });

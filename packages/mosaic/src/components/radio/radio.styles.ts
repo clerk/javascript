@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { colorVars, durationVars, radiusVars, space } from '../../tokens.stylex';
 import { radioInputMarker } from './radio.markers.stylex';
 
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing control hover border; no current color token has this value.
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
 
 export const styles = stylex.create({
@@ -70,28 +71,23 @@ export const styles = stylex.create({
     },
   },
   indicator: {
+    margin: 'auto',
     borderRadius: radiusVars['--cl-radius-full'],
+    insetBlock: 0,
+    insetInline: 0,
     backgroundColor: colorVars['--cl-color-brand-foreground'],
     display: {
       default: 'none',
       [stylex.when.siblingBefore(':checked', radioInputMarker)]: 'block',
     },
-    insetBlockStart: '50%',
-    insetInlineStart: '50%',
     pointerEvents: 'none',
     position: 'absolute',
-    transform: 'translate(-50%, -50%)',
   },
 });
 
 export const sizes = stylex.create({
-  sm: { height: space['3.5'], width: space['3.5'] },
-  md: { height: space['4'], width: space['4'] },
-});
-
-export const firstLine = stylex.create({
-  sm: { marginTop: `max(0px, calc((1lh - ${space['3.5']}) / 2))` },
-  md: { marginTop: `max(0px, calc((1lh - ${space['4']}) / 2))` },
+  sm: { '--_cl-icon-size': space['3.5'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
+  md: { '--_cl-icon-size': space['4'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
 });
 
 export const indicatorSizes = stylex.create({

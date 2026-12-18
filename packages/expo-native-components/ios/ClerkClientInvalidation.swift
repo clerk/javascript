@@ -90,7 +90,7 @@ enum ClerkClientSyncError: Error, LocalizedError {
   case notConfigured
 
   var errorDescription: String? {
-    "Clerk must be configured with configureNative before syncing client state."
+    "Clerk must be configured before syncing client state."
   }
 }
 

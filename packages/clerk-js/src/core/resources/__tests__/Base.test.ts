@@ -1,7 +1,10 @@
-import type { OrganizationJSON } from '@clerk/shared/types';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OrganizationJSON, SessionJSON, UserJSON } from '@clerk/shared/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BaseResource, Organization } from '../internal';
+import { createUser } from '@/test/core-fixtures';
+
+import { eventBus, events } from '../../events';
+import { BaseResource, Client, Organization } from '../internal';
 
 class TestResource extends BaseResource {
   constructor() {
@@ -114,6 +117,95 @@ describe('BaseResource', () => {
 
       expect(searchOf(request).get('_include_client')).toBeNull();
       expect(searchOf(request).get('limit')).toBe('5');
+    });
+  });
+
+  describe('client changed broadcast', () => {
+    const sessionJSON = (id: string, user: UserJSON, updatedAt = 1) =>
+      ({ object: 'session', id, status: 'active', user, created_at: 1, updated_at: updatedAt }) as SessionJSON;
+
+    const clientJSON = (sessions: SessionJSON[], updatedAt = 1) => ({
+      object: 'client',
+      id: 'client_1',
+      sessions,
+      sign_up: null,
+      sign_in: null,
+      last_active_session_id: sessions[0]?.id ?? null,
+      created_at: 1,
+      updated_at: updatedAt,
+    });
+
+    const user = (updatedAt: number, orgUpdatedAt = 1) =>
+      createUser({ updated_at: updatedAt, organization_memberships: [{ name: 'Org', updated_at: orgUpdatedAt }] });
+
+    let emitSpy: ReturnType<typeof vi.spyOn>;
+
+    const respondWith = (client: unknown, method: 'GET' | 'PATCH' = 'PATCH') => {
+      BaseResource.clerk = {
+        // @ts-expect-error - We're not about to mock the entire FapiClient
+        getFapiClient: () => ({
+          request: vi.fn().mockResolvedValue({ payload: { response: {}, client }, status: 200 }),
+        }),
+        __internal_setCountry: vi.fn(),
+        updateClient: vi.fn(),
+        get client() {
+          return Client.getOrCreateInstance();
+        },
+      };
+      return method === 'GET' ? new TestResource().reload() : new TestResource().mutate();
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(1);
+      Client.clearInstance();
+      Client.getOrCreateInstance().fromJSON(clientJSON([sessionJSON('sess_1', user(1))]) as any);
+      emitSpy = vi.spyOn(eventBus, 'emit');
+    });
+
+    afterEach(() => {
+      emitSpy.mockRestore();
+      vi.useRealTimers();
+      Client.clearInstance();
+    });
+
+    it('emits ClientChanged when a write moves the user updated_at', async () => {
+      await respondWith(clientJSON([sessionJSON('sess_1', user(2))]));
+
+      expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
+    });
+
+    it('emits ClientChanged when a write moves an organization updated_at', async () => {
+      await respondWith(clientJSON([sessionJSON('sess_1', user(1, 2))]));
+
+      expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
+    });
+
+    it('emits ClientChanged when a write moves a membership updated_at', async () => {
+      const roleChanged = user(1);
+      roleChanged.organization_memberships[0].updated_at = 2;
+
+      await respondWith(clientJSON([sessionJSON('sess_1', roleChanged)]));
+
+      expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
+    });
+
+    it('emits ClientChanged when a write adds a session', async () => {
+      await respondWith(clientJSON([sessionJSON('sess_1', user(1)), sessionJSON('sess_2', user(1))]));
+
+      expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
+    });
+
+    it('does not emit ClientChanged when a write leaves the updated_ats', async () => {
+      await respondWith(clientJSON([sessionJSON('sess_1', user(1), 5)], 5));
+
+      expect(emitSpy).not.toHaveBeenCalledWith(events.ClientChanged, null);
+    });
+
+    it('emits ClientChanged when reload() moves the user updated_at', async () => {
+      await respondWith(clientJSON([sessionJSON('sess_1', user(2))]), 'GET');
+
+      expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
     });
   });
 

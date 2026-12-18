@@ -74,7 +74,7 @@ export function UserProfileRenamePasskeyDialog({
               />
             </Field.Root>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
@@ -94,7 +94,7 @@ export function UserProfileRenamePasskeyDialog({
             >
               {m.save}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

@@ -12,16 +12,19 @@ import { fill } from '../../localization/messages';
 import { Button } from '../../primitives/button';
 import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
 import { useFormattedInput } from '../../primitives/hooks';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
+import { sizes as inputSizes, styles as inputStyles } from '../../styles/text-input.styles';
 import { styles as buttonStyles } from '../button/button.styles';
 import { Combobox } from '../combobox';
 import { Field } from '../field';
-import { useOptionalFieldContext } from '../field/field.context';
+import { FieldContext } from '../field/field.context';
 import { Icon } from '../icon';
-import { sizes as inputSizes, styles as inputStyles } from '../input/input.styles';
+import { InputContext } from '../input';
 import { InputGroup } from '../input-group';
 import { Popover } from '../popover';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
@@ -80,11 +83,13 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
     country: countryProp,
     defaultCountry,
     onCountryChange,
-    size = 'md',
+    size: sizeProp,
     countryTriggerLabel,
     countryPopupLabel,
     countrySearchLabel,
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     countrySearchPlaceholder = 'Search',
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
     noResultsMessage = 'No countries found',
     disabled: disabledProp,
     required: requiredProp,
@@ -103,7 +108,8 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
   },
   forwardedRef,
 ) {
-  const field = useOptionalFieldContext();
+  const { size = 'md' } = useContextProps({ size: sizeProp }, InputContext);
+  const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);
   const invalid = ariaInvalid === true || ariaInvalid === 'true';
@@ -268,7 +274,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                     stylex.props(reset.base, styles.countrySearchRow),
                   )}
                 >
-                  <span {...stylex.props(reset.base, styles.countrySearchIcon)}>
+                  <span {...stylex.props(reset.base, listItem.media, styles.countrySearchIcon)}>
                     <Icon glyph={MagnifyingGlass} />
                   </span>
                   <HeadlessCombobox.Input
@@ -281,6 +287,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                       stylex.props(
                         reset.base,
                         inputStyles.base,
+                        inputStyles.singleLine,
                         inputSizes.md,
                         inputStyles.ghost,
                         styles.countrySearchInput,
@@ -303,7 +310,6 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                       value={item.iso}
                       label={item.name}
                       {...themeProps('phone-input-country-item')}
-                      xstyle={styles.item}
                     >
                       <Combobox.Media
                         aria-hidden='true'

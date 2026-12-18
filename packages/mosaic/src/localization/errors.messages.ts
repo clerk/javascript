@@ -13,10 +13,13 @@ export const errorMessages: { readonly generic: string } & Readonly<Record<strin
     'Sign up unsuccessful due to failed bot validation. Please refresh the page to try again or reach out to support for more assistance.',
   connected_account_unavailable: 'This connected account is no longer available.',
   enterprise_connection_unavailable: 'This enterprise connection is no longer available.',
+  external_account_not_found: 'Account not found. Please sign up or try signing in to a different account.',
   form_new_password_matches_current: 'New password cannot be the same as the current password.',
   form_param_format_invalid__email_address: 'Email address must be a valid email address.',
   form_param_format_invalid__phone_number: 'Phone number must be in a valid international format.',
   form_param_value_invalid__role: 'This role cannot be assigned here.',
+  form_password_compromised__sign_in:
+    'Your password may be compromised. To protect your account, please continue with an alternative sign-in method. You will be required to reset your password after signing in.',
   form_password_incorrect: 'Password is incorrect.',
   form_password_incorrect__current_password: 'Your current password is incorrect.',
   form_password_length_too_short: 'Your password is too short. It must be at least 8 characters long.',
@@ -84,6 +87,7 @@ export const errorMessages: { readonly generic: string } & Readonly<Record<strin
   protect_check_unsupported_environment:
     "Verification isn't supported in this environment. Please continue in a standard browser or contact support.",
   role_unavailable: 'This role is no longer available.',
+  signup_rate_limit_exceeded: 'Too many requests. Please try again in a bit.',
   sso_bypass_member_not_found: 'No member of this organization has that email address.',
   sso_bypass_already_added: 'This member is already on the allow list.',
   sso_bypass_all_already_added: 'Everyone with that role is already on the allow list.',

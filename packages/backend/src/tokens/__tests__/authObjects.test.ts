@@ -1,6 +1,7 @@
 import type { AgentActClaim, JwtPayload } from '@clerk/shared/types';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import type { IdPOAuthAccessToken } from '../../api';
 import { createBackendApiClient } from '../../api/factory';
 import { createJwt, mockJwtPayload } from '../../fixtures';
 import { mockTokens, mockVerificationResults } from '../../fixtures/machine';
@@ -154,6 +155,16 @@ describe('signedInAuthObject', () => {
     const debug = authObject.debug();
 
     expect(debug.machineSecretKey).toBe('ak_test');
+  });
+
+  it('trims a jwtKey array in debug output', () => {
+    const mockAuthenticateContext = {
+      jwtKey: ['-----BEGIN PUBLIC KEY-----old', '-----BEGIN PUBLIC KEY-----new'],
+    } as unknown as AuthenticateContext;
+
+    const authObject = signedInAuthObject(mockAuthenticateContext, 'token', { sub: 'userId' } as unknown as JwtPayload);
+
+    expect(authObject.debug().jwtKey).toBe('-----BE');
   });
 
   describe('JWT v1', () => {
@@ -450,6 +461,25 @@ describe('authenticatedMachineObject', () => {
       expect(authObject.scopes).toEqual(['read:foo', 'write:bar']);
       expect(authObject.userId).toBe('user_2vYVtestTESTtestTESTtestTESTtest');
       expect(authObject.clientId).toBe('client_2VTWUzvGC5UhdJCNx6xG1D98edc');
+      expect(authObject.orgId).toBeNull();
+      expect(authObject.grantedOrgs).toBeNull();
+    });
+
+    it('exposes orgId and grantedOrgs from the verified token', () => {
+      const grantedOrgs = [
+        { id: 'org_1', name: 'Acme' },
+        { id: 'org_2', name: 'Globex' },
+      ];
+      const tokenWithOrgs = { ...verificationResult, orgId: 'org_1', grantedOrgs } as IdPOAuthAccessToken;
+      const authObject = authenticatedMachineObject('oauth_token', token, tokenWithOrgs, debugData);
+      expect(authObject.orgId).toBe('org_1');
+      expect(authObject.grantedOrgs).toEqual(grantedOrgs);
+    });
+
+    it('returns null orgId and grantedOrgs for an unauthenticated oauth_token object', () => {
+      const authObject = unauthenticatedMachineObject('oauth_token', debugData);
+      expect(authObject.orgId).toBeNull();
+      expect(authObject.grantedOrgs).toBeNull();
     });
   });
 

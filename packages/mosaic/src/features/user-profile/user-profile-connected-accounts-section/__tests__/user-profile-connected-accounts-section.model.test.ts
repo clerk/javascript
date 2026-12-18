@@ -194,13 +194,14 @@ describe('projectConnectedAccounts', () => {
   it('marks monochrome provider logos', () => {
     const projection = projectConnectedAccounts({
       user: userWith([]),
-      providers: social('oauth_github', 'oauth_google'),
+      providers: social('oauth_chatgpt', 'oauth_github', 'oauth_google'),
       socialEnabled: true,
       allowCreation: true,
     });
     expect(
       projection.status === 'ready' && projection.availableProviders.map(p => [p.id, Boolean(p.monochromeIcon)]),
     ).toEqual([
+      ['oauth_chatgpt', true],
       ['oauth_github', true],
       ['oauth_google', false],
     ]);

@@ -24,10 +24,6 @@ export default {
       text: "Use `role='alertdialog'` for a question the user must answer. It never closes on an outside press.",
     },
     { do: true, text: 'Pass `shouldCloseOnInteractOutside={false}` when an accidental press would throw work away.' },
-    {
-      do: false,
-      text: 'Build a confirm dialog by hand. Use `useConfirmController` with `Confirmation` or `Destructive`.',
-    },
   ],
   parts: {
     'Dialog.Root': {
@@ -69,6 +65,11 @@ export default {
           doc: '`card` for a `Card`, `profile` for a `Profile` at full height, `fullscreen` for a `Profile` filling the viewport.',
           default: "'card'",
         },
+        height: {
+          type: 'number | string',
+          doc: 'Card height in pixels or a CSS length, capped at the available space. Below 40rem wide, the card fills the available height. Card.Content scrolls between the header and actions.',
+          default: 'content height',
+        },
         compactPlacement: {
           type: "'sheet' | 'center'",
           doc: 'Under `40rem`, `sheet` anchors to the bottom edge and `center` keeps it centered. `card` only.',
@@ -105,7 +106,7 @@ export default {
 `,
     },
   ],
-  related: ['Card', 'useConfirmController', 'Drawer'],
+  related: ['Card', 'Drawer'],
   exports: {
     'Dialog.createDialogHandle': {
       description: 'Creates a handle that connects a `Dialog.Root` to triggers rendered outside it.',

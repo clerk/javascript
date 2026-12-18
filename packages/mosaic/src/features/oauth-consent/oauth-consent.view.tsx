@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { type ReactNode, useId } from 'react';
 
+import { Avatar } from '../../components/avatar';
 import { Badge } from '../../components/badge';
 import { Banner } from '../../components/banner';
 import { Button, SubmitButton } from '../../components/button';
@@ -9,6 +10,7 @@ import { Checkbox } from '../../components/checkbox';
 import { Dialog } from '../../components/dialog';
 import { EmptyState } from '../../components/empty-state';
 import { Field } from '../../components/field';
+import { Icon } from '../../components/icon';
 import { Input } from '../../components/input';
 import { Radio } from '../../components/radio';
 import { Reveal } from '../../components/reveal';
@@ -18,11 +20,14 @@ import { RowAvatar } from '../../components/switcher/switcher-avatar';
 import { Text } from '../../components/text';
 import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
+import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { fill, plural, rich, useLocale } from '../../localization';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { initials } from '../../utils/initials';
+import { knownOAuthClientLogo } from './known-clients';
 import { styles } from './oauth-consent.styles';
 import type {
   OAuthConsentClientIdentity,
@@ -33,6 +38,70 @@ import type {
   OAuthConsentScopeSelection,
   OAuthConsentViewProps,
 } from './oauth-consent.types';
+
+export type ConsentLogosProps = Pick<
+  OAuthConsentViewProps,
+  | 'oauthApplicationName'
+  | 'oauthApplicationLogoUrl'
+  | 'knownClient'
+  | 'applicationName'
+  | 'applicationLogomarkUrl'
+  | 'applicationLogoUrl'
+>;
+
+function getClientLogo({ oauthApplicationLogoUrl, knownClient }: ConsentLogosProps) {
+  if (oauthApplicationLogoUrl) {
+    return { src: oauthApplicationLogoUrl };
+  }
+  return knownClient ? { render: knownOAuthClientLogo(knownClient) } : undefined;
+}
+
+function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: ConsentLogosProps) {
+  if (applicationLogomarkUrl) {
+    return { src: applicationLogomarkUrl, contain: false };
+  }
+  return applicationLogoUrl ? { src: applicationLogoUrl, contain: true } : undefined;
+}
+
+export function ConsentLogos(props: ConsentLogosProps) {
+  const applicationLogo = getApplicationLogo(props);
+  const clientLogo = getClientLogo(props);
+  return (
+    <Card.Media xstyle={styles.logos}>
+      <Avatar.Root size='lg'>
+        {clientLogo ? (
+          <Avatar.Image
+            alt={props.oauthApplicationName}
+            {...clientLogo}
+          />
+        ) : null}
+        {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
+        <Avatar.Fallback
+          variant={clientLogo ? 'skeleton' : 'initials'}
+          aria-hidden
+        >
+          {initials(props.oauthApplicationName)}
+        </Avatar.Fallback>
+      </Avatar.Root>
+      {applicationLogo ? (
+        <Icon
+          glyph={ArrowLeftRight}
+          aria-hidden
+        />
+      ) : null}
+      {applicationLogo ? (
+        <Avatar.Root size='lg'>
+          <Avatar.Image
+            alt={props.applicationName}
+            src={applicationLogo.src}
+            xstyle={applicationLogo.contain && styles.logoContain}
+          />
+          <Avatar.Fallback aria-hidden />
+        </Avatar.Root>
+      ) : null}
+    </Card.Media>
+  );
+}
 
 export function OAuthConsentView(props: OAuthConsentViewProps) {
   const { messages: m, oauthApplicationName } = props;
@@ -57,6 +126,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
   return (
     <>
       <VisuallyHidden role='status'>{m.loaded}</VisuallyHidden>
+      <ConsentLogos {...props} />
       <Card.Header>
         <Card.Title>{fill(m.title, { oauthApplicationName, applicationName: props.applicationName })}</Card.Title>
         <Card.Description>
@@ -69,6 +139,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
       <Card.Content
         render={
           <Form
+            id={props.formId}
             method='post'
             action={props.actionUrl}
           />
@@ -138,49 +209,41 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
             value={postedOrganizationIds.join(' ')}
           />
         ) : null}
-        <div {...stylex.props(styles.actions)}>
-          <SubmitButton
-            name='consented'
-            value='false'
-            disabled={props.pendingAction === 'allow'}
-            isPending={props.pendingAction === 'deny'}
-            pendingLabel={m.denying}
-            onClick={props.onDeny}
-            variant='outline'
-            fullWidth
-          >
-            {m.deny}
-          </SubmitButton>
-          <SubmitButton
-            name='consented'
-            value='true'
-            disabled={props.pendingAction === 'deny' || exceedsOrganizationLimit || missingOrganization}
-            isPending={props.pendingAction === 'allow'}
-            pendingLabel={m.allowing}
-            onClick={props.onAllow}
-            fullWidth
-          >
-            {m.allow}
-          </SubmitButton>
-        </div>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-          xstyle={styles.centered}
+      </Card.Content>
+      <Card.Actions>
+        <SubmitButton
+          form={props.formId}
+          name='consented'
+          value='false'
+          disabled={props.pendingAction === 'allow'}
+          isPending={props.pendingAction === 'deny'}
+          pendingLabel={m.denying}
+          onClick={props.onDeny}
+          color='neutral'
+          variant='outline'
         >
+          {m.deny}
+        </SubmitButton>
+        <SubmitButton
+          form={props.formId}
+          name='consented'
+          value='true'
+          disabled={props.pendingAction === 'deny' || exceedsOrganizationLimit || missingOrganization}
+          isPending={props.pendingAction === 'allow'}
+          pendingLabel={m.allowing}
+          onClick={props.onAllow}
+        >
+          {m.allow}
+        </SubmitButton>
+      </Card.Actions>
+      <Card.Footer xstyle={styles.footer}>
+        <Text>
           {rich(m.redirectNotice, {
             values: { domain },
           })}
           {props.hasOfflineAccess ? ` ${m.offlineAccessNotice}` : null}
         </Text>
-      </Card.Content>
-      <Card.Footer xstyle={styles.centered}>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
-          {fill(m.signedInAs, { identifier: props.identifier })}
-        </Text>
+        <Text>{fill(m.signedInAs, { identifier: props.identifier })}</Text>
       </Card.Footer>
       <RedirectUrlDialog
         messages={m}
@@ -256,18 +319,13 @@ interface OrganizationFieldProps {
 function OrganizationField({ messages: m, organizations, selection, disabled }: OrganizationFieldProps) {
   if (!selection.multiple) {
     return (
-      <Field.Root disabled={disabled}>
-        <Field.Label>{m.organizationLabel}</Field.Label>
-        <Select.Root
-          items={organizations}
-          value={selection.organizationId}
-          alignItemWithTrigger={false}
-          onValueChange={selection.onOrganizationIdChange}
-        >
-          <Select.Trigger />
-          <OrganizationPopup organizations={organizations} />
-        </Select.Root>
-      </Field.Root>
+      <OrganizationSelect
+        label={m.organizationLabel}
+        organizations={organizations}
+        organizationId={selection.organizationId}
+        onOrganizationIdChange={selection.onOrganizationIdChange}
+        disabled={disabled}
+      />
     );
   }
   if (selection.access === undefined) {
@@ -293,6 +351,35 @@ function OrganizationField({ messages: m, organizations, selection, disabled }: 
       onOrganizationIdsChange={selection.onOrganizationIdsChange}
       disabled={disabled}
     />
+  );
+}
+
+export function OrganizationSelect({
+  label,
+  organizations,
+  organizationId,
+  onOrganizationIdChange,
+  disabled,
+}: {
+  label: string;
+  organizations: OAuthConsentOrganization[];
+  organizationId: string | null;
+  onOrganizationIdChange: (organizationId: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Field.Root disabled={disabled}>
+      <Field.Label>{label}</Field.Label>
+      <Select.Root
+        items={organizations}
+        value={organizationId}
+        alignItemWithTrigger={false}
+        onValueChange={onOrganizationIdChange}
+      >
+        <Select.Trigger />
+        <OrganizationPopup organizations={organizations} />
+      </Select.Root>
+    </Field.Root>
   );
 }
 
@@ -387,7 +474,6 @@ function OrganizationMultiSelect({
   selectAllLabel?: string;
 }) {
   const locale = useLocale();
-  const atLimit = limit !== undefined && organizationIds.length >= limit;
   const overLimit = limit !== undefined && organizationIds.length > limit;
   const summarize = (value: unknown[]) =>
     value.length === 1
@@ -404,6 +490,7 @@ function OrganizationMultiSelect({
         multiple
         items={organizations}
         value={[...organizationIds]}
+        maxSelected={limit}
         alignItemWithTrigger={false}
         onValueChange={onChange}
       >
@@ -416,7 +503,6 @@ function OrganizationMultiSelect({
         </Select.Trigger>
         <OrganizationPopup
           organizations={organizations}
-          isDisabled={value => atLimit && !organizationIds.includes(value)}
           selectAllLabel={selectAllLabel}
         />
       </Select.Root>
@@ -432,11 +518,9 @@ function OrganizationMultiSelect({
 
 function OrganizationPopup({
   organizations,
-  isDisabled,
   selectAllLabel,
 }: {
   organizations: OAuthConsentOrganization[];
-  isDisabled?: (value: string) => boolean;
   selectAllLabel?: string;
 }) {
   return (
@@ -452,14 +536,12 @@ function OrganizationPopup({
           key={organization.value}
           value={organization.value}
           label={organization.label}
-          disabled={isDisabled?.(organization.value)}
         >
           <Select.Media>
             <RowAvatar
               name={organization.label}
               imageUrl={organization.imageUrl}
               shape='square'
-              size='fit'
             />
           </Select.Media>
           <Select.Content>
@@ -514,13 +596,11 @@ function ClientIdentityBanner({
 }) {
   return identity.registration === 'dynamic' ? (
     <Banner.Root color='warning'>
-      <Banner.Description>{fill(m.clientIdentity.dynamic, { oauthApplicationName: name })}</Banner.Description>
+      <Banner.Label>{fill(m.clientIdentity.dynamic, { oauthApplicationName: name })}</Banner.Label>
     </Banner.Root>
   ) : (
     <Banner.Root color='neutral'>
-      <Banner.Description>
-        {fill(m.clientIdentity.metadataDocument, { metadataHost: identity.metadataHost })}
-      </Banner.Description>
+      <Banner.Label>{fill(m.clientIdentity.metadataDocument, { metadataHost: identity.metadataHost })}</Banner.Label>
     </Banner.Root>
   );
 }

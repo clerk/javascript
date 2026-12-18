@@ -4,13 +4,14 @@ import { useListItem } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useMenuContext } from './menu-context';
+import { useRequiredContext } from '../utils/context';
+import { MenuContext } from './menu-context';
 
 export type MenuTriggerProps = ComponentProps<'button'>;
 
 export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>(function MenuTrigger(props, ref) {
   const { render, ...otherProps } = props;
-  const { open, isNested, refs, getReferenceProps, parentContext } = useMenuContext();
+  const { open, isNested, refs, getReferenceProps, parentContext } = useRequiredContext(MenuContext, 'Menu.Root');
 
   const item = useListItem();
 
@@ -19,8 +20,7 @@ export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>
   let referenceProps: Record<string, unknown>;
 
   if (isNested && parentContext) {
-    // eslint-disable-next-line typescript/consistent-type-assertions -- The ref wrapper preserves the component signature at this polymorphic boundary.
-    referenceProps = getReferenceProps(parentContext.getItemProps() as React.HTMLProps<HTMLElement>);
+    referenceProps = getReferenceProps(parentContext.getItemProps());
   } else {
     referenceProps = getReferenceProps();
   }

@@ -48,12 +48,14 @@ A remote lease runs a standalone Release build with the JS embedded, so there is
 
 `VERIFY_LOCAL_BUILD=standalone` makes a local lease build a standalone Release app in the working tree, with the JS embedded. `up` and `run` then start no watch build and no Metro, and the build key covers the JS inputs. Every JS edit then changes the key, so the next `up` or `run` builds again, and that build stops this worktree's Metro and watch build if a dev client left them running. Without `VERIFY_NATIVE_CACHE` it rebuilds the app natively. Unset, or set to `dev-client`, a local lease gets the dev client.
 
+`VERIFY_PREBUILT_APP=<path>` gives a local lease an app that is already built, a `.app` on iOS or an `.apk` on Android. When `up` or `run` needs a build, it copies that app in as the build and builds nothing, and it does not check that the app was built from the working tree. It fails with `NOT_READY` when the path does not exist. The `Expo E2E` workflow builds the standalone app once for each platform and passes it to the `up` of each test job this way.
+
 `VERIFY_NATIVE_CACHE=<directory>` keeps the app of a standalone build in `<directory>/<platform>-<fingerprint>/`. The fingerprint covers what decides the native build:
 
 - That platform's native inputs, listed under [What forces a native rebuild](#what-forces-a-native-rebuild).
 - What `@expo/fingerprint`, which `expo` installs, reports for the installed fixture on that platform. That is the app config as Expo resolves it, the config plugin files of the workspace packages, and every native module that autolinking links.
 - The resolved version of every Expo and React Native package in the test app's `pnpm-lock.yaml`: `expo`, `expo-*`, `@expo/*`, `react-native`, `react-native-*`, `@react-native*/*`, and `hermes-*`.
-- The repository's `pnpm-lock.yaml`, when it differs from HEAD. It resolves the `@expo/config-plugins` that the config plugins of the workspace packages load.
+- The repository's `pnpm-lock.yaml`, when it differs from HEAD. It resolves the `expo` package, whose `expo/config-plugins` the config plugins of the workspace packages load.
 - The Xcode version on iOS.
 - `src/fixture.ts` and `src/native-build.ts`.
 

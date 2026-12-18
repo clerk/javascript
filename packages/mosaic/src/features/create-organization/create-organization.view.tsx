@@ -28,6 +28,10 @@ export interface CreateOrganizationStepsProps {
   onFinish: () => void;
   onCancel?: () => void;
   notice?: string;
+  /** The host still holds the create after the form has settled. */
+  isCreating?: boolean;
+  /** The host runs an action of its own, so the form accepts nothing. */
+  isDisabled?: boolean;
 }
 
 export interface CreateOrganizationViewProps extends CreateOrganizationStepsProps {
@@ -65,13 +69,23 @@ export function CreateOrganizationSteps(props: CreateOrganizationStepsProps) {
   );
 }
 
-function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: CreateOrganizationStepsProps) {
+function CreateStep({
+  form,
+  slugEnabled,
+  onNameChange,
+  onCancel,
+  notice,
+  isCreating = false,
+  isDisabled = false,
+}: CreateOrganizationStepsProps) {
   const m = useMessages('createOrganization');
   const { ref: nameRef, onChange: _onChange, ...nameControl } = form.register('name');
   const autoFocus = useFlowAutoFocus();
   const nameInput = useMergeRefs([nameRef, autoFocus]);
   const slugControl = form.register('slug');
   const slugFeedback = form.fields.slug.feedback;
+  const isPending = form.isSubmitting || isCreating;
+  const isLocked = isPending || isDisabled;
 
   return (
     <>
@@ -88,7 +102,7 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
         render={
           <Form
             id={form.id}
-            onSubmit={form.handleSubmit}
+            onSubmit={isLocked ? event => event.preventDefault() : form.handleSubmit}
           />
         }
       >
@@ -100,12 +114,12 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
         <LogoField
           name={form.values.name}
           logo={form.values.logo}
-          disabled={form.isSubmitting}
+          disabled={isLocked}
           onChange={logo => form.setValue('logo', logo)}
         />
         <Field.Root
           required
-          disabled={form.isSubmitting}
+          disabled={isLocked}
           focusableWhenDisabled
           invalid={form.fields.name.feedback?.type === 'error'}
         >
@@ -122,7 +136,7 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
         {slugEnabled ? (
           <Field.Root
             required
-            disabled={form.isSubmitting}
+            disabled={isLocked}
             invalid={slugFeedback?.type === 'error'}
           >
             <Field.Label>{m.create.slugLabel}</Field.Label>
@@ -135,12 +149,12 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
           </Field.Root>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             variant='outline'
             color='neutral'
-            disabled={form.isSubmitting}
+            disabled={isLocked}
             onClick={onCancel}
           >
             {m.create.cancel}
@@ -148,13 +162,13 @@ function CreateStep({ form, slugEnabled, onNameChange, onCancel, notice }: Creat
         ) : null}
         <SubmitButton
           form={form.id}
-          isPending={form.isSubmitting}
-          disabled={!form.canSubmit}
+          isPending={isPending}
+          disabled={!form.canSubmit || (isDisabled && !isPending)}
           focusableWhenDisabled
         >
           {m.create.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -246,7 +260,7 @@ function InviteStep({ invite, onFinish }: CreateOrganizationStepsProps) {
           invite={invite}
         />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           variant='outline'
           color='neutral'
@@ -263,7 +277,7 @@ function InviteStep({ invite, onFinish }: CreateOrganizationStepsProps) {
         >
           {m.invite.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -278,14 +292,14 @@ function SentStep({ onFinish }: CreateOrganizationStepsProps) {
         <Card.Title>{m.sent.title}</Card.Title>
         <Card.Description>{m.sent.description}</Card.Description>
       </Card.Header>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           ref={finishButton}
           onClick={onFinish}
         >
           {m.sent.finish}
         </Button>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

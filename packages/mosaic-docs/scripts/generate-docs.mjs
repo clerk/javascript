@@ -1,5 +1,5 @@
-import { globSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, relative } from 'node:path';
+import { existsSync, globSync, mkdirSync, readFileSync, realpathSync, watch, writeFileSync } from 'node:fs';
+import { basename, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DOC_PATH = /^src\/(?:(components|primitives)\/[a-z0-9-]+\/([a-z0-9-]+)|(hooks)\/(use-[a-z0-9-]+))\.doc\.ts$/;
@@ -53,6 +53,18 @@ export function renderModule(dir, entries) {
   ].join('\n');
 }
 
+export function renderGuides(paths) {
+  const slugs = paths.map(path => basename(toPosix(path), '.mdx')).sort();
+  return [
+    ...slugs.map((slug, index) => `import * as guide${index} from '@/content/${slug}.mdx';`),
+    '',
+    'export const guideModules = [',
+    ...slugs.flatMap((slug, index) => ['  {', `    slug: '${slug}',`, `    content: guide${index},`, '  },']),
+    '];',
+    '',
+  ].join('\n');
+}
+
 function toPosix(path) {
   return path.replaceAll('\\', '/');
 }
@@ -63,5 +75,19 @@ if (import.meta.main) {
   const entries = toEntries(globSync('src/{components,primitives,hooks}/**/*.doc.ts', { cwd: mosaicDir }));
   mkdirSync(dirname(outFile), { recursive: true });
   writeFileSync(outFile, renderModule(relative(dirname(outFile), mosaicDir), entries));
-  console.log(`Generated ${entries.length} docs`);
+  console.log(`Generated ${entries.length} docs and ${writeGuides()} guides`);
+}
+
+export function watchGuides() {
+  watch(fileURLToPath(new URL('../src/content', import.meta.url)), writeGuides);
+}
+
+function writeGuides() {
+  const guides = globSync('src/content/*.mdx', { cwd: fileURLToPath(new URL('..', import.meta.url)) });
+  const outFile = fileURLToPath(new URL('../src/generated/guides.ts', import.meta.url));
+  const source = renderGuides(guides);
+  if (!existsSync(outFile) || readFileSync(outFile, 'utf8') !== source) {
+    writeFileSync(outFile, source);
+  }
+  return guides.length;
 }

@@ -237,7 +237,7 @@ function DialogHarness() {
                       </fieldset>
                       {errorMessage ? <p className='mt-3 text-sm text-red-600'>{errorMessage}</p> : null}
                     </Card.Content>
-                    <Card.Footer>
+                    <Card.Actions>
                       <Button
                         color='negative'
                         onClick={continueDelete}
@@ -245,7 +245,7 @@ function DialogHarness() {
                       >
                         Continue
                       </Button>
-                    </Card.Footer>
+                    </Card.Actions>
                   </Flow.Step>
                   <Flow.Step ids={['verify']}>
                     <Reverification controller={reverification} />

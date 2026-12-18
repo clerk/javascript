@@ -97,7 +97,7 @@ function ListStep({
         />
       </Card.Content>
       {onCreateOrganization ? (
-        <Card.Footer>
+        <Card.Actions>
           <Button
             ref={createButton}
             variant='outline'
@@ -109,7 +109,7 @@ function ListStep({
             <Icon glyph={Plus} />
             {m.createOrganization}
           </Button>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
     </>
   );
@@ -322,7 +322,6 @@ function SelectRow({ name, imageUrl, shape, busy, disabled, onSelect }: SelectRo
           name={name}
           imageUrl={imageUrl}
           shape={shape}
-          size='fit'
         />
       </Item.Media>
       <Item.Content>
@@ -361,7 +360,6 @@ function OfferRow({ name, imageUrl, actionLabel, note, busy, disabled, onAccept 
           name={name}
           imageUrl={imageUrl}
           shape='square'
-          size='fit'
         />
       </Item.Media>
       <Item.Content>

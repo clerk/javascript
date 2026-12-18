@@ -41,5 +41,5 @@ export default {
       doc: 'Returns the element to focus after a removal and forgets it, or `null` when nothing was removed.',
     },
   },
-  related: ['useConfirmController', 'usePendingAction'],
+  related: ['usePendingAction'],
 } satisfies HookDoc<Parameters<typeof useListRemovalFocus>[0], ReturnType<typeof useListRemovalFocus>>;

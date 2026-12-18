@@ -1,15 +1,17 @@
 import { ClerkRuntimeError } from '@clerk/shared/error';
 import { useClerk, useOrganizationList, useUser } from '@clerk/shared/react';
-import type { CreateOrganizationProps, OrganizationResource } from '@clerk/shared/types';
+import type { OrganizationResource, SetActiveNavigate } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { save } from '../../utils/errors';
+import type { Landing } from '../../utils/redirect';
 import { rejectedEmailAddresses } from '../organization-profile/organization-profile-members-panel/organization-profile-invite-members.model';
 import { resolveAfterUrl } from '../switcher/switcher.model';
 import type {
   CreatedOrganization,
   CreateOrganizationInviteInput,
+  CreateOrganizationProps,
   CreateOrganizationValues,
 } from './create-organization.types';
 
@@ -30,13 +32,18 @@ export type CreateOrganizationModel =
       onComplete: (organizationId: string) => Promise<void>;
     };
 
-export function useCreateOrganizationModel(options: CreateOrganizationModelOptions = {}): CreateOrganizationModel {
+export function useCreateOrganizationModel(
+  options: CreateOrganizationModelOptions & {
+    enabled?: boolean;
+    navigate?: (...args: Parameters<SetActiveNavigate>) => Promise<Landing>;
+  } = {},
+): CreateOrganizationModel {
   const { isLoaded: isUserLoaded, user } = useUser();
   const {
     isLoaded: isListLoaded,
     createOrganization,
     userMemberships,
-  } = useOrganizationList({ userMemberships: { infinite: true } });
+  } = useOrganizationList(options.enabled === false ? undefined : { userMemberships: { infinite: true } });
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
@@ -78,12 +85,23 @@ export function useCreateOrganizationModel(options: CreateOrganizationModelOptio
     renderBranding: environment.displayConfig.branded,
     onCreate: async ({ name, slug, logo }) => {
       let organization: OrganizationResource | undefined;
+      let landing: Landing | undefined;
+      const { navigate } = options;
       await save(async () => {
         organization = await createOrganization({ name, ...(slugEnabled ? { slug } : {}) });
         if (logo) {
           await organization.setLogo({ file: logo });
         }
-        await clerk.setActive({ organization });
+        await clerk.setActive({
+          organization,
+          ...(navigate
+            ? {
+                navigate: async params => {
+                  landing = await navigate(params);
+                },
+              }
+            : {}),
+        });
       }, ['name', 'slug']);
       void userMemberships.revalidate?.();
       if (!organization) {
@@ -92,6 +110,7 @@ export function useCreateOrganizationModel(options: CreateOrganizationModelOptio
       return {
         organizationId: organization.id,
         skipInvitations: options.skipInvitationScreen ?? organization.maxAllowedMemberships === 1,
+        landing,
       };
     },
     onInvite: (organizationId, { emailAddresses, role, onRejected }) =>

@@ -59,6 +59,7 @@ export const styles = stylex.create({
     fontSize: typeScaleVars['--cl-text-sm-size'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
     opacity: { default: 1, ':is([data-disabled])': 0.5 },
+    minWidth: 0,
     paddingBottom: space['3'],
     paddingTop: space['2.5'],
   },

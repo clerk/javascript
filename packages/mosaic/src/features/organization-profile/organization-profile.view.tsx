@@ -30,7 +30,7 @@ export const OrganizationProfileView = React.forwardRef<HTMLDivElement, Organiza
       <ProfilePagesView
         ref={ref}
         label={label ?? m.label}
-        groups={[{ pages: list }]}
+        groups={[{ id: 'organization', pages: list }]}
         {...rest}
       />
     );
@@ -50,8 +50,10 @@ export function organizationProfilePageList(
           icon: entry.custom.icon,
           content: (
             <Panel.Root>
-              <Panel.Title>{entry.custom.label}</Panel.Title>
-              {entry.custom.content}
+              <Panel.Body>
+                <Panel.Title>{entry.custom.label}</Panel.Title>
+                {entry.custom.content}
+              </Panel.Body>
             </Panel.Root>
           ),
         }

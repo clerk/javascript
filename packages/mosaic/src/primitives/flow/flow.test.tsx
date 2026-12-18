@@ -3,6 +3,7 @@ import React, { createRef } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { query } from '../../__tests__/testing';
 import { Flow } from './index';
 
 function AutoFocusInput(props: React.ComponentProps<'input'>) {
@@ -219,7 +220,7 @@ describe('Flow', () => {
 
   it('throws when a step is rendered outside the root', () => {
     expect(() => render(<Flow.Step ids={['password']}>Password</Flow.Step>)).toThrow(
-      'Flow compound components must be used within <Flow.Root>',
+      'Must be rendered inside <Flow.Root>.',
     );
   });
 
@@ -353,30 +354,20 @@ describe('Flow', () => {
     it('leaves focus alone when it is outside the flow', () => {
       const { rerender } = render(
         <>
-          <button
-            type='button'
-            data-testid='outside'
-          >
-            Outside
-          </button>
+          <button type='button'>Outside</button>
           <TestFlow value='password' />
         </>,
       );
-      screen.getByTestId('outside').focus();
+      query.button('Outside').focus();
 
       rerender(
         <>
-          <button
-            type='button'
-            data-testid='outside'
-          >
-            Outside
-          </button>
+          <button type='button'>Outside</button>
           <TestFlow value='otp' />
         </>,
       );
 
-      expect(screen.getByTestId('outside')).toHaveFocus();
+      expect(query.button('Outside')).toHaveFocus();
       expect(screen.getByTestId('otp-input')).not.toHaveFocus();
     });
 

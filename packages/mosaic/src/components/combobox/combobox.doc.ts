@@ -99,11 +99,16 @@ export default {
         'The search `input`, rendered as `Input`. Inside an input group it is `ghost` and takes the group size.',
       slot: 'cl-combobox-input',
       props: {
-        size: { type: 'ComboboxSize', doc: '`sm`, `md` or `lg`. Ignored inside an input group.', default: "'md'" },
+        size: {
+          type: 'ComboboxSize',
+          doc: '`sm`, `md` or `lg`.',
+          default:
+            "From `InputContext`, where an `InputGroup` sets its own size and a relaxed `Card` sets `'lg'`, else `'md'`",
+        },
         variant: {
           type: 'InputVariant',
           doc: 'The `Input` variant.',
-          default: '`ghost` in an input group, else `default`',
+          default: 'From `InputContext`, where an `InputGroup` sets `ghost`, else `default`',
         },
       },
     },
@@ -146,7 +151,8 @@ export default {
       },
     },
     'Combobox.Media': {
-      description: 'A square leading column for an icon, flag or avatar, as a `span`.',
+      description:
+        'A square leading column for an icon, flag or avatar, as a `span`. `Avatar.Root` fills the box by default.',
       slot: 'cl-combobox-item-media',
     },
     'Combobox.Label': {

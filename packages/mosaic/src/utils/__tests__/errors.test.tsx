@@ -3,12 +3,12 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { isLocalizableError, MosaicLocalizationProvider, resolveLocalization, useErrorText } from '../../localization';
+import { isLocalizableError, MosaicLocalizationContext, resolveLocalization, useErrorText } from '../../localization';
 import { save, SaveError, toFormError, toLocalizableError, toLocalizableErrors, UNEXPECTED_ERROR } from '../errors';
 
 function errorText() {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MosaicLocalizationProvider value={resolveLocalization({})}>{children}</MosaicLocalizationProvider>
+    <MosaicLocalizationContext.Provider value={resolveLocalization({})}>{children}</MosaicLocalizationContext.Provider>
   );
   return renderHook(() => useErrorText(), { wrapper }).result.current;
 }

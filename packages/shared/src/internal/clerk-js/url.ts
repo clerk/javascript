@@ -181,6 +181,9 @@ export function stripOrigin(url: URL | string): string {
   }
 
   url = toURL(url);
+  if (url.origin === 'null') {
+    return url.href;
+  }
   return url.href.replace(url.origin, '');
 }
 

@@ -98,7 +98,7 @@ The repo ships configuration for AI coding agents, picked up automatically from 
 
 - [`AGENTS.md`](../AGENTS.md) holds the hard rules (package manager, changesets, commit conventions, backwards compatibility) and is read by most agents.
 - Claude Code also loads the `clerk-monorepo` skill from [`.claude/skills/`](../.claude/skills/README.md). It activates on its own for monorepo questions, or explicitly via `/clerk-monorepo`. The README in that directory explains how skills work and how to maintain them.
-- Cursor reads the rules in `.cursor/rules/`.
+- Cursor reads `AGENTS.md`.
 
 ### Documenting your changes
 
@@ -192,7 +192,7 @@ For a comprehensive guide on **authoring** JSDoc/Typedoc comments, see [this gui
 
 To review your changes locally, you can run `pnpm run typedoc:generate` to generate the docs. Afterwards, you can inspect the MDX files inside `.typedoc/docs`. But if you want to preview how the Typedoc output will look in Clerk Docs, there's a few things you need to do first:
 
-Create a PR that includes your changes to any Typedoc comments. Once the PR has been merged and a release is published, the release workflow automatically opens a PR in Clerk's docs repository with the Typedoc changes.
+Create a PR with your Typedoc comment changes. After it merges into `clerk/javascript` `main`, the next stable release starts a sync that opens or updates the rolling Typedoc PR in Clerk's internal monorepo. To sync before the next release, run the [Generate Typedocs](https://github.com/clerk/clerk/actions/workflows/docs-typedoc.yml) workflow manually (requires write access to `clerk/clerk`).
 
 Typedoc output is embedded in `clerk-docs` files with the `<Typedoc />` component. For example, if you updated Typedoc comments for the `useAuth()` hook in `clerk/javascript`, you'll need to make sure that in `clerk-docs`, in the `/hooks/use-auth.mdx` file, there's a `<Typedoc />` component linked to the `./clerk-typedoc/react/use-auth.mdx` file, like:
 
@@ -202,7 +202,7 @@ Typedoc output is embedded in `clerk-docs` files with the `<Typedoc />` componen
 
 Read more about this in the [`clerk-docs` CONTRIBUTING.md](https://github.com/clerk/clerk-docs/blob/main/contributing/CONTRIBUTING.md#typedoc-).
 
-Then, to preview how the `<Typedoc />` component renders, that docs PR will have a Vercel preview. Or to get local previews set up, see the [section in `clerk/clerk` about setting up local docs](https://github.com/clerk/clerk?tab=readme-ov-file#5-optional-set-up-local-docs).
+The rolling Typedoc PR has a Vercel preview where you can see how the `<Typedoc />` component renders. To preview locally instead, [set up local Typedoc docs](https://github.com/clerk/clerk?tab=readme-ov-file#5-optional-set-up-local-typedoc-docs).
 
 ### Experimental and internal APIs
 
@@ -222,7 +222,7 @@ In some cases, we might need to add new methods to our publicly exposed APIs tha
 
 ### Bundle size checks
 
-CI runs [bundlewatch](https://github.com/bundlewatch/bundlewatch) against `@clerk/clerk-js` and `@clerk/ui`. It fails when a built file grows past its `maxSize` in the package's `bundlewatch.config.json`. This can happen on a PR that was previously green, for example after rebasing on `main` brings in other size increases.
+CI runs [bundlewatch](https://github.com/bundlewatch/bundlewatch) against `@clerk/clerk-js`, `@clerk/ui`, and `@clerk/mosaic`. It fails when a built file grows past its `maxSize` in the package's `bundlewatch.config.json`. This can happen on a PR that was previously green, for example after rebasing on `main` brings in other size increases.
 
 The check exists so that size growth is acknowledged, not to block it. If the growth is expected, raise the limits:
 
@@ -231,7 +231,11 @@ pnpm turbo build --filter=@clerk/clerk-js
 pnpm --filter @clerk/clerk-js bundlewatch:fix
 ```
 
-Use `@clerk/ui` in place of `@clerk/clerk-js` for the UI package. The script measures the files in `dist/`, so build first. It sets each failing file's `maxSize` to its current size plus 1KB, rounded up to the nearest KB, and prints the diff. Commit the updated `bundlewatch.config.json` and mention the bump in your PR description.
+Use `@clerk/ui` or `@clerk/mosaic` in place of `@clerk/clerk-js` for the other packages. The command runs BundleWatch's `update-max-sizes --write --headroom 1KB` against the files already in `dist/`, so build first. It raises only exceeded limits to fit the largest matching file plus 1KB, rounded up to the next KB, and prints the diff. It runs locally without contacting GitHub or the BundleWatch service. Commit the updated `bundlewatch.config.json` and mention the bump in your PR description.
+
+To preview proposed limits without writing them, run `pnpm --filter @clerk/clerk-js exec bundlewatch update-max-sizes --headroom 1KB --config bundlewatch.config.json`.
+
+These checks use `compare: false` because CI runs on pull requests and merge queues without saving a baseline on `main`. Each package has its own status prefix (`clerk-js`, `ui`, or `mosaic`). The Bundle size job enforces the limits through its exit code and uses the `BUNDLEWATCH_GITHUB_TOKEN` secret to report results. Turbo can reuse successful checks when their inputs are unchanged; failed checks are not cached.
 
 If the growth is larger than your change explains, investigate before bumping.
 

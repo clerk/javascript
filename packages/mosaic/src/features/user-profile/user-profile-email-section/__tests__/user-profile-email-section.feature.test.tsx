@@ -25,7 +25,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { UserProfileProvider } from '../../user-profile.provider';
+import { InRoutingScope } from '../../../../__tests__/feature/routing';
 import { UserProfileEmailSection } from '../user-profile-email-section';
 
 const VERIFIED = fapiVerification('email_code', { status: 'verified' });
@@ -215,21 +215,26 @@ describe('the user profile email section', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('points the emailed link at the user profile on the host origin', async () => {
+  it('points the emailed link back at the profile it was sent from', async () => {
     const pending = fapiEmailAddress({ id: 'idn_pending', email_address: 'pending@example.com' });
-    const { actor } = await renderSection(signedInWithEmails([PRIMARY, pending], verifiesByLink));
+    serveFapi(signedInWithEmails([PRIMARY, pending], verifiesByLink));
+    await renderWithClerk(
+      <InRoutingScope path='/modal/user'>
+        <UserProfileEmailSection />
+      </InRoutingScope>,
+    );
+    const actor = userEvent.setup();
     const prepare = holdRequests('post', '/v1/me/email_addresses/:id/prepare_verification');
 
     await manageEmail(actor, 'pending@example.com', 'Verify');
 
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
-    const [request] = prepare.requests;
-    if (!request) {
-      throw new Error('expected a prepare_verification request');
-    }
-    const body = new URLSearchParams(await request.text());
+    const body = new URLSearchParams(await prepare.requests[0]?.text());
     expect(body.get('strategy')).toBe('email_link');
-    expect(body.get('redirect_url')).toBe(new URL('/user-profile#/verify', window.location.origin).href);
+    const returned = new URL(body.get('redirect_url') || '');
+    expect(returned.origin + returned.pathname).toBe(window.location.origin + window.location.pathname);
+    expect(returned.searchParams.get('l.modal.user')).toBe('');
+    expect(returned.searchParams.get('__clerk_mosaic_user_profile')).toBe('verify');
 
     prepare.release();
   });
@@ -270,7 +275,7 @@ describe('the user profile email section', () => {
     await waitFor(() => expect(windowNavigate).toHaveBeenCalledWith(new URL('https://idp.acme.co/sso')));
   });
 
-  it('returns to the profile modal after verifying through the identity provider', async () => {
+  it('returns to the account page of the profile it is in after verifying through the identity provider', async () => {
     const sso = fapiEmailAddress({
       id: 'idn_sso',
       email_address: 'alice@acme.co',
@@ -278,9 +283,9 @@ describe('the user profile email section', () => {
     });
     serveFapi(signedInWithEmails([PRIMARY, sso]));
     await renderWithClerk(
-      <UserProfileProvider mode='modal'>
+      <InRoutingScope path='/modal/user'>
         <UserProfileEmailSection />
-      </UserProfileProvider>,
+      </InRoutingScope>,
     );
     const actor = userEvent.setup();
     const prepare = holdRequests('post', '/v1/me/email_addresses/:id/prepare_verification');
@@ -292,8 +297,7 @@ describe('the user profile email section', () => {
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
     const body = new URLSearchParams(await prepare.requests[0]?.text());
     const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get('__clerk_mosaic_modal')).toBe('user-profile/account');
-    expect(params.has('__clerk_modal_state')).toBe(false);
+    expect(params.get('l.modal.user')).toBe('');
     prepare.fail();
   });
 

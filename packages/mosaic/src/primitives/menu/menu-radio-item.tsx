@@ -2,7 +2,8 @@
 
 import React from 'react';
 
-import { MenuRadioItemContext, useMenuRadioGroupContext } from './menu-checkable-context';
+import { useRequiredContext } from '../utils/context';
+import { MenuRadioGroupContext, MenuRadioItemContext } from './menu-checkable-context';
 import { MenuItem, type MenuItemProps } from './menu-item';
 
 export interface MenuRadioItemProps extends MenuItemProps {
@@ -12,7 +13,7 @@ export interface MenuRadioItemProps extends MenuItemProps {
 export const MenuRadioItem = React.forwardRef<HTMLButtonElement, MenuRadioItemProps>(
   function MenuRadioItem(props, ref) {
     const { value, closeOnClick = false, disabled: disabledProp = false, onClick, ...otherProps } = props;
-    const group = useMenuRadioGroupContext();
+    const group = useRequiredContext(MenuRadioGroupContext, 'Menu.RadioGroup');
     const checked = group.value === value;
     const disabled = group.disabled || disabledProp;
     const state = React.useMemo(() => ({ checked, disabled }), [checked, disabled]);

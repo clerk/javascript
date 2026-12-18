@@ -1860,6 +1860,8 @@ export const viVN: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1980,6 +1982,8 @@ export const viVN: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2111,6 +2115,7 @@ export const viVN: LocalizationResource = {
           'Thiết lập một phương thức đăng nhập mới trong ứng dụng xác thực của bạn và nhập Khóa được cung cấp bên dưới.',
         inputLabel__unableToScan1:
           'Đảm bảo rằng Mã dựa trên thời gian hoặc Mã một lần đã được bật, sau đó hoàn tất việc liên kết tài khoản của bạn.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Tiếp tục',
@@ -2210,7 +2215,7 @@ export const viVN: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Mật khẩu không đúng. Bạn còn 1 lần thử.',
     password_confirmation_attempts_remaining: 'Mật khẩu không đúng. Bạn còn {{remainingAttempts}} lần thử.',
     password_confirmation_session_ended:
-      'Phiên của bạn đã kết thúc vì bạn đã đạt đến giới hạn số lần xác nhận mật khẩu. Hãy đăng nhập lại để tiếp tục.',
+      'Phiên của bạn đã kết thúc vì bạn đã đạt đến giới hạn số lần xác nhận mật khẩu. Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ để mở khóa.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2229,6 +2234,7 @@ export const viVN: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Không tìm thấy phần mở rộng Web3 Wallet. Vui lòng cài đặt một phần mở rộng để tiếp tục.',
     web3_signature_request_rejected: 'Bạn đã từ chối yêu cầu ký. Vui lòng thử lại để tiếp tục.',
     web3_solana_signature_generation_failed: 'Đã xảy ra lỗi khi tạo chữ ký. Vui lòng thử lại để tiếp tục.',
@@ -2405,6 +2411,10 @@ export const viVN: LocalizationResource = {
         successMessage: 'Email {{identifier}} đã được thêm vào tài khoản của bạn.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Để xác thực địa chỉ email này, hãy mở liên kết trên thiết bị và trình duyệt mà bạn đã dùng để yêu cầu liên kết',
+        },
         formHint: 'Một email chứa liên kết xác thực sẽ được gửi đến địa chỉ email này.',
         formSubtitle: 'Nhấp vào liên kết xác thực trong email được gửi đến {{identifier}}',
         formTitle: 'Liên kết xác thực',
@@ -2466,6 +2476,7 @@ export const viVN: LocalizationResource = {
           'Đảm bảo mã thời gian hoặc mã một lần đã được bật, sau đó hoàn thành việc kết nối tài khoản của bạn.',
         inputLabel__unableToScan2:
           'Ngoài ra, nếu ứng dụng xác thực của bạn hỗ trợ TOTP URIs, bạn cũng có thể sao chép URI đầy đủ.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Mã xác thực từ ứng dụng xác thực này sẽ không còn được yêu cầu khi đăng nhập.',

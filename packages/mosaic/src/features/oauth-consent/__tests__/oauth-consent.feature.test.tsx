@@ -229,6 +229,134 @@ describe('OAuthConsent', () => {
     });
   });
 
+  describe('logos', () => {
+    const OAUTH_LOGO = `${PIXEL}#oauth`;
+    const APP_LOGO = `${PIXEL}#app`;
+    const APP_LOGOMARK = `${PIXEL}#logomark`;
+    const withLogos = (oauthLogo: string, appLogo: string) =>
+      signedIn({
+        oauthConsent: consent({ oauth_application_logo_url: oauthLogo }),
+        environment: fapiEnvironment({ display_config: { logo_image_url: appLogo } }),
+      });
+    const arrow = (container: HTMLElement) => container.querySelector('.cl-card-media .cl-icon');
+    it('shows the OAuth application logo and the application logo with an arrow between them', async () => {
+      visitOAuthConsent();
+      const { container } = await renderOAuthConsent(withLogos(OAUTH_LOGO, APP_LOGO));
+
+      await ready();
+      expect(await screen.findByRole('img', { name: 'Linear' })).toHaveAttribute('src', OAUTH_LOGO);
+      expect(await screen.findByRole('img', { name: 'Acme' })).toHaveAttribute('src', APP_LOGO);
+      expect(arrow(container)).not.toBeNull();
+    });
+
+    it('shows a placeholder for each logo while it loads', async () => {
+      const SLOW_OAUTH_LOGO = 'https://images.example.com/oauth.png';
+      const SLOW_APP_LOGOMARK = 'https://images.example.com/logomark.png';
+      let release = () => {};
+      const loaded = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      onTestFinished(release);
+      worker.use(
+        http.get(SLOW_OAUTH_LOGO, () => loaded.then(() => HttpResponse.error())),
+        http.get(SLOW_APP_LOGOMARK, () => loaded.then(() => HttpResponse.error())),
+      );
+      visitOAuthConsent();
+      const { container } = await renderOAuthConsent(
+        signedIn({
+          oauthConsent: consent({ oauth_application_logo_url: SLOW_OAUTH_LOGO }),
+          environment: fapiEnvironment({ display_config: { logomark_image_url: SLOW_APP_LOGOMARK } }),
+        }),
+      );
+
+      await ready();
+      const avatars = container.querySelectorAll('.cl-card-media .cl-avatar');
+      expect(avatars).toHaveLength(2);
+      for (const avatar of avatars) {
+        expect(avatar.querySelector('.cl-avatar-fallback')).toHaveAttribute('data-pending');
+      }
+    });
+
+    it('fits the application logo inside the avatar without cropping it', async () => {
+      visitOAuthConsent();
+      await renderOAuthConsent(withLogos(OAUTH_LOGO, APP_LOGO));
+
+      await ready();
+      expect(getComputedStyle(await screen.findByRole('img', { name: 'Acme' })).objectFit).toBe('contain');
+    });
+
+    it('covers the avatar with the logomark set in the Clerk Dashboard in place of the application logo', async () => {
+      visitOAuthConsent();
+      await renderOAuthConsent(
+        signedIn({
+          oauthConsent: consent({ oauth_application_logo_url: OAUTH_LOGO }),
+          environment: fapiEnvironment({
+            display_config: { logo_image_url: APP_LOGO, logomark_image_url: APP_LOGOMARK },
+          }),
+        }),
+      );
+
+      await ready();
+      const logomark = await screen.findByRole('img', { name: 'Acme' });
+      expect(logomark).toHaveAttribute('src', APP_LOGOMARK);
+      expect(getComputedStyle(logomark).objectFit).toBe('cover');
+    });
+
+    it('shows the OAuth application initials and the application logo when the OAuth application has no logo', async () => {
+      visitOAuthConsent();
+      const { container } = await renderOAuthConsent(withLogos('', APP_LOGO));
+
+      await ready();
+      expect(await screen.findByRole('img', { name: 'Acme' })).toBeVisible();
+      expect(screen.queryByRole('img', { name: 'Linear' })).toBeNull();
+      expect(screen.getByText('L')).toBeVisible();
+      expect(arrow(container)).not.toBeNull();
+    });
+
+    it.each([
+      ['claude.ai', 'Claude'],
+      ['claude.com', 'Claude'],
+      ['anthropic.com', 'Claude'],
+      ['chatgpt.com', 'ChatGPT'],
+      ['openai.com', 'ChatGPT'],
+      [' Claude.AI ', 'Claude'],
+    ])('shows the %s client logo when the OAuth application has no logo', async (domain, client) => {
+      visitOAuthConsent();
+      const { container } = await renderOAuthConsent(
+        signedIn({
+          oauthConsent: consent({ oauth_application_logo_url: '', redirect_domain: domain }),
+          environment: fapiEnvironment({ display_config: { logo_image_url: APP_LOGO } }),
+        }),
+      );
+
+      await ready();
+      expect(await screen.findByRole('img', { name: client })).toBeVisible();
+      expect(arrow(container)).not.toBeNull();
+    });
+
+    it('prefers the OAuth application logo over a known client logo', async () => {
+      visitOAuthConsent();
+      await renderOAuthConsent(
+        signedIn({
+          oauthConsent: consent({ oauth_application_logo_url: OAUTH_LOGO, redirect_domain: 'claude.ai' }),
+        }),
+      );
+
+      await ready();
+      expect(await screen.findByRole('img', { name: 'Linear' })).toBeVisible();
+      expect(screen.queryByRole('img', { name: 'Claude' })).toBeNull();
+    });
+
+    it('shows the OAuth application initials alone when there are no logos', async () => {
+      visitOAuthConsent();
+      const { container } = await renderOAuthConsent(withLogos('', ''));
+
+      await ready();
+      expect(screen.getByText('L')).toBeVisible();
+      expect(arrow(container)).toBeNull();
+    });
+  });
+
   describe('redirect domain', () => {
     it('warns about the domain the Frontend API reports, and where the user will land', async () => {
       visitOAuthConsent();
@@ -396,15 +524,97 @@ describe('OAuthConsent', () => {
       expect((await submitAllow(user))?.get('organization_id')).toBe('org_1');
     });
 
-    it('submits the organization the user picks', async () => {
+    it.each([
+      ['is not reported', {}],
+      ['is 1', { max_organizations: 1 }],
+      ['is not a whole number', { max_organizations: 2.5 }],
+      ['is below 1', { max_organizations: 0 }],
+    ])('submits one organization when the limit %s', async (_, limit) => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(signedIn(orgScopes));
+      const { user } = await renderOAuthConsent(
+        signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, ...limit }) }),
+      );
 
       await ready();
       await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
       await user.click(await screen.findByRole('option', { name: 'Globex' }));
 
-      expect((await submitAllow(user))?.get('organization_id')).toBe('org_2');
+      expect(screen.getByRole('combobox', { name: /^Grant access for:/ })).toHaveTextContent('Globex');
+      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_2']);
+    });
+
+    it('caps the selection at the limit the instance allows', async () => {
+      visitOAuthConsent();
+      const initech = fapiOrganization({ id: 'org_3', name: 'Initech' });
+      const carol = fapiUser({
+        id: 'user_3',
+        organization_memberships: [fapiMembership(acme), fapiMembership(globex), fapiMembership(initech)],
+      });
+      const { user } = await renderOAuthConsent({
+        oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 2 }),
+        client: fapiClient([fapiSession({ id: 'sess_3', user: carol, last_active_organization_id: null })]),
+      });
+
+      await ready();
+      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
+      await user.click(await screen.findByRole('option', { name: 'Globex' }));
+
+      expect(screen.getByRole('option', { name: 'Initech' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByText('You can select up to 2 organizations.')).toBeVisible();
+    });
+
+    it('submits every organization the user picks', async () => {
+      visitOAuthConsent();
+      const { user } = await renderOAuthConsent(
+        signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 5 }) }),
+      );
+
+      await ready();
+      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
+      await user.click(await screen.findByRole('option', { name: 'Globex' }));
+
+      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_1 org_2']);
+    });
+
+    it('submits the default organization first, then the rest in list order', async () => {
+      visitOAuthConsent();
+      const { user } = await renderOAuthConsent(
+        signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 5 }) }),
+      );
+
+      await ready();
+      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
+      await user.click(await screen.findByRole('option', { name: 'Acme' }));
+      await user.click(await screen.findByRole('option', { name: 'Globex' }));
+      await user.click(await screen.findByRole('option', { name: 'Acme' }));
+
+      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_1 org_2']);
+    });
+
+    it('drops a picked organization the user is no longer a member of', async () => {
+      visitOAuthConsent();
+      const { user, fapi, clerk } = await renderOAuthConsent(
+        signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 5 }) }),
+      );
+
+      await ready();
+      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
+      await user.click(await screen.findByRole('option', { name: 'Globex' }));
+      await user.keyboard('{Escape}');
+
+      fapi.client = fapiClient([
+        fapiSession({
+          id: 'sess_1',
+          user: { ...alice, organization_memberships: [fapiMembership(acme)] },
+          last_active_organization_id: null,
+        }),
+      ]);
+      await act(async () => {
+        await clerk.client?.reload();
+        await clerk.setActive({ session: 'sess_1' });
+      });
+
+      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_1']);
     });
 
     it('shows each organization logo', async () => {

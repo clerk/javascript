@@ -7,7 +7,7 @@ import { Dialog } from '../../../components/dialog';
 import { Flow } from '../../../components/flow';
 import { Reverification } from '../../../features/reverification';
 import { fill, useMessages } from '../../../localization';
-import type { UserProfileDevice } from './user-profile-active-devices.types';
+import type { UserProfileDevice } from './user-profile-active-devices-section.types';
 
 export interface UserProfileDeviceDetailsDialogProps {
   controller: ConfirmController<UserProfileDevice>;
@@ -129,7 +129,7 @@ function DeviceDetails({
           </DataList.Root>
         </Card.Content>
       ) : null}
-      <Card.Footer>
+      <Card.Actions>
         {onSignOut && !device.isCurrent ? (
           <SubmitButton
             type='button'
@@ -150,7 +150,7 @@ function DeviceDetails({
             {m.detailsDialog.close}
           </Dialog.Close>
         )}
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

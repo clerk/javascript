@@ -4,11 +4,13 @@ import React, { useState } from 'react';
 
 import { Eye } from '../../icons/glyphs/eye';
 import { EyeSlash } from '../../icons/glyphs/eye-slash';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { themeProps } from '../../props';
 import { Button } from '../button';
-import { useOptionalFieldContext } from '../field/field.context';
+import { FieldContext } from '../field/field.context';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
 import { InputGroup } from '../input-group';
 
 export interface PasswordInputProps extends Omit<MosaicElementProps<'input'>, 'type' | 'size'> {
@@ -37,7 +39,7 @@ export interface PasswordInputProps extends Omit<MosaicElementProps<'input'>, 't
  */
 export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(function MosaicPasswordInput(
   {
-    size = 'md',
+    size: sizeProp,
     showPasswordLabel,
     hidePasswordLabel,
     xstyle,
@@ -48,7 +50,8 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
   },
   ref,
 ) {
-  const field = useOptionalFieldContext();
+  const { size = 'md' } = useContextProps({ size: sizeProp }, InputContext);
+  const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);
   const invalid = ariaInvalid === true || ariaInvalid === 'true';

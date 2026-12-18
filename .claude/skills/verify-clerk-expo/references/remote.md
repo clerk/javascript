@@ -69,6 +69,8 @@ wait    run <run> has waited 14s, now for a macos-26 runner
 wait    run <run> has waited 24s, now for the tunnel on macos-26
 ```
 
+A run can also fail at its `Start the session agent and tunnel` step. Then `up` stops with `NOT_READY` and `run <run> ended (failure) before it published; failed at session: Start the session agent and tunnel`. When that step's log ends with `no tunnel came up` and `quick tunnel provisioning failed with status 429`, Cloudflare refused a quick tunnel for the moment. That is not a fault of the app or of your checkout. Run `doctor`, then `up` again, which starts a new session.
+
 The app build decides how long `up` takes, because the device boots while the app builds. On a free GitHub-hosted label `up` takes tens of minutes, nearly all of it the build, and a Blacksmith label is several times faster. Run `up` right after you push.
 
 A session stops a build that has run for 45 minutes. `up` then fails with `NOT_READY`, prints the last lines of that build, which say how long each finished step took, and says to run `up` again. The session is still up, and the next `up` builds again from what the stopped build left. The job's `Shut down` step prints the steps of the last build and their seconds, so the run's page says where a slow build spent its time.

@@ -18,7 +18,7 @@ export type FakeServerClientJSON = {
 export type FapiCaller = 'js' | 'native';
 
 export type FapiResponse = {
-  status: 200 | 401;
+  status: 200 | 400 | 401;
   client: FakeServerClientJSON | null;
   /** The device token the response hands back, like the `authorization` response header. */
   token: string | null;
@@ -69,6 +69,7 @@ export class FakeClerkServer {
   #requestFailures: Array<{ caller: FapiCaller; operation: string; status: number | null }> = [];
   #sequence = 0;
   #rotations = 0;
+  singleSessionMode = false;
 
   #nextId(prefix: string): string {
     this.#sequence += 1;
@@ -97,14 +98,21 @@ export class FakeClerkServer {
     return { client, token: this.#mintToken(client.id) };
   }
 
+  createClientForMissingToken = false;
+  omitUnrotatedTokenOnReadAndTouch = false;
+
   #authenticate(token: string | null): { client: FakeServerClientJSON | null; token: string | null } {
-    if (token && this.#retiredTokens.has(token)) {
+    if ((token && this.#retiredTokens.has(token)) || (!token && this.createClientForMissingToken)) {
       return this.#createClient();
     }
     return { client: this.#clientFor(token), token };
   }
 
-  #respond(token: string | null, client: FakeServerClientJSON | null, status: 200 | 401 = 200): FapiResponse {
+  #respond(
+    token: string | null,
+    client: FakeServerClientJSON | null,
+    status: FapiResponse['status'] = 200,
+  ): FapiResponse {
     let responseToken = client ? token : null;
     const pendingRotations = client ? (this.#pendingRotations.get(client.id) ?? 0) : 0;
     if (client && pendingRotations > 0) {
@@ -116,6 +124,14 @@ export class FakeClerkServer {
       responseToken = this.#mintToken(client.id);
     }
     return { status, client: client ? cloneClient(client) : null, token: responseToken };
+  }
+
+  #withoutUnrotatedToken<T extends FapiResponse>(operation: string, token: string | null, response: T): T {
+    const omitsToken =
+      this.omitUnrotatedTokenOnReadAndTouch &&
+      (operation === 'GET /client' || operation === 'POST /client/sessions/:id/touch') &&
+      response.token === token;
+    return omitsToken ? { ...response, token: null } : response;
   }
 
   async #send<T extends FapiResponse>(
@@ -136,7 +152,7 @@ export class FakeClerkServer {
       }
       throw new TypeError('Network request failed');
     }
-    const response = handle();
+    const response = this.#withoutUnrotatedToken(operation, token, handle());
     const holdIndex = this.#responseHolds.findIndex(hold => hold.caller === caller && hold.operation === operation);
     if (holdIndex >= 0) {
       const [hold] = this.#responseHolds.splice(holdIndex, 1);
@@ -240,6 +256,9 @@ export class FakeClerkServer {
       const { client, token: responseToken } = auth.client
         ? { client: auth.client, token: auth.token }
         : this.#createClient();
+      if (this.singleSessionMode && client.sessions.length > 0) {
+        return { ...this.#respond(responseToken, client, 400), sessionId: '' };
+      }
       const session = {
         id: this.#nextId('sess'),
         userId,

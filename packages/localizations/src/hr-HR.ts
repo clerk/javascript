@@ -1862,6 +1862,8 @@ export const hrHR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1983,6 +1985,8 @@ export const hrHR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2114,6 +2118,7 @@ export const hrHR: LocalizationResource = {
         infoText__unableToScan: 'Postavite novu metodu prijave u vašem autentifikatoru i unesite Ključ naveden ispod.',
         inputLabel__unableToScan1:
           'Provjerite jesu li omogućene vremenski temeljene ili jednokratne lozinke, zatim završite povezivanje vašeg računa.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Nastavi',
@@ -2220,7 +2225,7 @@ export const hrHR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Neispravna lozinka. Preostao vam je 1 pokušaj.',
     password_confirmation_attempts_remaining: 'Neispravna lozinka. Preostalo pokušaja: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaša sesija je završena jer ste dosegnuli ograničenje pokušaja potvrde lozinke. Ponovno se prijavite za nastavak.',
+      'Vaša sesija je završena jer ste dosegnuli ograničenje pokušaja potvrde lozinke. Vaš je račun zaključan. Za otključavanje se obratite podršci.',
     phone_number_exists: 'Ovaj telefonski broj je zauzet. Molimo pokušajte s drugim.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2239,6 +2244,7 @@ export const hrHR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Nije pronađeno proširenje za Web3 novčanik. Molimo instalirajte jedno za nastavak.',
     web3_signature_request_rejected: 'Odbili ste zahtjev za potpis. Pokušajte ponovno za nastavak.',
     web3_solana_signature_generation_failed:
@@ -2415,6 +2421,10 @@ export const hrHR: LocalizationResource = {
         successMessage: 'E-pošta {{identifier}} je dodana vašem računu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Za potvrdu ove adrese e-pošte otvorite poveznicu na uređaju i u pregledniku s kojeg ste je zatražili',
+        },
         formHint: 'Poruka s verifikacijskom poveznicom bit će poslana na ovu adresu e-pošte.',
         formSubtitle: 'Kliknite na verifikacijsku poveznicu u e-pošti poslanoj na {{identifier}}',
         formTitle: 'Verifikacijska poveznica',
@@ -2476,6 +2486,7 @@ export const hrHR: LocalizationResource = {
           'Provjerite jesu li omogućene vremenski temeljene ili jednokratne lozinke, zatim završite povezivanje vašeg računa.',
         inputLabel__unableToScan2:
           'Alternativno, ako vaš autentifikator podržava TOTP URI-je, možete također kopirati cijeli URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verifikacijski kodovi iz ovog autentifikatora više neće biti potrebni prilikom prijave.',

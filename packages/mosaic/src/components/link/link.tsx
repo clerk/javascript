@@ -8,6 +8,7 @@ import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { Icon } from '../icon';
 import { colors, sizes, styles } from './link.styles';
@@ -18,7 +19,7 @@ export type LinkProps = MosaicComponentProps<'a'> & {
 };
 
 export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function MosaicLink(
-  { children, color = 'primary', size = 'md', target, render, xstyle, ...rest },
+  { children, color = 'primary', size, target, render, xstyle, ...rest },
   ref,
 ) {
   const external = target === '_blank';
@@ -34,7 +35,7 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function Mosa
           focusOutline.visible,
           styles.base,
           colors[color],
-          sizes[size],
+          size && sizes[size],
           external && styles.external,
           xstyle,
         ),
@@ -44,12 +45,11 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function Mosa
         <>
           {children}
           {external ? (
-            <span {...stylex.props(styles.iconSlot)}>
-              <Icon
-                glyph={External}
-                size='inherit'
-              />
-            </span>
+            <Icon
+              glyph={External}
+              size='inherit'
+              xstyle={[styles.icon, iconAlign.text]}
+            />
           ) : null}
         </>
       ),
