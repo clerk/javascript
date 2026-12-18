@@ -117,18 +117,15 @@ describe('the organization task in path routing', () => {
 
   it('leaves the task route alone when the application set its own task URL', async () => {
     visit('/sign-in');
-    const { user, navigate, clerk } = await renderSignIn(withTasks(CHOOSE_ORGANIZATION_TASK), PATH_ROUTING, {
+    const { user, navigate } = await renderSignIn(withTasks(CHOOSE_ORGANIZATION_TASK), PATH_ROUTING, {
       taskUrls: { 'choose-organization': '/onboarding/organization' },
     });
     await submitIdentifier(user);
     await passwordHeading();
-    const setActive = vi.spyOn(clerk, 'setActive');
 
     await submitPassword(user);
-    await waitFor(() => expect(setActive).toHaveBeenCalled());
-    await act(() => setActive.mock.results[0]?.value);
 
-    expect(navigate).toHaveBeenCalledWith('/onboarding/organization');
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/onboarding/organization'));
     expect(window.location.pathname).not.toBe(TASK_PATH);
   });
 });

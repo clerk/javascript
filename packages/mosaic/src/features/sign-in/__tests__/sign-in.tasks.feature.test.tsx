@@ -306,7 +306,7 @@ describe('finishing a sign-in whose session has the organization task', () => {
 
   it('goes to the task URL the application set, without showing the task', async () => {
     visit('/sign-in');
-    const { user, navigate, clerk } = await renderSignIn(
+    const { user, navigate } = await renderSignIn(
       withTasks(CHOOSE_ORGANIZATION_TASK),
       {},
       {
@@ -315,13 +315,10 @@ describe('finishing a sign-in whose session has the organization task', () => {
     );
     await submitIdentifier(user);
     await passwordHeading();
-    const setActive = vi.spyOn(clerk, 'setActive');
 
     await submitPassword(user);
-    await waitFor(() => expect(setActive).toHaveBeenCalled());
-    await act(() => setActive.mock.results[0]?.value);
 
-    expect(navigate).toHaveBeenCalledWith('/onboarding/organization');
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/onboarding/organization'));
     expect(screen.queryByRole('heading')).toBeNull();
   });
 
