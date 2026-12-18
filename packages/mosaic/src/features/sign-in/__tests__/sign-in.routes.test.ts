@@ -22,11 +22,13 @@ const resultOf = (
   startingMethod: SignInResult['startingMethod'],
   {
     noMethods = false,
+    opensOnProviders = false,
     sessionId = 'sess_1',
     secondFactor = null,
     isResettingPassword = false,
   }: {
     noMethods?: boolean;
+    opensOnProviders?: boolean;
     sessionId?: string;
     secondFactor?: SignInFactorTwoMethod | null;
     isResettingPassword?: boolean;
@@ -36,6 +38,7 @@ const resultOf = (
     startingMethod,
     methods: startingMethod ? [startingMethod] : [],
     noMethods,
+    opensOnProviders,
     resetMethod: null,
     isResettingPassword,
     factorTwo: {
@@ -67,7 +70,12 @@ describe('nextFor', () => {
       'start',
       { type: 'route', route: 'factorOne', replace: false },
     ],
-    ['stays on start for a first factor with no screen', resultOf('first_factor', null), 'start', STAY],
+    [
+      'moves to factor-one when only the social providers are left to offer',
+      resultOf('first_factor', null, { opensOnProviders: true }),
+      'start',
+      { type: 'route', route: 'factorOne', replace: false },
+    ],
     ['stays on factor-one for a first factor', resultOf('first_factor', PASSWORD), 'factorOne', STAY],
     ['finishes a complete sign-in with its session', resultOf('complete', PASSWORD), 'factorOne', FINISH],
     ['finishes from start too', resultOf('complete', null), 'start', FINISH],
@@ -163,7 +171,13 @@ describe('correctRoute', () => {
       resultOf('first_factor', null, { noMethods: true }),
       'factorOne',
     ],
-    ['sends factor-one with no method it draws to start', 'factorOne', 'none', resultOf('first_factor', null), 'start'],
+    [
+      'shows factor-one when only the social providers are left to offer',
+      'factorOne',
+      'none',
+      resultOf('first_factor', null, { opensOnProviders: true }),
+      'factorOne',
+    ],
     [
       'keeps factor-one for a later status',
       'factorOne',

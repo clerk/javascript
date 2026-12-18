@@ -37,13 +37,14 @@ function signedInWith(sessionId: string): SignInResult {
     startingMethod: null,
     methods: [],
     noMethods: false,
+    opensOnProviders: false,
     resetMethod: null,
     isResettingPassword: false,
     factorTwo: { startingMethod: null, methods: [], showsNewDeviceNotice: false },
   };
 }
 
-function oauthProviders(userSettings: UserSettingsResource): SignInProvider[] {
+export function oauthProviders(userSettings: UserSettingsResource): SignInProvider[] {
   return userSettings.authenticatableSocialStrategies
     .flatMap((strategy): SignInProvider[] => {
       const known = OAUTH_PROVIDERS.find(provider => provider.strategy === strategy);

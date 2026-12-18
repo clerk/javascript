@@ -108,7 +108,12 @@ type FlowEvent =
   | { type: 'ARRIVE' }
   | { type: 'PAGE_RESTORED' }
   | { type: 'DISMISS' }
-  | { type: 'START_FACTOR_ONE'; method: SignInMethod | null; methods: readonly SignInMethod[] }
+  | {
+      type: 'START_FACTOR_ONE';
+      method: SignInMethod | null;
+      methods: readonly SignInMethod[];
+      overlay: readonly FactorOneOverlay[];
+    }
   | {
       type: 'START_FACTOR_TWO';
       method: SignInFactorTwoMethod | null;
@@ -245,7 +250,7 @@ const factorEvents = {
         methods: event.methods,
         preparedMethodId: null,
         lastSendId: null,
-        overlay: [],
+        overlay: event.overlay,
       },
       direction: 1 as const,
     })),
@@ -347,10 +352,20 @@ const methodEvents = {
   },
 } satisfies NonNullable<StateConfig<FlowContext, FlowEvent>['on']>;
 
+/** A sign-in whose factors the card does not draw opens on the social providers, with no card under the list. */
+function openingOverlay({ opensOnProviders }: Pick<SignInResult, 'opensOnProviders'>): readonly FactorOneOverlay[] {
+  return opensOnProviders ? ['methods'] : [];
+}
+
 function startFactor(route: Extract<SignInNext, { type: 'route' }>['route'], result: SignInResult): FlowEvent | null {
   switch (route) {
     case 'factorOne':
-      return { type: 'START_FACTOR_ONE', method: result.startingMethod, methods: result.methods };
+      return {
+        type: 'START_FACTOR_ONE',
+        method: result.startingMethod,
+        methods: result.methods,
+        overlay: openingOverlay(result),
+      };
     case 'factorTwo':
     case 'clientTrust':
       return {
@@ -365,27 +380,31 @@ function startFactor(route: Extract<SignInNext, { type: 'route' }>['route'], res
 }
 
 interface FactorOneListsOptions {
-  methods: readonly SignInMethod[];
+  factorOne: FactorOneState;
   resetMethod: SignInResetMethod | null;
   providers: SignInProvidersViewProps;
   actions: Pick<SignInFactorOneMethodsViewProps, 'onSelectMethod' | 'onShowHelp'> & { onBack: () => void };
+  /** Leaves factor-one, from a list with no card under it to go back to. */
+  onExit: () => void;
   onResetPassword: (method: SignInResetMethod) => void;
   rejectionMessage: (reason: SignInPasswordRejection) => string;
 }
 
 function factorOneLists({
-  methods,
+  factorOne,
   resetMethod,
   providers,
   actions,
+  onExit,
   onResetPassword,
   rejectionMessage,
 }: FactorOneListsOptions) {
   const { onSelectMethod, onShowHelp, onBack } = actions;
+  const methods = otherMethods(factorOne.methods, factorOne.method);
   const list = { ...providers, methods, onSelectMethod, onShowHelp };
   const onReset = resetMethod ? () => onResetPassword(resetMethod) : undefined;
   return {
-    methods: { ...list, list: 'methods', onBack },
+    methods: { ...list, list: 'methods', onBack: factorOne.method ? onBack : onExit },
     forgotPassword: { ...list, list: 'forgotPassword', onResetPassword: onReset, onBack },
     passwordPwned: {
       ...list,
@@ -576,7 +595,7 @@ export function useSignInController(
     methods: liveModel.factorOne.methods,
     preparedMethodId: liveModel.factorOne.initialPreparedMethodId,
     lastSendId: null,
-    overlay: [],
+    overlay: openingOverlay(liveModel.factorOne),
   }));
   const [arrivalFactorTwo] = useState<FactorTwoState>(() => ({
     method: liveModel.factorTwo.startingMethod,
@@ -742,7 +761,7 @@ export function useSignInController(
     },
     codeMethod: factorOne.method?.strategy === 'password' ? null : factorOne.method,
     ...factorOneLists({
-      methods: otherMethods(factorOne.methods, factorOne.method),
+      factorOne,
       resetMethod,
       providers: {
         providers: model.start.providers,
@@ -751,6 +770,7 @@ export function useSignInController(
         onSelectProvider,
       },
       actions: one,
+      onExit: onEditIdentifier,
       onResetPassword: method => send({ type: 'RESET_PASSWORD', method }),
       rejectionMessage: reason => errorText({ code: REJECTION_ERROR[reason] }),
     }),

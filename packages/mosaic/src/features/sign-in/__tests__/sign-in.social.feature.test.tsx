@@ -10,7 +10,9 @@ import {
   cardText,
   continueButton,
   EMAIL,
+  emailCodeHeading,
   googleButton,
+  helpHeading,
   methodsHeading,
   newPasswordHeading,
   openAfterGoogle,
@@ -255,6 +257,72 @@ describe('the social buttons on the method list', () => {
     expect(await startHeading()).toBeInTheDocument();
     expect(await googleButton()).toBeEnabled();
     expect(await googleButton()).not.toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('a user whose first factors the card does not draw yet', () => {
+  it.each<[string, FakeSignInUser['firstFactors']]>([
+    ['Google alone', ['oauth_google']],
+    ['an email link alone', ['email_link']],
+  ])('opens on the providers for %s, and Back returns to start', async (_name, firstFactors) => {
+    const { user } = await renderSignIn({
+      environment: socialEnvironment(),
+      signIn: { users: { [EMAIL]: { firstFactors } } },
+    });
+    await submitIdentifier(user);
+
+    expect(await methodsHeading()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Continue with Acme/ })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await startHeading()).toBeInTheDocument();
+  });
+
+  it('returns from Get help to the providers', async () => {
+    const { user } = await renderSignIn({
+      environment: socialEnvironment(),
+      signIn: { users: { [EMAIL]: { firstFactors: ['oauth_google'] } } },
+    });
+    await submitIdentifier(user);
+    await methodsHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Get help' }));
+    await helpHeading();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await methodsHeading()).toBeInTheDocument();
+  });
+
+  it('leaves for the provider from the list', async () => {
+    const { user, clerk } = await renderSignIn({
+      environment: socialEnvironment(),
+      signIn: { users: { [EMAIL]: { firstFactors: ['oauth_google'] } } },
+    });
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    await submitIdentifier(user);
+    await methodsHeading();
+
+    await user.click(await googleButton());
+
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+    expect(screen.getByRole('heading', { name: 'Use another method' })).toBeInTheDocument();
+    expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('shows Cannot sign in on an instance with no provider to offer', async () => {
+    const { user } = await renderSignIn({ signIn: { users: { [EMAIL]: { firstFactors: ['email_link'] } } } });
+    await submitIdentifier(user);
+
+    expect(await screen.findByRole('heading', { name: 'Cannot sign in' })).toBeInTheDocument();
+  });
+
+  it('opens on the email code when an email link comes first', async () => {
+    const { user } = await renderSignIn({
+      environment: socialEnvironment(),
+      signIn: { users: { [EMAIL]: { firstFactors: ['email_link', 'email_code'] } } },
+    });
+    await submitIdentifier(user);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
   });
 });
 

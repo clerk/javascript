@@ -124,19 +124,14 @@ describe('entering an identifier with no account', () => {
 });
 
 describe('a sign-in that needs a step with no screen yet', () => {
-  it('leaves start as it was, with no message, when the sign-in lists a passkey', async () => {
-    const { user, navigate, fapi } = await renderSignIn({
+  it('opens on the password when the sign-in also lists a passkey, which would come first', async () => {
+    const { user } = await renderSignIn({
       signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'passkey'] } } },
     });
 
     await submitIdentifier(user);
-    await waitFor(() => expect(fapi.signIn.creations).toHaveLength(1));
 
-    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
-    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Email address' })).not.toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('alert').textContent).toBe('');
-    expect(navigate).not.toHaveBeenCalled();
+    expect(await passwordHeading()).toBeInTheDocument();
   });
 
   it('leaves the password screen as it was, with no message, when the only second factor is a passkey', async () => {
@@ -782,10 +777,6 @@ describe('switching first-factor methods', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(await passwordHeading()).toBeInTheDocument();
   });
-
-  it.todo(
-    'shows Use another method, not Get help, to a password-only user when a social provider is enabled, as ui counts it',
-  );
 
   it('shows Get help instead of an empty list when the only other factor is not built yet', async () => {
     const { user } = await renderSignIn({

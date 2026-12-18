@@ -39,8 +39,10 @@ export type SignInStatus = SignInNextStep['type'];
 export type SignInResult = {
   startingMethod: SignInMethod | null;
   methods: readonly SignInMethod[];
-  /** True when the sign-in needs a first factor and FAPI listed none. A listed factor with no screen yet keeps it false. */
+  /** True when the sign-in needs a first factor, and neither its factors nor the social providers leave one to offer. */
   noMethods: boolean;
+  /** True when factor-one draws none of the factors FAPI listed, and opens on the list of the social providers instead. */
+  opensOnProviders: boolean;
   /** The reset code the forgot-password list offers: the first one FAPI lists, as `ui`'s `useResetPasswordFactor` finds. */
   resetMethod: SignInResetMethod | null;
   /** True once a reset code is verified, so a second factor and the end of the sign-in say a password is being reset. */

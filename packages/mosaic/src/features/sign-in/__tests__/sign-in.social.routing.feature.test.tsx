@@ -10,6 +10,7 @@ import {
   ACTIVATION,
   EMAIL,
   googleButton,
+  methodsHeading,
   newPasswordHeading,
   PASSWORD,
   renderSignIn,
@@ -17,6 +18,7 @@ import {
   socialEnvironment,
   startHeading,
   startWithGoogle,
+  submitIdentifier,
   totpHeading,
   visit,
 } from './sign-in.fixtures';
@@ -48,6 +50,24 @@ describe('social sign-in in path routing', () => {
       `${absolute('/sign-in/sso-callback')}?sign_in_fallback_redirect_url=${encodeURIComponent(absolute('/home'))}&redirect_url=${encodeURIComponent(absolute('/dashboard'))}`,
     );
     expect(fapi.signIn.creations[0].get('action_complete_redirect_url')).toBe(absolute('/dashboard'));
+  });
+
+  it('opens on the providers at /sign-in/factor-one for a user with Google alone, and again after a reload', async () => {
+    visit('/sign-in');
+    const { user, unmount } = await renderSignIn(
+      { environment: socialEnvironment(), signIn: { users: { [EMAIL]: { firstFactors: ['oauth_google'] } } } },
+      PATH_ROUTING,
+    );
+    await submitIdentifier(user);
+    await methodsHeading();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+
+    unmount();
+    resetAuthSignals();
+    await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+
+    expect(await methodsHeading()).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
   });
 
   it('holds start with Google pending at /sign-in/sso-callback until the session is active', async () => {

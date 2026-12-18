@@ -59,7 +59,7 @@ import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
 import { signInFactorTwo } from './sign-in-factor-two/sign-in-factor-two.model';
 import { signInResetPassword } from './sign-in-reset-password/sign-in-reset-password.model';
 import { signInSsoCallback } from './sign-in-sso-callback/sign-in-sso-callback.model';
-import { signInStart } from './sign-in-start/sign-in-start.model';
+import { oauthProviders, signInStart } from './sign-in-start/sign-in-start.model';
 
 export interface SignInModelOptions {
   redirects: SignInRedirectProps;
@@ -88,8 +88,10 @@ export interface SignInFactorOneModel {
   startingMethod: SignInMethod | null;
   /** Drawn first-factor methods, in legacy's alternative-methods order. */
   methods: readonly SignInMethod[];
-  /** True when the sign-in needs a first factor and FAPI listed none. */
+  /** True when the sign-in needs a first factor and there is none to offer. */
   noMethods: boolean;
+  /** True when factor-one opens on the list of the social providers, with no card under it. */
+  opensOnProviders: boolean;
   /** The reset code the forgot-password list offers. */
   resetMethod: SignInResetMethod | null;
   /** The starting method's id when its code is already out on arrival and no other method could hold it. */
@@ -259,24 +261,25 @@ function toResult(
   signIn: SignInFutureResource,
   preferred: PreferredSignInStrategy,
   hasSecondFactorAttribute: boolean,
+  hasProviders: boolean,
 ): SignInResult {
   const rawFactors = [...signIn.supportedFirstFactors];
-  const factor = determineStartingSignInFactor([...rawFactors], signIn.identifier, preferred, isWebAuthnSupported());
+  const drawnFactors = rawFactors.filter(factor => toMethod(factor) !== null);
+  const factor = determineStartingSignInFactor([...drawnFactors], signIn.identifier, preferred, isWebAuthnSupported());
   const startingMethod = factor ? toMethod(factor) : null;
-  const methods = rawFactors
-    .filter(factor => toMethod(factor) !== null)
-    .sort(allStrategiesButtonsComparator)
-    .flatMap(factor => toMethod(factor) ?? []);
+  const methods = drawnFactors.sort(allStrategiesButtonsComparator).flatMap(factor => toMethod(factor) ?? []);
   const resetFactor = rawFactors.find(isResetFactor);
   const resetMethod = resetFactor ? toResetMethod(resetFactor) : null;
   const step = getSignInNextStep(signIn);
-  const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
+  const drawsNoFactor = step.type === 'first_factor' && drawnFactors.length === 0;
+  const opensOnProviders = drawsNoFactor && rawFactors.length > 0 && hasProviders;
   const { status, strategy } = signIn.firstFactorVerification;
   const isResettingPassword = status === 'verified' && isResetStrategy(strategy);
   const factors = {
     startingMethod,
     methods,
-    noMethods,
+    noMethods: drawsNoFactor && !opensOnProviders,
+    opensOnProviders,
     resetMethod,
     isResettingPassword,
     factorTwo: toFactorTwo(signIn, step.type, hasSecondFactorAttribute),
@@ -345,7 +348,9 @@ export function useSignInModel({ redirects, routing, provider }: SignInModelOpti
   const hasSecondFactorAttribute = Object.values(environment.userSettings.attributes).some(
     attribute => attribute.used_for_second_factor,
   );
-  const next = (resource: SignInFutureResource) => toResult(resource, preferred, hasSecondFactorAttribute);
+  const hasProviders = oauthProviders(environment.userSettings).length > 0;
+  const next = (resource: SignInFutureResource) =>
+    toResult(resource, preferred, hasSecondFactorAttribute, hasProviders);
   const scope: SignInModelScope = {
     clerk,
     environment,
