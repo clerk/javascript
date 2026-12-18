@@ -16,7 +16,7 @@ import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save } from '../../utils/errors';
-import { navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
+import { activateAndLeave, navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import { passwordFormError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
@@ -80,25 +80,24 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
   const redirectUrlComplete = options.redirectUrlComplete || clerk.buildAfterSignInUrl();
   const task = session.currentTask;
 
-  const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl) => {
+  const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl): Promise<boolean> => {
     const nextTask = next.currentTask;
     if (nextTask && options.hostsTask?.(nextTask)) {
-      return;
+      return true;
     }
     if (nextTask) {
-      await navigateWhileActivating(
+      return navigateWhileActivating(
         router,
         clerk.__internal_getOption('taskUrls')?.[nextTask.key] ??
           buildTaskUrl(nextTask, { base: clerk.buildSignInUrl() }),
       );
-      return;
     }
     const decorated = decorateUrl(redirectUrlComplete);
     if (decorated !== redirectUrlComplete && ABSOLUTE_URL.test(decorated)) {
       router.windowNavigate(decorated);
-      return;
+      return true;
     }
-    await navigateWhileActivating(router, redirectUrlComplete);
+    return navigateWhileActivating(router, redirectUrlComplete);
   };
 
   return {
@@ -138,10 +137,7 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
         }
       }
       await save(() =>
-        clerk.setActive({
-          session: sessionId,
-          navigate: ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl),
-        }),
+        activateAndLeave(clerk, sessionId, ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl)),
       );
     },
     reverification,

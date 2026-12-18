@@ -137,17 +137,35 @@ describe('TaskResetPassword', () => {
       expect(fapi.client.sessions[0]?.status).toBe('active');
     });
 
-    it('activates the session when the next page fails to open', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      const { clerk, navigate } = await renderTask();
-      navigate.mockRejectedValueOnce(new Error('Navigation failed'));
-      const user = await fillPasswords();
+    it.each([
+      { destination: 'redirectUrlComplete', tasks: [], status: 'active', url: '/dashboard' },
+      {
+        destination: 'the next task',
+        tasks: [{ key: 'setup-mfa' as const }],
+        status: 'pending',
+        url: '/tasks/setup-mfa',
+      },
+    ])(
+      'activates the session and retries only the navigation when $destination fails to open',
+      async ({ tasks, status, url }) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { clerk, fapi, navigate } = await renderTask({
+          sessions: [pendingSession(alice, [{ key: 'reset-password' }, ...tasks])],
+        });
+        navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+        const user = await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+        await user.click(screen.getByRole('button', { name: 'Reset password' }));
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
-      await waitFor(() => expect(clerk.session?.status).toBe('active'));
-    });
+        expect(await screen.findByText('Something went wrong. Please try again.')).toBeVisible();
+        expect(clerk.session?.status).toBe(status);
+
+        await user.click(screen.getByRole('button', { name: 'Reset password' }));
+        await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
+        expect(navigate).toHaveBeenLastCalledWith(expect.stringContaining(url));
+        expect(fapi.passwordUpdates).toHaveLength(1);
+      },
+    );
 
     it('keeps other devices signed in when the user unchecks the box', async () => {
       const { fapi, navigate } = await renderTask();

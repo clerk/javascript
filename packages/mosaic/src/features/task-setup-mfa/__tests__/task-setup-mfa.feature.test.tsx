@@ -98,7 +98,7 @@ describe('TaskSetupMFA', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
   });
 
-  it('activates the session when the next page fails to open', async () => {
+  it('activates the session and lets Continue be retried when the next page fails to open', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { clerk, fapi, navigate } = await renderTask();
     navigate.mockRejectedValueOnce(new Error('Navigation failed'));
@@ -110,8 +110,13 @@ describe('TaskSetupMFA', () => {
     await user.type(code, '123456');
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
-    await waitFor(() => expect(clerk.session?.status).toBe('active'));
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeVisible();
+    expect(clerk.session?.status).toBe('active');
+    expect(screen.getByRole('list', { name: 'Backup codes' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate.mock.calls).toEqual([['/dashboard'], ['/dashboard']]));
   });
 
   it('keeps the same authenticator secret after going back to the methods', async () => {

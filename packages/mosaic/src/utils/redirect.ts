@@ -1,3 +1,4 @@
+import { ClerkRuntimeError } from '@clerk/shared/error';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import type { ClerkOptions, LoadedClerk, SessionTask, SetActiveNavigate } from '@clerk/shared/types';
 
@@ -50,6 +51,27 @@ export async function navigateWhileActivating(router: MosaicRouter, to: string):
   } catch (error) {
     console.error('[Clerk] Could not open the next page', error);
     return false;
+  }
+}
+
+/**
+ * Activates a session whose card stays up until the next page opens. Rejects once the session is active if that page did
+ * not open, so the card can show the error and offer a retry.
+ */
+export async function activateAndLeave(
+  clerk: LoadedClerk,
+  session: string,
+  leave: (...args: Parameters<SetActiveNavigate>) => Promise<boolean>,
+): Promise<void> {
+  let opened = true;
+  await clerk.setActive({
+    session,
+    navigate: async params => {
+      opened = await leave(params);
+    },
+  });
+  if (!opened) {
+    throw new ClerkRuntimeError('The next page could not be opened.', { code: 'navigation_failed' });
   }
 }
 
