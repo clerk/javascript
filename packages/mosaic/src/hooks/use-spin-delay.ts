@@ -22,10 +22,14 @@ export function useSpinDelay<T>(value: T | null, options: SpinDelayOptions = {})
   const delay = options.delay ?? DEFAULT_DELAY;
   const minDuration = options.minDuration ?? DEFAULT_MIN_DURATION;
 
-  const [shown, setShown] = useState<T | null>(null);
+  // With no delay, a value the component mounts with is up on the first paint, not one effect later.
+  const [shown, setShown] = useState<T | null>(() => (delay <= 0 ? value : null));
   const shownAt = useRef(0);
 
   useEffect(() => {
+    if (shown !== null && shownAt.current === 0) {
+      shownAt.current = Date.now();
+    }
     // Nothing showing yet: arm a timer so the value only surfaces if it outlasts `delay`. With no
     // delay there is nothing to outlast, so it surfaces in this pass rather than a timer's.
     if (shown === null) {

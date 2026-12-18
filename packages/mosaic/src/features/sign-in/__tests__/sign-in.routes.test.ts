@@ -22,11 +22,13 @@ const resultOf = (
   startingMethod: SignInResult['startingMethod'],
   {
     noMethods = false,
+    opensOnProviders = false,
     sessionId = 'sess_1',
     secondFactor = null,
     isResettingPassword = false,
   }: {
     noMethods?: boolean;
+    opensOnProviders?: boolean;
     sessionId?: string;
     secondFactor?: SignInFactorTwoMethod | null;
     isResettingPassword?: boolean;
@@ -36,6 +38,7 @@ const resultOf = (
     startingMethod,
     methods: startingMethod ? [startingMethod] : [],
     noMethods,
+    opensOnProviders,
     resetMethod: null,
     isResettingPassword,
     factorTwo: {
@@ -67,7 +70,12 @@ describe('nextFor', () => {
       'start',
       { type: 'route', route: 'factorOne', replace: false },
     ],
-    ['stays on start for a first factor with no screen', resultOf('first_factor', null), 'start', STAY],
+    [
+      'moves to factor-one when only the social providers are left to offer',
+      resultOf('first_factor', null, { opensOnProviders: true }),
+      'start',
+      { type: 'route', route: 'factorOne', replace: false },
+    ],
     ['stays on factor-one for a first factor', resultOf('first_factor', PASSWORD), 'factorOne', STAY],
     ['finishes a complete sign-in with its session', resultOf('complete', PASSWORD), 'factorOne', FINISH],
     ['finishes from start too', resultOf('complete', null), 'start', FINISH],
@@ -133,6 +141,12 @@ describe('nextFor', () => {
     ['stays for a Protect check', resultOf('protect', null), 'start', STAY],
     ['stays for a transfer', resultOf('transfer', null), 'start', STAY],
     ['stays for an unknown status', resultOf('unknown', null), 'start', STAY],
+    [
+      'moves a return to factor-two for a second factor, in place of the return',
+      resultOf('second_factor', null, { secondFactor: TOTP }),
+      'ssoCallback',
+      { type: 'route', route: 'factorTwo', replace: true },
+    ],
   ])('%s', (_name, result, from, next) => {
     expect(nextFor(result, from)).toEqual(next);
   });
@@ -157,7 +171,13 @@ describe('correctRoute', () => {
       resultOf('first_factor', null, { noMethods: true }),
       'factorOne',
     ],
-    ['sends factor-one with no method it draws to start', 'factorOne', 'none', resultOf('first_factor', null), 'start'],
+    [
+      'shows factor-one when only the social providers are left to offer',
+      'factorOne',
+      'none',
+      resultOf('first_factor', null, { opensOnProviders: true }),
+      'factorOne',
+    ],
     [
       'keeps factor-one for a later status',
       'factorOne',
@@ -299,6 +319,51 @@ describe('correctRoute', () => {
       resultOf('complete', null, { sessionId: 's' }),
       'factorOne',
     ],
+    [
+      'moves a settled return to factor-two for a second factor',
+      'ssoCallback',
+      'none',
+      resultOf('second_factor', null, { secondFactor: TOTP }),
+      'factorTwo',
+    ],
+    [
+      'moves a settled return to the new-device check',
+      'ssoCallback',
+      'none',
+      resultOf('client_trust', null, { secondFactor: EMAIL_CODE }),
+      'clientTrust',
+    ],
+    [
+      'moves a settled return to factor-one for a first factor',
+      'ssoCallback',
+      'none',
+      resultOf('first_factor', PASSWORD),
+      'factorOne',
+    ],
+    [
+      'sends a settled return whose first factor has no screen to start',
+      'ssoCallback',
+      'none',
+      resultOf('first_factor', null),
+      'start',
+    ],
+    ['sends a return with nothing to settle to start', 'ssoCallback', 'none', resultOf('identifier', null), 'start'],
+    [
+      'moves a settled return to the new password form',
+      'ssoCallback',
+      'none',
+      resultOf('new_password', null),
+      'resetPassword',
+    ],
+    ['sends a return under a Protect check to start', 'ssoCallback', 'none', resultOf('protect', null), 'start'],
+    [
+      'sends a return to start after an activation that failed',
+      'ssoCallback',
+      'none',
+      resultOf('complete', null, { sessionId: 's' }),
+      'start',
+    ],
+    ['keeps a return while it is settled', 'ssoCallback', 'hold', resultOf('second_factor', null), 'ssoCallback'],
     ['keeps the route while finishing holds it', 'factorOne', 'hold', resultOf('identifier', null), 'factorOne'],
     ['keeps the route while leaving', 'factorOne', 'leave', resultOf('identifier', null), 'factorOne'],
     ['keeps the route once done', 'factorOne', 'done', resultOf('identifier', null), 'factorOne'],

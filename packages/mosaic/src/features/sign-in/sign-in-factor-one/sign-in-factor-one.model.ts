@@ -58,6 +58,7 @@ export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
     startingMethod: result.startingMethod,
     methods: result.methods,
     noMethods: result.noMethods,
+    opensOnProviders: result.opensOnProviders,
     resetMethod: result.resetMethod,
     initialPreparedMethodId: initialPreparedMethodId(result.startingMethod, result.methods, verification),
     needsCode: (method, preparedMethodId) => needsCodeSent(method, verification, preparedMethodId),
