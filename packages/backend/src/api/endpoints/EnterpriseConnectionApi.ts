@@ -269,7 +269,7 @@ export class EnterpriseConnectionAPI extends AbstractAPI {
    * Send the person testing the connection to the returned `url` to sign in with the IdP.
    *
    * ```ts
-   * const { url } = await clerkClient.enterpriseConnections.createEnterpriseConnectionTestRun('entconn_123');
+   * const { url } = await clerkClient.enterpriseConnections.createEnterpriseConnectionTestRun('entc_123');
    * ```
    */
   public async createEnterpriseConnectionTestRun(enterpriseConnectionId: string): Promise<{ url: string }> {
@@ -284,7 +284,7 @@ export class EnterpriseConnectionAPI extends AbstractAPI {
    * Gets the list of test runs for the given enterprise connection.
    * @param enterpriseConnectionId - The ID of the enterprise connection to get the test runs of.
    * @param params - Filters and pagination for the list.
-   * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property containing an array of [`EnterpriseConnectionTestRun`](https://clerk.com/docs/reference/backend/types/backend-enterprise-connection-test-run) objects and a `totalCount` property containing the total number of test runs for the connection.
+   * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property containing an array of [`EnterpriseConnectionTestRun`](https://clerk.com/docs/reference/backend/types/backend-enterprise-connection-test-run) objects and a `totalCount` property containing the total number of test runs that match the filters.
    *
    * @example
    * ### Get the failed test runs
@@ -292,7 +292,7 @@ export class EnterpriseConnectionAPI extends AbstractAPI {
    * Filter by `status` to see why test sign-ins failed. Each test run's `logs` describe what happened.
    *
    * ```ts
-   * const { data } = await clerkClient.enterpriseConnections.getEnterpriseConnectionTestRunList('entconn_123', {
+   * const { data } = await clerkClient.enterpriseConnections.getEnterpriseConnectionTestRunList('entc_123', {
    *   status: ['failed'],
    * });
    * ```
