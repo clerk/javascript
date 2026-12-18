@@ -83,7 +83,7 @@ export interface SignInProps extends Omit<MosaicSignInProps, 'routing' | 'path'>
  */
 export const SignIn = (props: SignInProps) => {
   const routingProps = useRoutingProps('SignIn', props);
-  useEnforceCatchAllRoute('SignIn', routingProps.path, routingProps.routing, false);
+  useEnforceCatchAllRoute('SignIn', routingProps.path, routingProps.routing, false, false);
   return <BaseSignIn {...routingProps} />;
 };
 
@@ -162,6 +162,6 @@ export interface SignUpProps extends Omit<MosaicSignUpProps, 'routing' | 'path'>
  */
 export const SignUp = (props: SignUpProps) => {
   const routingProps = useRoutingProps('SignUp', props);
-  useEnforceCatchAllRoute('SignUp', routingProps.path, routingProps.routing, false);
+  useEnforceCatchAllRoute('SignUp', routingProps.path, routingProps.routing, false, false);
   return <BaseSignUp {...routingProps} />;
 };
