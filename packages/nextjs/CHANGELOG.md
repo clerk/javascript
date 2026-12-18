@@ -1,5 +1,14 @@
 # Change Log
 
+## 7.15.3
+
+### Patch Changes
+
+- Updated dependencies [[`f15c01e`](https://github.com/clerk/javascript/commit/f15c01e60dbdb91b6a26a8deb5c605ad9bf9758a), [`8522a9f`](https://github.com/clerk/javascript/commit/8522a9ff84f1180404a5e6b5b4df7edb6cb3d093), [`92c86ba`](https://github.com/clerk/javascript/commit/92c86bab5b6024715f7d62a5b6a18567eaa97c33), [`bab11cb`](https://github.com/clerk/javascript/commit/bab11cb21e41f10a40a6d5d3daf561e7c8f1be2a), [`dd6e23e`](https://github.com/clerk/javascript/commit/dd6e23e25518c300134ca1c29a933c64ef928278), [`b68cc16`](https://github.com/clerk/javascript/commit/b68cc16290984843b2f1190e5fbbd16c2c08b303), [`2085e2c`](https://github.com/clerk/javascript/commit/2085e2ccee90e08be24ba6e6f0fd3e970fe9100f), [`521f46f`](https://github.com/clerk/javascript/commit/521f46fa75acf4025b0462d113b8a600ee832b7a)]:
+  - @clerk/backend@3.41.0
+  - @clerk/react@6.22.4
+  - @clerk/mosaic@0.24.0
+
 ## 7.15.2
 
 ### Patch Changes

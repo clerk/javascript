@@ -1,5 +1,36 @@
 # Change Log
 
+## 3.41.0
+
+### Minor Changes
+
+- Add `clerkClient.organizations.searchOrganizations()`, a cursor-paginated way to list and filter Organizations by metadata and other fields, and expose `missingMemberWithElevatedPermissions` on `Organization`. ([#11372](https://github.com/clerk/javascript/pull/11372)) by [@dmoerner](https://github.com/dmoerner)
+
+  ```ts
+  const { data, cursor } = await clerkClient.organizations.searchOrganizations({
+    metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
+  });
+
+  // Next page: the same filters, plus the cursor
+  if (cursor.hasNextPage && cursor.startingAfter) {
+    await clerkClient.organizations.searchOrganizations({
+      metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
+      startingAfter: cursor.startingAfter,
+    });
+  }
+  ```
+
+  Compared with `getOrganizationList()`:
+  - It pages forward with a cursor (`startingAfter`) instead of an offset.
+  - It can filter on public and private metadata (`metadata`), member user IDs (`userId`), `name`, `slug`, `createdAtBefore`, `createdAtAfter`, and `filterBy`.
+  - It requires ordering by `created_at` (the default) and returns no `totalCount`.
+
+  `getOrganizationList()` is unchanged.
+
+### Patch Changes
+
+- Clarify the units for `IdPOAuthAccessToken` timestamps. `idPOAuthAccessToken.verify()` returns Unix seconds. When `authenticateRequest()` verifies a JWT in the SDK, the timestamps derived from that JWT use Unix milliseconds. ([#11269](https://github.com/clerk/javascript/pull/11269)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
 ## 3.40.0
 
 ### Minor Changes
