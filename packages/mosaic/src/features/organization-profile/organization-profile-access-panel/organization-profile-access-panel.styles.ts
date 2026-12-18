@@ -112,11 +112,6 @@ export const styles = stylex.create({
     display: 'flex',
     justifyContent: 'center',
   },
-  tipRow: {
-    gap: space['2'],
-    alignItems: 'flex-start',
-    display: 'flex',
-  },
   policyLabel: {
     gap: space['1'],
     alignItems: 'center',

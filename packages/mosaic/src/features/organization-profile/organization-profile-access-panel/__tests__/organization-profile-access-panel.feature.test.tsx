@@ -670,15 +670,21 @@ describe('OrganizationProfileAccessPanel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     await user.click(screen.getByRole('radio', { name: 'Request access' }));
-    await user.click(screen.getByRole('button', { name: 'Save policy' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     expect(await screen.findByRole('button', { name: 'Add policy' })).toBeInTheDocument();
-    const policiesTable = screen.getByRole('table', { name: 'Access policies' });
-    expect(await within(policiesTable).findByText('subsidiary.com')).toBeInTheDocument();
+    const inactiveTable = await screen.findByRole('table', { name: 'Inactive' });
+    expect(await within(inactiveTable).findByText('subsidiary.com')).toBeInTheDocument();
 
-    await user.click(within(policiesTable).getByRole('button', { name: 'Manage subsidiary.com' }));
+    await user.click(within(inactiveTable).getByRole('button', { name: 'Manage subsidiary.com' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
     expect(await screen.findByRole('heading', { name: 'Manage policy' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('switch', { name: 'Inactive' }));
+    expect(
+      screen.getByText('Verify domain association for all domains before activating this policy.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     const verifyDialog = await screen.findByRole('dialog');
@@ -700,6 +706,10 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(screen.getByRole('radio', { name: 'Invite automatically' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
+
+    await user.click(screen.getByRole('button', { name: 'Back to Access' }));
+    const activeTable = await screen.findByRole('table', { name: 'Access policies' });
+    expect(await within(activeTable).findByText('subsidiary.com')).toBeInTheDocument();
   });
 
   it('verifies domain ownership, creates a draft SSO policy with directory sync, and activates it', async () => {

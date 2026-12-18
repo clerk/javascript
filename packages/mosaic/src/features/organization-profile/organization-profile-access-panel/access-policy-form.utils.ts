@@ -41,7 +41,7 @@ export function toPolicyFormValues(policy?: AccessPolicy): AccessPolicyFormValue
       connectionIds: [],
       directoryId: '',
       fallback: 'blocked',
-      active: true,
+      active: false,
     };
   }
 
@@ -115,25 +115,39 @@ export function hasUnverifiedAssociation(values: AccessPolicyFormValues): boolea
 export function hasInactiveSelectedConnection(
   values: AccessPolicyFormValues,
   connections: AccessConnection[],
+  policyConnections?: ReadonlyArray<{ id: string; active: boolean }>,
 ): boolean {
-  const activeById = new Map(
-    connections
-      .filter((connection): connection is AccessSsoConnection => connection.kind === 'sso')
-      .map(connection => [connection.id, connection.active]),
-  );
+  const activeById = new Map<string, boolean>();
+  for (const connection of policyConnections ?? []) {
+    activeById.set(connection.id, connection.active);
+  }
+  for (const connection of connections) {
+    if (connection.kind === 'sso') {
+      activeById.set(connection.id, connection.active);
+    }
+  }
   return selectedConnectionIds(values).some(id => activeById.get(id) === false);
+}
+
+export function canActivateEmailPolicy(values: AccessPolicyFormValues, policy?: AccessPolicy): boolean {
+  if (!policy || policy.enrollmentMode === 'sso' || policy.status === 'draft') {
+    return !hasUnverifiedAssociation(values);
+  }
+  const hadAffiliated = policy.domains.some(domain => domain.affiliationVerified);
+  return !hadAffiliated || values.domains.some(domain => domain.affiliationVerified);
 }
 
 export function canSavePolicy(
   values: AccessPolicyFormValues,
   status: AccessPolicyStatus,
   connections: AccessConnection[],
+  policy?: AccessPolicy,
 ): boolean {
   if (values.domains.length === 0) {
     return false;
   }
   if (values.authKind === 'default') {
-    return true;
+    return status !== 'active' || canActivateEmailPolicy(values, policy);
   }
   if (hasUnverifiedOwnership(values)) {
     return false;
@@ -145,7 +159,7 @@ export function canSavePolicy(
   if (values.ssoProvisioning === 'directory' && !values.directoryId) {
     return false;
   }
-  if (status === 'active' && hasInactiveSelectedConnection(values, connections)) {
+  if (status === 'active' && hasInactiveSelectedConnection(values, connections, policy?.authentication?.connections)) {
     return false;
   }
   return true;
@@ -223,6 +237,7 @@ export function buildPolicyParams(
     return {
       domains,
       enrollmentMode: values.emailEnrollmentMode,
+      status,
     };
   }
 

@@ -6,6 +6,7 @@ import { useAssociationVerificationController } from './access-association-verif
 import { useOwnershipVerificationController } from './access-ownership-verification.controller';
 import {
   arePolicyFormValuesEqual,
+  canActivateEmailPolicy,
   canSavePolicy,
   getAvailableDirectories,
   getAvailableSsoConnections,
@@ -30,9 +31,6 @@ import type {
 } from './organization-profile-access-panel.types';
 
 function resolveTargetStatus(values: AccessPolicyFormValues): AccessPolicyStatus {
-  if (values.authKind === 'default') {
-    return 'active';
-  }
   return values.active ? 'active' : 'draft';
 }
 
@@ -100,9 +98,11 @@ export function useAccessPolicyFormController({
     [baseInitialValues, connections, draft, ownedDomainSet, taken],
   );
 
+  const policyConnections = policy?.authentication?.connections;
+
   const form = useForm<AccessPolicyFormValues, AccessPolicy>({
     initialValues,
-    canSubmit: values => canSavePolicy(values, resolveTargetStatus(values), connections),
+    canSubmit: values => canSavePolicy(values, resolveTargetStatus(values), connections, policy),
     onSubmit: async values => {
       const targetStatus = resolveTargetStatus(values);
       if (mode === 'manage' && policy) {
@@ -283,15 +283,21 @@ export function useAccessPolicyFormController({
     form.values.domains.find(item => !item.affiliationVerified && savedPolicyDomainSet.has(normalizeDomain(item.name)))
       ?.name ?? null;
 
-  const canSaveDraft = canSavePolicy(form.values, 'draft', connections);
-  const canActivate = canSavePolicy(form.values, 'active', connections);
+  const canSaveDraft = canSavePolicy(form.values, 'draft', connections, policy);
+  const canActivate = canSavePolicy(form.values, 'active', connections, policy);
   const manageStatus = resolveTargetStatus(form.values);
   const isManageDirty = draft ? !arePolicyFormValuesEqual(form.values, baseInitialValues) : form.isDirty;
-  const canSaveManage = isManageDirty && canSavePolicy(form.values, manageStatus, connections);
+  const canSaveManage = isManageDirty && canSavePolicy(form.values, manageStatus, connections, policy);
 
   const chosenConnections = selectedConnectionIds(form.values);
   const hasMoreConnections = getAvailableSsoConnections(connections, taken.connectionIds, chosenConnections).length > 0;
-  const inactiveSelectedConnection = hasInactiveSelectedConnection(form.values, connections);
+  const inactiveSelectedConnection = hasInactiveSelectedConnection(form.values, connections, policyConnections);
+  const emailActivationBlocked =
+    mode === 'manage' &&
+    form.values.authKind === 'default' &&
+    form.values.active &&
+    form.values.domains.length > 0 &&
+    !canActivateEmailPolicy(form.values, policy);
 
   const pending = form.isSubmitting || ownership.isPending;
   const submittingStatus: AccessPolicyStatus | null = form.isSubmitting ? resolveTargetStatus(form.values) : null;
@@ -310,6 +316,7 @@ export function useAccessPolicyFormController({
     availableDirectories,
     hasMoreConnections,
     inactiveSelectedConnection,
+    emailActivationBlocked,
     hasUnverifiedOwnership: hasUnverifiedOwnership(form.values),
     hasUnverifiedAssociation: hasUnverifiedAssociation(form.values),
     unverifiedOwnershipDomain,

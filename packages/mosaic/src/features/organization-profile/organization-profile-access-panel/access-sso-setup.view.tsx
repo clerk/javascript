@@ -1,14 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
 
+import { Banner } from '../../../components/banner';
 import { Field } from '../../../components/field';
 import { Flow } from '../../../components/flow';
-import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { Section } from '../../../components/section';
-import { InformationCircle } from '../../../icons/glyphs/information-circle';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
-import { iconAlign } from '../../../styles/icon-align.styles';
 import { colors, sizes as typographySizes, styles as typographyStyles } from '../../../styles/typography.styles';
 import {
   AttributesTable,
@@ -124,13 +122,11 @@ function SsoAssignmentStep({ controller }: { controller: SsoSetupController }) {
         <li>{isOkta ? m.oktaAssignStepOne : m.assignStepOne}</li>
         <li>{isOkta ? m.oktaAssignStepTwo : m.assignStepTwo}</li>
       </ol>
-      <div {...stylex.props(styles.tipRow)}>
-        <Icon
-          glyph={InformationCircle}
-          xstyle={[colors['foreground-secondary'], iconAlign.text]}
-        />
-        <Section.Description>{m.assignTip}</Section.Description>
-      </div>
+      <Banner.Root color='neutral'>
+        <Banner.Content>
+          <Banner.Label>{m.assignTip}</Banner.Label>
+        </Banner.Content>
+      </Banner.Root>
     </div>
   );
 }

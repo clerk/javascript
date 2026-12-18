@@ -579,9 +579,14 @@ export function ConnectionTestPanel({
         </Select.Root>
       ) : null}
       {!selectedRun || selectedRun.status === 'pending' ? (
-        <Section.Description role='status'>
-          {kind === 'sso' ? m.waitingForTest : m.waitingForDirectory}
-        </Section.Description>
+        <Banner.Root
+          color='neutral'
+          role='status'
+        >
+          <Banner.Content>
+            <Banner.Label>{kind === 'sso' ? m.waitingForTest : m.waitingForDirectory}</Banner.Label>
+          </Banner.Content>
+        </Banner.Root>
       ) : (
         <TestRunResultDetail
           run={selectedRun}

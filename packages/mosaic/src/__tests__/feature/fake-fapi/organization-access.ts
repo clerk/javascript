@@ -232,15 +232,31 @@ export function organizationAccessHandlers(state: FakeFapiState, fapiUrl: (path:
       const enrollmentMode = (body.get('enrollment_mode') ??
         'invitation_only') as OrganizationAccessPolicyJSON['enrollment_mode'];
       const isSso = enrollmentMode === 'sso';
+      const status = (body.get('status') as 'active' | 'draft' | null) ?? 'draft';
+      const domains = buildPolicyDomains(state, ownedDomains, body.getAll('domains'));
+      if (!isSso && status === 'active' && domains.some(domain => !domain.affiliation_verified)) {
+        return HttpResponse.json(
+          {
+            errors: [
+              {
+                code: 'access_policy_domain_proof_required',
+                message: 'Domain affiliation must be verified before activating this policy.',
+                long_message: 'Domain affiliation must be verified before activating this policy.',
+              },
+            ],
+          },
+          { status: 422 },
+        );
+      }
       const now = Date.now();
       const created: OrganizationAccessPolicyJSON = {
         object: 'organization_access_policy',
         id: `policy_created_${createdCount}`,
         organization_id: String(params.organizationId),
         default: false,
-        domains: buildPolicyDomains(state, ownedDomains, body.getAll('domains')),
+        domains,
         enrollment_mode: enrollmentMode,
-        status: isSso ? ((body.get('status') as 'active' | 'draft' | null) ?? 'draft') : null,
+        status,
         authentication: isSso ? parsePolicyAuthentication(state, body.get('authentication')) : null,
         created_at: now,
         updated_at: now,
@@ -318,13 +334,52 @@ export function organizationAccessHandlers(state: FakeFapiState, fapiUrl: (path:
       const enrollmentMode = (body.get('enrollment_mode') ??
         policy.enrollment_mode) as OrganizationAccessPolicyJSON['enrollment_mode'];
       const isSso = enrollmentMode === 'sso';
+      const nextDomains = body.has('domains')
+        ? buildPolicyDomains(state, ownedDomains, body.getAll('domains'), policy.domains)
+        : policy.domains;
+      const nextStatus = policy.default
+        ? null
+        : ((body.get('status') as 'active' | 'draft' | null) ?? policy.status ?? 'draft');
+      if (!isSso && !policy.default && nextStatus === 'active') {
+        const wasActiveEmail = policy.enrollment_mode !== 'sso' && policy.status === 'active';
+        if (!wasActiveEmail && nextDomains.some(domain => !domain.affiliation_verified)) {
+          return HttpResponse.json(
+            {
+              errors: [
+                {
+                  code: 'access_policy_domain_proof_required',
+                  message: 'Domain affiliation must be verified before activating this policy.',
+                  long_message: 'Domain affiliation must be verified before activating this policy.',
+                },
+              ],
+            },
+            { status: 422 },
+          );
+        }
+        if (
+          wasActiveEmail &&
+          policy.domains.some(domain => domain.affiliation_verified) &&
+          !nextDomains.some(domain => domain.affiliation_verified)
+        ) {
+          return HttpResponse.json(
+            {
+              errors: [
+                {
+                  code: 'access_policy_domain_proof_required',
+                  message: 'Keep at least one verified domain on an active policy.',
+                  long_message: 'Keep at least one verified domain on an active policy.',
+                },
+              ],
+            },
+            { status: 422 },
+          );
+        }
+      }
       const updated: OrganizationAccessPolicyJSON = {
         ...policy,
-        domains: body.has('domains')
-          ? buildPolicyDomains(state, ownedDomains, body.getAll('domains'), policy.domains)
-          : policy.domains,
+        domains: nextDomains,
         enrollment_mode: enrollmentMode,
-        status: isSso ? ((body.get('status') as 'active' | 'draft' | null) ?? policy.status ?? 'draft') : null,
+        status: nextStatus,
         authentication: isSso
           ? body.has('authentication')
             ? parsePolicyAuthentication(state, body.get('authentication'))

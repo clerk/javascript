@@ -820,7 +820,7 @@ describe('OrganizationProfileAccessPanelView', () => {
       isDefault: false,
       domains: [{ name: 'partner.com', affiliationVerified: false, ownershipVerified: false }],
       enrollmentMode: 'invite_automatically',
-      status: null,
+      status: 'draft',
       authentication: null,
       canEdit: true,
     });
@@ -852,7 +852,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add policy' }));
     expect(screen.getByRole('heading', { name: 'Add policy' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save policy' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Add' }));
     const dialog = screen.getByRole('dialog');
@@ -861,7 +861,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     expect(await screen.findByText('partner.com')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Invite automatically' }));
-    await user.click(screen.getByRole('button', { name: 'Save policy' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     expect(onCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -869,7 +869,7 @@ describe('OrganizationProfileAccessPanelView', () => {
         emailEnrollmentMode: 'invite_automatically',
         domains: [{ name: 'partner.com', affiliationVerified: false, ownershipVerified: false }],
       }),
-      'active',
+      'draft',
     );
   });
 
@@ -982,14 +982,14 @@ describe('OrganizationProfileAccessPanelView', () => {
     );
   });
 
-  it('verifies association and updates an existing policy in Manage policy', async () => {
+  it('verifies association and activates a draft email policy in Manage policy', async () => {
     const user = userEvent.setup();
     const existingPolicy: AccessPolicy = {
       id: 'policy_email_1',
       isDefault: false,
       domains: [{ name: 'partner.io', affiliationVerified: false, ownershipVerified: false }],
       enrollmentMode: 'request_access',
-      status: null,
+      status: 'draft',
       authentication: null,
       canEdit: true,
     };
@@ -999,14 +999,16 @@ describe('OrganizationProfileAccessPanelView', () => {
     };
     const onPrepareAffiliationVerification = vi.fn().mockResolvedValue(existingPolicy);
     const onAttemptAffiliationVerification = vi.fn().mockResolvedValue(verifiedPolicy);
-    const onUpdate = vi.fn().mockResolvedValue({ ...verifiedPolicy, enrollmentMode: 'invite_automatically' });
+    const onUpdate = vi
+      .fn()
+      .mockResolvedValue({ ...verifiedPolicy, enrollmentMode: 'invite_automatically', status: 'active' });
 
     render(
       <MosaicProvider>
         <AccessPanelContent
           data={{
-            activePolicies: { items: [existingPolicy, defaultPolicy], page: 1, pageSize: 10, totalCount: 2 },
-            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [existingPolicy], page: 1, pageSize: 10, totalCount: 1 },
             ssoConnections: ssoPage(),
             directories: directoryPage(),
             policyManage: {
@@ -1030,7 +1032,14 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
 
     expect(screen.getByRole('heading', { name: 'Manage policy' })).toBeInTheDocument();
-    expect(screen.getByText('Verify domain association to activate automatic enrollment')).toBeInTheDocument();
+    expect(screen.getByText('Verify domain association to activate this policy')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('switch', { name: 'Inactive' }));
+    expect(screen.getByRole('switch', { name: 'Active' })).toBeChecked();
+    expect(
+      screen.getByText('Verify domain association for all domains before activating this policy.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     const dialog = await screen.findByRole('dialog');
@@ -1045,14 +1054,65 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     expect(onAttemptAffiliationVerification).toHaveBeenCalledWith('policy_email_1', 'partner.io', '424242');
     expect(await screen.findByText('Association verified')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Verify domain association for all domains before activating this policy.'),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: 'Invite automatically' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onUpdate).toHaveBeenCalledWith(
       'policy_email_1',
-      expect.objectContaining({ emailEnrollmentMode: 'invite_automatically' }),
+      expect.objectContaining({ emailEnrollmentMode: 'invite_automatically', active: true }),
       'active',
     );
+  });
+
+  it('allows deactivating an active email policy in Manage policy', async () => {
+    const user = userEvent.setup();
+    const activeEmailPolicy: AccessPolicy = {
+      id: 'policy_email_active',
+      isDefault: false,
+      domains: [{ name: 'verified.io', affiliationVerified: true, ownershipVerified: false }],
+      enrollmentMode: 'invite_automatically',
+      status: 'active',
+      authentication: null,
+      canEdit: true,
+    };
+    const onUpdate = vi.fn().mockResolvedValue({ ...activeEmailPolicy, status: 'draft' });
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          data={{
+            activePolicies: { items: [activeEmailPolicy, defaultPolicy], page: 1, pageSize: 10, totalCount: 2 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: [],
+              onCreate: vi.fn(),
+              onUpdate,
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Manage verified.io' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+
+    await user.click(screen.getByRole('switch', { name: 'Active' }));
+    expect(screen.getByRole('switch', { name: 'Inactive' })).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onUpdate).toHaveBeenCalledWith('policy_email_active', expect.objectContaining({ active: false }), 'draft');
   });
 
   it('preserves unsaved policy draft state when navigating to Manage SSO connection and back', async () => {
@@ -1730,5 +1790,60 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     expect(within(dialog).queryByText('Passed')).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
+  });
+
+  it('blocks activating a draft SSO policy when its inactive connection is outside the loaded SSO page', async () => {
+    const user = userEvent.setup();
+    const paginatedDraftPolicy: AccessPolicy = {
+      id: 'policy_paginated_draft',
+      isDefault: false,
+      domains: [{ name: 'paginated.acme.com', affiliationVerified: false, ownershipVerified: true }],
+      enrollmentMode: 'sso',
+      status: 'draft',
+      authentication: {
+        connections: [{ id: 'ent_page_2_inactive', name: 'Page 2 Entra', active: false }],
+        directories: [],
+        provisioning: 'jit',
+        connectionRequired: true,
+        fallback: null,
+      },
+      canEdit: true,
+    };
+
+    render(
+      <MosaicProvider>
+        <AccessPanelContent
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [paginatedDraftPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            ssoConnections: ssoPage(),
+            directories: directoryPage(),
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: ['paginated.acme.com'],
+              onCreate: vi.fn(),
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Manage paginated.acme.com' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+
+    expect(
+      await screen.findByText('Activate all selected SSO connections before activating this policy.'),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('switch', { name: 'Inactive' }));
+    expect(screen.getByRole('switch', { name: 'Active' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

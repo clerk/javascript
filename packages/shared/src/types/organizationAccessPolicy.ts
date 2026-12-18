@@ -64,16 +64,17 @@ export interface OrganizationAccessPolicyAuthenticationParams {
   fallback?: AccessPolicyFallback;
 }
 
-export type CreateOrganizationAccessPolicyParams = { domains: string[] } & (
+export type CreateOrganizationAccessPolicyParams = {
+  domains: string[];
+  status?: AccessPolicyStatus;
+} & (
   | {
       enrollmentMode: Exclude<WritableAccessPolicyEnrollmentMode, 'sso'>;
       authentication?: never;
-      status?: never;
     }
   | {
       enrollmentMode: 'sso';
       authentication: OrganizationAccessPolicyAuthenticationParams;
-      status?: AccessPolicyStatus;
     }
 );
 

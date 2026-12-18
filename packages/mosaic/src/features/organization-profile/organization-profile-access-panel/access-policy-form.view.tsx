@@ -120,11 +120,7 @@ function PolicyDomainEntry({
   const { form, pending, ownership, association } = controller;
   const isSso = form.values.authKind === 'sso';
   const showOwnershipNotice = isSso && ownership.canVerify && !domain.ownershipVerified;
-  const showAssociationNotice =
-    !isSso &&
-    form.values.emailEnrollmentMode !== 'invitation_only' &&
-    !domain.affiliationVerified &&
-    association.canVerifyDomain(domain.name);
+  const showAssociationNotice = !isSso && !domain.affiliationVerified && association.canVerifyDomain(domain.name);
   const hasNotice = showOwnershipNotice || showAssociationNotice;
   const actions = buildDomainActions(controller, domain, m);
 
@@ -774,10 +770,10 @@ function PolicyFooterActions({ controller }: { controller: AccessPolicyFormContr
         key='save-policy'
         type='button'
         isPending={form.isSubmitting}
-        disabled={!controller.canActivate || pending}
-        onClick={() => controller.submitAs('active')}
+        disabled={!controller.canSaveDraft || pending}
+        onClick={() => controller.submitAs('draft')}
       >
-        {m.savePolicy}
+        {m.saveAsDraft}
       </SubmitButton>
     );
   }
@@ -815,7 +811,6 @@ export function AccessPolicyFormView({
   const access = useMessages('organizationProfile').access;
   const m = access.policy;
   const { mode, form, pending } = controller;
-  const isSso = form.values.authKind === 'sso';
 
   return (
     <Panel.Root
@@ -843,7 +838,7 @@ export function AccessPolicyFormView({
             </Banner.Root>
           ) : null}
           <Section.Root>
-            {mode === 'manage' && isSso ? (
+            {mode === 'manage' ? (
               <Section.Group>
                 <Section.Header>
                   <Section.Content>
@@ -864,6 +859,16 @@ export function AccessPolicyFormView({
                       <Field.Label>{form.values.active ? access.active : access.inactive}</Field.Label>
                     </Field.Root>
                   </Section.Row>
+                  {controller.emailActivationBlocked ? (
+                    <Banner.Root
+                      color='warning'
+                      role='status'
+                    >
+                      <Banner.Content>
+                        <Banner.Label>{m.unverifiedAssociationNote}</Banner.Label>
+                      </Banner.Content>
+                    </Banner.Root>
+                  ) : null}
                 </Section.Body>
               </Section.Group>
             ) : null}
