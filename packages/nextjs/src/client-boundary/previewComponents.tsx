@@ -36,10 +36,16 @@ export interface SignInProps extends Omit<MosaicSignInProps, 'routing' | 'path'>
  * `layout.tsx`, inside `<UIProvider>`, with a `page.tsx` that renders nothing. Next.js replaces a catch-all `page.tsx`
  * when the session changes, so rendered there the card can go back to an earlier screen while it finishes.
  *
- * It doesn't support everything `<SignIn />` from `@clerk/nextjs` does yet. Keep that one if your users sign in with a
- * passkey, an email link, an enterprise connection, a Web3 wallet, or a phone number as their identifier, or if you
- * combine sign-in and sign-up in one flow. While the existing Clerk UI is loaded, a Protect challenge during sign-in
- * shows in its modal.
+ * It doesn't support everything `<SignIn />` from `@clerk/nextjs` does yet. Keep that one if your app uses:
+ *
+ * - A phone number as an identifier.
+ * - Passkeys or email links, as a first or second factor.
+ * - Enterprise connections or Web3 wallets.
+ * - Invitation or sign-in token links, which carry `__clerk_ticket`.
+ * - Sign-in and sign-up in one flow. `<SignIn />` from `@clerk/nextjs` does this when `signInUrl` is a path in your app
+ *   and `signUpUrl` isn't set, unless sign-up is restricted.
+ *
+ * A Protect challenge during sign-in shows in the existing Clerk UI's modal, so it needs that UI loaded.
  *
  * @example
  * ```tsx

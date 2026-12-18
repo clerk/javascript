@@ -47,10 +47,16 @@ type SignInRouter = RouterScope<typeof signInRoutes>;
  * `@clerk/react/preview` exports this component as it is. `<SignIn />` from `@clerk/nextjs/preview` wraps it with
  * Next.js path routing and documents that.
  *
- * It doesn't support everything the existing `<SignIn />` does yet. Keep the existing one if your users sign in with a
- * passkey, an email link, an enterprise connection, a Web3 wallet, or a phone number as their identifier, or if you
- * combine sign-in and sign-up in one flow. While the existing Clerk UI is loaded, a Protect challenge during sign-in
- * shows in its modal.
+ * It doesn't support everything the existing `<SignIn />` does yet. Keep the existing one if your app uses:
+ *
+ * - A phone number as an identifier.
+ * - Passkeys or email links, as a first or second factor.
+ * - Enterprise connections or Web3 wallets.
+ * - Invitation or sign-in token links, which carry `__clerk_ticket`.
+ * - Sign-in and sign-up in one flow. The existing `<SignIn />` does this when `signInUrl` is a path in your app and
+ *   `signUpUrl` isn't set, unless sign-up is restricted.
+ *
+ * A Protect challenge during sign-in shows in the existing Clerk UI's modal, so it needs that UI loaded.
  *
  * When a social sign-in creates an account and your app still needs something from the new user, such as legal consent
  * or a username, they're sent to `signUpUrl` with that screen in its hash, such as `/sign-up#/continue`.
