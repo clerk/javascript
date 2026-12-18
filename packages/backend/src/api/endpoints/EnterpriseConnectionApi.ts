@@ -299,7 +299,7 @@ export class EnterpriseConnectionAPI extends AbstractAPI {
    */
   public async getEnterpriseConnectionTestRunList(
     enterpriseConnectionId: string,
-    params: EnterpriseConnectionTestRunListParams = {},
+    params?: EnterpriseConnectionTestRunListParams,
   ): Promise<PaginatedResourceResponse<EnterpriseConnectionTestRun[]>> {
     this.requireId(enterpriseConnectionId);
     const { data, totalCount } = await this.request<PaginatedResourceResponse<EnterpriseConnectionTestRunJSON[]>>({
