@@ -42,6 +42,12 @@ function availablePhones(user: UserResource): MfaPhone[] {
     }));
 }
 
+// clerk-js resolves a request sent offline as if Clerk had answered, so only a resource that did not change says it
+// failed.
+function offline(): ClerkRuntimeError {
+  return new ClerkRuntimeError('Network request failed while offline', { code: 'network_error' });
+}
+
 export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): TaskSetupMfaModel {
   const clerk = useClerk();
   const { isLoaded: userLoaded, user } = useUser();
@@ -58,6 +64,9 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
   const [reservePhone, enrollSmsReverification] = useReverificationFlow(
     async (current: UserResource, phone: PhoneNumberResource) => {
       const result = await phone.setReservedForSecondFactor({ reserved: true });
+      if (!result.reservedForSecondFactor) {
+        throw offline();
+      }
       await reloadUser(current);
       return result;
     },
@@ -126,6 +135,9 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
       ? async code => {
           const current = requireIdentity(clerk, userId, sessionId);
           const result = await current.verifyTOTP({ code });
+          if (!result.verified) {
+            throw offline();
+          }
           await reloadUser(current);
           return { backupCodes: result.backupCodes ?? [] };
         }
