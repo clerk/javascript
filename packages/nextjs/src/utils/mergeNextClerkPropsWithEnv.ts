@@ -5,7 +5,11 @@ import { isTruthy } from '@clerk/shared/underscore';
 import { SDK_METADATA } from '../server/constants';
 import type { NextClerkProviderProps } from '../types';
 
-function getPrefetchUIFromEnvAndProps(propsPrefetchUI: NextClerkProviderProps['prefetchUI']): boolean | undefined {
+function getPrefetchUIFromEnvAndProps(
+  propsPrefetchUI: NextClerkProviderProps['prefetchUI'],
+  hasBundledUI: boolean,
+  hasCustomUIUrl: boolean,
+): boolean | undefined {
   // Props take precedence
   if (propsPrefetchUI === false) {
     return false;
@@ -13,6 +17,10 @@ function getPrefetchUIFromEnvAndProps(propsPrefetchUI: NextClerkProviderProps['p
 
   // Check env var
   if (process.env.NEXT_PUBLIC_CLERK_PREFETCH_UI === 'false') {
+    return false;
+  }
+
+  if (hasBundledUI && !hasCustomUIUrl) {
     return false;
   }
 
@@ -26,15 +34,16 @@ export const mergeNextClerkPropsWithEnv = (
   const publishableKey = props.publishableKey || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || '';
   const proxyUrl = props.proxyUrl || process.env.NEXT_PUBLIC_CLERK_PROXY_URL || '';
   const domain = props.domain || process.env.NEXT_PUBLIC_CLERK_DOMAIN || '';
+  const clerkUIUrl = props.__internal_clerkUIUrl || process.env.NEXT_PUBLIC_CLERK_UI_URL;
 
   return {
     ...props,
     publishableKey,
     __internal_clerkJSUrl: props.__internal_clerkJSUrl || process.env.NEXT_PUBLIC_CLERK_JS_URL,
     __internal_clerkJSVersion: props.__internal_clerkJSVersion || process.env.NEXT_PUBLIC_CLERK_JS_VERSION,
-    __internal_clerkUIUrl: props.__internal_clerkUIUrl || process.env.NEXT_PUBLIC_CLERK_UI_URL,
+    __internal_clerkUIUrl: clerkUIUrl,
     __internal_clerkUIVersion: props.__internal_clerkUIVersion || process.env.NEXT_PUBLIC_CLERK_UI_VERSION,
-    prefetchUI: getPrefetchUIFromEnvAndProps(props.prefetchUI),
+    prefetchUI: getPrefetchUIFromEnvAndProps(props.prefetchUI, Boolean(props.ui), Boolean(clerkUIUrl)),
     proxyUrl:
       proxyUrl ||
       getAutoProxyUrlFromEnvironment({

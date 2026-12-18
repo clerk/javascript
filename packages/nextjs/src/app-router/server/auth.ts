@@ -99,7 +99,8 @@ export const auth: AuthFn = (async (options?: AuthOptions) => {
     };
     const authObject = await createAsyncGetAuth({
       debugLoggerName: 'auth()',
-      noAuthStatusMessage: authAuthHeaderMissing('auth', await stepsBasedOnSrcDirectory(), middlewareFileReference),
+      noAuthStatusMessage: async () =>
+        authAuthHeaderMissing('auth', await stepsBasedOnSrcDirectory(), middlewareFileReference),
     })(request, {
       treatPendingAsSignedOut: options?.treatPendingAsSignedOut,
       acceptsToken: options?.acceptsToken ?? TokenType.SessionToken,

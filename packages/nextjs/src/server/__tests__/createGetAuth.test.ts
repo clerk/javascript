@@ -1,9 +1,9 @@
 import { AuthStatus, constants } from '@clerk/backend/internal';
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { HmacSHA1 } from '../../vendor/crypto-es';
-import { createSyncGetAuth, getAuth } from '../createGetAuth';
+import { createAsyncGetAuth, createSyncGetAuth, getAuth } from '../createGetAuth';
 
 const mockSecretKey = 'sk_test_mock';
 
@@ -17,6 +17,38 @@ const mockTokenSignature = HmacSHA1(mockToken, 'sk_test_mock').toString();
 describe('createGetAuth(opts)', () => {
   it('returns a getAuth function', () => {
     expect(createSyncGetAuth({ debugLoggerName: 'test', noAuthStatusMessage: 'test' })).toBeInstanceOf(Function);
+  });
+
+  it('does not invoke lazy noAuthStatusMessage when middleware headers are present', async () => {
+    const buildMessage = vi.fn(() => 'missing middleware');
+    const asyncGetAuth = createAsyncGetAuth({
+      debugLoggerName: 'test',
+      noAuthStatusMessage: buildMessage,
+    });
+    const req = new NextRequest('https://www.clerk.com', {
+      headers: new Headers({
+        [constants.Headers.AuthStatus]: AuthStatus.SignedIn,
+        [constants.Headers.AuthToken]: mockToken,
+        [constants.Headers.AuthSignature]: mockTokenSignature,
+      }),
+    });
+
+    const auth = await asyncGetAuth(req, { secretKey: mockSecretKey });
+
+    expect(auth).toMatchObject({ tokenType: 'session_token', userId: 'user-id' });
+    expect(buildMessage).not.toHaveBeenCalled();
+  });
+
+  it('invokes lazy noAuthStatusMessage when middleware headers are absent', async () => {
+    const buildMessage = vi.fn(() => Promise.resolve('missing middleware'));
+    const asyncGetAuth = createAsyncGetAuth({
+      debugLoggerName: 'test',
+      noAuthStatusMessage: buildMessage,
+    });
+    const req = new NextRequest('https://www.clerk.com');
+
+    await expect(asyncGetAuth(req)).rejects.toThrow('missing middleware');
+    expect(buildMessage).toHaveBeenCalledOnce();
   });
 });
 
