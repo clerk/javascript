@@ -12,12 +12,12 @@ import { Dialog } from './index';
 afterEach(() => cleanup());
 
 // Headless parts carry no slot identity — that is applied by the styled (mosaic) layer.
-// Tests locate the surface-only parts (backdrop, viewport, trigger) via `data-testid` and
+// Tests locate the surface-only parts (backdrop, viewport) via `data-testid` and
 // everything else via its accessible role or text.
 async function renderDialog(props: Partial<React.ComponentProps<typeof Dialog.Root>> = {}) {
   return render(
     <Dialog.Root {...props}>
-      <Dialog.Trigger data-testid='dialog-trigger'>Open dialog</Dialog.Trigger>
+      <Dialog.Trigger>Open dialog</Dialog.Trigger>
       <Dialog.Backdrop data-testid='dialog-backdrop' />
       <Dialog.Viewport data-testid='dialog-viewport'>
         <Dialog.Popup>
@@ -265,8 +265,8 @@ describe('Dialog', () => {
 
     it('trigger has data-open when dialog is visible', async () => {
       await renderDialog({ defaultOpen: true });
-      // When modal is open, the trigger's container gets aria-hidden, so query by test id.
-      const trigger = screen.getByTestId('dialog-trigger');
+      // When modal is open, the trigger's container gets aria-hidden, so query it with `hidden`.
+      const trigger = query.button.hidden('Open dialog');
       expect(trigger).toHaveAttribute('data-open', '');
     });
   });
@@ -1029,12 +1029,12 @@ describe('Dialog', () => {
         <Dialog.Root open={outerOpen}>
           <Dialog.Backdrop data-testid='outer-backdrop' />
           <Dialog.Viewport>
-            <Dialog.Popup data-testid='outer-popup'>
+            <Dialog.Popup>
               <Dialog.Title>Outer</Dialog.Title>
               <Dialog.Root open={innerOpen}>
                 <Dialog.Backdrop data-testid='inner-backdrop' />
                 <Dialog.Viewport>
-                  <Dialog.Popup data-testid='inner-popup'>
+                  <Dialog.Popup>
                     <Dialog.Title>Inner</Dialog.Title>
                   </Dialog.Popup>
                 </Dialog.Viewport>
@@ -1048,10 +1048,10 @@ describe('Dialog', () => {
     it('marks the dialog on top stacked and the one beneath a stack base', async () => {
       await renderStack();
 
-      expect(screen.getByTestId('inner-popup')).toHaveAttribute('data-stacked', '');
-      expect(screen.getByTestId('inner-popup')).not.toHaveAttribute('data-stack-base');
-      expect(screen.getByTestId('outer-popup')).toHaveAttribute('data-stack-base', '');
-      expect(screen.getByTestId('outer-popup')).not.toHaveAttribute('data-stacked');
+      expect(query.dialog('Inner')).toHaveAttribute('data-stacked', '');
+      expect(query.dialog('Inner')).not.toHaveAttribute('data-stack-base');
+      expect(query.dialog.hidden('Outer')).toHaveAttribute('data-stack-base', '');
+      expect(query.dialog.hidden('Outer')).not.toHaveAttribute('data-stacked');
     });
 
     it('marks the stacked backdrop, so only one scrim in the stack paints', async () => {
@@ -1063,16 +1063,16 @@ describe('Dialog', () => {
 
     it('drops the stack base marking when the dialog on top closes', async () => {
       const { rerender } = await renderStack();
-      expect(screen.getByTestId('outer-popup')).toHaveAttribute('data-stack-base', '');
+      expect(query.dialog.hidden('Outer')).toHaveAttribute('data-stack-base', '');
 
       await rerender(
         <Dialog.Root open>
           <Dialog.Viewport>
-            <Dialog.Popup data-testid='outer-popup'>
+            <Dialog.Popup>
               <Dialog.Title>Outer</Dialog.Title>
               <Dialog.Root open={false}>
                 <Dialog.Viewport>
-                  <Dialog.Popup data-testid='inner-popup'>
+                  <Dialog.Popup>
                     <Dialog.Title>Inner</Dialog.Title>
                   </Dialog.Popup>
                 </Dialog.Viewport>
@@ -1082,7 +1082,7 @@ describe('Dialog', () => {
         </Dialog.Root>,
       );
 
-      expect(screen.getByTestId('outer-popup')).not.toHaveAttribute('data-stack-base');
+      expect(query.dialog('Outer')).not.toHaveAttribute('data-stack-base');
     });
 
     it('stays stacked while the dialog beneath is exiting', async () => {
@@ -1102,12 +1102,12 @@ describe('Dialog', () => {
           <Dialog.Root open={false}>
             <Dialog.Backdrop data-testid='outer-backdrop' />
             <Dialog.Viewport>
-              <Dialog.Popup data-testid='outer-popup'>
+              <Dialog.Popup>
                 <Dialog.Title>Outer</Dialog.Title>
                 <Dialog.Root open>
                   <Dialog.Backdrop data-testid='inner-backdrop' />
                   <Dialog.Viewport>
-                    <Dialog.Popup data-testid='inner-popup'>
+                    <Dialog.Popup>
                       <Dialog.Title>Inner</Dialog.Title>
                     </Dialog.Popup>
                   </Dialog.Viewport>
@@ -1136,7 +1136,7 @@ describe('Dialog', () => {
           <Dialog.Root open>
             <Dialog.Backdrop data-testid='inner-backdrop' />
             <Dialog.Viewport>
-              <Dialog.Popup data-testid='inner-popup'>
+              <Dialog.Popup>
                 <Dialog.Title>Inner</Dialog.Title>
               </Dialog.Popup>
             </Dialog.Viewport>
@@ -1144,7 +1144,7 @@ describe('Dialog', () => {
         </Dialog.Root>,
       );
 
-      expect(screen.getByTestId('inner-popup')).not.toHaveAttribute('data-stacked');
+      expect(query.dialog('Inner')).not.toHaveAttribute('data-stacked');
       expect(screen.getByTestId('inner-backdrop')).not.toHaveAttribute('data-stacked');
     });
 
@@ -1152,15 +1152,15 @@ describe('Dialog', () => {
       await render(
         <Dialog.Root open>
           <Dialog.Viewport>
-            <Dialog.Popup data-testid='bottom-popup'>
+            <Dialog.Popup>
               <Dialog.Title>Bottom</Dialog.Title>
               <Dialog.Root open>
                 <Dialog.Viewport>
-                  <Dialog.Popup data-testid='middle-popup'>
+                  <Dialog.Popup>
                     <Dialog.Title>Middle</Dialog.Title>
                     <Dialog.Root open>
                       <Dialog.Viewport>
-                        <Dialog.Popup data-testid='top-popup'>
+                        <Dialog.Popup>
                           <Dialog.Title>Top</Dialog.Title>
                         </Dialog.Popup>
                       </Dialog.Viewport>
@@ -1173,11 +1173,11 @@ describe('Dialog', () => {
         </Dialog.Root>,
       );
 
-      const middle = screen.getByTestId('middle-popup');
+      const middle = query.dialog.hidden('Middle');
       expect(middle).toHaveAttribute('data-stacked', '');
       expect(middle).toHaveAttribute('data-stack-base', '');
-      expect(screen.getByTestId('bottom-popup')).not.toHaveAttribute('data-stacked');
-      expect(screen.getByTestId('top-popup')).not.toHaveAttribute('data-stack-base');
+      expect(query.dialog.hidden('Bottom')).not.toHaveAttribute('data-stacked');
+      expect(query.dialog('Top')).not.toHaveAttribute('data-stack-base');
     });
 
     it('does not treat a floating but non-dialog ancestor as a stack', async () => {
@@ -1193,7 +1193,7 @@ describe('Dialog', () => {
                   <Dialog.Trigger>Open dialog</Dialog.Trigger>
                   <Dialog.Backdrop data-testid='dialog-backdrop' />
                   <Dialog.Viewport>
-                    <Dialog.Popup data-testid='dialog-popup'>
+                    <Dialog.Popup>
                       <Dialog.Title>Dialog in a popover</Dialog.Title>
                     </Dialog.Popup>
                   </Dialog.Viewport>
@@ -1207,7 +1207,7 @@ describe('Dialog', () => {
       await click(query.button('Open popover'));
       await click(query.button('Open dialog'));
 
-      const popup = screen.getByTestId('dialog-popup');
+      const popup = query.dialog('Dialog in a popover');
       expect(popup).toHaveAttribute('data-nested', '');
       expect(popup).not.toHaveAttribute('data-stacked');
       expect(screen.getByTestId('dialog-backdrop')).not.toHaveAttribute('data-stacked');

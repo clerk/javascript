@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEmailAddress, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { query } from '../../../__tests__/testing';
 import type { UserAvatarProps } from '../user-avatar';
 import { UserAvatar } from '../user-avatar';
 
@@ -32,14 +33,14 @@ describe('UserAvatar', () => {
   it('renders its fallback while Clerk is still loading', async () => {
     serveFapi(signedInAs());
     const client = holdRequests('get', '/v1/client');
-    const rendering = renderWithClerk(tree({ fallback: <output data-testid='fallback'>Loading</output> }));
+    const rendering = renderWithClerk(tree({ fallback: <output>Loading</output> }));
 
     await waitFor(() => expect(client.requests).toHaveLength(1));
-    expect(screen.getByTestId('fallback')).toBeInTheDocument();
+    expect(query.text('Loading')).toBeInTheDocument();
 
     client.release();
     await rendering;
-    expect(screen.queryByTestId('fallback')).toBeNull();
+    expect(query.text.maybe('Loading')).toBeNull();
     expect(screen.getByRole('img', { name: 'Alice Smith' })).toBeInTheDocument();
   });
 

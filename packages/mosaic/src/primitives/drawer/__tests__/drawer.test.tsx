@@ -36,7 +36,7 @@ function DrawerFixture(props: Partial<React.ComponentProps<typeof Drawer.Root>> 
       {...props}
       _now={() => clock.t}
     >
-      <Drawer.Trigger data-testid='trigger'>Open drawer</Drawer.Trigger>
+      <Drawer.Trigger>Open drawer</Drawer.Trigger>
       <Drawer.Portal>
         <Drawer.Backdrop data-testid='backdrop' />
         <Drawer.Viewport data-testid='viewport'>
@@ -44,24 +44,17 @@ function DrawerFixture(props: Partial<React.ComponentProps<typeof Drawer.Root>> 
             <Drawer.Handle data-testid='handle' />
             <Drawer.Title>Drawer Title</Drawer.Title>
             <Drawer.Description>Some drawer description</Drawer.Description>
-            <div data-testid='scrollable'>scrollable content</div>
+            <div>scrollable content</div>
             <button
               type='button'
               data-drawer-no-drag
-              data-testid='nodrag'
             >
               No drag
             </button>
-            <select
-              data-testid='native-select'
-              aria-label='Native select'
-            >
+            <select aria-label='Native select'>
               <option>a</option>
             </select>
-            <input
-              data-testid='field'
-              aria-label='Field'
-            />
+            <input aria-label='Field' />
             <p>Drawer body content</p>
             <Drawer.Close>Close</Drawer.Close>
           </Drawer.Popup>
@@ -85,35 +78,30 @@ function ControlsFixture(props: Partial<React.ComponentProps<typeof Drawer.Root>
             <Drawer.Title>Controls</Drawer.Title>
             <input
               type='range'
-              data-testid='range'
               aria-label='Range'
             />
             <div
               role='slider'
               tabIndex={0}
-              data-testid='slider'
               aria-label='Slider'
               aria-valuenow={50}
             />
             <input
               type='text'
-              data-testid='text-input'
               aria-label='Text input'
               defaultValue='Selectable text'
             />
             <textarea
-              data-testid='textarea'
               aria-label='Text area'
               defaultValue='Selectable text'
             />
             <div
               contentEditable
               suppressContentEditableWarning
-              data-testid='editable'
             >
               Editable text
             </div>
-            <span data-testid='plain-text'>Plain selectable text</span>
+            <span>Plain selectable text</span>
           </Drawer.Popup>
         </Drawer.Viewport>
       </Drawer.Portal>
@@ -252,7 +240,7 @@ describe('Drawer', () => {
 
       await press.Escape();
 
-      expect(screen.getByTestId('trigger')).toHaveAttribute('data-closed', '');
+      expect(query.button('Open drawer')).toHaveAttribute('data-closed', '');
     });
 
     it('closes via Close button', async () => {
@@ -260,7 +248,7 @@ describe('Drawer', () => {
 
       await click(query.button('Close'));
 
-      expect(screen.getByTestId('trigger')).toHaveAttribute('data-closed', '');
+      expect(query.button('Open drawer')).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange when toggled', async () => {
@@ -302,12 +290,7 @@ describe('Drawer', () => {
         const target = React.useRef<HTMLButtonElement>(null);
         return (
           <>
-            <button
-              ref={target}
-              data-testid='target'
-            >
-              Landing
-            </button>
+            <button ref={target}>Landing</button>
             <button
               data-testid='outside-close'
               onClick={() => setOpen(false)}
@@ -322,12 +305,7 @@ describe('Drawer', () => {
                 <Drawer.Viewport>
                   <Drawer.Popup finalFocus={() => target.current}>
                     <Drawer.Title>Sheet</Drawer.Title>
-                    <button
-                      data-testid='inside-close'
-                      onClick={() => setOpen(false)}
-                    >
-                      Choose
-                    </button>
+                    <button onClick={() => setOpen(false)}>Choose</button>
                   </Drawer.Popup>
                 </Drawer.Viewport>
               </Drawer.Portal>
@@ -336,9 +314,9 @@ describe('Drawer', () => {
         );
       }
       await render(<Controlled />);
-      await click(screen.getByTestId('inside-close'));
+      await click(query.button('Choose'));
       await waitFor(() => expect(query.dialog.maybe()).toBeNull());
-      await waitFor(() => expect(screen.getByTestId('target')).toHaveFocus());
+      await waitFor(() => expect(query.button('Landing')).toHaveFocus());
     });
   });
 
@@ -383,12 +361,7 @@ describe('Drawer', () => {
     ) {
       return (
         <>
-          <Drawer.Trigger
-            handle={handle}
-            data-testid='ext-trigger'
-          >
-            Open external
-          </Drawer.Trigger>
+          <Drawer.Trigger handle={handle}>Open external</Drawer.Trigger>
           <Drawer.Root
             handle={handle}
             _now={() => clock.t}
@@ -413,22 +386,22 @@ describe('Drawer', () => {
 
       expect(query.dialog.maybe()).toBeNull();
 
-      await click(screen.getByTestId('ext-trigger'));
+      await click(query.button('Open external'));
 
       expect(query.dialog()).toBeInTheDocument();
       expect(handle.isOpen).toBe(true);
-      expect(screen.getByTestId('ext-trigger')).toHaveAttribute('data-open', '');
+      expect(query.button.hidden('Open external')).toHaveAttribute('data-open', '');
     });
 
     it('handle.close() closes the drawer and updates the trigger', async () => {
       const handle = Drawer.createDrawerHandle();
       await render(DetachedFixture(handle));
 
-      await click(screen.getByTestId('ext-trigger'));
+      await click(query.button('Open external'));
       await click(query.button('Close'));
 
       expect(handle.isOpen).toBe(false);
-      expect(screen.getByTestId('ext-trigger')).toHaveAttribute('data-closed', '');
+      expect(query.button('Open external')).toHaveAttribute('data-closed', '');
     });
 
     it('fires onOpenChange for handle-driven transitions', async () => {
@@ -436,7 +409,7 @@ describe('Drawer', () => {
       const handle = Drawer.createDrawerHandle();
       await render(DetachedFixture(handle, { onOpenChange }));
 
-      await click(screen.getByTestId('ext-trigger'));
+      await click(query.button('Open external'));
       expect(onOpenChange).toHaveBeenLastCalledWith(true);
 
       await click(query.button('Close'));
@@ -542,7 +515,7 @@ describe('Drawer', () => {
       await click(query.button('Open drawer'));
 
       const dialog = query.dialog();
-      expect(screen.getByTestId('field')).not.toHaveFocus();
+      expect(query.textbox('Field')).not.toHaveFocus();
       expect(dialog.contains(document.activeElement)).toBe(true);
     });
 
@@ -804,7 +777,7 @@ describe('Drawer', () => {
       await render(<DrawerFixture defaultOpen />);
       const popup = query.dialog();
       stubHeight(popup, 400);
-      const box = screen.getByTestId('scrollable');
+      const box = query.text('scrollable content');
       makeScrollable(box, { scrollHeight: 500, clientHeight: 100, scrollTop: 0, overflowY: 'clip' });
 
       clock.t += OPEN_GRACE_PERIOD + 50;
@@ -821,7 +794,7 @@ describe('Drawer', () => {
       await render(<DrawerFixture defaultOpen />);
       const popup = query.dialog();
       stubHeight(popup, 400);
-      const list = screen.getByTestId('scrollable');
+      const list = query.text('scrollable content');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 0 });
 
       clock.t += OPEN_GRACE_PERIOD + 50;
@@ -859,16 +832,16 @@ describe('Drawer', () => {
     it('starts the next open at rest after a swipe dismiss', async () => {
       const onOpenChange = vi.fn();
       await render(<DrawerFixture onOpenChange={onOpenChange} />);
-      await click(screen.getByTestId('trigger'));
+      await click(query.button('Open drawer'));
       stubHeight(query.dialog(), 400);
       await drag(query.dialog(), 0, 200, 200);
       expect(onOpenChange).toHaveBeenLastCalledWith(false);
       await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
-      await click(screen.getByTestId('trigger'));
+      await click(query.button('Open drawer'));
       const popup = query.dialog();
       stubHeight(popup, 400);
-      const list = screen.getByTestId('scrollable');
+      const list = query.text('scrollable content');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 50 });
 
       await drag(list, 0, 120, 60);
@@ -879,7 +852,7 @@ describe('Drawer', () => {
 
     it('does not carry a lost gesture into the next open', async () => {
       await render(<DrawerFixture />);
-      await click(screen.getByTestId('trigger'));
+      await click(query.button('Open drawer'));
       const popup = query.dialog();
       stubHeight(popup, 400);
 
@@ -891,7 +864,7 @@ describe('Drawer', () => {
       await press.Escape();
       await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
-      await click(screen.getByTestId('trigger'));
+      await click(query.button('Open drawer'));
       expect(query.dialog()).not.toHaveAttribute('data-swiping');
     });
 
@@ -952,7 +925,7 @@ describe('Drawer', () => {
           onOpenChange={onOpenChange}
         />,
       );
-      const list = screen.getByTestId('scrollable');
+      const list = query.text('scrollable content');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 50 });
 
       await drag(list, 0, 120, 60); // fast enough to flick, but scrollTop !== 0
@@ -971,7 +944,7 @@ describe('Drawer', () => {
       );
       stubHeight(query.dialog(), 400);
 
-      await drag(screen.getByTestId('nodrag'), 0, 200, 60);
+      await drag(query.button('No drag'), 0, 200, 60);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
@@ -986,7 +959,7 @@ describe('Drawer', () => {
       );
       stubHeight(query.dialog(), 400);
 
-      await drag(screen.getByTestId('native-select'), 0, 200, 60);
+      await drag(query.combobox('Native select'), 0, 200, 60);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
@@ -1019,7 +992,7 @@ describe('Drawer', () => {
       );
       const popup = query.dialog();
       stubHeight(popup, 400);
-      const list = screen.getByTestId('scrollable');
+      const list = query.text('scrollable content');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 0 });
 
       await drag(list, 0, 120, 200); // scrollTop === 0 => the sheet drags
@@ -1121,7 +1094,7 @@ describe('Drawer', () => {
       );
       const popup = query.dialog();
 
-      await drag(screen.getByTestId('range'), 0, 200, 200);
+      await drag(query.slider('Range'), 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
@@ -1137,7 +1110,7 @@ describe('Drawer', () => {
       );
       const popup = query.dialog();
 
-      await drag(screen.getByTestId('slider'), 0, 200, 200);
+      await drag(query.slider('Slider'), 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
@@ -1152,7 +1125,10 @@ describe('Drawer', () => {
         />,
       );
       const popup = query.dialog();
-      const input = screen.getByTestId<HTMLInputElement>('text-input');
+      const input = query.textbox('Text input');
+      if (!(input instanceof HTMLInputElement)) {
+        throw new Error('expected the text input to be an HTMLInputElement');
+      }
       input.focus();
       input.setSelectionRange(0, 5);
 
@@ -1171,7 +1147,10 @@ describe('Drawer', () => {
         />,
       );
       const popup = query.dialog();
-      const textarea = screen.getByTestId<HTMLTextAreaElement>('textarea');
+      const textarea = query.textbox('Text area');
+      if (!(textarea instanceof HTMLTextAreaElement)) {
+        throw new Error('expected the text area to be an HTMLTextAreaElement');
+      }
       textarea.focus();
       textarea.setSelectionRange(0, 5);
 
@@ -1190,7 +1169,7 @@ describe('Drawer', () => {
         />,
       );
       const popup = query.dialog();
-      selectText(screen.getByTestId('editable'));
+      selectText(query.text('Editable text'));
 
       await drag(popup, 0, 200, 200);
 
@@ -1207,7 +1186,7 @@ describe('Drawer', () => {
         />,
       );
       const popup = query.dialog();
-      selectText(screen.getByTestId('plain-text'));
+      selectText(query.text('Plain selectable text'));
 
       await drag(popup, 0, 200, 200);
 
@@ -1390,7 +1369,7 @@ describe('Drawer', () => {
         />,
       );
       const popup = query.dialog();
-      const list = screen.getByTestId('scrollable');
+      const list = query.text('scrollable content');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 80 });
 
       await drag(list, 200, 0, 200); // upward swipe at the top (full) snap
@@ -1604,7 +1583,7 @@ describe('Drawer', () => {
     it('focuses a tapped field without the browser reveal pan', async () => {
       setVisualViewport(new FakeVisualViewport());
       await render(<DrawerFixture defaultOpen />);
-      const field = screen.getByTestId('field');
+      const field = query.textbox('Field');
 
       const start = touchOn(field, 'touchstart');
       const end = touchOn(field, 'touchend');
@@ -1622,7 +1601,7 @@ describe('Drawer', () => {
           repositionInputs={false}
         />,
       );
-      const field = screen.getByTestId('field');
+      const field = query.textbox('Field');
 
       touchOn(field, 'touchstart');
       const end = touchOn(field, 'touchend');

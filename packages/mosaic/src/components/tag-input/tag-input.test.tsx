@@ -1,5 +1,4 @@
 import * as stylex from '@stylexjs/stylex';
-import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -160,7 +159,7 @@ describe('Mosaic TagInput', () => {
       <>
         <form
           id='invite'
-          data-testid='form'
+          aria-label='Invite'
         />
         <TagInput
           aria-label='Email'
@@ -171,7 +170,7 @@ describe('Mosaic TagInput', () => {
       </>,
     );
 
-    const form = screen.getByTestId('form');
+    const form = query.form('Invite');
     if (!(form instanceof HTMLFormElement)) {
       throw new Error('expected a form');
     }
@@ -188,7 +187,7 @@ describe('Mosaic TagInput', () => {
         <>
           <form
             id='invite'
-            data-testid='form'
+            aria-label='Invite'
             onSubmit={onSubmit}
           />
           <TagInput
@@ -199,7 +198,7 @@ describe('Mosaic TagInput', () => {
           />
         </>,
       );
-      const form = screen.getByTestId('form');
+      const form = query.form('Invite');
       if (!(form instanceof HTMLFormElement)) {
         throw new Error('expected a form');
       }

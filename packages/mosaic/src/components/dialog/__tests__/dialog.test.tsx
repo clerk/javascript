@@ -468,7 +468,7 @@ describe('button defaults', () => {
         <Avatar.Root data-testid='reference-avatar'>
           <Avatar.Fallback>AB</Avatar.Fallback>
         </Avatar.Root>
-        <Text data-testid='reference-text'>Reference</Text>
+        <Text>Reference</Text>
         <AvatarGroup.Root
           shape='square'
           size='lg'
@@ -487,7 +487,7 @@ describe('button defaults', () => {
             <Dialog.Root defaultOpen>
               <Dialog.Popup>
                 <Surface title='Nested' />
-                <Text data-testid='popup-text'>Inside popup</Text>
+                <Text>Inside popup</Text>
               </Dialog.Popup>
             </Dialog.Root>
           </Card.Footer>
@@ -500,9 +500,9 @@ describe('button defaults', () => {
     expect(popupAvatar).not.toHaveAttribute('data-shape', 'square');
     expect(popupAvatar).not.toHaveAttribute('data-size', 'lg');
     expect(popupAvatar.className).toBe(referenceAvatar.className);
-    const popupText = screen.getByTestId('popup-text');
+    const popupText = query.text('Inside popup');
     expect(popupText).not.toHaveAttribute('data-size', 'xs');
-    expect(popupText.className).toBe(screen.getByTestId('reference-text').className);
+    expect(popupText.className).toBe(query.text('Reference').className);
   });
 });
 

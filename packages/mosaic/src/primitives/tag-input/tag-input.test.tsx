@@ -624,7 +624,7 @@ describe('TagInput', () => {
 
     it('submits one hidden input per tag under name', async () => {
       await render(
-        <form data-testid='form'>
+        <form aria-label='Emails'>
           <Harness
             name='emails'
             defaultValue={['a', 'b']}
@@ -632,7 +632,7 @@ describe('TagInput', () => {
         </form>,
       );
 
-      const form = screen.getByTestId('form');
+      const form = query.form('Emails');
       if (!(form instanceof HTMLFormElement)) {
         throw new Error('expected a form');
       }
@@ -644,7 +644,7 @@ describe('TagInput', () => {
         <>
           <form
             id='invite'
-            data-testid='form'
+            aria-label='Invite'
           />
           <Harness
             name='emails'
@@ -654,7 +654,7 @@ describe('TagInput', () => {
         </>,
       );
 
-      const form = screen.getByTestId('form');
+      const form = query.form('Invite');
       if (!(form instanceof HTMLFormElement)) {
         throw new Error('expected a form');
       }

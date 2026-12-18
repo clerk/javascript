@@ -628,8 +628,8 @@ describe('Mosaic Card', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByTestId('title').tagName).toBe('H2');
-    expect(screen.getByTestId('title')).toHaveClass('cl-card-title');
+    expect(query.heading('Review terms').tagName).toBe('H2');
+    expect(query.heading('Review terms')).toHaveClass('cl-card-title');
     expect(screen.getByTestId('description').tagName).toBe('P');
     expect(screen.getByTestId('description')).toHaveClass('cl-card-description');
   });

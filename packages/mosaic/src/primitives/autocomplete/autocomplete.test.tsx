@@ -741,7 +741,6 @@ describe('Autocomplete', () => {
           <>
             <button
               type='button'
-              data-testid='toggle'
               onClick={() => setMounted(m => !m)}
             />
             {mounted && (
@@ -760,11 +759,11 @@ describe('Autocomplete', () => {
       await click(query.text('Banana'));
 
       // Unmount (simulates popover close)
-      await click(screen.getByTestId('toggle'));
+      await click(query.button());
       expect(document.querySelector('[data-testid="autocomplete-option"]')).not.toBeInTheDocument();
 
       // Remount (simulates popover reopen)
-      await click(screen.getByTestId('toggle'));
+      await click(query.button());
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options[1]).toHaveAttribute('data-selected', '');

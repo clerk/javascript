@@ -393,7 +393,7 @@ describe('Mosaic Combobox', () => {
             value='dz'
             label='Algeria'
           >
-            <Combobox.Media data-testid='flag'>🇩🇿</Combobox.Media>
+            <Combobox.Media>🇩🇿</Combobox.Media>
             <Combobox.Label>Algeria</Combobox.Label>
             <Combobox.Detail>+213</Combobox.Detail>
           </Combobox.Item>
@@ -404,7 +404,7 @@ describe('Mosaic Combobox', () => {
     await click(query.combobox('Country'));
 
     const option = query.option(/Algeria/);
-    expect(screen.getByTestId('flag')).toHaveClass('cl-combobox-item-media');
+    expect(query.text('🇩🇿')).toHaveClass('cl-combobox-item-media');
     expect(option).toContainElement(screen.getByText('Algeria', { selector: '.cl-combobox-item-label' }));
     expect(option).toContainElement(screen.getByText('+213', { selector: '.cl-combobox-item-detail' }));
   });

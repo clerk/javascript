@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -458,7 +458,7 @@ describe('Wizard AFTER — driven through useMachine', () => {
       const [snapshot, send] = useMachine(machine, { snapshot: { value: 'intro' } });
       return (
         <div>
-          <output data-testid='step'>{STEP_LABEL[snapshot.value]}</output>
+          <output>{STEP_LABEL[snapshot.value]}</output>
           <button onClick={() => send({ type: 'PREV' })}>Back</button>
           <button onClick={() => send({ type: 'NEXT' })}>Next</button>
         </div>
@@ -466,20 +466,20 @@ describe('Wizard AFTER — driven through useMachine', () => {
     }
 
     await render(<Wizard />);
-    expect(screen.getByTestId('step')).toHaveTextContent('Welcome');
+    expect(query.status()).toHaveTextContent('Welcome');
 
     await click(query.text('Next'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Your details');
+    expect(query.status()).toHaveTextContent('Your details');
 
     await click(query.text('Next'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Review & submit');
+    expect(query.status()).toHaveTextContent('Review & submit');
 
     // Terminal: NEXT is a no-op, the step does not change.
     await click(query.text('Next'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Review & submit');
+    expect(query.status()).toHaveTextContent('Review & submit');
 
     await click(query.text('Back'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Your details');
+    expect(query.status()).toHaveTextContent('Your details');
   });
 });
 
@@ -494,11 +494,11 @@ describe('Wizard AFTER — useSelector scopes re-renders to the step slice', () 
     function StepIndicator() {
       const current = useSelector(actor, s => s.value);
       renders();
-      return <output data-testid='current'>{current}</output>;
+      return <output>{current}</output>;
     }
 
     await render(<StepIndicator />);
-    expect(screen.getByTestId('current')).toHaveTextContent('intro');
+    expect(query.status()).toHaveTextContent('intro');
     renders.mockClear();
 
     // A GOTO to the current step is a no-op → no notify → no re-render.
@@ -508,7 +508,7 @@ describe('Wizard AFTER — useSelector scopes re-renders to the step slice', () 
     // A real navigation changes the selected slice → re-render.
     act(() => actor.send({ type: 'NEXT' }));
     expect(renders).toHaveBeenCalled();
-    expect(screen.getByTestId('current')).toHaveTextContent('details');
+    expect(query.status()).toHaveTextContent('details');
   });
 });
 

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { query } from '../../../__tests__/testing';
 import { Checkmark } from '../../../icons/glyphs/checkmark';
 import { Icon } from '../icon';
 import { IconFrame } from '../icon-frame';
@@ -57,7 +58,7 @@ describe('Mosaic IconFrame', () => {
         aria-label='Status icon'
       />,
     );
-    const frame = screen.getByTestId('frame');
+    const frame = query.labeled('Status icon');
     expect(ref.current).toBe(frame);
     expect(frame).toHaveAttribute('aria-label', 'Status icon');
   });

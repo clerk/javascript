@@ -616,14 +616,14 @@ describe('Otp', () => {
 
     it('submits the code under its name', async () => {
       await render(
-        <form data-testid='form'>
+        <form aria-label='Verify'>
           <Harness name='code' />
         </form>,
       );
       await focusCode();
       await type('123456');
       await expect.poll(shown).toBe('123456');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       expect(form instanceof HTMLFormElement && submitted(form)).toBe('123456');
     });
 
@@ -674,7 +674,7 @@ describe('Otp', () => {
 
     it('returns to the default code on a form reset', async () => {
       await render(
-        <form data-testid='form'>
+        <form>
           <Harness
             name='code'
             defaultValue='123'
@@ -756,14 +756,14 @@ describe('Otp', () => {
 
     it('moves the active slot back to the start when the form resets while focused', async () => {
       await render(
-        <form data-testid='form'>
+        <form aria-label='Verify'>
           <Harness name='code' />
         </form>,
       );
       await focusCode();
       await type('123456');
       await expect.poll(() => slots()[5]).toHaveAttribute('data-active');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       if (!(form instanceof HTMLFormElement)) {
         throw new Error('No form');
       }
@@ -778,7 +778,7 @@ describe('Otp', () => {
   describe('disabled', () => {
     it('cannot be typed into or submitted', async () => {
       await render(
-        <form data-testid='form'>
+        <form aria-label='Verify'>
           <Harness
             name='code'
             disabled
@@ -790,13 +790,13 @@ describe('Otp', () => {
       await pressSlot(3);
       await type('34');
       expect(shown()).toBe('12');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       expect(form instanceof HTMLFormElement && new FormData(form).has('code')).toBe(false);
     });
 
     it('stays focusable but read-only and unsubmitted with focusableWhenDisabled', async () => {
       await render(
-        <form data-testid='form'>
+        <form aria-label='Verify'>
           <Harness
             name='code'
             disabled
@@ -813,7 +813,7 @@ describe('Otp', () => {
       await paste('3456');
       autofill('123456');
       await expect.poll(shown).toBe('12');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       expect(form instanceof HTMLFormElement && new FormData(form).has('code')).toBe(false);
     });
   });

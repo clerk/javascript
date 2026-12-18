@@ -536,7 +536,7 @@ describe('Select', () => {
       await click(query.option('Banana'));
 
       expect(popup).toHaveAttribute('data-closed', '');
-      expect(screen.getByTestId('select-value')).toHaveTextContent('Banana');
+      expect(query.combobox()).toHaveTextContent('Banana');
       expect(query.option.hidden('Apple')).toHaveAttribute('data-selected', '');
       expect(query.option.hidden('Banana')).not.toHaveAttribute('data-selected');
     });
@@ -615,11 +615,11 @@ describe('Select', () => {
 
       await click(trigger);
 
-      expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'none');
+      expect(query.listbox()).toHaveAttribute('data-side', 'none');
       expect(document.body).toHaveStyle({ overflowY: 'hidden' });
 
       await press.Escape();
-      await waitFor(() => expect(screen.queryByTestId('select-positioner')).not.toBeInTheDocument());
+      await waitFor(() => expect(query.listbox.maybe()).toBeNull());
       expect(document.body).not.toHaveStyle({ overflowY: 'hidden' });
     });
 
@@ -628,7 +628,7 @@ describe('Select', () => {
 
       await click(query.combobox());
 
-      await waitFor(() => expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'bottom'));
+      await waitFor(() => expect(query.listbox()).toHaveAttribute('data-side', 'bottom'));
       expect(document.body).not.toHaveStyle({ overflowY: 'hidden' });
     });
 
@@ -638,7 +638,7 @@ describe('Select', () => {
 
       await tap(trigger);
 
-      expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'bottom');
+      expect(query.listbox()).toHaveAttribute('data-side', 'bottom');
       expect(document.body).not.toHaveStyle({ overflowY: 'hidden' });
     });
 
@@ -650,7 +650,7 @@ describe('Select', () => {
 
       await click(trigger);
 
-      await waitFor(() => expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'bottom'));
+      await waitFor(() => expect(query.listbox()).toHaveAttribute('data-side', 'bottom'));
     });
   });
 
@@ -1208,7 +1208,7 @@ describe('Select', () => {
       await click(query.combobox());
       await click(selectAllOption());
 
-      expect(screen.getByTestId('select-value')).toHaveTextContent('Durian, Apple, Banana, Cherry');
+      expect(query.combobox()).toHaveTextContent('Durian, Apple, Banana, Cherry');
     });
 
     it('is reached with the arrow keys and pressed with Enter', async () => {

@@ -27,7 +27,6 @@ function ToastList() {
         <Toast.Root
           key={toast.id}
           toast={toast}
-          data-testid={`toast-${toast.id}`}
         >
           <Toast.Title />
           <Toast.Description />
@@ -59,7 +58,7 @@ async function renderToast(
     <Toast.Provider {...providerProps}>
       <Trigger {...triggerProps} />
       <Toast.Portal>
-        <Toast.Viewport data-testid='viewport'>
+        <Toast.Viewport>
           <ToastList />
         </Toast.Viewport>
       </Toast.Portal>
@@ -129,7 +128,7 @@ describe('Toast', () => {
       });
 
       expect(id).not.toBe('');
-      expect(screen.getByTestId(`toast-${id}`)).toBeInTheDocument();
+      expect(query.dialog('Hello')).toBeInTheDocument();
     });
   });
 
@@ -246,7 +245,7 @@ describe('Toast', () => {
                 toast={toast}
               >
                 <Toast.Title />
-                <Toast.Action data-testid='action' />
+                <Toast.Action />
               </Toast.Root>
             ))}
           </>
@@ -263,7 +262,7 @@ describe('Toast', () => {
 
       await click(query.button('Add toast'));
 
-      expect(screen.queryByTestId('action')).not.toBeInTheDocument();
+      expect(query.within(query.dialog()).button.maybe()).toBeNull();
     });
 
     it('closes the focused toast on Escape', async () => {
@@ -288,7 +287,7 @@ describe('Toast', () => {
       await render(
         <Toast.Provider {...providerProps}>
           <Capture />
-          <Toast.Viewport data-testid='viewport'>
+          <Toast.Viewport>
             <ToastList />
           </Toast.Viewport>
         </Toast.Provider>,
@@ -341,14 +340,14 @@ describe('Toast', () => {
       add();
       advance(500);
 
-      await hover(screen.getByTestId('viewport'));
-      expect(screen.getByTestId('viewport')).toHaveAttribute('data-expanded', '');
+      await hover(query.region('Notifications'));
+      expect(query.region('Notifications')).toHaveAttribute('data-expanded', '');
       expect(query.dialog()).toHaveAttribute('data-expanded', '');
       advance(5000);
       expect(query.dialog()).toBeInTheDocument();
 
       await hover(document.body);
-      expect(screen.getByTestId('viewport')).not.toHaveAttribute('data-expanded');
+      expect(query.region('Notifications')).not.toHaveAttribute('data-expanded');
       advance(499);
       expect(query.dialog()).toBeInTheDocument();
       advance(1);
@@ -912,7 +911,7 @@ describe('Toast', () => {
       await render(
         <Toast.Provider>
           <Capture />
-          <Toast.Viewport data-testid='viewport'>
+          <Toast.Viewport>
             <ContentList />
           </Toast.Viewport>
         </Toast.Provider>,
@@ -949,7 +948,7 @@ describe('Toast', () => {
       await render(
         <Toast.Provider>
           <Capture />
-          <Toast.Viewport data-testid='viewport'>
+          <Toast.Viewport>
             <TitledList />
           </Toast.Viewport>
         </Toast.Provider>,
@@ -968,7 +967,7 @@ describe('Toast', () => {
       expect(newest.style.getPropertyValue('--toast-frontmost-height')).toBe('64px');
       expect(oldest.style.getPropertyValue('--toast-frontmost-height')).toBe('64px');
       expect(oldest.style.getPropertyValue('--toast-offset-y')).toBe('64px');
-      expect(screen.getByTestId('viewport').style.getPropertyValue('--toast-frontmost-height')).toBe('64px');
+      expect(query.region('Notifications').style.getPropertyValue('--toast-frontmost-height')).toBe('64px');
     });
 
     it('marks Content behind the frontmost toast with data-behind', async () => {
@@ -993,7 +992,7 @@ describe('Toast', () => {
       });
       expect(screen.getByTestId('content-New')).not.toHaveAttribute('data-expanded');
 
-      await hover(screen.getByTestId('viewport'));
+      await hover(query.region('Notifications'));
       expect(screen.getByTestId('content-New')).toHaveAttribute('data-expanded', '');
     });
 
