@@ -1,4 +1,5 @@
 import { getAlternativePhoneCodeProviderData } from '@clerk/shared/alternativePhoneCode';
+import { isClerkAPIResponseError } from '@clerk/shared/error';
 import { inertProps } from '@clerk/shared/inert';
 import { ERROR_CODES, SIGN_UP_MODES } from '@clerk/shared/internal/clerk-js/constants';
 import { clerkInvalidFAPIResponse } from '@clerk/shared/internal/clerk-js/errors';
@@ -24,7 +25,7 @@ import type {
   SignInResource,
 } from '@clerk/shared/types';
 import { isWebAuthnAutofillSupported } from '@clerk/shared/webauthn';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Card } from '@/ui/elements/Card';
 import { useCardState, withCardStateProvider } from '@/ui/elements/contexts';
@@ -53,6 +54,7 @@ import { useIsWebAuthnSupported, useLoadingStatus } from '../../hooks';
 import { useSupportEmail } from '../../hooks/useSupportEmail';
 import { useTotalEnabledAuthMethods } from '../../hooks/useTotalEnabledAuthMethods';
 import { useRouter } from '../../router';
+import { chatGPTSIWCOIDCPrompt, isChatGPTSIWCFlow } from './chatGPTSIWC';
 import {
   hasOnlyEnterpriseSSOFirstFactors,
   shouldHandOffToEnterpriseConnection,
@@ -69,7 +71,19 @@ import {
   getSignUpAttributeFromIdentifier,
 } from './utils';
 
-const useAutoFillPasskey = () => {
+const CHATGPT_SIWC_AUTO_START_STORAGE_KEY = '__clerk_siwc_auto_start_at';
+const CHATGPT_SIWC_AUTO_START_TTL_MS = 10 * 60 * 1000;
+
+const isChatGPTHintPreflightFailure = (err: unknown) =>
+  isClerkAPIResponseError(err) &&
+  err.errors.some(
+    error => error.code === ERROR_CODES.FORM_IDENTIFIER_NOT_FOUND || error.code === 'form_param_format_invalid',
+  );
+
+const isChatGPTLoginHintFormatFailure = (err: unknown) =>
+  isClerkAPIResponseError(err) && err.errors.some(error => error.code === 'form_param_format_invalid');
+
+const useAutoFillPasskey = ({ enabled }: { enabled: boolean }) => {
   const [isSupported, setIsSupported] = useState(false);
   const { navigate } = useRouter();
   const onSecondFactor = () => navigate('factor-two');
@@ -90,7 +104,7 @@ const useAutoFillPasskey = () => {
       await authenticateWithPasskey({ flow: 'autofill' });
     }
 
-    if (passkeySettings.allow_autofill && attributes.passkey?.enabled) {
+    if (enabled && passkeySettings.allow_autofill && attributes.passkey?.enabled) {
       runAutofillPasskey();
     }
   }, []);
@@ -137,7 +151,9 @@ function SignInStartInternal(): JSX.Element {
   /**
    * Passkeys
    */
-  const { isWebAuthnAutofillSupported } = useAutoFillPasskey();
+  // The ChatGPT preflight creates its own sign-in on mount. A pending autofill assertion would then
+  // complete against that newer attempt, so ChatGPT authorizations skip passkey autofill.
+  const { isWebAuthnAutofillSupported } = useAutoFillPasskey({ enabled: !isChatGPTSIWCFlow(ctx.queryParams) });
   const onSecondFactor = () => navigate('factor-two');
   const authenticateWithPasskey = useHandleAuthenticateWithPasskey(onSecondFactor, 'protect-check');
   const isWebSupported = useIsWebAuthnSupported();
@@ -194,6 +210,9 @@ function SignInStartInternal(): JSX.Element {
   const hasSocialOrWeb3Buttons =
     !!authenticatableSocialStrategies.length || !!web3FirstFactors.length || !!alternativePhoneCodeChannels.length;
   const [shouldAutofocus, setShouldAutofocus] = useState(!isMobileDevice() && !hasSocialOrWeb3Buttons);
+  const [autoStartChatGPT, setAutoStartChatGPT] = useState(false);
+  const [ignoreChatGPTLoginHint, setIgnoreChatGPTLoginHint] = useState(false);
+  const chatGPTPreflightStarted = useRef(false);
   // When the captcha escalates to an interactive challenge, spotlight it by collapsing/inerting the
   // rest of the card (see the descriptors.main column below).
   const [captchaIsInteractive, setCaptchaIsInteractive] = useState(false);
@@ -371,31 +390,34 @@ function SignInStartInternal(): JSX.Element {
     }
   };
 
-  const authenticateWithEnterpriseSSO = async (navigateToProtectCheck: (to: string) => Promise<unknown> = navigate) => {
-    const redirectUrl = ctx.ssoCallbackUrl;
-    const redirectUrlComplete = ctx.afterSignInUrl || '/';
+  const authenticateWithEnterpriseSSO = useCallback(
+    async (navigateToProtectCheck: (to: string) => Promise<unknown> = navigate) => {
+      const redirectUrl = ctx.ssoCallbackUrl;
+      const redirectUrlComplete = ctx.afterSignInUrl || '/';
 
-    try {
-      await signIn.authenticateWithRedirect({
-        strategy: 'enterprise_sso',
-        redirectUrl,
-        redirectUrlComplete,
-        oidcPrompt: ctx.oidcPrompt,
-        continueSignIn: true,
-      });
-    } catch (err) {
-      // Preparing the hand-off can itself raise a challenge. No redirect was issued and the sign-in
-      // is sitting on the gate instead. Handled here because the callers' recovery path drops
-      // errors that didn't come from the API.
-      if (
-        isProtectCheckRequiredError(err) &&
-        navigateOnSignInProtectGate(signIn, navigateToProtectCheck, 'protect-check')
-      ) {
-        return;
+      try {
+        await signIn.authenticateWithRedirect({
+          strategy: 'enterprise_sso',
+          redirectUrl,
+          redirectUrlComplete,
+          oidcPrompt: chatGPTSIWCOIDCPrompt(ctx.oidcPrompt, ctx.queryParams),
+          continueSignIn: true,
+        });
+      } catch (err) {
+        // Preparing the hand-off can itself raise a challenge. No redirect was issued and the sign-in
+        // is sitting on the gate instead. Handled here because the callers' recovery path drops
+        // errors that didn't come from the API.
+        if (
+          isProtectCheckRequiredError(err) &&
+          navigateOnSignInProtectGate(signIn, navigateToProtectCheck, 'protect-check')
+        ) {
+          return;
+        }
+        throw err;
       }
-      throw err;
-    }
-  };
+    },
+    [ctx.afterSignInUrl, ctx.oidcPrompt, ctx.queryParams, ctx.ssoCallbackUrl, navigate, signIn],
+  );
 
   const attemptToRecoverFromSignInError = async (e: any) => {
     if (!e.errors) {
@@ -608,6 +630,116 @@ function SignInStartInternal(): JSX.Element {
     return signInWithFields([identifierField, instantPasswordField]);
   };
 
+  useEffect(() => {
+    let hasRecentChatGPTAutoStart = false;
+    try {
+      const autoStartRecord = JSON.parse(
+        window.sessionStorage.getItem(CHATGPT_SIWC_AUTO_START_STORAGE_KEY) || 'null',
+      ) as {
+        href?: string;
+        startedAt?: number;
+      } | null;
+      const startedAt = autoStartRecord?.startedAt || 0;
+      const elapsed = Date.now() - startedAt;
+      hasRecentChatGPTAutoStart =
+        autoStartRecord?.href === window.location.href &&
+        Number.isFinite(startedAt) &&
+        elapsed >= 0 &&
+        elapsed < CHATGPT_SIWC_AUTO_START_TTL_MS;
+    } catch {
+      // The component-level ref still guards repeat effects when storage is unavailable.
+    }
+
+    if (signIn.firstFactorVerification?.error) {
+      // The user came back from a failed or denied provider sign-in. The OAuth error effect
+      // above resets the attempt with signIn.create({}), which re-runs this effect without the
+      // error, so remember the failure for this mount and leave any retry to the ChatGPT button.
+      chatGPTPreflightStarted.current = true;
+      return;
+    }
+
+    if (
+      chatGPTPreflightStarted.current ||
+      hasRecentChatGPTAutoStart ||
+      !isChatGPTSIWCFlow(ctx.queryParams) ||
+      organizationTicket ||
+      !authenticatableSocialStrategies.includes('oauth_chatgpt')
+    ) {
+      return;
+    }
+
+    chatGPTPreflightStarted.current = true;
+    const loginHint = ctx.queryParams.email_address || ctx.queryParams.login_hint;
+
+    const preflight = async () => {
+      status.setLoading();
+      card.setLoading();
+      try {
+        const res = await signIn.create(loginHint ? { identifier: loginHint } : {});
+        if (navigateOnSignInProtectGate(res, navigate, 'protect-check')) {
+          return;
+        }
+        if (res.status === 'needs_first_factor' && shouldHandOffToEnterpriseConnection(res)) {
+          await authenticateWithEnterpriseSSO();
+          return;
+        }
+        if (res.status === 'needs_identifier' && shouldHandOffUnidentifiedToEnterpriseConnection(res)) {
+          await authenticateWithEnterpriseSSO();
+          return;
+        }
+        if (res.status === 'needs_second_factor') {
+          await navigate('factor-two');
+          return;
+        }
+        if (res.status === 'needs_client_trust') {
+          await navigate('client-trust');
+          return;
+        }
+        if (res.status === 'complete') {
+          await clerk.setActive({
+            session: res.createdSessionId,
+            navigate: async ({ session, decorateUrl }) => {
+              await navigateOnSetActive({ session, redirectUrl: afterSignInUrl, decorateUrl });
+            },
+          });
+          return;
+        }
+        status.setIdle();
+        card.setIdle();
+        setAutoStartChatGPT(true);
+      } catch (err) {
+        if (loginHint && isChatGPTHintPreflightFailure(err)) {
+          if (isChatGPTLoginHintFormatFailure(err)) {
+            setIgnoreChatGPTLoginHint(true);
+          }
+          status.setIdle();
+          card.setIdle();
+          setAutoStartChatGPT(true);
+          return;
+        }
+        handleError(err as Error, [], card.setError);
+        status.setIdle();
+        card.setIdle();
+      }
+    };
+
+    void preflight();
+  }, [
+    afterSignInUrl,
+    authenticatableSocialStrategies,
+    authenticateWithEnterpriseSSO,
+    card,
+    clerk,
+    ctx.queryParams.email_address,
+    ctx.queryParams.login_hint,
+    ctx.queryParams.target_flow,
+    navigate,
+    navigateOnSetActive,
+    organizationTicket,
+    signIn,
+    status,
+  ]);
+
   const handleForgotPasswordClick: React.MouseEventHandler = e => {
     e.preventDefault();
     // Surface the same native required-field validation as the Continue button
@@ -694,6 +826,8 @@ function SignInStartInternal(): JSX.Element {
                     enableWeb3Providers
                     enableOAuthProviders
                     enableAlternativePhoneCodeProviders={showAlternativePhoneCodeProviders}
+                    autoStartChatGPT={autoStartChatGPT}
+                    ignoreChatGPTLoginHint={ignoreChatGPTLoginHint}
                     onAlternativePhoneCodeProviderClick={onAlternativePhoneCodeProviderClick}
                   />
                 )}
