@@ -3,6 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { tick } from '../../../__tests__/async';
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
@@ -57,8 +58,12 @@ function pending({
   };
 }
 
-/** Lets the promises an action has already settled reach the card. */
-const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 100)));
+/** Waits until activating the organization has settled and the card has heard it. */
+async function activationSettled(clerk: Awaited<ReturnType<typeof renderWithClerk>>['clerk']) {
+  await waitFor(() => expect(clerk.session?.status).toBe('active'));
+  await waitFor(() => expect(clerk.__internal_setActiveInProgress).toBeFalsy());
+  await act(tick);
+}
 
 async function renderTask(
   seed: FakeFapiSeed = pending(),
@@ -136,14 +141,13 @@ describe('TaskChooseOrganization', () => {
     });
 
     it('keeps the list up, pending, after the selection settles, until the page changes', async () => {
-      const { navigate, fapi } = await renderTask();
+      const { navigate, clerk } = await renderTask();
       const user = userEvent.setup();
 
       await user.click(screen.getByRole('button', { name: 'Other' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
-      await settle();
+      await activationSettled(clerk);
 
-      expect(session(fapi)?.status).toBe('active');
       expect(screen.getByRole('button', { name: /Other/ })).toHaveAttribute('aria-busy', 'true');
       expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
       expect(navigate).toHaveBeenCalledTimes(1);
@@ -240,24 +244,24 @@ describe('TaskChooseOrganization', () => {
     });
 
     it('keeps the form up, pending, after the create settles, and creates the organization once', async () => {
-      const { fapi, navigate } = await renderTask(pending({ organizations: [] }));
+      const { fapi, navigate, clerk } = await renderTask(pending({ organizations: [] }));
       const user = userEvent.setup({ pointerEventsCheck: 0 });
       await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
 
       await user.click(screen.getByRole('button', { name: 'Create organization' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
-      await settle();
-      await user.click(screen.getByRole('button', { name: 'Create organization' }));
-      await user.type(screen.getByRole('textbox', { name: 'Name' }), '{Enter}');
-      await settle();
+      await activationSettled(clerk);
 
-      expect(session(fapi)?.status).toBe('active');
-      expect(screen.getByRole('button', { name: 'Create organization' })).toHaveAttribute('aria-busy', 'true');
+      const create = screen.getByRole('button', { name: 'Create organization' });
+      expect(create).toHaveAttribute('aria-busy', 'true');
+      await user.click(create);
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), '{Enter}');
+      await act(tick);
       expect(fapi.memberships.filter(({ organization }) => organization.name === 'Initech')).toHaveLength(1);
     });
 
     it('creates nothing while signing out', async () => {
-      await renderTask(pending({ organizations: [] }));
+      const { navigate } = await renderTask(pending({ organizations: [] }));
       const creates = holdRequests('post', '/v1/organizations');
       const user = userEvent.setup({ pointerEventsCheck: 0 });
       await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
@@ -268,13 +272,13 @@ describe('TaskChooseOrganization', () => {
       const create = screen.getByRole('button', { name: 'Create organization' });
       await user.click(create);
       await user.type(screen.getByRole('textbox', { name: 'Name' }), '{Enter}');
-      await settle();
 
       expect(create).toHaveAttribute('aria-disabled', 'true');
       expect(create).not.toHaveAttribute('aria-busy', 'true');
+      signOut.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(creates.requests).toHaveLength(0);
       creates.release();
-      signOut.release();
     });
 
     it('frees the card after the create when it lands on this page', async () => {

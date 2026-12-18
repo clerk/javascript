@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEnvironment,
@@ -10,6 +10,8 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
+import { renderWithClerk } from '../../../__tests__/feature/render';
+import { SignIn } from '../sign-in';
 import {
   CHOOSE_ORGANIZATION_TASK,
   continueButton,
@@ -351,10 +353,12 @@ describe('arriving with the organization task pending', () => {
 
   it('shows the list loading, not an empty card, until the organizations load', async () => {
     visit('/sign-in');
+    serveFapi({ client: fapiClient([pendingSession]) });
     const memberships = holdRequests('get', '/v1/me/organization_memberships');
-    await renderSignIn({ client: fapiClient([pendingSession]) });
+    await renderWithClerk(<SignIn />);
 
-    expect(await screen.findByText('Loading organizations…')).toBeInTheDocument();
+    await waitFor(() => expect(memberships.requests).toHaveLength(1));
+    expect(screen.getByText('Loading organizations…')).toBeInTheDocument();
     memberships.release();
     expect(await taskHeading()).toBeInTheDocument();
   });
