@@ -14,7 +14,7 @@ export default {
   returns: {
     navigate: {
       type: '(to: string) => void | Promise<unknown>',
-      doc: "Navigates with the host's router through `clerk.navigate`.",
+      doc: "Navigates with the host's router through Clerk. Await it to hold the screen until the next page is up.",
     },
     windowNavigate: {
       type: '(to: URL | string) => void',

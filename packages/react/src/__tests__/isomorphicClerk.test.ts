@@ -74,6 +74,52 @@ describe('isomorphicClerk', () => {
     expect(isomorphicClerk.__internal_moduleManager).toBe(mm);
   });
 
+  describe('navigating', () => {
+    function loadedClerk() {
+      const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
+      let finishNavigation = () => {};
+      const navigation = new Promise<void>(resolve => {
+        finishNavigation = resolve;
+      });
+      const navigate = vi.fn(() => navigation);
+      (isomorphicClerk as any).clerkjs = { navigate };
+      vi.spyOn(isomorphicClerk, 'loaded', 'get').mockReturnValue(true);
+      return { isomorphicClerk, navigate, finishNavigation };
+    }
+
+    it('returns nothing from navigate, so an effect can return the call', () => {
+      const { isomorphicClerk, navigate } = loadedClerk();
+
+      expect(isomorphicClerk.navigate('/dashboard')).toBeUndefined();
+      expect(navigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('settles __internal_awaitableNavigate with the navigation clerk-js started', async () => {
+      const { isomorphicClerk, navigate, finishNavigation } = loadedClerk();
+      const settled = vi.fn();
+
+      const navigated = isomorphicClerk.__internal_awaitableNavigate('/dashboard').then(settled);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/dashboard');
+      expect(settled).not.toHaveBeenCalled();
+      finishNavigation();
+      await navigated;
+      expect(settled).toHaveBeenCalledOnce();
+    });
+
+    it('queues __internal_awaitableNavigate until clerk-js loads', async () => {
+      const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
+      const navigate = vi.fn();
+
+      await isomorphicClerk.__internal_awaitableNavigate('/dashboard');
+      (isomorphicClerk as any).replayInterceptedInvocations({ navigate, on: vi.fn(), addListener: vi.fn() });
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/dashboard');
+    });
+  });
+
   it('exposes the inner clerk-js Protect challenge load timeout', () => {
     const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
 

@@ -65,6 +65,22 @@ describe('signing in with an email address and a password', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Enter your password' })).toBeNull());
   });
 
+  it('signs the user in when the next page fails to open', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { clerk, fapi, user, navigate } = await renderSignIn();
+    const failure = new Error('Navigation failed');
+    navigate.mockRejectedValueOnce(failure);
+
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+
+    await waitFor(() => expect(clerk.session?.id).toBe(fapi.client.sessions[0]?.id));
+    expect(clerk.user).toBeTruthy();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/');
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('[Clerk]'), failure);
+  });
+
   it('shows the email on the password screen and goes back to the email from it', async () => {
     const { user } = await renderSignIn();
     await submitIdentifier(user);

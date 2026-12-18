@@ -1,7 +1,7 @@
 import { useSession } from '@clerk/shared/react';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -125,6 +125,18 @@ describe('TaskChooseOrganization', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/tasks/setup-mfa')));
       expect(navigate).not.toHaveBeenCalledWith('/done');
+    });
+
+    it('activates the session when the next page fails to open', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { clerk, navigate } = await renderTask();
+      navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Other' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
+      await waitFor(() => expect(clerk.organization?.id).toBe('org_2'));
+      expect(clerk.session?.status).toBe('active');
     });
 
     it('holds the list still and disables the other rows while selecting', async () => {

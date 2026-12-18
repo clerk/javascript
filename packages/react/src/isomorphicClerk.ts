@@ -1568,6 +1568,21 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
     }
   };
 
+  /**
+   * `navigate` for Clerk's own components, which wait for the next page before they stop showing their last screen.
+   * `navigate` itself can't return the promise before a major version: an effect that returns the call would then crash
+   * when React runs the promise as its cleanup.
+   *
+   * @internal
+   */
+  public __internal_awaitableNavigate = async (to: string): Promise<unknown> => {
+    if (this.clerkjs && this.loaded) {
+      return this.clerkjs.navigate(to);
+    }
+    this.navigate(to);
+    return;
+  };
+
   redirectWithAuth = async (...args: Parameters<Clerk['redirectWithAuth']>) => {
     const callback = () => this.clerkjs?.redirectWithAuth(...args);
     if (this.clerkjs && this.loaded) {

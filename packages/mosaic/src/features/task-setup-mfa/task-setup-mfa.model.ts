@@ -8,7 +8,7 @@ import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { allowsIdentificationCreation } from '../../utils/allows-identification-creation';
-import { signOutOfTask } from '../../utils/redirect';
+import { activateAndLeave, navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import {
   configuredFactors,
@@ -98,24 +98,24 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
     methods.push('authenticator');
   }
 
-  const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl) => {
+  const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl): Promise<boolean> => {
     const nextTask = next.currentTask;
     if (nextTask && options.hostsTask?.(nextTask)) {
-      return;
+      return true;
     }
     if (nextTask) {
-      await router.navigate(
+      return navigateWhileActivating(
+        router,
         clerk.__internal_getOption('taskUrls')?.[nextTask.key] ??
           buildTaskUrl(nextTask, { base: clerk.buildSignInUrl() }),
       );
-      return;
     }
     const decorated = decorateUrl(redirectUrlComplete);
     if (decorated !== redirectUrlComplete && ABSOLUTE_URL.test(decorated)) {
       router.windowNavigate(decorated);
-      return;
+      return true;
     }
-    await router.navigate(redirectUrlComplete);
+    return navigateWhileActivating(router, redirectUrlComplete);
   };
 
   const { enrollPhoneNumber, enrollSms, resendSms } = smsEnabled
@@ -160,10 +160,7 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
         }
       : undefined,
     onComplete: () =>
-      clerk.setActive({
-        session: sessionId,
-        navigate: ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl),
-      }),
+      activateAndLeave(clerk, sessionId, ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl)),
     onSignOut: () => signOutOfTask(clerk, sessionId),
     createPhoneReverification,
     enrollSmsReverification,

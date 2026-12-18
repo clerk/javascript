@@ -1,3 +1,4 @@
+import { ClerkRuntimeError } from '@clerk/shared/error';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import type { ClerkOptions, LoadedClerk, SessionTask, SetActiveNavigate } from '@clerk/shared/types';
 
@@ -39,6 +40,41 @@ export async function signOutOfTask(clerk: LoadedClerk, sessionId: string): Prom
   return landing;
 }
 
+/**
+ * Opens a page from `setActive`'s `navigate` callback. clerk-js sets the new session only once that callback resolves,
+ * so a navigation that fails is logged: throwing would leave the user with no session. Resolves to whether it opened.
+ */
+export async function navigateWhileActivating(router: MosaicRouter, to: string): Promise<boolean> {
+  try {
+    await router.navigate(to);
+    return true;
+  } catch (error) {
+    console.error('[Clerk] Could not open the next page', error);
+    return false;
+  }
+}
+
+/**
+ * Activates a session whose card stays up until the next page opens. Rejects once the session is active if that page did
+ * not open, so the card can show the error and offer a retry.
+ */
+export async function activateAndLeave(
+  clerk: LoadedClerk,
+  session: string,
+  leave: (...args: Parameters<SetActiveNavigate>) => Promise<boolean>,
+): Promise<void> {
+  let opened = true;
+  await clerk.setActive({
+    session,
+    navigate: async params => {
+      opened = await leave(params);
+    },
+  });
+  if (!opened) {
+    throw new ClerkRuntimeError('The next page could not be opened.', { code: 'navigation_failed' });
+  }
+}
+
 export function navigateAfter(
   router: MosaicRouter,
   destination: string,
@@ -48,7 +84,7 @@ export function navigateAfter(
     const task = created.currentTask;
     if (task) {
       if (!keepsTask(task)) {
-        await router.navigate(taskUrl(task));
+        await navigateWhileActivating(router, taskUrl(task));
       }
       return;
     }
@@ -57,6 +93,6 @@ export function navigateAfter(
       router.windowNavigate(decorated);
       return;
     }
-    await router.navigate(destination);
+    await navigateWhileActivating(router, destination);
   };
 }

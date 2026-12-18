@@ -99,6 +99,18 @@ describe('finishing a sign-in whose session has the organization task', () => {
     expect(screen.getByRole('button', { name: 'Create organization' })).toHaveAttribute('aria-busy', 'true');
   });
 
+  it('lets go of the create screen when the next page fails to open', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { clerk, user, navigate } = await signInToTask('/sign-in', { fallbackRedirectUrl: '/welcome' });
+    await taskHeading();
+    navigate.mockRejectedValue(new Error('Navigation failed'));
+
+    await createOrganization(user);
+
+    await waitFor(() => expect(clerk.session?.status).toBe('active'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Create organization' })).toBeNull());
+  });
+
   it('keeps the chooser up, pending, while the browser leaves after an organization is chosen', async () => {
     visit('/sign-in');
     const acme = fapiOrganization({ id: 'org_acme', name: 'Acme', slug: 'acme' });
@@ -507,6 +519,25 @@ describe('finishing a sign-in whose session has the password task', () => {
     expect(fapi.passwordUpdates).toHaveLength(1);
   });
 
+  it('keeps the task with an error when the next page fails to open, and a retry only navigates', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user, navigate, fapi } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      RESET_PASSWORD_TASK,
+    );
+    await resetTaskHeading();
+    navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+
+    await setNewPassword(user);
+
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reset password' }));
+    await waitFor(() => expect(navigate.mock.calls).toEqual([['/welcome'], ['/welcome']]));
+    expect(fapi.passwordUpdates).toHaveLength(1);
+  });
+
   it('starts over with empty passwords when another session with the task becomes active', async () => {
     visit('/sign-in');
     const session = (id: string) =>
@@ -606,6 +637,26 @@ describe('finishing a sign-in whose session has the two-step verification task',
     expect(navigate).not.toHaveBeenCalled();
     await user.click(continueToApp());
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+  });
+
+  it('keeps the backup codes up with an error when the next page fails to open, and continues on a retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user, navigate } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      SETUP_MFA_TASK,
+    );
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+
+    await user.click(continueToApp());
+
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    await user.click(continueToApp());
+    await waitFor(() => expect(navigate.mock.calls).toEqual([['/welcome'], ['/welcome']]));
   });
 
   it('keeps the backup codes up, pending, while signing out from them', async () => {

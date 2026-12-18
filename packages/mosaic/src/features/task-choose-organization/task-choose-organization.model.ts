@@ -5,7 +5,7 @@ import type { DecorateUrl, SessionResource, SessionTask } from '@clerk/shared/ty
 import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
-import { type Landing, landingOf, signOutOfTask } from '../../utils/redirect';
+import { type Landing, landingOf, navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
 import { useCreateOrganizationModel } from '../create-organization/create-organization.model';
 import type { OrganizationListReadyModel } from '../organization-list/organization-list.controller';
 import { unavailableOrganization, useOrganizationListEntries } from '../organization-list/organization-list.model';
@@ -50,10 +50,11 @@ export function useTaskChooseOrganizationModel({
       return 'stay';
     }
     if (task) {
-      await router.navigate(
+      const opened = await navigateWhileActivating(
+        router,
         clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: clerk.buildSignInUrl() }),
       );
-      return 'leave';
+      return opened ? 'leave' : 'stay';
     }
     const decorated = decorateUrl ? decorateUrl(redirectUrlComplete) : redirectUrlComplete;
     if (decorated !== redirectUrlComplete && ABSOLUTE_URL.test(decorated)) {
@@ -61,8 +62,8 @@ export function useTaskChooseOrganizationModel({
       return 'leave';
     }
     const landing = landingOf(redirectUrlComplete);
-    await router.navigate(redirectUrlComplete);
-    return landing;
+    const opened = await navigateWhileActivating(router, redirectUrlComplete);
+    return opened ? landing : 'stay';
   };
 
   const createOrganization = useCreateOrganizationModel({
