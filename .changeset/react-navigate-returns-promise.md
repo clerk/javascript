@@ -2,9 +2,10 @@
 '@clerk/react': patch
 ---
 
-Fix `clerk.navigate()` from `useClerk()` so it returns your router's promise. Before, it always returned `undefined`, so `await clerk.navigate()` continued right away. Now it waits for as long as your router does.
+**Breaking:** `clerk.navigate()` from `useClerk()` now returns your router's promise. Before, it always returned `undefined`.
 
-If an effect returns the call, wrap it in braces. React treats what an effect returns as its cleanup function, so returning the promise throws `destroy is not a function` when the component unmounts. TypeScript already reports this as an error.
+- `await clerk.navigate()` used to continue right away. Now it waits for as long as your router does.
+- An effect can no longer return the call. React treats what an effect returns as its cleanup function, so it throws `destroy is not a function` when the component unmounts. TypeScript already reports this as an error. Wrap the call in braces:
 
 ```diff
 - useEffect(() => clerk.navigate('/dashboard'), [clerk]);
