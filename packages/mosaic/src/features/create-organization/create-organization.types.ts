@@ -2,6 +2,7 @@ import type { CreateOrganizationProps as ClerkCreateOrganizationProps } from '@c
 import type { ReactNode } from 'react';
 
 import type { CardElevationProps } from '../../components/card';
+import type { Landing } from '../../utils/redirect';
 
 export interface CreateOrganizationValues {
   name: string;
@@ -12,6 +13,8 @@ export interface CreateOrganizationValues {
 export interface CreatedOrganization {
   organizationId: string;
   skipInvitations: boolean;
+  /** Where activating the organization took the page, when the caller navigates on its own. */
+  landing?: Landing;
 }
 
 export interface CreateOrganizationInviteInput {

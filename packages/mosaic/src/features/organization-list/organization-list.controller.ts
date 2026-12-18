@@ -123,13 +123,16 @@ export type OrganizationListReadyController<M extends OrganizationListReadyModel
   Extract<OrganizationListController<M>, { status: 'ready' }>;
 
 export interface OrganizationListControllerOptions {
-  /** Creating an organization leaves the page, as a session task's create does, so it holds the list's screen too. */
-  createLeaves?: boolean;
+  /**
+   * Choosing or creating an organization leaves the page, as a session task's does, so it holds the list's screen until
+   * the page changes.
+   */
+  activationLeaves?: boolean;
 }
 
 export function useOrganizationListController<M extends OrganizationListReadyModel = OrganizationListReadyModel>(
   model: M | Exclude<OrganizationListModel, { status: 'ready' }>,
-  { createLeaves = false }: OrganizationListControllerOptions = {},
+  { activationLeaves = false }: OrganizationListControllerOptions = {},
 ): OrganizationListController<M> {
   const m = useMessages('organizationList');
   const errorText = useErrorText();
@@ -178,12 +181,12 @@ export function useOrganizationListController<M extends OrganizationListReadyMod
     ...data,
     // The create form shows its own pending state and errors, so the list only holds its screen while it runs.
     createOrganization:
-      createOrganization && createLeaves
+      createOrganization && activationLeaves
         ? {
             ...createOrganization,
             onCreate: values => {
               const created = createOrganization.onCreate(values);
-              start(organizationListBusyKeys.createOrganization(), () => created, true, false);
+              start(organizationListBusyKeys.createOrganization(), async () => (await created).landing, true, false);
               return created;
             },
           }
@@ -192,7 +195,9 @@ export function useOrganizationListController<M extends OrganizationListReadyMod
     isPending: context.pendingKey !== null,
     error: context.error ? errorText(context.error, m.error) : undefined,
     onDismissError: () => send({ type: 'DISMISS' }),
-    onSelectOrganization: runAction(organizationListBusyKeys.selectOrganization, onSelectOrganization),
+    onSelectOrganization: runAction(organizationListBusyKeys.selectOrganization, onSelectOrganization, {
+      leaves: activationLeaves,
+    }),
     onAcceptInvitation: runAction(organizationListBusyKeys.acceptInvitation, onAcceptInvitation),
     onAcceptSuggestion: runAction(organizationListBusyKeys.acceptSuggestion, onAcceptSuggestion),
     onSignOut: onSignOut && runAction(organizationListBusyKeys.signOut, onSignOut, { leaves: true }),

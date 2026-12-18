@@ -24,7 +24,7 @@ export function useTaskChooseOrganizationController(
 ): TaskChooseOrganizationController {
   const controller = useOrganizationListController<TaskChooseOrganizationReadyModel>(
     model.status === 'complete' ? { status: 'hidden' } : model,
-    { createLeaves: true },
+    { activationLeaves: true },
   );
   if (controller.status !== 'ready') {
     return controller;

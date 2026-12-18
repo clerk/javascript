@@ -21,17 +21,22 @@ export function taskUrlFor(clerk: LoadedClerk, task: SessionTask, signInUrl: str
   return clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: signInUrl });
 }
 
-/**
- * Signs a pending task's session out, landing where `ui` does. Resolves to `stay` when that is the page the browser is
- * already on, so a screen held until the page changes knows none is coming.
- */
-export async function signOutOfTask(clerk: LoadedClerk, sessionId: string): Promise<'leave' | 'stay'> {
+/** What a finished action does to the page. A screen held until the page changes knows from `stay` that none is coming. */
+export type Landing = 'leave' | 'stay';
+
+/** Read it before navigating: whether going to `url` leaves the page the browser is on. */
+export function landingOf(url: string): Landing {
+  const { href } = window.location;
+  return new URL(url, href).href === href ? 'stay' : 'leave';
+}
+
+/** Signs a pending task's session out, landing where `ui` does. */
+export async function signOutOfTask(clerk: LoadedClerk, sessionId: string): Promise<Landing> {
   const hasOtherSessions = (clerk.client?.signedInSessions ?? []).some(({ id }) => id !== sessionId);
   const redirectUrl = hasOtherSessions ? clerk.buildAfterMultiSessionSingleSignOutUrl() : clerk.buildAfterSignOutUrl();
-  const { href } = window.location;
-  const lands = new URL(redirectUrl, href).href === href ? 'stay' : 'leave';
+  const landing = landingOf(redirectUrl);
   await clerk.signOut(hasOtherSessions ? { sessionId, redirectUrl } : { redirectUrl });
-  return lands;
+  return landing;
 }
 
 export function navigateAfter(

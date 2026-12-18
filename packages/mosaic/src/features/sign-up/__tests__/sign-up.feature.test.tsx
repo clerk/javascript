@@ -913,9 +913,9 @@ describe('SignUp', () => {
       expect(emailField()).not.toHaveAttribute('aria-disabled', 'true');
     });
 
-    it('leaves once an organization is chosen, without showing the create screen or another screen', async () => {
+    it('holds the chooser while leaving once an organization is chosen, without showing another screen', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
-      const { user, navigate, container } = await renderSignUp(
+      const { user, navigate, clerk } = await renderSignUp(
         { signUp: { sessionTasks: [{ key: 'choose-organization' }] }, memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
@@ -929,7 +929,9 @@ describe('SignUp', () => {
       await user.click(await screen.findByRole('button', { name: 'Acme' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
-      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await tick();
+      expect(screen.getByRole('button', { name: /Acme/ })).toHaveAttribute('aria-busy', 'true');
       expect(sawEmptyList()).toBe(false);
       expect(sawAnotherScreen()).toBe(false);
     });
@@ -1034,7 +1036,7 @@ describe('SignUp', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('leaves once and shows nothing after a visitor who arrived with the organization task pending picks one', async () => {
+    it('leaves once, holding the chooser, after a visitor who arrived with the organization task pending picks one', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
       const pendingSession = fapiSession({
         id: 'sess_pending',
@@ -1042,7 +1044,7 @@ describe('SignUp', () => {
         status: 'pending',
         tasks: [{ key: 'choose-organization' }],
       });
-      const { user, navigate, container } = await renderSignUp(
+      const { user, navigate, clerk } = await renderSignUp(
         { client: fapiClient([pendingSession]), memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
@@ -1051,9 +1053,10 @@ describe('SignUp', () => {
       await user.click(await screen.findByRole('button', { name: 'Acme' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
-      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await tick();
       expect(navigate.mock.calls).toEqual([[expect.stringContaining('/welcome')]]);
-      expect(container).toBeEmptyDOMElement();
+      expect(screen.getByRole('button', { name: /Acme/ })).toHaveAttribute('aria-busy', 'true');
     });
   });
 

@@ -5,7 +5,7 @@ import type { DecorateUrl, SessionResource } from '@clerk/shared/types';
 import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
-import { signOutOfTask } from '../../utils/redirect';
+import { type Landing, landingOf, signOutOfTask } from '../../utils/redirect';
 import { useCreateOrganizationModel } from '../create-organization/create-organization.model';
 import type { OrganizationListReadyModel } from '../organization-list/organization-list.controller';
 import { unavailableOrganization, useOrganizationListEntries } from '../organization-list/organization-list.model';
@@ -37,20 +37,22 @@ export function useTaskChooseOrganizationModel({
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
 
-  const continueAfterTask = async (current: SessionResource, decorateUrl?: DecorateUrl) => {
+  const continueAfterTask = async (current: SessionResource, decorateUrl?: DecorateUrl): Promise<Landing> => {
     const task = current.currentTask;
     if (task) {
       await router.navigate(
         clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: clerk.buildSignInUrl() }),
       );
-      return;
+      return 'leave';
     }
     const decorated = decorateUrl ? decorateUrl(redirectUrlComplete) : redirectUrlComplete;
     if (decorated !== redirectUrlComplete && ABSOLUTE_URL.test(decorated)) {
       router.windowNavigate(decorated);
-      return;
+      return 'leave';
     }
+    const landing = landingOf(redirectUrlComplete);
     await router.navigate(redirectUrlComplete);
+    return landing;
   };
 
   const createOrganization = useCreateOrganizationModel({
@@ -106,11 +108,15 @@ export function useTaskChooseOrganizationModel({
         ? { ...createOrganization, onComplete: () => Promise.resolve() }
         : undefined,
     onSelectOrganization: async organizationId => {
+      let landing: Landing = 'stay';
       try {
         await clerk.setActive({
           organization: organizationId,
-          navigate: ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl),
+          navigate: async ({ session: next, decorateUrl }) => {
+            landing = await continueAfterTask(next, decorateUrl);
+          },
         });
+        return landing;
       } catch (error) {
         throw unavailableOrganization(error, user.createOrganizationEnabled);
       }

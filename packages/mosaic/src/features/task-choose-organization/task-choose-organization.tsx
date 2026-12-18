@@ -9,7 +9,11 @@ import { fill, useMessages } from '../../localization';
 import type { AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
-import { CreateOrganizationSteps } from '../create-organization/create-organization.view';
+import {
+  CreateOrganizationSteps,
+  type CreateOrganizationStepsProps,
+} from '../create-organization/create-organization.view';
+import { organizationListBusyKeys } from '../organization-list/organization-list.types';
 import type {
   TaskChooseOrganizationController,
   TaskChooseOrganizationReadyController,
@@ -135,6 +139,8 @@ function ConnectedTaskChooseOrganizationSteps({ controller }: { controller: Task
             creationDefaults={controller.creationDefaults}
             advisory={controller.advisory}
             onCancel={screen.onCancelCreate}
+            isCreating={controller.pendingKey === organizationListBusyKeys.createOrganization()}
+            isDisabled={controller.isPending}
           />
         ) : undefined
       }
@@ -147,19 +153,19 @@ function TaskChooseOrganizationCreateSteps({
   model,
   creationDefaults,
   advisory,
-  onCancel,
-}: Pick<TaskChooseOrganizationData, 'creationDefaults' | 'advisory'> & {
-  model: CreateOrganizationReadyModel;
-  onCancel?: () => void;
-}) {
+  ...props
+}: Pick<TaskChooseOrganizationData, 'creationDefaults' | 'advisory'> &
+  Pick<CreateOrganizationStepsProps, 'onCancel' | 'isCreating' | 'isDisabled'> & {
+    model: CreateOrganizationReadyModel;
+  }) {
   const m = useMessages('taskChooseOrganization');
   const steps = useCreateOrganizationFlow(model, { initialValues: creationDefaults });
 
   return (
     <CreateOrganizationSteps
       {...steps}
+      {...props}
       notice={advisory ? fill(m.organizationAlreadyExists, { ...advisory }) : undefined}
-      onCancel={onCancel}
     />
   );
 }
