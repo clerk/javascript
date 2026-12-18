@@ -1628,191 +1628,15 @@ describe('Switcher', () => {
       expect(trigger().querySelector('.cl-switcher-trigger-description')).toBeNull();
       expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
     });
-
-    it("names the active organization's plan beside it, beneath the account, on a full trigger", async () => {
-      const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
-        Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
-      );
-      await renderSwitcher({ modePriority: 'user', triggerBadge });
-
-      await waitFor(() =>
-        expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(
-          /^Acme · organization:org_1$/,
-        ),
-      );
-      expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
-      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
-      expect(trigger().querySelector('.cl-badge')).toBeNull();
-    });
-
-    it("shows the active organization's plan as a badge beside the account on a condensed trigger", async () => {
-      const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
-        Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
-      );
-      await renderSwitcher({ modePriority: 'user', triggerVariant: 'condensed', triggerBadge });
-
-      await waitFor(() => expect(within(trigger()).getByText('organization:org_1')).toBeInTheDocument());
-      expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
-      expect(within(trigger()).getByText('organization:org_1').closest('.cl-badge')).toHaveAttribute(
-        'data-badge-id',
-        'pro',
-      );
-      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
-    });
   });
 });
 
-describe('Switcher custom trigger badges', () => {
-  it.each([
-    {
-      props: { mode: 'combined', triggerVariant: 'condensed' },
-      seed: signedIn(),
-      badge: 'organization:org_1',
-      name: 'Acme',
-    },
-    { props: { mode: 'user' }, seed: signedIn(), badge: 'user:user_1', name: 'Alice Smith' },
-    {
-      props: { mode: 'combined', triggerVariant: 'condensed' },
-      seed: signedIn({ client: fapiClient([personalSession]) }),
-      badge: 'user:user_1',
-      name: 'Alice Smith',
-    },
-  ] as const)('shows a badge for the displayed identity as $badge', async ({ props, seed, badge, name }) => {
-    await renderSwitcher(
-      { ...props, triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
-      seed,
-    );
-
-    await waitFor(() => expect(within(trigger()).getByText(badge)).toBeInTheDocument());
-    expect(within(trigger()).getByText(badge).closest('.cl-badge')).toHaveAttribute('data-badge-id', 'pro');
-    expect(within(trigger()).getByText(name)).toBeInTheDocument();
-    expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
-    await open();
-    expect(within(requiredPopup()).queryByText(badge)).toBeNull();
-  });
-
-  it.each([
-    { seed: signedIn(), line: /^Alice Smith · organization:org_1$/, name: 'Acme' },
-    { seed: signedIn({ client: fapiClient([personalSession]) }), line: /^user:user_1$/, name: 'Alice Smith' },
-  ])('names the plan beneath $name on a full trigger, in place of the badge', async ({ seed, line, name }) => {
-    await renderSwitcher(
-      { triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
-      seed,
-    );
-
-    await waitFor(() => expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(line));
-    expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent(name);
-    expect(trigger().querySelector('.cl-badge')).toBeNull();
-  });
-
-  it('hides the badge while pending and for null without changing the name', async () => {
-    const badge = deferred<{ id: string; label: string } | null>();
-    const triggerBadge = vi.fn(({ id }: { id: string }) => (id === 'org_1' ? badge.promise : Promise.resolve(null)));
-    const { clerk } = await renderSwitcher({ triggerBadge });
-
-    expect(trigger()).toHaveTextContent('Acme');
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-    await act(() => badge.resolve({ id: 'pro', label: 'Pro plan' }));
-    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
-    expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
-
-    await act(() => clerk.setActive({ organization: 'org_9' }));
-    await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_9' }));
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-    expect(within(trigger()).getByText('Other')).toBeInTheDocument();
-  });
-
-  it('discards the previous workspace badge after switching organizations', async () => {
-    const first = deferred<{ id: string; label: string } | null>();
-    const triggerBadge = vi.fn(async ({ id }: { id: string }) =>
-      id === 'org_1' ? first.promise : { id: 'other', label: 'Other plan' },
-    );
-    const { clerk } = await renderSwitcher({ triggerVariant: 'condensed', triggerBadge });
-    await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' }));
-
-    await act(() => clerk.setActive({ organization: 'org_9' }));
-    await waitFor(() => expect(within(trigger()).getByText('Other plan')).toBeInTheDocument());
-    await act(() => first.resolve({ id: 'previous', label: 'Previous plan' }));
-    expect(within(trigger()).getByText('Other')).toBeInTheDocument();
-    expect(within(trigger()).getByText('Other plan').closest('.cl-badge')).toHaveAttribute('data-badge-id', 'other');
-    expect(trigger()).not.toHaveTextContent('Previous plan');
-  });
-
-  it('shows a badge once a new callback returns one for the same organization', async () => {
-    const { rerender } = await renderSwitcher({ triggerBadge: () => Promise.resolve(null) });
-    await act(() => Promise.resolve());
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-
-    rerender(tree({ triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
-
-    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
-  });
-
-  it('keeps the previous badge until a new callback resolves for the same organization', async () => {
-    const { rerender } = await renderSwitcher({
-      triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }),
-    });
-    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
-
-    const next = deferred<{ id: string; label: string } | null>();
-    rerender(tree({ triggerBadge: () => next.promise }));
-    await act(() => Promise.resolve());
-    expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument();
-
-    await act(() => next.resolve({ id: 'enterprise', label: 'Enterprise plan' }));
-    await waitFor(() => expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument());
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-  });
-
-  it('keeps the badge mounted when opened with an inline callback', async () => {
-    const calls = vi.fn();
-    const inline = () => {
-      calls();
-      return Promise.resolve({ id: 'enterprise', label: 'Enterprise plan' });
-    };
-    const { rerender } = await renderSwitcher({ triggerBadge: () => inline() });
-    await waitFor(() => expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument());
-
-    let dropped = false;
-    const observer = new MutationObserver(() => {
-      dropped ||= !trigger().textContent?.includes('Enterprise plan');
-    });
-    observer.observe(trigger(), { childList: true, subtree: true, characterData: true });
-    onTestFinished(() => observer.disconnect());
-
-    await open();
-    rerender(tree({ triggerBadge: () => inline() }));
-    expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument();
-    await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
-    await act(() => Promise.resolve());
-
-    expect(dropped).toBe(false);
-  });
-
-  it('hides the badge for false or on failure', async () => {
-    const triggerBadge = vi.fn(({ id }: { id: string }) =>
-      id === 'org_1'
-        ? Promise.resolve({ id: 'pro', label: 'Pro plan' })
-        : Promise.reject(new Error('Plan unavailable')),
-    );
-    const { clerk, rerender } = await renderSwitcher({ triggerBadge });
-    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
-
-    rerender(tree({ triggerBadge: false }));
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-    expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
-
-    rerender(tree({ triggerBadge }));
-    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
-
-    await act(() => clerk.setActive({ organization: 'org_9' }));
-    await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_9' }));
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-    expect(within(trigger()).getByText('Other')).toBeInTheDocument();
-  });
+describe('Switcher plan', () => {
+  const rowPlan = () => requiredPopup().querySelector('[aria-current="true"] .cl-badge');
 
   it.each([
     { props: {}, seed: signedIn(), name: 'Acme', plan: 'organization:org_1' },
+    { props: { triggerVariant: 'condensed' }, seed: signedIn(), name: 'Acme', plan: 'organization:org_1' },
     { props: { modePriority: 'user' }, seed: signedIn(), name: 'Acme', plan: 'organization:org_1' },
     {
       props: {},
@@ -1820,42 +1644,120 @@ describe('Switcher custom trigger badges', () => {
       name: 'Personal account',
       plan: 'user:user_1',
     },
-  ] as const)('badges the active row, $name, with its plan in the popup', async ({ props, seed, name, plan }) => {
-    await renderSwitcher(
-      { ...props, triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
-      seed,
-    );
-    await open();
+  ] as const)(
+    'badges the active row, $name, with its plan and leaves it off the trigger',
+    async ({ props, seed, name, plan }) => {
+      await renderSwitcher(
+        { ...props, plan: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
+        seed,
+      );
+      await open();
 
-    const row = () => requiredPopup().querySelector('[aria-current="true"]');
-    await waitFor(() => expect(row()?.querySelector('.cl-badge')).toHaveTextContent(plan));
-    expect(row()?.querySelector('.cl-badge')).toHaveAttribute('data-badge-id', 'pro');
-    expect(row()?.querySelector('[class*="-item-label"]')).toHaveTextContent(new RegExp(`^${name}$`));
-    expect(requiredPopup().querySelectorAll('.cl-badge')).toHaveLength(1);
-  });
+      const row = () => requiredPopup().querySelector('[aria-current="true"]');
+      await waitFor(() => expect(rowPlan()).toHaveTextContent(plan));
+      expect(rowPlan()).toHaveAttribute('data-badge-id', 'pro');
+      expect(row()?.querySelector('[class*="-item-label"]')).toHaveTextContent(new RegExp(`^${name}$`));
+      expect(requiredPopup().querySelectorAll('.cl-badge')).toHaveLength(1);
+      expect(trigger()).not.toHaveTextContent(plan);
+    },
+  );
 
   it('badges no row while the plan is pending or for null', async () => {
     const badge = deferred<{ id: string; label: string } | null>();
-    await renderSwitcher({ triggerBadge: () => badge.promise });
-    await open();
+    await renderSwitcher({ plan: () => badge.promise });
+    await openWithList();
 
     expect(requiredPopup().querySelector('.cl-badge')).toBeNull();
     await act(() => badge.resolve(null));
     expect(requiredPopup().querySelector('.cl-badge')).toBeNull();
   });
 
-  it('keeps the plan on the active row when the trigger label is hidden', async () => {
-    const triggerBadge = vi.fn(() => Promise.resolve({ id: 'pro', label: 'Pro plan' }));
-    await renderSwitcher({ showTriggerLabel: false, triggerBadge });
-
-    expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
-    await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' }));
-    expect(trigger()).not.toHaveTextContent('Acme');
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-
-    await open();
-    await waitFor(() =>
-      expect(requiredPopup().querySelector('[aria-current="true"] .cl-badge')).toHaveTextContent('Pro plan'),
+  it("discards the previous organization's plan after switching organizations", async () => {
+    const first = deferred<{ id: string; label: string } | null>();
+    const plan = vi.fn(async ({ id }: { id: string }) =>
+      id === 'org_1' ? first.promise : { id: 'other', label: 'Other plan' },
     );
+    const { clerk } = await renderSwitcher({ plan });
+    await waitFor(() => expect(plan).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' }));
+
+    await act(() => clerk.setActive({ organization: 'org_9' }));
+    await open();
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Other plan'));
+    await act(() => first.resolve({ id: 'previous', label: 'Previous plan' }));
+    expect(rowPlan()).toHaveAttribute('data-badge-id', 'other');
+    expect(requiredPopup()).not.toHaveTextContent('Previous plan');
+  });
+
+  it('shows the plan once a new function returns one for the same organization', async () => {
+    const { rerender } = await renderSwitcher({ plan: () => Promise.resolve(null) });
+    await openWithList();
+    expect(rowPlan()).toBeNull();
+
+    rerender(tree({ plan: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
+
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Pro plan'));
+  });
+
+  it('keeps the previous plan until a new function resolves for the same organization', async () => {
+    const { rerender } = await renderSwitcher({
+      plan: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }),
+    });
+    await open();
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Pro plan'));
+
+    const next = deferred<{ id: string; label: string } | null>();
+    rerender(tree({ plan: () => next.promise }));
+    await act(() => Promise.resolve());
+    expect(rowPlan()).toHaveTextContent('Pro plan');
+
+    await act(() => next.resolve({ id: 'enterprise', label: 'Enterprise plan' }));
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Enterprise plan'));
+  });
+
+  it('keeps the plan mounted when rerendered with an inline function', async () => {
+    const calls = vi.fn();
+    const inline = () => {
+      calls();
+      return Promise.resolve({ id: 'enterprise', label: 'Enterprise plan' });
+    };
+    const { rerender } = await renderSwitcher({ plan: () => inline() });
+    await open();
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Enterprise plan'));
+
+    let dropped = false;
+    const observer = new MutationObserver(() => {
+      dropped ||= !requiredPopup().textContent?.includes('Enterprise plan');
+    });
+    observer.observe(requiredPopup(), { childList: true, subtree: true, characterData: true });
+    onTestFinished(() => observer.disconnect());
+
+    rerender(tree({ plan: () => inline() }));
+    await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
+    await act(() => Promise.resolve());
+
+    expect(rowPlan()).toHaveTextContent('Enterprise plan');
+    expect(dropped).toBe(false);
+  });
+
+  it('shows no plan for false or on failure', async () => {
+    const plan = vi.fn(({ id }: { id: string }) =>
+      id === 'org_1'
+        ? Promise.resolve({ id: 'pro', label: 'Pro plan' })
+        : Promise.reject(new Error('Plan unavailable')),
+    );
+    const { clerk, rerender } = await renderSwitcher({ plan });
+    await open();
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Pro plan'));
+
+    rerender(tree({ plan: false }));
+    expect(rowPlan()).toBeNull();
+
+    rerender(tree({ plan }));
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Pro plan'));
+
+    await act(() => clerk.setActive({ organization: 'org_9' }));
+    await waitFor(() => expect(plan).toHaveBeenCalledWith({ kind: 'organization', id: 'org_9' }));
+    await waitFor(() => expect(within(trigger()).getByText('Other')).toBeInTheDocument());
+    expect(requiredPopup().querySelector('.cl-badge')).toBeNull();
   });
 });

@@ -54,13 +54,14 @@ import type {
   SwitcherMenuProps,
   SwitcherMode,
   SwitcherModePriority,
+  SwitcherPlan,
   SwitcherSession,
   SwitcherTriggerOptions,
 } from './switcher.types';
 import { switcherBusyKeys } from './switcher.types';
+import { useSwitcherPlanController } from './switcher-plan.controller';
 import type { SwitcherMessages } from './switcher-surface';
 import { surfaceForMode, useSwitcherMessages } from './switcher-surface';
-import { useSwitcherTriggerController } from './switcher-trigger.controller';
 
 // The data contract, the mode flags, and the menu item shapes live in `switcher.types`; they are
 // what the model and the view agree on, so neither file owns them.
@@ -71,9 +72,9 @@ type SwitcherContextValue = SwitcherData &
   SwitcherCallbacks &
   SwitcherBusyState &
   SwitcherBrandingProps &
-  SwitcherMenuProps & { layout: SwitcherLayout; plan?: SwitcherPlan };
+  SwitcherMenuProps & { layout: SwitcherLayout; plan?: ActivePlan };
 
-interface SwitcherPlan {
+interface ActivePlan {
   label: string;
   id?: string;
 }
@@ -186,7 +187,7 @@ interface SwitcherRowProps {
   shape: 'circle' | 'square';
   /** Names the title element, for a control in the row that has to point at the organization it acts on. */
   labelId?: string;
-  badge?: SwitcherPlan;
+  badge?: ActivePlan;
   active?: boolean;
   onSelect?: () => void;
   trailing?: ReactNode;
@@ -348,7 +349,7 @@ function Header() {
 interface MembershipRowProps {
   membership: SwitcherMembership;
   active: boolean;
-  badge?: SwitcherPlan;
+  badge?: ActivePlan;
   onSelect?: () => void;
 }
 
@@ -930,7 +931,7 @@ export interface SwitcherRootProps
   mode?: SwitcherMode;
   modePriority?: SwitcherModePriority;
   surface?: SwitcherSurface;
-  triggerBadge?: SwitcherTriggerOptions['triggerBadge'];
+  plan?: SwitcherPlan;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -949,7 +950,7 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
     mode = 'combined',
     modePriority = 'organization',
     surface,
-    triggerBadge = true,
+    plan = true,
     open,
     defaultOpen,
     onOpenChange,
@@ -1043,15 +1044,14 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
   ]);
   const { lead } = resolved.layout;
   const organization = lead === 'organization' || lead === 'member' ? activeOrganization : undefined;
-  const { badge } = useSwitcherTriggerController({
+  const custom = useSwitcherPlanController({
     kind: organization ? 'organization' : lead === 'none' ? 'none' : 'user',
     id: organization ? organization.organizationId : activeSession.userId,
     sessionId: activeSession.sessionId,
-    triggerBadge,
+    plan,
   });
-  const planLabel =
-    typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? organization?.planLabel : undefined;
-  const planId = badge?.id;
+  const planLabel = typeof plan === 'function' ? custom.plan?.label : plan ? organization?.planLabel : undefined;
+  const planId = custom.plan?.id;
   const contextValue = React.useMemo(
     () => ({ ...resolved, plan: typeof planLabel === 'string' ? { label: planLabel, id: planId } : undefined }),
     [resolved, planLabel, planId],
@@ -1076,12 +1076,11 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
 export function SwitcherTrigger({
   showTriggerLabel = true,
   triggerVariant = 'condensed',
-}: Pick<SwitcherTriggerOptions, 'showTriggerLabel'> & { triggerVariant?: SwitcherTriggerVariant } = {}): ReactElement {
+}: SwitcherTriggerOptions & { triggerVariant?: SwitcherTriggerVariant } = {}): ReactElement {
   const m = useSwitcherMessages();
   const data = useSwitcherContext();
   const lead = leadSelection(data, m);
   const { name, shape } = lead;
-  const plan = data.plan?.label;
   const user = leadUser(lead);
   const organizationBadge = leadBadge(lead);
   const isFull = triggerVariant === 'full';
@@ -1096,11 +1095,7 @@ export function SwitcherTrigger({
         />
       }
       name={showTriggerLabel ? name : undefined}
-      description={
-        showTriggerLabel && isFull ? joinDetails(organizationBadge?.name ?? user?.name, plan) || undefined : undefined
-      }
-      badge={isFull ? undefined : plan}
-      badgeId={isFull ? undefined : data.plan?.id}
+      description={showTriggerLabel && isFull ? (organizationBadge?.name ?? user?.name) : undefined}
       shape={shape}
       variant={triggerVariant}
     />
@@ -1164,17 +1159,9 @@ export type SwitcherViewProps = Omit<SwitcherRootProps, 'children'> &
  * Presentational all-in-one: renders the trigger + popup from a single prop-driven call. The
  * connected, Clerk-backed `Switcher` lives in `switcher.tsx` and wraps this view.
  */
-export function SwitcherView({
-  showTriggerLabel,
-  triggerBadge,
-  triggerVariant,
-  ...root
-}: SwitcherViewProps): ReactElement {
+export function SwitcherView({ showTriggerLabel, triggerVariant, ...root }: SwitcherViewProps): ReactElement {
   return (
-    <SwitcherRoot
-      {...root}
-      triggerBadge={triggerBadge}
-    >
+    <SwitcherRoot {...root}>
       <SwitcherTrigger
         showTriggerLabel={showTriggerLabel}
         triggerVariant={triggerVariant}

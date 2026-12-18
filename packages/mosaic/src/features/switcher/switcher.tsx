@@ -78,7 +78,7 @@ import { SwitcherView } from './switcher.view';
 export function Switcher(props: SwitcherProps = {}): ReactElement | null {
   const {
     showTriggerLabel,
-    triggerBadge,
+    plan,
     mode = 'combined',
     triggerVariant: requestedTriggerVariant,
     modePriority,
@@ -138,7 +138,7 @@ export function Switcher(props: SwitcherProps = {}): ReactElement | null {
       <SwitcherView
         {...viewController}
         showTriggerLabel={showTriggerLabel}
-        triggerBadge={triggerBadge}
+        plan={plan}
         triggerVariant={triggerVariant}
         modePriority={modePriority}
       />

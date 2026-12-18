@@ -36,7 +36,7 @@ The avatar and name of the active organization. Where none is active, the accoun
 
 `showTriggerLabel={false}` leaves the avatar alone.
 
-`triggerBadge` also supports supplying an async function to determine the badge shown alongside the trigger. The function receives an object with `kind` and `id`, and returns an object with `id` and `label`, or `null` to hide the badge. See the [Switcher trigger example](/switcher/switcher#trigger).
+`plan` supplies the active organization's plan, shown as a badge beside its name in the list. It also supports supplying an async function, which receives an object with `kind` and `id`, and returns an object with `id` and `label`, or `null` for no plan. See the [Switcher plan example](/switcher/switcher#plan).
 
 <Story
   name='IconTrigger'

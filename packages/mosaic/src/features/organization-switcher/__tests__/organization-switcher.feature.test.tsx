@@ -378,41 +378,42 @@ describe('OrganizationSwitcher', () => {
   });
 });
 
-describe('OrganizationSwitcher custom trigger badges', () => {
-  it.each([
-    { seed: signedIn(), badge: 'organization:org_1', name: 'Acme' },
-    { seed: signedIn({ client: fapiClient([personalSession]) }), badge: 'user:user_1', name: 'Alice Smith' },
-  ])('shows a badge for the displayed identity as $badge', async ({ seed, badge, name }) => {
-    await renderSwitcher(
-      { triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
-      seed,
-    );
+describe('OrganizationSwitcher plan', () => {
+  const rowPlan = () => requiredPopup().querySelector('[aria-current="true"] .cl-badge');
 
-    await waitFor(() => expect(within(trigger()).getByText(badge)).toBeInTheDocument());
-    expect(within(trigger()).getByText(badge).closest('.cl-badge')).toHaveAttribute('data-badge-id', 'pro');
-    expect(within(trigger()).getByText(name)).toBeInTheDocument();
+  it.each([
+    { seed: signedIn(), plan: 'organization:org_1', name: 'Acme' },
+    { seed: signedIn({ client: fapiClient([personalSession]) }), plan: 'user:user_1', name: 'Personal account' },
+  ])('badges the active row, $name, with its plan and leaves it off the trigger', async ({ seed, plan, name }) => {
+    await renderSwitcher({ plan: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) }, seed);
+    await open();
+
+    await waitFor(() => expect(rowPlan()).toHaveTextContent(plan));
+    expect(rowPlan()).toHaveAttribute('data-badge-id', 'pro');
+    expect(rowPlan()?.closest('[aria-current="true"]')).toHaveTextContent(name);
+    expect(trigger()).not.toHaveTextContent(plan);
   });
 
-  it('does not request a badge when no organization or personal account is displayed', async () => {
-    const triggerBadge = vi.fn(() => Promise.resolve({ id: 'custom', label: 'Custom plan' }));
-    await renderSwitcher({ hidePersonal: true, triggerBadge }, signedIn({ client: fapiClient([personalSession]) }));
+  it('does not request a plan when no organization or personal account is displayed', async () => {
+    const plan = vi.fn(() => Promise.resolve({ id: 'custom', label: 'Custom plan' }));
+    await renderSwitcher({ hidePersonal: true, plan }, signedIn({ client: fapiClient([personalSession]) }));
 
     expect(trigger()).toHaveTextContent('No organization selected');
-    expect(triggerBadge).not.toHaveBeenCalled();
+    expect(plan).not.toHaveBeenCalled();
   });
 
-  it('hides the badge for null and keeps the organization name', async () => {
-    const triggerBadge = vi.fn(({ id }: { id: string }) =>
+  it('badges no row for null after switching organizations', async () => {
+    const plan = vi.fn(({ id }: { id: string }) =>
       Promise.resolve(id === 'org_1' ? { id: 'pro', label: 'Pro plan' } : null),
     );
-    const { clerk } = await renderSwitcher({ triggerBadge });
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    const { clerk } = await renderSwitcher({ plan });
+    await open();
+    await waitFor(() => expect(rowPlan()).toHaveTextContent('Pro plan'));
 
     await act(() => clerk.setActive({ organization: 'org_9' }));
-    await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_9' }));
-    expect(trigger()).not.toHaveTextContent('Pro plan');
-    expect(within(trigger()).getByText('Other')).toBeInTheDocument();
-    expect(trigger()).toHaveAccessibleName('Open organization menu for Other');
+    await waitFor(() => expect(plan).toHaveBeenCalledWith({ kind: 'organization', id: 'org_9' }));
+    await waitFor(() => expect(trigger()).toHaveAccessibleName('Open organization menu for Other'));
+    expect(requiredPopup().querySelector('.cl-badge')).toBeNull();
   });
 });
 
