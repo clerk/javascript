@@ -22,7 +22,7 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { renderWithClerk } from '../../../__tests__/feature/render';
+import { holdBeforeSetActive, renderWithClerk } from '../../../__tests__/feature/render';
 import { TaskResetPassword } from '../task-reset-password';
 
 type TaskKey = 'reset-password' | 'setup-mfa' | 'choose-organization';
@@ -578,6 +578,25 @@ describe('TaskResetPassword', () => {
       expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
       expect(screen.getByText('Signed in as alice@example.com')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Reset password' })).not.toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('closes the verification prompt as soon as Sign out is chosen', async () => {
+      const { navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await screen.findByPlaceholderText('Enter your password');
+      const beforeSetActive = holdBeforeSetActive();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      await waitFor(() => expect(screen.queryByPlaceholderText('Enter your password')).toBeNull());
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      beforeSetActive.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     });
 
     it('keeps Sign out disabled while the verification is checked and the verified reset runs', async () => {

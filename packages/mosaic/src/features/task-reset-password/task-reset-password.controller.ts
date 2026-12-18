@@ -10,7 +10,7 @@ import { setup } from '../../machine/setup';
 import { useMachine } from '../../machine/use-machine';
 import type { HostUrl } from '../../routing/window-location';
 import { useWindowUrl } from '../../routing/window-location';
-import { waitsOnUser } from '../reverification';
+import { CLOSED_REVERIFICATION, waitsOnUser } from '../reverification';
 import type { TaskResetPasswordModel, TaskResetPasswordValues } from './task-reset-password.types';
 import type { TaskResetPasswordViewProps } from './task-reset-password.view';
 
@@ -113,7 +113,7 @@ export interface TaskResetPasswordHold {
  * changes, or settles on the page it started on. A failed action drops that model, so a later wait shows the caller's
  * `fallback` again. A reset that changed the password and then failed to activate still holds, on the live model.
  *
- * `reverification` stays live, because the reset is what opens and closes it.
+ * `reverification` stays live, because the reset is what opens and closes it, until a sign-out closes it.
  */
 export function useTaskResetPasswordHold(liveModel: TaskResetPasswordModel): TaskResetPasswordHold {
   const [snapshot, send] = useMachine(taskResetPasswordHoldMachine);
@@ -140,12 +140,14 @@ export function useTaskResetPasswordHold(liveModel: TaskResetPasswordModel): Tas
   const start = (type: TaskResetPasswordStartEvent['type'], action: Promise<unknown>) =>
     send({ type, frozenModel: model, action: () => action, startedOn: page });
 
+  const liveReverification = liveModel.status === 'ready' ? liveModel.reverification : model.reverification;
+
   return {
     isHolding,
     isSigningOut,
     model: {
       ...model,
-      reverification: liveModel.status === 'ready' ? liveModel.reverification : model.reverification,
+      reverification: isSigningOut ? CLOSED_REVERIFICATION : liveReverification,
       resetPassword: value => {
         const reset = model.resetPassword(value);
         start('RESET', reset);
