@@ -17,7 +17,7 @@ import { createBackendApiClient } from '../api';
 import type { IdPOAuthAccessTokenGrantedOrgJSON } from '../api/resources/JSON';
 import { isTokenTypeAccepted } from '../internal';
 import type { AuthenticateContext } from './authenticateContext';
-import { isMachineTokenType } from './machine';
+import { isMachineTokenType, OAUTH_TOKEN_PREFIX } from './machine';
 import type { MachineTokenType, SessionTokenType } from './tokenTypes';
 import { TokenType } from './tokenTypes';
 import type { AuthenticateRequestOptions, MachineAuthType } from './types';
@@ -118,6 +118,8 @@ type MachineObjectExtendedProperties<TAuthenticated extends boolean> = {
   oauth_token: {
     userId: TAuthenticated extends true ? string : null;
     clientId: TAuthenticated extends true ? string : null;
+    expiration: TAuthenticated extends true ? number | null : null;
+    aud: TAuthenticated extends true ? string[] | null : null;
     orgId: TAuthenticated extends true ? string | null : null;
     grantedOrgs: TAuthenticated extends true ? IdPOAuthAccessTokenGrantedOrgJSON[] | null : null;
   };
@@ -325,12 +327,18 @@ export function authenticatedMachineObject<T extends MachineTokenType>(
     }
     case TokenType.OAuthToken: {
       const result = verificationResult as IdPOAuthAccessToken;
+      let expiration = result.expiration ?? null;
+      if (token.startsWith(OAUTH_TOKEN_PREFIX) && expiration !== null) {
+        expiration = expiration === 0 ? null : expiration * 1000;
+      }
       return {
         ...baseObject,
         tokenType,
         scopes: result.scopes,
         userId: result.subject,
         clientId: result.clientId,
+        expiration,
+        aud: result.aud == null ? null : [result.aud].flat(),
         orgId: result.orgId ?? null,
         grantedOrgs: result.grantedOrgs ?? null,
       } as unknown as AuthenticatedMachineObject<T>;
@@ -385,6 +393,8 @@ export function unauthenticatedMachineObject<T extends MachineTokenType>(
         scopes: null,
         userId: null,
         clientId: null,
+        expiration: null,
+        aud: null,
         orgId: null,
         grantedOrgs: null,
       } as unknown as UnauthenticatedMachineObject<T>;
