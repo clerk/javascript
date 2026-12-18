@@ -1109,7 +1109,7 @@ export const csCZ: LocalizationResource = {
     accountSwitcher: {
       action__addAccount: undefined,
       action__switchAccount: undefined,
-      title: undefined,
+      subtitle: undefined,
     },
     action__allow: undefined,
     action__deny: undefined,

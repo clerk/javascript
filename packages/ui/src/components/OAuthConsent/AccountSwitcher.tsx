@@ -1,12 +1,15 @@
 import { getFullName } from '@clerk/shared/internal/clerk-js/user';
 import { useClerk } from '@clerk/shared/react';
 import type { SignedInSessionResource, UserResource } from '@clerk/shared/types';
+import { useRef } from 'react';
 
 import { descriptors, Flex, Icon, localizationKeys, SimpleButton, Spinner, Text } from '@/ui/customizables';
 import { useCardState } from '@/ui/elements/contexts';
 import { Menu, MenuItem, MenuList, MenuTrigger } from '@/ui/elements/Menu';
 import { UserPreview } from '@/ui/elements/UserPreview';
-import { Add, ChevronUpDown } from '@/ui/icons';
+import { Add, ArrowRight } from '@/ui/icons';
+import type { ThemableCssProp } from '@/ui/styledSystem';
+import { animations } from '@/ui/styledSystem';
 import { handleError } from '@/ui/utils/errorHandler';
 
 import { useMultisessionActions } from '../UserButton/useMultisessionActions';
@@ -16,9 +19,19 @@ type AccountSwitcherProps = {
   user: UserResource;
 };
 
+const MENU_EXTRA_WIDTH_PX = 24;
+
+const rowSx: ThemableCssProp = t => ({
+  padding: `${t.space.$4} ${t.space.$5}`,
+  borderRadius: 0,
+  flexShrink: 0,
+  '&::after': { inset: 0 },
+});
+
 export function AccountSwitcher({ user }: AccountSwitcherProps) {
   const clerk = useClerk();
   const card = useCardState();
+  const rowRef = useRef<HTMLDivElement>(null);
   const { handleAddAccountClicked, handleSessionClicked, otherSessions } = useMultisessionActions({
     user,
     signInUrl: clerk.buildSignInUrl(),
@@ -38,92 +51,109 @@ export function AccountSwitcher({ user }: AccountSwitcherProps) {
       elementDescriptor={descriptors.oauthConsentAccountSwitcher}
       sx={{ width: '100%' }}
     >
-      <Menu
-        popoverPlacement='bottom'
-        adjustToReferenceWidth={4}
+      <Flex
+        ref={rowRef}
+        align='center'
+        justify='center'
+        gap={1}
+        sx={{ width: '100%', minWidth: 0 }}
       >
-        <MenuTrigger>
-          <SimpleButton
-            elementDescriptor={descriptors.oauthConsentAccountSwitcherButton}
-            variant='ghost'
-            colorScheme='neutral'
-            hoverAsFocus
-            isDisabled={card.isLoading}
-            sx={t => ({
-              flex: 1,
-              minWidth: 0,
-              justifyContent: 'space-between',
-              gap: t.space.$4,
-              margin: `calc(${t.space.$2} * -1) calc(${t.space.$3} * -1)`,
-              padding: `${t.space.$2} ${t.space.$3}`,
-              borderRadius: t.radii.$md,
-            })}
-          >
-            <UserPreview
-              user={user}
-              size='sm'
-              title={localizationKeys('oauthConsent.accountSwitcher.title')}
-              subtitle={getAccountIdentifier(user)}
-              mainIdentifierSx={t => ({ color: t.colors.$colorMutedForeground })}
-              subtitleProps={{ colorScheme: 'body' }}
-            />
-            <Flex
-              as='span'
-              align='center'
-              gap={1}
-              sx={t => ({ flexShrink: 0, color: t.colors.$colorMutedForeground })}
+        <Text
+          as='span'
+          truncate
+          colorScheme='secondary'
+          sx={{ minWidth: 0 }}
+        >
+          {getAccountIdentifier(user)}
+        </Text>
+        <Menu
+          popoverPlacement='top'
+          adjustToReferenceWidth={MENU_EXTRA_WIDTH_PX}
+          referenceElement={rowRef}
+        >
+          <MenuTrigger>
+            <SimpleButton
+              elementDescriptor={descriptors.oauthConsentAccountSwitcherButton}
+              variant='link'
+              colorScheme='primary'
+              textVariant='buttonLarge'
+              isDisabled={card.isLoading}
+              sx={t => ({ gap: t.space.$1, flexShrink: 0, whiteSpace: 'nowrap' })}
             >
               <Text
                 as='span'
                 colorScheme='inherit'
                 localizationKey={localizationKeys('oauthConsent.accountSwitcher.action__switchAccount')}
               />
-              {card.isLoading ? <Spinner size='sm' /> : <Icon icon={ChevronUpDown} />}
-            </Flex>
-          </SimpleButton>
-        </MenuTrigger>
-        <MenuList sx={t => ({ maxHeight: t.sizes.$60, overflowY: 'auto' })}>
-          {otherSessions.map(session => {
-            const name = getFullName(session.user);
-            const identifier = getAccountIdentifier(session.user);
-
-            return (
-              <MenuItem
-                key={session.id}
-                onClick={() => void switchTo(session)}
-                sx={t => ({ padding: `${t.space.$2} ${t.space.$3}`, flexShrink: 0 })}
-              >
-                <UserPreview
-                  user={session.user}
-                  size='sm'
-                  title={name || identifier}
-                  subtitle={name ? identifier : undefined}
-                />
-              </MenuItem>
-            );
-          })}
-          <MenuItem
-            onClick={() => void handleAddAccountClicked()}
-            sx={t => ({ padding: `${t.space.$2} ${t.space.$3}`, gap: t.space.$4, flexShrink: 0 })}
+              {card.isLoading && <Spinner size='sm' />}
+            </SimpleButton>
+          </MenuTrigger>
+          <MenuList
+            sx={t => ({
+              maxHeight: t.sizes.$94,
+              overflowY: 'auto',
+              padding: 0,
+              gap: 0,
+              borderRadius: t.radii.$xl,
+              animation: `${animations.modalSlideAndFade} ${t.transitionDuration.$slower} ${t.transitionTiming.$slowBezier}`,
+              transformOrigin: 'bottom center',
+              '>:not([hidden],:empty)~:not([hidden],:empty)': {
+                borderTopWidth: t.borderWidths.$normal,
+                borderTopStyle: t.borderStyles.$solid,
+                borderTopColor: t.colors.$borderAlpha100,
+              },
+            })}
           >
-            <Flex
-              as='span'
-              center
-              sx={t => ({ width: t.sizes.$8 })}
+            {otherSessions.map(session => {
+              const name = getFullName(session.user);
+              const identifier = getAccountIdentifier(session.user);
+
+              return (
+                <MenuItem
+                  key={session.id}
+                  onClick={() => void switchTo(session)}
+                  sx={[rowSx, { justifyContent: 'space-between', ':hover > svg': { visibility: 'initial' } }]}
+                >
+                  <UserPreview
+                    user={session.user}
+                    title={name || identifier}
+                    subtitle={name ? identifier : undefined}
+                  />
+                  <Icon
+                    icon={ArrowRight}
+                    sx={t => ({
+                      color: t.colors.$colorMutedForeground,
+                      marginInlineStart: t.space.$2,
+                      visibility: 'hidden',
+                    })}
+                  />
+                </MenuItem>
+              );
+            })}
+            <MenuItem
+              onClick={() => void handleAddAccountClicked()}
+              sx={[rowSx, t => ({ gap: t.space.$4 })]}
             >
-              <Icon
-                icon={Add}
-                sx={t => ({ width: t.sizes.$6, height: t.sizes.$6 })}
+              <Flex
+                as='span'
+                center
+                sx={t => ({ minHeight: t.sizes.$9, minWidth: t.sizes.$6 })}
+              >
+                <Icon
+                  icon={Add}
+                  sx={t => ({ width: t.sizes.$9, height: t.sizes.$6 })}
+                />
+              </Flex>
+              <Text
+                as='span'
+                colorScheme='secondary'
+                variant='buttonLarge'
+                localizationKey={localizationKeys('oauthConsent.accountSwitcher.action__addAccount')}
               />
-            </Flex>
-            <Text
-              as='span'
-              colorScheme='secondary'
-              localizationKey={localizationKeys('oauthConsent.accountSwitcher.action__addAccount')}
-            />
-          </MenuItem>
-        </MenuList>
-      </Menu>
+            </MenuItem>
+          </MenuList>
+        </Menu>
+      </Flex>
     </Flex>
   );
 }

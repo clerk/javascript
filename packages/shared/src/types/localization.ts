@@ -1552,7 +1552,7 @@ export type __internal_LocalizationResource = {
   };
   oauthConsent: {
     accountSwitcher: {
-      title: LocalizationValue;
+      subtitle: LocalizationValue<'applicationName'>;
       action__switchAccount: LocalizationValue;
       action__addAccount: LocalizationValue;
     };

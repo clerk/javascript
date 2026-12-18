@@ -6,4 +6,4 @@ export { PricingTableSBB } from './pricing-table-sbb';
 export { AnnualOnlyPlans } from './annual-only-plans';
 export { XProviderEnabled } from './x-provider-enabled';
 export { ImpersonationSignedIn } from './impersonation-signed-in';
-export { OAuthConsentMultiSession } from './oauth-consent-multi-session';
+export { OAuthConsentManySessions, OAuthConsentMultiSession } from './oauth-consent-multi-session';
