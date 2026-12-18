@@ -87,7 +87,7 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
         initialFocus={
           isNested || isHoverOpen(floatingContext) ? -1 : isKeyboardOpen(floatingContext) ? 0 : refs.floating
         }
-        returnFocus={isNested ? false : returnFocusRef}
+        returnFocus={returnFocusRef}
       >
         <FloatingList
           elementsRef={elementsRef}

@@ -87,6 +87,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     props.onValueChange,
   );
 
+  const [activeId, setActiveId] = useState<string>();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [inlineMode, setInlineMode] = useState(false);
@@ -298,6 +299,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeId,
       selectedIndex,
       elementsRef,
       labelsRef,
@@ -329,6 +331,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeId,
       selectedIndex,
       inputGroup,
       setInputGroup,
@@ -350,6 +353,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       valuesByIndexRef,
       registerSelectedIndex,
       registerItem,
+      setActiveId,
     }),
     [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
   );

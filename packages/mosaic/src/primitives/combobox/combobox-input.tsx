@@ -14,6 +14,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     open,
     inputValue,
     activeIndex,
+    activeId,
     refs,
     getReferenceProps,
     handleInputChange,
@@ -42,6 +43,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         }
       },
     }),
+    'aria-activedescendant': open ? activeId : undefined,
   };
 
   return useRender({

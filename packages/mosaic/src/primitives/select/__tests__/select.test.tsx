@@ -205,12 +205,20 @@ describe('Select', () => {
 
     it('closes on Escape', async () => {
       const user = userEvent.setup();
-      renderSelect({ defaultOpen: true });
+      renderSelect({ defaultValue: 'banana' });
+      const trigger = screen.getByRole('combobox');
+      await user.tab();
+      await user.keyboard('{ArrowDown}');
+      expect(trigger).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+      const selected = screen.getByRole('option', { name: 'Banana', selected: true });
+      await waitFor(() => expect(selected).toHaveFocus());
+      expect(selected.closest('[inert], [aria-hidden="true"]')).toBeNull();
 
       await user.keyboard('{Escape}');
 
-      const trigger = screen.getByRole('combobox');
       expect(trigger).toHaveAttribute('data-closed', '');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).toHaveFocus();
     });
 
     it('calls onOpenChange when toggled', async () => {
