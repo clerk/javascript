@@ -165,14 +165,19 @@ export type UnsubscribeCallback = () => void;
  * @param url - The destination URL to potentially decorate
  * @returns The decorated URL if ITP fix is needed, otherwise the original URL unchanged
  *
- * In browser apps, pass the result to `clerk.navigate()`. In Expo apps, use your app's router instead.
+ * If the result is an absolute URL, pass it to `clerk.navigate()` so Clerk can refresh its cookie in Safari,
+ * including on Expo web. Otherwise, use your app's router. Browser apps without a router can pass every URL to `clerk.navigate()`.
  *
  * @example
  * ```typescript
  * const url = decorateUrl('/dashboard');
  * // When ITP fix is needed: 'https://clerk.example.com/v1/client/touch?redirect_url=https://app.example.com/dashboard'
  * // When not needed: '/dashboard'
- * await clerk.navigate(url);
+ * if (url.startsWith('http')) {
+ *   await clerk.navigate(url);
+ * } else {
+ *   router.push(url);
+ * }
  * ```
  */
 export type DecorateUrl = (url: string) => string;
@@ -1843,7 +1848,7 @@ export type SetActiveParams = {
    *
    * Use `decorateUrl` to wrap destination paths. If the result is an absolute URL, pass it to `clerk.navigate()` so Clerk can refresh its cookie in Safari. Otherwise, use your app's router. Browser apps without a router can pass every URL to `clerk.navigate()`. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
    *
-   * @example Browser apps
+   * @example Apps with a router
    * ```typescript
    * await clerk.setActive({
    *   session,
@@ -1852,7 +1857,11 @@ export type SetActiveParams = {
    *       ? `/onboarding/${session.currentTask.key}`
    *       : '/dashboard';
    *
-   *     return clerk.navigate(decorateUrl(destination));
+   *     const url = decorateUrl(destination);
+   *     if (url.startsWith('http')) {
+   *       return clerk.navigate(url);
+   *     }
+   *     return router.push(url);
    *   }
    * });
    * ```
