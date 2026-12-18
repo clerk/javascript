@@ -234,13 +234,25 @@ export async function signInWithGoogle(
 }
 
 export const CHOOSE_ORGANIZATION_TASK = [{ key: 'choose-organization' as const }];
+export const RESET_PASSWORD_TASK = [{ key: 'reset-password' as const }];
+const TASK_NEW_PASSWORD = 'new-password-123';
 
 /** The password user, whose session finishes with `sessionTasks` pending. */
-export const withTasks = (sessionTasks: Array<{ key: 'choose-organization' | 'setup-mfa' }>): FakeFapiSeed => ({
+export const withTasks = (
+  sessionTasks: Array<{ key: 'choose-organization' | 'reset-password' | 'setup-mfa' }>,
+): FakeFapiSeed => ({
   signIn: { users: { [EMAIL]: { password: PASSWORD } }, oauth: { oauth_google: { identifier: EMAIL } }, sessionTasks },
 });
 
 export const taskHeading = () => screen.findByRole('heading', { name: 'Create organization' });
+export const resetTaskHeading = () => screen.findByRole('heading', { name: 'Reset your password' });
+
+/** Saves a new password on the reset-password task. */
+export async function setNewPassword(user: Rendered['user']) {
+  await user.type(await screen.findByLabelText('New password'), TASK_NEW_PASSWORD);
+  await user.type(screen.getByLabelText('Confirm password'), TASK_NEW_PASSWORD);
+  await user.click(screen.getByRole('button', { name: 'Reset password' }));
+}
 
 // A host router can settle its navigation before the next page renders, so `navigate` never settles here and the page
 // changes only where a test pushes the URL.
@@ -248,14 +260,15 @@ export function holdNavigation(navigate: Rendered['navigate']) {
   navigate.mockImplementation(() => new Promise(() => {}));
 }
 
-/** Opens `page`, then signs the password user in with the organization task pending. */
+/** Opens `page`, then signs the password user in with `tasks` pending, the organization task by default. */
 export async function signInToTask(
   page: string,
   props: SignInProps = {},
   options?: Parameters<typeof renderWithClerk>[1],
+  tasks: Parameters<typeof withTasks>[0] = CHOOSE_ORGANIZATION_TASK,
 ) {
   visit(page);
-  const rendered = await renderSignIn(withTasks(CHOOSE_ORGANIZATION_TASK), props, options);
+  const rendered = await renderSignIn(withTasks(tasks), props, options);
   await submitIdentifier(rendered.user);
   await passwordHeading();
   await submitPassword(rendered.user);

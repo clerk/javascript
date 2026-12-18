@@ -1,6 +1,6 @@
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { useClerk, useOrganizationCreationDefaults, useSession, useUser } from '@clerk/shared/react';
-import type { DecorateUrl, SessionResource } from '@clerk/shared/types';
+import type { DecorateUrl, SessionResource, SessionTask } from '@clerk/shared/types';
 
 import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
@@ -11,7 +11,13 @@ import type { OrganizationListReadyModel } from '../organization-list/organizati
 import { unavailableOrganization, useOrganizationListEntries } from '../organization-list/organization-list.model';
 import type { TaskChooseOrganizationData, TaskChooseOrganizationProps } from './task-choose-organization.types';
 
-export type TaskChooseOrganizationModelOptions = Pick<TaskChooseOrganizationProps, 'redirectUrlComplete'>;
+export type TaskChooseOrganizationModelOptions = Pick<TaskChooseOrganizationProps, 'redirectUrlComplete'> & {
+  /**
+   * Whether the flow that draws this task in its card also draws the session's next task. When it does, finishing this
+   * task leaves the next one to that flow and does not navigate to the next task's URL.
+   */
+  hostsTask?: (task: SessionTask) => boolean;
+};
 
 export type TaskChooseOrganizationReadyModel = OrganizationListReadyModel &
   TaskChooseOrganizationData & {
@@ -29,6 +35,7 @@ const ABSOLUTE_URL = /^https?:\/\//;
 
 export function useTaskChooseOrganizationModel({
   redirectUrlComplete,
+  hostsTask,
   enabled = true,
 }: TaskChooseOrganizationModelOptions & { enabled?: boolean }): TaskChooseOrganizationModel {
   const { isLoaded: isUserLoaded, user } = useUser();
@@ -39,6 +46,9 @@ export function useTaskChooseOrganizationModel({
 
   const continueAfterTask = async (current: SessionResource, decorateUrl?: DecorateUrl): Promise<Landing> => {
     const task = current.currentTask;
+    if (task && hostsTask?.(task)) {
+      return 'stay';
+    }
     if (task) {
       await router.navigate(
         clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: clerk.buildSignInUrl() }),

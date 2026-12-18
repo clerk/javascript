@@ -171,6 +171,8 @@ export interface SignInReadyModel {
   session: AuthSessionPhase<SignInTaskKey>;
   /** Where a finished sign-in lands, and where a task the card shows lands once it is done. */
   afterSignInUrl: string;
+  /** Whether the card shows this session task on its own route, so a task finishing before it leaves it to the card. */
+  hostsTask: (task: SessionTask) => boolean;
   /** True while `setActive` runs. It starts before `session` says the session is activating. */
   isSetActiveRunning: boolean;
   isSingleSession: boolean;
@@ -385,6 +387,7 @@ export function useSignInModel({ redirects, routing, provider }: SignInModelOpti
     result: scope.result,
     session: toSessionPhase(clerk, session),
     afterSignInUrl: urls.afterSignIn,
+    hostsTask: task => taskInFlow(clerk, task) !== undefined,
     isSetActiveRunning: clerk.__internal_setActiveInProgress,
     isSingleSession: environment.authConfig.singleSessionMode,
     app: {

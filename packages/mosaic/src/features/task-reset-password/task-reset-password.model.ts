@@ -6,7 +6,7 @@ import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { logger } from '@clerk/shared/logger';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
-import type { DecorateUrl, SessionResource, UserResource } from '@clerk/shared/types';
+import type { DecorateUrl, SessionResource, SessionTask, UserResource } from '@clerk/shared/types';
 import { useMemo } from 'react';
 
 import { applicationLogo } from '../../blocks/application-logo';
@@ -16,6 +16,7 @@ import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save } from '../../utils/errors';
+import { signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import { passwordFormError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
@@ -25,7 +26,13 @@ import type {
   TaskResetPasswordValue,
 } from './task-reset-password.types';
 
-export type TaskResetPasswordModelOptions = Pick<TaskResetPasswordProps, 'redirectUrlComplete'>;
+export type TaskResetPasswordModelOptions = Pick<TaskResetPasswordProps, 'redirectUrlComplete'> & {
+  /**
+   * Whether the flow that draws this task in its card also draws the session's next task. When it does, finishing this
+   * task leaves the next one to that flow and does not navigate to the next task's URL.
+   */
+  hostsTask?: (task: SessionTask) => boolean;
+};
 
 const TASK_KEY = 'reset-password';
 const ABSOLUTE_URL = /^https?:\/\//;
@@ -75,6 +82,9 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
 
   const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl) => {
     const nextTask = next.currentTask;
+    if (nextTask && options.hostsTask?.(nextTask)) {
+      return;
+    }
     if (nextTask) {
       await router.navigate(
         clerk.__internal_getOption('taskUrls')?.[nextTask.key] ??
@@ -134,11 +144,6 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
       );
     },
     reverification,
-    onSignOut: () => {
-      const otherSessions = (clerk.client?.signedInSessions ?? []).filter(item => item.id !== sessionId);
-      return otherSessions.length > 0
-        ? clerk.signOut({ sessionId, redirectUrl: clerk.buildAfterMultiSessionSingleSignOutUrl() })
-        : clerk.signOut({ redirectUrl: clerk.buildAfterSignOutUrl() });
-    },
+    onSignOut: () => signOutOfTask(clerk, sessionId),
   };
 }
