@@ -35,15 +35,15 @@ export function clerkClient(event: H3Event) {
 
 export function createClerkClientForEvent(
   event: H3Event,
-  overrides: Pick<ClerkOptions, 'publishableKey' | 'secretKey'>,
+  overrides: Pick<ClerkOptions, 'publishableKey' | 'secretKey' | 'apiUrl' | 'apiVersion'>,
 ) {
   const runtimeConfig = useRuntimeConfig(event);
   const publishableKey = overrides.publishableKey || runtimeConfig.public.clerk.publishableKey;
 
   return createClerkClient({
     publishableKey,
-    apiUrl: resolveApiUrl(runtimeConfig, publishableKey),
-    apiVersion: resolveApiVersion(runtimeConfig),
+    apiUrl: overrides.apiUrl || resolveApiUrl(runtimeConfig, publishableKey),
+    apiVersion: overrides.apiVersion || resolveApiVersion(runtimeConfig),
     proxyUrl: runtimeConfig.public.clerk.proxyUrl,
     domain: runtimeConfig.public.clerk.domain,
     isSatellite: runtimeConfig.public.clerk.isSatellite,

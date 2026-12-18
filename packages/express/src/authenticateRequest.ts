@@ -120,19 +120,19 @@ const absoluteProxyUrl = (relativeOrAbsoluteUrl: string, baseUrl: string): strin
   return new URL(relativeOrAbsoluteUrl, baseUrl).toString();
 };
 
-// `apiUrl` and `apiVersion` are pinned at client construction time inside
-// `@clerk/backend`'s `createAuthenticateRequest` factory (build-time values
-// override runtime ones). The default singleton in `./clerkClient` is built
-// from env only, so passing these via `clerkMiddleware()` would be silently
-// ignored. When the caller hasn't supplied their own `clerkClient` but did
-// pass `apiUrl`/`apiVersion`, build a per-middleware client with those values.
+// The Backend API client keeps the `secretKey`, `apiUrl` and `apiVersion` it is
+// created with. The default singleton in `./clerkClient` is built from env only,
+// so passing these via `clerkMiddleware()` would be silently ignored. When the
+// caller hasn't supplied their own `clerkClient` but did pass any of them, build
+// a per-middleware client with those values.
 const resolveDefaultClerkClient = (options: ClerkMiddlewareOptions) => {
-  if (!options.apiUrl && !options.apiVersion) {
+  if (!options.secretKey && !options.apiUrl && !options.apiVersion) {
     return defaultClerkClient;
   }
   const env = { ...loadApiEnv(), ...loadClientEnv() };
   return createClerkClient({
     ...env,
+    ...(options.secretKey ? { secretKey: options.secretKey } : {}),
     ...(options.apiUrl ? { apiUrl: options.apiUrl } : {}),
     ...(options.apiVersion ? { apiVersion: options.apiVersion } : {}),
     userAgent: `${PACKAGE_NAME}@${PACKAGE_VERSION}`,
@@ -140,7 +140,7 @@ const resolveDefaultClerkClient = (options: ClerkMiddlewareOptions) => {
 };
 
 export const authenticateAndDecorateRequest = (options: ClerkMiddlewareOptions = {}): RequestHandler => {
-  const clerkClient = options.clerkClient || resolveDefaultClerkClient(options);
+  let clerkClient = options.clerkClient;
 
   // Extract proxy configuration
   const frontendApiProxy = options.frontendApiProxy;
@@ -258,6 +258,8 @@ export const authenticateAndDecorateRequest = (options: ClerkMiddlewareOptions =
     }
 
     try {
+      clerkClient ||= resolveDefaultClerkClient(options);
+
       const requestState = await authenticateRequest({
         clerkClient,
         request,

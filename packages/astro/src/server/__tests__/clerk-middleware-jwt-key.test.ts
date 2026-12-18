@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 const { authenticateRequest } = vi.hoisted(() => ({ authenticateRequest: vi.fn() }));
 
 vi.mock('../clerk-client', () => ({
-  clerkClient: () => ({ authenticateRequest }),
+  createClerkClientWithOptions: () => ({ authenticateRequest }),
 }));
 vi.mock('#async-local-storage', async () => {
   const { AsyncLocalStorage } = await import('node:async_hooks');
