@@ -23,6 +23,32 @@ const restrictedImports = {
     },
   ],
 };
+const testImportRestrictions = {
+  paths: [
+    {
+      name: '@clerk/shared',
+      message: "Please always import from '@clerk/shared/<module>' instead of '@clerk/shared'.",
+    },
+    {
+      name: '@testing-library/user-event',
+      message:
+        'Use the actions from src/__tests__/testing. They wait for the DOM to settle after each action. See docs/testing.md.',
+    },
+    {
+      name: '@testing-library/react',
+      importNames: ['fireEvent'],
+      message:
+        'Use the actions from src/__tests__/testing. They fire the full event sequence a user would and wait for the DOM to settle. For one event no action models, such as a pointer gesture or a drop, use `dispatch`. See docs/testing.md.',
+    },
+  ],
+  patterns: [
+    {
+      group: ['@emotion/*'],
+      message: 'Please do not import emotion directly. Import helpers from ./design-system or ./primitives instead.',
+    },
+  ],
+};
+
 const chartInternalMessage =
   'The chart selection engine is for chart-type hooks. Import it only from a chart-type folder under src/primitives/chart/, such as chart/bars/.';
 const SHARED = ['primitives', 'icons', 'machine', 'utils', 'hooks', 'styles', 'components', 'localization', 'root'];
@@ -743,35 +769,7 @@ export default defineConfig({
       files: ['src/**/__tests__/**/*.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
       excludeFiles: ['src/__tests__/testing/**'],
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: '@clerk/shared',
-                message: "Please always import from '@clerk/shared/<module>' instead of '@clerk/shared'.",
-              },
-              {
-                name: '@testing-library/user-event',
-                message:
-                  'Use the actions from src/__tests__/testing. They wait for the DOM to settle after each action. See docs/testing.md.',
-              },
-              {
-                name: '@testing-library/react',
-                importNames: ['fireEvent'],
-                message:
-                  'Use the actions from src/__tests__/testing. They fire the full event sequence a user would and wait for the DOM to settle. For one event no action models, such as a pointer gesture or a drop, use `dispatch`. See docs/testing.md.',
-              },
-            ],
-            patterns: [
-              {
-                group: ['@emotion/*'],
-                message:
-                  'Please do not import emotion directly. Import helpers from ./design-system or ./primitives instead.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': ['error', testImportRestrictions],
         'eslint-compat/no-restricted-syntax': [
           'error',
           {
@@ -786,6 +784,30 @@ export default defineConfig({
           {
             name: 'blur',
             message: 'This is `window.blur`. Use `focus` on another element from src/__tests__/testing.',
+          },
+        ],
+      },
+    },
+    {
+      files: [
+        'src/features/**/__tests__/**/*.{ts,tsx}',
+        'src/__tests__/feature/**/*.{ts,tsx}',
+        'src/**/*.feature.test.tsx',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            ...testImportRestrictions,
+            paths: [
+              ...testImportRestrictions.paths,
+              {
+                name: 'vitest/browser',
+                importNames: ['userEvent'],
+                message:
+                  'Use the actions from src/__tests__/testing. They wait for the DOM to settle after each action. See docs/testing.md.',
+              },
+            ],
           },
         ],
       },

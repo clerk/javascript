@@ -2,7 +2,6 @@ import type { OAuthDeviceVerificationInfoJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { userEvent as browserUser } from 'vitest/browser';
 
 import { type FakeFapiSeed, fapiUrl, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import {
@@ -17,7 +16,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { click, paste, type } from '../../../__tests__/testing';
+import { click, paste, press, type } from '../../../__tests__/testing';
 import { OAuthDeviceVerification } from '../oauth-device-verification';
 
 const CODE = 'BFWSZBZM';
@@ -119,7 +118,7 @@ describe('OAuthDeviceVerification', () => {
       await paste('bfws-zbzm');
 
       expect(codeField()).toHaveValue('BFWSZBZM');
-      await browserUser.keyboard('{Enter}');
+      await press.Enter();
       await confirmation();
       expect(lookedUp(fapi)).toEqual([CODE]);
     });

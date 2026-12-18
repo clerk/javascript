@@ -11,7 +11,7 @@ Worked example: `src/features/switcher/__tests__/switcher.feature.test.tsx`.
 - A flow is not tested per layer. The props between model, controller and view change every time the flow grows. Test at the two stable boundaries: in, the Frontend API (FAPI); out, what the user sees and can do (roles, text, focus).
 - Test each behavior once, at the boundary that owns it. Do not write per-layer tests with mocked layers that repeat a feature test; older ones can go once a feature test covers the same behavior.
 - Query like a user (roles, labels, text), assert outcomes (the screen, `navigate`, what FAPI now holds), and spy only at the edge of the feature.
-- Act and query through `src/__tests__/testing` in every tier ([Acting and querying](#acting-and-querying)). Do not import `@testing-library/user-event` or `fireEvent`, and do not wait for animation frames by hand; lint fails on each.
+- Act and query through `src/__tests__/testing` in every tier ([Acting and querying](#acting-and-querying)). Do not import `@testing-library/user-event` or `fireEvent`, or `userEvent` from `vitest/browser` in a feature test, and do not wait for animation frames by hand; lint fails on each.
 
 ## Three tiers
 
