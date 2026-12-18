@@ -122,7 +122,7 @@ export const Editor = React.forwardRef<HTMLFormElement, FilterEditorProps>(funct
       }}
       {...mergeStyleProps(themeProps('filter-editor'), stylex.props(reset.base, styles.panel, xstyle), rest)}
     >
-      <div {...stylex.props(reset.base, styles.panelRow)}>
+      <div {...mergeStyleProps(themeProps('filter-editor-inputs'), stylex.props(reset.base, styles.panelRow))}>
         <Input
           {...shared}
           ref={element => {
@@ -149,7 +149,7 @@ export const Editor = React.forwardRef<HTMLFormElement, FilterEditorProps>(funct
       <Field.Message>
         <Field.Error id={errorId}>{error ? errorMessage(field, error, m, locale) : null}</Field.Error>
       </Field.Message>
-      <div {...stylex.props(reset.base, styles.panelActions)}>
+      <div {...mergeStyleProps(themeProps('filter-editor-actions'), stylex.props(reset.base, styles.panelActions))}>
         <Button
           type='submit'
           size='sm'

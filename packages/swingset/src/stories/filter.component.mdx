@@ -89,19 +89,22 @@ Each chip is a `group` named by its summary, such as "Role is any of Admin, Memb
 
 ## Parts
 
-| Part                  | Slot                   | Description                                                                        |
-| --------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| `Filter.Root`         | —                      | Owns the conditions, drafts and editing chip; takes `fields`, `value`, `disabled`. |
-| `Filter.Add`          | `filter-add`           | Button and field menu; option fields open a checkbox submenu.                      |
-| `Filter.Bar`          | `filter-bar`           | `Filter.List` and `Filter.Clear`; renders nothing without conditions.              |
-| `Filter.List`         | `filter-list`          | A `group` with a chip per condition; children may be a function of the condition.  |
-| `Filter.Chip`         | `filter-chip`          | One condition; renders field, operator, value and remove by default.               |
-| `Filter.ChipField`    | `filter-chip-field`    | The field's icon and label.                                                        |
-| `Filter.ChipOperator` | `filter-chip-operator` | Operator menu, or plain text when the field has one operator.                      |
-| `Filter.ChipValue`    | `filter-chip-value`    | The formatted value; opens the editor for the field type.                          |
-| `Filter.ChipRemove`   | `filter-chip-remove`   | Removes the condition.                                                             |
-| `Filter.Editor`       | `filter-editor`        | The form inside the value popover for text, number and date fields.                |
-| `Filter.Clear`        | `filter-clear`         | Removes every condition.                                                           |
+| Part                  | Slot                     | Description                                                                        |
+| --------------------- | ------------------------ | ---------------------------------------------------------------------------------- |
+| `Filter.Root`         | —                        | Owns the conditions, drafts and editing chip; takes `fields`, `value`, `disabled`. |
+| `Filter.Add`          | `filter-add`             | Button and field menu; option fields open a checkbox submenu.                      |
+| `Filter.Bar`          | `filter-bar`             | `Filter.List` and `Filter.Clear`; renders nothing without conditions.              |
+| `Filter.List`         | `filter-list`            | A `group` with a chip per condition; children may be a function of the condition.  |
+| `Filter.Chip`         | `filter-chip`            | One condition; renders field, operator, value and remove by default.               |
+| `Filter.ChipField`    | `filter-chip-field`      | The field's icon and label.                                                        |
+| `Filter.ChipOperator` | `filter-chip-operator`   | Operator menu, or plain text when the field has one operator.                      |
+| `Filter.ChipValue`    | `filter-chip-value`      | The formatted value; opens the editor for the field type.                          |
+| ↳ text                | `filter-chip-value-text` | The value text, cut to one line.                                                   |
+| `Filter.ChipRemove`   | `filter-chip-remove`     | Removes the condition.                                                             |
+| `Filter.Editor`       | `filter-editor`          | The form inside the value popover for text, number and date fields.                |
+| ↳ inputs              | `filter-editor-inputs`   | The row holding the input, or both inputs for `between`.                           |
+| ↳ actions             | `filter-editor-actions`  | The row holding the Apply button.                                                  |
+| `Filter.Clear`        | `filter-clear`           | Removes every condition.                                                           |
 
 ## Styling
 

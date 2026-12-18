@@ -782,7 +782,11 @@ const ChipValue = React.forwardRef<HTMLButtonElement, FilterChipValueProps>(func
       ),
       rest,
     ),
-    children: <span {...stylex.props(truncationStyles.singleLine)}>{children ?? value ?? m.emptyValue}</span>,
+    children: (
+      <span {...mergeStyleProps(themeProps('filter-chip-value-text'), stylex.props(truncationStyles.singleLine))}>
+        {children ?? value ?? m.emptyValue}
+      </span>
+    ),
   };
 
   if (field.type === 'option') {
