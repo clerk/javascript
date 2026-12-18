@@ -8,9 +8,9 @@ import { onTestFinished } from 'vitest';
 import { type FakeFapiSeed, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import type { RouterAdapter } from '../../../routing/router-adapter';
+import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import { SignUp, type SignUpProps } from '../sign-up';
 
 export const EMAIL = 'alice@example.com';
