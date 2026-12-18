@@ -3,7 +3,7 @@ import type { SessionJSON, UserJSON } from '@clerk/shared/types';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import {
@@ -542,12 +542,17 @@ describe('TaskResetPassword', () => {
     it('asks for no password while signing out with the form empty', async () => {
       await renderTask();
       const signOut = holdRequests('post', '/v1/client/sessions');
-      const user = userEvent.setup();
+      const newPassword = await screen.findByLabelText('New password');
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-      await user.click(await screen.findByLabelText('New password'));
+      await user.click(newPassword);
       await user.click(screen.getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(signOut.requests).toHaveLength(1));
-      await act(() => new Promise(resolve => setTimeout(resolve, DEBOUNCE_MS + 100)));
+      await act(() => vi.advanceTimersByTimeAsync(DEBOUNCE_MS));
 
       expect(screen.queryByText(/must contain/)).toBeNull();
       signOut.release();
