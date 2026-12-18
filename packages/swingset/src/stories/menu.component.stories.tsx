@@ -81,10 +81,7 @@ export function Accounts() {
               closeOnClick
             >
               <Menu.Media>
-                <Avatar.Root
-                  shape='circle'
-                  size='fit'
-                >
+                <Avatar.Root shape='circle'>
                   <Avatar.Fallback>{account.initial}</Avatar.Fallback>
                 </Avatar.Root>
               </Menu.Media>
@@ -271,10 +268,7 @@ export function Overflowing() {
             label={organization}
           >
             <Menu.Media>
-              <Avatar.Root
-                shape='square'
-                size='fit'
-              >
+              <Avatar.Root shape='square'>
                 <Avatar.Fallback>{organization[0]}</Avatar.Fallback>
               </Avatar.Root>
             </Menu.Media>

@@ -46,7 +46,7 @@ export function InsideEntity() {
     <div style={resizable}>
       <Entity.Root>
         <Entity.Media>
-          <Avatar.Root size='fit'>
+          <Avatar.Root>
             <Avatar.Fallback />
           </Avatar.Root>
         </Entity.Media>

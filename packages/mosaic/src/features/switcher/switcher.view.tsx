@@ -584,7 +584,6 @@ function SessionMenuItem({ session }: { session: SwitcherSession }) {
           name={session.name}
           imageUrl={session.imageUrl}
           shape='circle'
-          size='fit'
           xstyle={styles.rowAvatar}
         />
       </Menu.Media>

@@ -172,10 +172,7 @@ function RequestsTableBody({
           <Table.Cell>
             <Entity.Root>
               <Entity.Media>
-                <Avatar.Root
-                  size='fit'
-                  aria-hidden
-                >
+                <Avatar.Root aria-hidden>
                   {request.imageUrl ? (
                     <Avatar.Image
                       src={request.imageUrl}

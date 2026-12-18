@@ -268,10 +268,7 @@ function MemberRow({
       <Table.Cell>
         <Entity.Root>
           <Entity.Media>
-            <Avatar.Root
-              size='fit'
-              aria-hidden
-            >
+            <Avatar.Root aria-hidden>
               {member.imageUrl ? (
                 <Avatar.Image
                   src={member.imageUrl}

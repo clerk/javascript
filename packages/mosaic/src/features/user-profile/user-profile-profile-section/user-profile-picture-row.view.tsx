@@ -36,7 +36,7 @@ export function UserProfilePictureRowView({
     >
       <AvatarUpload.Dropzone render={<Section.Item />}>
         <Section.Media size='lg'>
-          <AvatarUpload.Image size='fit' />
+          <AvatarUpload.Image />
         </Section.Media>
         <Section.Content>
           <Section.Label>{m.picture.label}</Section.Label>
