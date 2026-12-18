@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { query } from '../../../__tests__/testing';
 import type { SignUpButtonProps } from '../sign-up-button';
 import { SignUpButton } from '../sign-up-button';
 
@@ -18,14 +19,14 @@ describe('SignUpButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
     serveFapi();
     const client = holdRequests('get', '/v1/client');
-    const rendering = renderButton({ fallback: <output data-testid='fallback'>Loading</output> });
+    const rendering = renderButton({ fallback: <output>Loading</output> });
 
     await waitFor(() => expect(client.requests).toHaveLength(1));
-    expect(screen.getByTestId('fallback')).toBeInTheDocument();
+    expect(query.text('Loading')).toBeInTheDocument();
 
     client.release();
     await rendering;
-    expect(screen.queryByTestId('fallback')).toBeNull();
+    expect(query.text.maybe('Loading')).toBeNull();
     expect(await button()).toBeVisible();
   });
 

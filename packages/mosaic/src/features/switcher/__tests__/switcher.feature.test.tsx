@@ -20,6 +20,7 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { query } from '../../../__tests__/testing';
 import { PortalProvider } from '../../../primitives/portal';
 import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
 import type { SwitcherProps } from '../switcher';
@@ -787,7 +788,7 @@ describe('Switcher', () => {
     it('holds the surface on the organization it started with while Clerk navigates after a switch', async () => {
       const { navigate } = await renderSwitcher({
         afterSelectOrganizationUrl: '/org/:id',
-        fallback: <output data-testid='fallback'>Loading</output>,
+        fallback: <output>Loading</output>,
       });
       let arrive: () => void = () => {};
       navigate.mockImplementationOnce(
@@ -801,7 +802,7 @@ describe('Switcher', () => {
       await user.click(await screen.findByRole('button', { name: 'Other' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/org/org_9'));
 
-      expect(screen.queryByTestId('fallback')).toBeNull();
+      expect(query.text.maybe('Loading')).toBeNull();
       expect(current()).toEqual([expect.stringContaining('Acme')]);
 
       act(() => arrive());

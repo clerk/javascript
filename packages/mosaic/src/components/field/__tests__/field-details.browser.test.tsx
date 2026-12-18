@@ -1,8 +1,8 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent as realUserEvent } from 'vitest/browser';
 
+import { focus, query, render, sleep, waitFor } from '../../../__tests__/testing';
 import { Checkbox } from '../../checkbox';
 import { Input } from '../../input';
 import { Radio } from '../../radio';
@@ -41,24 +41,27 @@ function Authentication() {
   );
 }
 
+function formOf(element: HTMLElement) {
+  if (!(element instanceof HTMLFormElement)) {
+    throw new Error('Expected a form');
+  }
+  return element;
+}
+
 describe('Field.Details', () => {
   it('leaves the form as soon as it starts closing', async () => {
-    const user = userEvent.setup();
-    render(<Authentication />);
-    const form = screen.getByRole('form');
-    if (!(form instanceof HTMLFormElement)) {
-      throw new Error('Expected a form');
-    }
+    await render(<Authentication />);
+    const form = formOf(query.form('Authentication'));
 
-    await user.click(screen.getByRole('radio', { name: 'Default' }));
+    await realUserEvent.click(query.radio('Default'));
 
-    expect(screen.getByRole('textbox', { hidden: true })).toBeInTheDocument();
+    expect(query.textbox.hidden()).toBeInTheDocument();
     expect(new FormData(form).has('domain')).toBe(false);
     expect(form.checkValidity()).toBe(true);
   });
 
   it('closes when a reset button resets its checkbox', async () => {
-    render(
+    await render(
       <form aria-label='Members'>
         <button type='reset'>Reset</button>
         <Field.Root orientation='horizontal'>
@@ -73,15 +76,15 @@ describe('Field.Details', () => {
       </form>,
     );
 
-    await realUserEvent.click(screen.getByRole('checkbox', { name: 'Limit members' }));
-    await realUserEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await realUserEvent.click(query.checkbox('Limit members'));
+    await realUserEvent.click(query.button('Reset'));
 
-    expect(screen.getByRole('checkbox', { name: 'Limit members' })).not.toBeChecked();
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).toBeNull());
+    expect(query.checkbox('Limit members')).not.toBeChecked();
+    await waitFor(() => expect(query.textbox.maybe('Maximum members')).toBeNull());
   });
 
   it('stays open when a reset button reset is canceled', async () => {
-    render(
+    await render(
       <form
         aria-label='Members'
         onReset={event => event.preventDefault()}
@@ -99,12 +102,12 @@ describe('Field.Details', () => {
       </form>,
     );
 
-    await realUserEvent.click(screen.getByRole('checkbox', { name: 'Limit members' }));
-    await realUserEvent.click(screen.getByRole('button', { name: 'Reset' }));
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await realUserEvent.click(query.checkbox('Limit members'));
+    await realUserEvent.click(query.button('Reset'));
+    await sleep();
 
-    expect(screen.getByRole('checkbox', { name: 'Limit members' })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
+    expect(query.checkbox('Limit members')).toBeChecked();
+    expect(query.textbox('Maximum members')).toBeInTheDocument();
   });
 
   it('moves focus to its control when it closes around the focus', async () => {
@@ -124,16 +127,16 @@ describe('Field.Details', () => {
         </Field.Root>
       );
     }
-    const { rerender } = render(<Members checked />);
-    screen.getByRole('textbox', { name: 'Maximum members' }).focus();
+    const { rerender } = await render(<Members checked />);
+    await focus(query.textbox('Maximum members'));
 
-    rerender(<Members checked={false} />);
+    await rerender(<Members checked={false} />);
 
-    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Limit members' }));
+    expect(document.activeElement).toBe(query.checkbox('Limit members'));
   });
 
   it('follows clicks after a reset button resets its checkbox', async () => {
-    render(
+    await render(
       <form aria-label='Members'>
         <button type='reset'>Reset</button>
         <Field.Root orientation='horizontal'>
@@ -147,21 +150,21 @@ describe('Field.Details', () => {
         </Field.Root>
       </form>,
     );
-    const checkbox = screen.getByRole('checkbox', { name: 'Limit members' });
+    const checkbox = query.checkbox('Limit members');
 
     await realUserEvent.click(checkbox);
-    await realUserEvent.click(screen.getByRole('button', { name: 'Reset' }));
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument());
+    await realUserEvent.click(query.button('Reset'));
+    await waitFor(() => expect(query.textbox('Maximum members')).toBeInTheDocument());
     await realUserEvent.click(checkbox);
 
     expect(checkbox).not.toBeChecked();
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).toBeNull());
+    await waitFor(() => expect(query.textbox.maybe('Maximum members')).toBeNull());
   });
 
-  it('leaves room above its first control for the focus ring at the smallest spacing', () => {
+  it('leaves room above its first control for the focus ring at the smallest spacing', async () => {
     document.documentElement.style.setProperty('--cl-spacing', '1px');
     try {
-      render(
+      await render(
         <Field.Root orientation='horizontal'>
           <Checkbox defaultChecked />
           <Field.Content>
@@ -173,11 +176,11 @@ describe('Field.Details', () => {
         </Field.Root>,
       );
       const clip = document.querySelector('.cl-field-details-clip');
-      const control = screen.getByRole('checkbox', { name: 'Notify admins' });
+      const control = query.checkbox('Notify admins');
       if (!clip) {
         throw new Error('Expected the clip');
       }
-      control.focus();
+      await focus(control);
       const style = getComputedStyle(control);
       const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
 

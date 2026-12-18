@@ -1,8 +1,8 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, query, render, waitFor } from '../../../__tests__/testing';
 import { Checkbox } from '../../checkbox';
 import { Input } from '../../input';
 import { Radio } from '../../radio';
@@ -59,50 +59,55 @@ function LimitMembers({ defaultChecked, checked }: { defaultChecked?: boolean; c
   );
 }
 
+function formOf(element: HTMLElement) {
+  if (!(element instanceof HTMLFormElement)) {
+    throw new Error('Expected a form');
+  }
+  return element;
+}
+
 describe('Field.Details', () => {
   it('shows while its radio is picked in an uncontrolled group', async () => {
-    const user = userEvent.setup();
-    render(<Authentication defaultValue='default' />);
+    await render(<Authentication defaultValue='default' />);
 
-    expect(screen.queryByRole('textbox', { name: 'Domain' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: 'Single sign-on' }));
-    expect(screen.getByRole('textbox', { name: 'Domain' })).toBeInTheDocument();
+    expect(query.textbox.maybe('Domain')).not.toBeInTheDocument();
+    await click(query.radio('Single sign-on'));
+    expect(query.textbox('Domain')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('radio', { name: 'Default' }));
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Domain' })).not.toBeInTheDocument());
+    await click(query.radio('Default'));
+    await waitFor(() => expect(query.textbox.maybe('Domain')).not.toBeInTheDocument());
   });
 
-  it('follows a controlled group', () => {
-    const { rerender } = render(<Authentication value='sso' />);
-    expect(screen.getByRole('textbox', { name: 'Domain' })).toBeInTheDocument();
+  it('follows a controlled group', async () => {
+    const { rerender } = await render(<Authentication value='sso' />);
+    expect(query.textbox('Domain')).toBeInTheDocument();
 
-    rerender(<Authentication value='default' />);
-    return waitFor(() => expect(screen.queryByRole('textbox', { name: 'Domain' })).not.toBeInTheDocument());
+    await rerender(<Authentication value='default' />);
+    await waitFor(() => expect(query.textbox.maybe('Domain')).not.toBeInTheDocument());
   });
 
   it('shows while an uncontrolled checkbox is checked', async () => {
-    const user = userEvent.setup();
-    render(<LimitMembers />);
+    await render(<LimitMembers />);
 
-    expect(screen.queryByRole('textbox', { name: 'Maximum members' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('checkbox', { name: 'Limit members' }));
-    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
-    await user.click(screen.getByRole('checkbox', { name: 'Limit members' }));
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).not.toBeInTheDocument());
+    expect(query.textbox.maybe('Maximum members')).not.toBeInTheDocument();
+    await click(query.checkbox('Limit members'));
+    expect(query.textbox('Maximum members')).toBeInTheDocument();
+    await click(query.checkbox('Limit members'));
+    await waitFor(() => expect(query.textbox.maybe('Maximum members')).not.toBeInTheDocument());
   });
 
-  it('starts open for a checkbox that starts checked', () => {
-    render(<LimitMembers defaultChecked />);
-    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
+  it('starts open for a checkbox that starts checked', async () => {
+    await render(<LimitMembers defaultChecked />);
+    expect(query.textbox('Maximum members')).toBeInTheDocument();
   });
 
-  it('opens without animating for a control that starts checked', () => {
-    const { container } = render(<LimitMembers defaultChecked />);
+  it('opens without animating for a control that starts checked', async () => {
+    const { container } = await render(<LimitMembers defaultChecked />);
     expect(container.querySelector('.cl-field-details')).not.toHaveAttribute('data-starting-style');
   });
 
-  it('opens without animating when open is set from the start', () => {
-    const { container } = render(
+  it('opens without animating when open is set from the start', async () => {
+    const { container } = await render(
       <Field.Root orientation='horizontal'>
         <Checkbox />
         <Field.Content>
@@ -116,14 +121,13 @@ describe('Field.Details', () => {
     expect(container.querySelector('.cl-field-details')).not.toHaveAttribute('data-starting-style');
   });
 
-  it('opens without animating for a radio its group starts on', () => {
-    const { container } = render(<Authentication defaultValue='sso' />);
+  it('opens without animating for a radio its group starts on', async () => {
+    const { container } = await render(<Authentication defaultValue='sso' />);
     expect(container.querySelector('.cl-field-details')).not.toHaveAttribute('data-starting-style');
   });
 
   it('shows while a switch is on', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Field.Root orientation='horizontal'>
         <Switch />
         <Field.Content>
@@ -135,12 +139,12 @@ describe('Field.Details', () => {
       </Field.Root>,
     );
 
-    await user.click(screen.getByRole('switch', { name: 'Allow invitations' }));
-    expect(screen.getByRole('textbox', { name: 'Invite message' })).toBeInTheDocument();
+    await click(query.switch('Allow invitations'));
+    expect(query.textbox('Invite message')).toBeInTheDocument();
   });
 
-  it('follows open when it is set', () => {
-    render(
+  it('follows open when it is set', async () => {
+    await render(
       <Field.Root orientation='horizontal'>
         <Checkbox />
         <Field.Content>
@@ -151,75 +155,60 @@ describe('Field.Details', () => {
         </Field.Content>
       </Field.Root>,
     );
-    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
+    expect(query.textbox('Maximum members')).toBeInTheDocument();
   });
 
-  it('is a group named by its choice', () => {
-    render(<Authentication value='sso' />);
-    expect(screen.getByRole('group', { name: 'Single sign-on' })).toContainElement(
-      screen.getByRole('textbox', { name: 'Domain' }),
-    );
+  it('is a group named by its choice', async () => {
+    await render(<Authentication value='sso' />);
+    expect(query.group('Single sign-on')).toContainElement(query.textbox('Domain'));
   });
 
-  it('keeps the fields inside it apart from the choice', () => {
-    render(<Authentication value='sso' />);
-    expect(screen.getByRole('radio', { name: 'Single sign-on' })).toHaveAccessibleDescription(
-      'Require an identity provider',
-    );
-    expect(screen.getByRole('textbox', { name: 'Domain' })).toHaveAccessibleDescription(
-      'Members sign in with this domain',
-    );
+  it('keeps the fields inside it apart from the choice', async () => {
+    await render(<Authentication value='sso' />);
+    expect(query.radio('Single sign-on')).toHaveAccessibleDescription('Require an identity provider');
+    expect(query.textbox('Domain')).toHaveAccessibleDescription('Members sign in with this domain');
   });
 
-  it('does not tie a bare control inside it to the choice', () => {
+  it('does not tie a bare control inside it to the choice', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(<LimitMembers defaultChecked />);
+    await render(<LimitMembers defaultChecked />);
 
-    const checkbox = screen.getByRole('checkbox', { name: 'Limit members' });
-    expect(screen.getByRole('textbox', { name: 'Maximum members' })).not.toHaveAttribute('id', checkbox.id);
+    const checkbox = query.checkbox('Limit members');
+    expect(query.textbox('Maximum members')).not.toHaveAttribute('id', checkbox.id);
     expect(warn).not.toHaveBeenCalled();
   });
 
   it('leaves no closed fields in the form data', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <form aria-label='Settings'>
         <Authentication defaultValue='sso' />
       </form>,
     );
-    const form = screen.getByRole('form', { name: 'Settings' });
-    if (!(form instanceof HTMLFormElement)) {
-      throw new Error('Expected a form');
-    }
+    const form = formOf(query.form('Settings'));
 
     expect(new FormData(form).has('domain')).toBe(true);
-    await user.click(screen.getByRole('radio', { name: 'Default' }));
+    await click(query.radio('Default'));
     await waitFor(() => expect(new FormData(form).has('domain')).toBe(false));
   });
 
   it('closes when its form resets an uncontrolled checkbox', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <form aria-label='Members'>
         <LimitMembers />
       </form>,
     );
-    const form = screen.getByRole('form');
-    if (!(form instanceof HTMLFormElement)) {
-      throw new Error('Expected a form');
-    }
+    const form = formOf(query.form('Members'));
 
-    await user.click(screen.getByRole('checkbox', { name: 'Limit members' }));
-    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
+    await click(query.checkbox('Limit members'));
+    expect(query.textbox('Maximum members')).toBeInTheDocument();
     act(() => form.reset());
 
-    expect(screen.getByRole('checkbox', { name: 'Limit members' })).not.toBeChecked();
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).toBeNull());
+    expect(query.checkbox('Limit members')).not.toBeChecked();
+    await waitFor(() => expect(query.textbox.maybe('Maximum members')).toBeNull());
   });
 
   it('stays open when its form cancels the reset', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <form
         aria-label='Members'
         onReset={event => event.preventDefault()}
@@ -227,25 +216,21 @@ describe('Field.Details', () => {
         <LimitMembers />
       </form>,
     );
-    const form = screen.getByRole('form');
-    if (!(form instanceof HTMLFormElement)) {
-      throw new Error('Expected a form');
-    }
+    const form = formOf(query.form('Members'));
 
-    await user.click(screen.getByRole('checkbox', { name: 'Limit members' }));
+    await click(query.checkbox('Limit members'));
     act(() => form.reset());
 
-    expect(screen.getByRole('checkbox', { name: 'Limit members' })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
+    expect(query.checkbox('Limit members')).toBeChecked();
+    expect(query.textbox('Maximum members')).toBeInTheDocument();
   });
 
   it('moves focus to its control when it closes around the focus', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<LimitMembers checked />);
+    const { rerender } = await render(<LimitMembers checked />);
 
-    await user.click(screen.getByRole('textbox', { name: 'Maximum members' }));
-    rerender(<LimitMembers checked={false} />);
+    await click(query.textbox('Maximum members'));
+    await rerender(<LimitMembers checked={false} />);
 
-    expect(screen.getByRole('checkbox', { name: 'Limit members' })).toHaveFocus();
+    expect(query.checkbox('Limit members')).toHaveFocus();
   });
 });

@@ -1,15 +1,21 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { press, query, render, type } from '../../../__tests__/testing';
 import { Field } from '../../field';
 import { InputContext } from '../../input';
 import { Textarea } from '../textarea';
 
+function formValue(form: HTMLElement, name: string) {
+  if (!(form instanceof HTMLFormElement)) {
+    throw new Error('Expected a form');
+  }
+  return new FormData(form).get(name);
+}
+
 describe('Textarea', () => {
-  it('inherits the input size and lets an explicit size override it', () => {
-    render(
+  it('inherits the input size and lets an explicit size override it', async () => {
+    await render(
       <InputContext.Provider value={{ size: 'lg' }}>
         <Textarea aria-label='Notes' />
         <Textarea
@@ -18,12 +24,12 @@ describe('Textarea', () => {
         />
       </InputContext.Provider>,
     );
-    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute('data-size', 'lg');
-    expect(screen.getByRole('textbox', { name: 'Summary' })).toHaveAttribute('data-size', 'sm');
+    expect(query.textbox('Notes')).toHaveAttribute('data-size', 'lg');
+    expect(query.textbox('Summary')).toHaveAttribute('data-size', 'sm');
   });
 
-  it('preserves styling and disabled state on a custom render element', () => {
-    render(
+  it('preserves styling and disabled state on a custom render element', async () => {
+    await render(
       <Textarea
         disabled
         render={
@@ -34,7 +40,7 @@ describe('Textarea', () => {
         }
       />,
     );
-    const control = screen.getByRole('textbox', { name: 'Notes' });
+    const control = query.textbox('Notes');
     expect(control).toBeDisabled();
     expect(control).toHaveClass('custom', 'cl-textarea');
     expect(control).toHaveAttribute('data-disabled', '');
@@ -42,9 +48,8 @@ describe('Textarea', () => {
   });
 
   it('accepts multiple lines and submits them under the field name', async () => {
-    const user = userEvent.setup();
     const ref = React.createRef<HTMLTextAreaElement>();
-    render(
+    await render(
       <form aria-label='Setup'>
         <Field.Root
           required
@@ -60,19 +65,20 @@ describe('Textarea', () => {
         </Field.Root>
       </form>,
     );
-    const control = screen.getByRole('textbox', { name: 'Certificate' });
+    const control = query.textbox('Certificate');
     expect(ref.current).toBe(control);
     expect(control).toHaveAttribute('rows', '6');
     expect(control).toHaveAccessibleDescription('Include both delimiters.');
     expect(control).toBeRequired();
     expect(control).toHaveAttribute('aria-invalid', 'true');
-    await user.type(control, 'first{Enter}second');
-    expect(new FormData(screen.getByRole<HTMLFormElement>('form')).get('certificate')).toBe('first\nsecond');
+    await type('first', control);
+    await press.Enter();
+    await type('second');
+    expect(formValue(query.form('Setup'), 'certificate')).toBe('first\nsecond');
   });
 
   it('keeps a focusable disabled field readable without allowing edits', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Field.Root
         disabled
         focusableWhenDisabled
@@ -81,11 +87,11 @@ describe('Textarea', () => {
         <Textarea defaultValue='Saved' />
       </Field.Root>,
     );
-    const control = screen.getByRole('textbox', { name: 'Notes' });
-    await user.tab();
+    const control = query.textbox('Notes');
+    await press.Tab();
     expect(control).toHaveFocus();
     expect(control).toHaveAttribute('aria-disabled', 'true');
-    await user.keyboard('edit');
+    await type('edit');
     expect(control).toHaveValue('Saved');
   });
 });

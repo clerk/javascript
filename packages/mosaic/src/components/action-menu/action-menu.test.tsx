@@ -1,13 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { advance, click, press, query, render, waitFor } from '../../__tests__/testing';
 import { Pen } from '../../icons/glyphs/pen';
 import { MosaicProvider } from '../../mosaic-provider';
 import { ActionMenu } from './action-menu';
 
-function renderMenu(actions: Parameters<typeof ActionMenu>[0]['actions']) {
+async function renderMenu(actions: Parameters<typeof ActionMenu>[0]['actions']) {
   return render(
     <MosaicProvider>
       <ActionMenu
@@ -40,90 +39,85 @@ function AsyncMenu({ onRemove = () => undefined }: { onRemove?: () => void }) {
 }
 
 describe('Mosaic ActionMenu', () => {
-  it('renders nothing when there are no actions', () => {
-    renderMenu([]);
+  it('renders nothing when there are no actions', async () => {
+    await renderMenu([]);
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(query.button.maybe()).toBeNull();
   });
 
   it('names its trigger and runs the action picked from it', async () => {
     const onClick = vi.fn();
-    const user = userEvent.setup();
-    renderMenu([
+    await renderMenu([
       { label: 'Rename', icon: Pen, onClick },
       { label: 'Remove', color: 'negative', onClick: vi.fn() },
     ]);
 
-    await user.click(screen.getByRole('button', { name: 'Manage passkey' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    await click(query.button('Manage passkey'));
+    await click(await query.menuitem.wait('Rename'));
 
     expect(onClick).toHaveBeenCalledOnce();
   });
   it('closes after an action that does not report pending', async () => {
     const onClick = vi.fn();
-    const user = userEvent.setup();
-    renderMenu([{ label: 'Make default', onClick }]);
+    await renderMenu([{ label: 'Make default', onClick }]);
 
-    await user.click(screen.getByRole('button', { name: 'Manage passkey' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Make default' }));
+    await click(query.button('Manage passkey'));
+    await click(await query.menuitem.wait('Make default'));
 
     expect(onClick).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.menu.maybe()).toBeNull());
   });
 
   it('keeps an opted-in action open while pending and closes immediately when it settles', async () => {
-    const user = userEvent.setup();
     const onRemove = vi.fn();
-    render(<AsyncMenu onRemove={onRemove} />);
-    await user.click(screen.getByRole('button', { name: 'Manage passkey' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Regenerate' }));
-    const menu = screen.getByRole('menu');
-    expect(within(menu).getByRole('menuitem', { name: 'Regenerate' })).toHaveAttribute('aria-busy', 'true');
-    expect(within(menu).getByRole('menuitem', { name: 'Remove' })).toHaveAttribute('aria-disabled', 'true');
-    await user.click(within(menu).getByRole('menuitem', { name: 'Remove' }));
+    await render(<AsyncMenu onRemove={onRemove} />);
+    await click(query.button('Manage passkey'));
+    await click(await query.menuitem.wait('Regenerate'));
+    const menu = query.menu();
+    expect(query.within(menu).menuitem('Regenerate')).toHaveAttribute('aria-busy', 'true');
+    expect(query.within(menu).menuitem('Remove')).toHaveAttribute('aria-disabled', 'true');
+    await click(query.within(menu).menuitem('Remove'));
     expect(onRemove).not.toHaveBeenCalled();
-    await user.keyboard('{Escape}');
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-    await user.click(document.body);
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Finish request' }));
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await press.Escape();
+    expect(query.menu()).toBeInTheDocument();
+    await click(document.body);
+    expect(query.menu()).toBeInTheDocument();
+    await click(query.button('Finish request'));
+    await waitFor(() => expect(query.menu.maybe()).toBeNull());
   });
 
   it('reserves a trailing media column immediately and delays its named spinner', async () => {
-    const user = userEvent.setup();
-    render(<AsyncMenu />);
-    await user.click(screen.getByRole('button', { name: 'Manage passkey' }));
-    const item = await screen.findByRole('menuitem', { name: 'Regenerate' });
+    await render(<AsyncMenu />);
+    await click(query.button('Manage passkey'));
+    const item = await query.menuitem.wait('Regenerate');
     expect(item.lastElementChild).toHaveClass('cl-menu-item-media');
     expect(item.lastElementChild).toBeEmptyDOMElement();
-    expect(screen.getByRole('menuitem', { name: 'Remove' }).querySelector('.cl-menu-item-media')).toBeNull();
+    expect(query.menuitem('Remove').querySelector('.cl-menu-item-media')).toBeNull();
     vi.useFakeTimers();
     try {
-      fireEvent.click(item);
-      expect(screen.queryByRole('progressbar', { name: 'Regenerate' })).not.toBeInTheDocument();
-      await act(() => vi.advanceTimersByTime(149));
-      expect(screen.queryByRole('progressbar', { name: 'Regenerate' })).not.toBeInTheDocument();
-      await act(() => vi.advanceTimersByTime(1));
-      expect(screen.getByRole('progressbar', { name: 'Regenerate' })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Finish request' }));
-      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      await click(item);
+      expect(query.progressbar.maybe('Regenerate')).toBeNull();
+      await advance(149);
+      expect(query.progressbar.maybe('Regenerate')).toBeNull();
+      await advance(1);
+      expect(query.progressbar('Regenerate')).toBeInTheDocument();
+      await click(query.button('Finish request'));
+      expect(query.menu.maybe()).toBeNull();
     } finally {
       vi.useRealTimers();
     }
   });
 
   it('closes an opted-in action that hands off before becoming pending', async () => {
-    const user = userEvent.setup();
-    renderMenu([{ label: 'Open dialog', status: 'idle', onClick: () => undefined }]);
-    await user.click(screen.getByRole('button', { name: 'Manage passkey' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Open dialog' }));
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await renderMenu([{ label: 'Open dialog', status: 'idle', onClick: () => undefined }]);
+    await click(query.button('Manage passkey'));
+    await click(await query.menuitem.wait('Open dialog'));
+    await waitFor(() => expect(query.menu.maybe()).toBeNull());
   });
 
   it('keeps a disabled trigger focusable without allowing pointer or keyboard activation', async () => {
     const onClick = vi.fn();
-    render(
+    await render(
       <MosaicProvider>
         <ActionMenu
           label='Manage wallet'
@@ -133,22 +127,23 @@ describe('Mosaic ActionMenu', () => {
         />
       </MosaicProvider>,
     );
-    const user = userEvent.setup();
-    const trigger = screen.getByRole('button', { name: 'Manage wallet' });
-    await user.tab();
+    const trigger = query.button('Manage wallet');
+    await press.Tab();
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-disabled', 'true');
-    await user.click(trigger);
-    expect(screen.queryByRole('menu')).toBeNull();
-    await user.keyboard('{Enter} {ArrowDown}');
-    expect(screen.queryByRole('menu')).toBeNull();
+    await click(trigger);
+    expect(query.menu.maybe()).toBeNull();
+    await press.Enter();
+    await press.Space();
+    await press.ArrowDown();
+    expect(query.menu.maybe()).toBeNull();
     expect(onClick).not.toHaveBeenCalled();
   });
 
   it('disables both the trigger and existing menu items while busy', async () => {
     const onClick = vi.fn();
     const actions = [{ label: 'Remove', onClick }];
-    const view = render(
+    const view = await render(
       <MosaicProvider>
         <ActionMenu
           label='Manage wallet'
@@ -156,11 +151,10 @@ describe('Mosaic ActionMenu', () => {
         />
       </MosaicProvider>,
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Manage wallet' }));
-    expect(await screen.findByRole('menuitem', { name: 'Remove' })).toBeInTheDocument();
+    await click(query.button('Manage wallet'));
+    expect(await query.menuitem.wait('Remove')).toBeInTheDocument();
 
-    view.rerender(
+    await view.rerender(
       <MosaicProvider>
         <ActionMenu
           label='Manage wallet'
@@ -170,10 +164,10 @@ describe('Mosaic ActionMenu', () => {
       </MosaicProvider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Manage wallet' })).toBeDisabled();
-    const remove = screen.getByRole('menuitem', { name: 'Remove' });
+    expect(query.button('Manage wallet')).toBeDisabled();
+    const remove = query.menuitem('Remove');
     expect(remove).toHaveAttribute('aria-disabled', 'true');
-    await user.click(remove);
+    await click(remove);
     expect(onClick).not.toHaveBeenCalled();
   });
 });

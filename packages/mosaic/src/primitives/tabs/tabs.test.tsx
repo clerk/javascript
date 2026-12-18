@@ -1,16 +1,15 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, cleanup, render as renderFirstFrame, screen } from '@testing-library/react';
 import { createRef, startTransition, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, expectAccessible, focus, press, query, render } from '../../__tests__/testing';
 import { DirectionProvider } from '../direction-provider';
-import { axe } from '../test-utils/axe';
 import { Tabs } from './index';
 
 afterEach(() => cleanup());
 
-function renderTabs(props: Partial<React.ComponentProps<typeof Tabs.Root>> = {}) {
+async function renderTabs(props: Partial<React.ComponentProps<typeof Tabs.Root>> = {}) {
   return render(
     <Tabs.Root
       defaultValue='tab1'
@@ -31,7 +30,7 @@ function renderTabs(props: Partial<React.ComponentProps<typeof Tabs.Root>> = {})
 describe('Tabs', () => {
   describe('item registration', () => {
     it('leaves a standalone trigger inside the list out of keyboard navigation', async () => {
-      render(
+      await render(
         <Tabs.Root defaultValue='tab1'>
           <Tabs.List>
             <Tabs.Tab value='tab1'>Account</Tabs.Tab>
@@ -40,13 +39,13 @@ describe('Tabs', () => {
           </Tabs.List>
         </Tabs.Root>,
       );
-      screen.getByRole('tab', { name: 'Account' }).focus();
-      await userEvent.keyboard('{ArrowRight}');
-      expect(screen.getByRole('tab', { name: 'Billing' })).toHaveFocus();
+      await focus(query.tab('Account'));
+      await press.ArrowRight();
+      expect(query.tab('Billing')).toHaveFocus();
     });
 
     it('keeps a tab in keyboard navigation when its role is overridden', async () => {
-      render(
+      await render(
         <Tabs.Root defaultValue='tab1'>
           <Tabs.List>
             <Tabs.Tab value='tab1'>Account</Tabs.Tab>
@@ -59,63 +58,63 @@ describe('Tabs', () => {
           </Tabs.List>
         </Tabs.Root>,
       );
-      screen.getByRole('tab', { name: 'Account' }).focus();
-      await userEvent.keyboard('{ArrowRight}');
-      expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
+      await focus(query.tab('Account'));
+      await press.ArrowRight();
+      expect(query.button('Settings')).toHaveFocus();
     });
   });
 
   describe('ARIA attributes', () => {
-    it('list has role=tablist', () => {
-      renderTabs();
-      expect(screen.getByRole('tablist')).toBeInTheDocument();
+    it('list has role=tablist', async () => {
+      await renderTabs();
+      expect(query.tablist()).toBeInTheDocument();
     });
 
-    it('list has aria-orientation', () => {
-      renderTabs();
-      expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
+    it('list has aria-orientation', async () => {
+      await renderTabs();
+      expect(query.tablist()).toHaveAttribute('aria-orientation', 'horizontal');
     });
 
-    it('vertical orientation sets aria-orientation', () => {
-      renderTabs({ orientation: 'vertical' });
-      expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+    it('vertical orientation sets aria-orientation', async () => {
+      await renderTabs({ orientation: 'vertical' });
+      expect(query.tablist()).toHaveAttribute('aria-orientation', 'vertical');
     });
 
-    it('tabs have role=tab', () => {
-      renderTabs();
-      expect(screen.getAllByRole('tab')).toHaveLength(3);
+    it('tabs have role=tab', async () => {
+      await renderTabs();
+      expect(query.tab.all()).toHaveLength(3);
     });
 
-    it('selected tab has aria-selected=true', () => {
-      renderTabs();
-      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'false');
+    it('selected tab has aria-selected=true', async () => {
+      await renderTabs();
+      expect(query.text('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'false');
     });
 
-    it('panels have role=tabpanel', () => {
-      renderTabs();
+    it('panels have role=tabpanel', async () => {
+      await renderTabs();
       // Only the selected panel is visible
-      expect(screen.getByRole('tabpanel')).toBeInTheDocument();
+      expect(query.tabpanel()).toBeInTheDocument();
     });
 
-    it('tab has aria-controls linking to panel', () => {
-      renderTabs();
-      const tab = screen.getByText('Account');
+    it('tab has aria-controls linking to panel', async () => {
+      await renderTabs();
+      const tab = query.text('Account');
       const panelId = tab.getAttribute('aria-controls');
       expect(panelId).toBeTruthy();
       expect(document.getElementById(panelId!)).toHaveTextContent('Account content');
     });
 
-    it('panel has aria-labelledby linking to tab', () => {
-      renderTabs();
-      const panel = screen.getByRole('tabpanel');
+    it('panel has aria-labelledby linking to tab', async () => {
+      await renderTabs();
+      const panel = query.tabpanel();
       const tabId = panel.getAttribute('aria-labelledby');
       expect(tabId).toBeTruthy();
       expect(document.getElementById(tabId!)).toHaveTextContent('Account');
     });
 
-    it('keeps tab/panel association intact when a custom id is passed to the tab', () => {
-      render(
+    it('keeps tab/panel association intact when a custom id is passed to the tab', async () => {
+      await render(
         <Tabs.Root defaultValue='tab1'>
           <Tabs.List>
             <Tabs.Tab
@@ -128,8 +127,8 @@ describe('Tabs', () => {
           <Tabs.Panel value='tab1'>Account content</Tabs.Panel>
         </Tabs.Root>,
       );
-      const tab = screen.getByRole('tab', { name: 'Account' });
-      const panel = screen.getByRole('tabpanel');
+      const tab = query.tab('Account');
+      const panel = query.tabpanel();
 
       // The wired ids are owned by the primitive: a consumer-supplied id must
       // not silently break the aria pairing between tab and panel.
@@ -139,20 +138,19 @@ describe('Tabs', () => {
   });
 
   describe('selection', () => {
-    it('shows selected panel content', () => {
-      renderTabs();
-      expect(screen.getByText('Account content')).toBeVisible();
-      expect(screen.queryByText('Settings content')).not.toBeInTheDocument();
+    it('shows selected panel content', async () => {
+      await renderTabs();
+      expect(query.text('Account content')).toBeVisible();
+      expect(query.text.maybe('Settings content')).toBeNull();
     });
 
     it('selects tab on click', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
 
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByText('Settings content')).toBeVisible();
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings content')).toBeVisible();
     });
 
     it('switches panels when the value changes inside a transition', async () => {
@@ -180,16 +178,15 @@ describe('Tabs', () => {
           </>
         );
       }
-      render(<Controlled />);
+      await render(<Controlled />);
 
-      await act(() => screen.getByText('Go to settings').click());
+      await act(() => query.text('Go to settings').click());
 
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByText('Settings content')).toBeVisible();
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings content')).toBeVisible();
     });
 
     it('selects a tab that kept focus while the controlled value moved away', async () => {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
       function Controlled() {
         const [value, setValue] = useState('tab1');
@@ -218,120 +215,112 @@ describe('Tabs', () => {
           </>
         );
       }
-      render(<Controlled />);
+      await render(<Controlled />);
 
-      await user.click(screen.getByText('Settings'));
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      await click(query.text('Settings'));
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
 
-      act(() => screen.getByText('Back to account').click());
-      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByText('Settings')).toHaveFocus();
+      act(() => query.text('Back to account').click());
+      expect(query.text('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveFocus();
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
       expect(onValueChange).toHaveBeenLastCalledWith('tab2');
       expect(onValueChange).toHaveBeenCalledTimes(2);
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
 
-      act(() => screen.getByText('Back to account').click());
-      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByText('Settings')).toHaveFocus();
+      act(() => query.text('Back to account').click());
+      expect(query.text('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveFocus();
 
-      await user.keyboard('{Enter}');
+      await press.Enter();
       expect(onValueChange).toHaveBeenCalledTimes(3);
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
     });
 
-    it('marks selected tab with data-selected', () => {
-      renderTabs();
-      expect(screen.getByText('Account')).toHaveAttribute('data-selected', '');
-      expect(screen.getByText('Settings').hasAttribute('data-selected')).toBe(false);
+    it('marks selected tab with data-selected', async () => {
+      await renderTabs();
+      expect(query.text('Account')).toHaveAttribute('data-selected', '');
+      expect(query.text('Settings').hasAttribute('data-selected')).toBe(false);
     });
 
     it('calls onValueChange on selection', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderTabs({ onValueChange });
+      await renderTabs({ onValueChange });
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
 
       expect(onValueChange).toHaveBeenCalledWith('tab2');
     });
 
     it('does not call onValueChange when the selected tab is chosen again', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderTabs({ onValueChange });
+      await renderTabs({ onValueChange });
 
-      await user.click(screen.getByText('Account'));
+      await click(query.text('Account'));
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
   });
 
   describe('controlled value', () => {
-    it('respects controlled value prop', () => {
-      renderTabs({ value: 'tab2' });
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByText('Settings content')).toBeVisible();
+    it('respects controlled value prop', async () => {
+      await renderTabs({ value: 'tab2' });
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings content')).toBeVisible();
     });
 
     it('does not change internally when controlled', async () => {
-      const user = userEvent.setup();
-      renderTabs({ value: 'tab1' });
+      await renderTabs({ value: 'tab1' });
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
 
       // Still on tab1 since controlled
-      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Account')).toHaveAttribute('aria-selected', 'true');
     });
   });
 
   describe('keyboard navigation — automatic activation', () => {
     it('moves focus with ArrowRight', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{ArrowRight}');
+      await click(query.text('Account'));
+      await press.ArrowRight();
 
-      expect(document.activeElement).toBe(screen.getByText('Settings'));
+      expect(query.text('Settings')).toHaveFocus();
       // Automatic mode: focus triggers selection
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
     });
 
     it('moves focus with ArrowLeft', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Settings'));
-      await user.keyboard('{ArrowLeft}');
+      await click(query.text('Settings'));
+      await press.ArrowLeft();
 
-      expect(document.activeElement).toBe(screen.getByText('Account'));
+      expect(query.text('Account')).toHaveFocus();
     });
 
     it('wraps around at the end (loop)', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Billing'));
-      await user.keyboard('{ArrowRight}');
+      await click(query.text('Billing'));
+      await press.ArrowRight();
 
-      expect(document.activeElement).toBe(screen.getByText('Account'));
+      expect(query.text('Account')).toHaveFocus();
     });
 
     it('wraps around at the start', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{ArrowLeft}');
+      await click(query.text('Account'));
+      await press.ArrowLeft();
 
-      expect(document.activeElement).toBe(screen.getByText('Billing'));
+      expect(query.text('Billing')).toHaveFocus();
     });
 
     it('follows the visual order of arrow keys in RTL', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <DirectionProvider direction='rtl'>
           <Tabs.Root defaultValue='tab2'>
             <Tabs.List>
@@ -346,16 +335,15 @@ describe('Tabs', () => {
         </DirectionProvider>,
       );
 
-      await user.click(screen.getByText('Settings'));
-      await user.keyboard('{ArrowLeft}');
-      expect(document.activeElement).toBe(screen.getByText('Billing'));
+      await click(query.text('Settings'));
+      await press.ArrowLeft();
+      expect(query.text('Billing')).toHaveFocus();
 
-      await user.keyboard('{ArrowRight}');
-      expect(document.activeElement).toBe(screen.getByText('Settings'));
+      await press.ArrowRight();
+      expect(query.text('Settings')).toHaveFocus();
     });
 
     it('follows a direction change while a tab has focus', async () => {
-      const user = userEvent.setup();
       const tabs = (direction: 'ltr' | 'rtl') => (
         <DirectionProvider direction={direction}>
           <Tabs.Root defaultValue='tab2'>
@@ -367,59 +355,54 @@ describe('Tabs', () => {
           </Tabs.Root>
         </DirectionProvider>
       );
-      const { rerender } = render(tabs('ltr'));
+      const { rerender } = await render(tabs('ltr'));
 
-      await user.click(screen.getByText('Settings'));
-      rerender(tabs('rtl'));
-      await user.keyboard('{ArrowLeft}');
+      await click(query.text('Settings'));
+      await rerender(tabs('rtl'));
+      await press.ArrowLeft();
 
-      expect(document.activeElement).toBe(screen.getByText('Billing'));
+      expect(query.text('Billing')).toHaveFocus();
     });
 
     it('uses ArrowDown/ArrowUp for vertical orientation', async () => {
-      const user = userEvent.setup();
-      renderTabs({ orientation: 'vertical' });
+      await renderTabs({ orientation: 'vertical' });
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{ArrowDown}');
+      await click(query.text('Account'));
+      await press.ArrowDown();
 
-      expect(document.activeElement).toBe(screen.getByText('Settings'));
+      expect(query.text('Settings')).toHaveFocus();
     });
 
     it('moves focus to first tab with Home', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Billing'));
-      await user.keyboard('{Home}');
+      await click(query.text('Billing'));
+      await press.Home();
 
-      expect(document.activeElement).toBe(screen.getByText('Account'));
+      expect(query.text('Account')).toHaveFocus();
     });
 
     it('moves focus to last tab with End', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{End}');
+      await click(query.text('Account'));
+      await press.End();
 
-      expect(document.activeElement).toBe(screen.getByText('Billing'));
+      expect(query.text('Billing')).toHaveFocus();
     });
 
     it('Tab key moves focus from tab to panel', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Account'));
-      await user.tab();
+      await click(query.text('Account'));
+      await press.Tab();
 
-      const panel = screen.getByRole('tabpanel');
-      expect(document.activeElement).toBe(panel);
+      const panel = query.tabpanel();
+      expect(panel).toHaveFocus();
     });
 
     it('Home skips disabled tabs', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Tabs.Root defaultValue='tab3'>
           <Tabs.List>
             <Tabs.Tab
@@ -437,50 +420,49 @@ describe('Tabs', () => {
         </Tabs.Root>,
       );
 
-      await user.click(screen.getByText('Third'));
-      await user.keyboard('{Home}');
+      await click(query.text('Third'));
+      await press.Home();
 
-      expect(document.activeElement).toBe(screen.getByText('Second'));
+      expect(query.text('Second')).toHaveFocus();
     });
   });
 
   describe('keyboard navigation — manual activation', () => {
     it('moves focus without selecting', async () => {
-      const user = userEvent.setup();
-      renderTabs({ activationMode: 'manual' });
+      await renderTabs({ activationMode: 'manual' });
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{ArrowRight}');
+      await click(query.text('Account'));
+      await press.ArrowRight();
 
-      expect(document.activeElement).toBe(screen.getByText('Settings'));
+      expect(query.text('Settings')).toHaveFocus();
       // Manual mode: focus does NOT select
-      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'false');
+      expect(query.text('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'false');
     });
 
     it('selects on Enter', async () => {
-      const user = userEvent.setup();
-      renderTabs({ activationMode: 'manual' });
+      await renderTabs({ activationMode: 'manual' });
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{ArrowRight}{Enter}');
+      await click(query.text('Account'));
+      await press.ArrowRight();
+      await press.Enter();
 
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
     });
 
     it('selects on Space', async () => {
-      const user = userEvent.setup();
-      renderTabs({ activationMode: 'manual' });
+      await renderTabs({ activationMode: 'manual' });
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{ArrowRight} ');
+      await click(query.text('Account'));
+      await press.ArrowRight();
+      await press.Space();
 
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
     });
   });
 
   describe('disabled tab', () => {
-    function renderWithDisabled() {
+    async function renderWithDisabled() {
       return render(
         <Tabs.Root defaultValue='tab1'>
           <Tabs.List>
@@ -500,34 +482,32 @@ describe('Tabs', () => {
       );
     }
 
-    it('disabled tab has data-disabled', () => {
-      renderWithDisabled();
-      expect(screen.getByText('Settings')).toHaveAttribute('data-disabled', '');
+    it('disabled tab has data-disabled', async () => {
+      await renderWithDisabled();
+      expect(query.text('Settings')).toHaveAttribute('data-disabled', '');
     });
 
-    it('disabled tab has aria-disabled', () => {
-      renderWithDisabled();
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-disabled', 'true');
+    it('disabled tab has aria-disabled', async () => {
+      await renderWithDisabled();
+      expect(query.text('Settings')).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('skips disabled tab during keyboard navigation', async () => {
-      const user = userEvent.setup();
-      renderWithDisabled();
+      await renderWithDisabled();
 
-      await user.click(screen.getByText('Account'));
-      await user.keyboard('{ArrowRight}');
+      await click(query.text('Account'));
+      await press.ArrowRight();
 
       // Should skip Settings (disabled) and land on Billing
-      expect(document.activeElement).toBe(screen.getByText('Billing'));
+      expect(query.text('Billing')).toHaveFocus();
     });
 
     it('does not select disabled tab on click', async () => {
-      const user = userEvent.setup();
-      renderWithDisabled();
+      await renderWithDisabled();
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
 
-      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Account')).toHaveAttribute('aria-selected', 'true');
     });
   });
 
@@ -551,34 +531,32 @@ describe('Tabs', () => {
       );
     }
 
-    it('has aria-hidden', () => {
-      render(<Indicated />);
+    it('has aria-hidden', async () => {
+      await render(<Indicated />);
       expect(screen.getByTestId('indicator')).toHaveAttribute('aria-hidden', 'true');
     });
 
     it('marks the direction the selection traveled', async () => {
-      const user = userEvent.setup();
-      render(<Indicated />);
+      await render(<Indicated />);
       const indicator = screen.getByTestId('indicator');
 
       expect(indicator).toHaveAttribute('data-direction', 'forward');
 
-      await user.click(screen.getByText('Billing'));
+      await click(query.text('Billing'));
       expect(indicator).toHaveAttribute('data-direction', 'forward');
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
       expect(indicator).toHaveAttribute('data-direction', 'backward');
     });
 
-    it('marks the direction when a controlled value changes', () => {
-      const { rerender } = render(<Indicated value='tab3' />);
-      rerender(<Indicated value='tab1' />);
+    it('marks the direction when a controlled value changes', async () => {
+      const { rerender } = await render(<Indicated value='tab3' />);
+      await rerender(<Indicated value='tab1' />);
 
       expect(screen.getByTestId('indicator')).toHaveAttribute('data-direction', 'backward');
     });
 
     it('marks the direction when a controlled parent follows onValueChange', async () => {
-      const user = userEvent.setup();
       function Controlled() {
         const [value, setValue] = useState('tab3');
         return (
@@ -588,34 +566,33 @@ describe('Tabs', () => {
           />
         );
       }
-      render(<Controlled />);
+      await render(<Controlled />);
 
-      await user.click(screen.getByText('Account'));
+      await click(query.text('Account'));
 
-      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Account')).toHaveAttribute('aria-selected', 'true');
       expect(screen.getByTestId('indicator')).toHaveAttribute('data-direction', 'backward');
     });
 
     it('follows vertical tabs the same way', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Indicated
           orientation='vertical'
           defaultValue='tab3'
         />,
       );
 
-      await user.click(screen.getByText('Billing'));
-      await user.keyboard('{ArrowUp}');
+      await click(query.text('Billing'));
+      await press.ArrowUp();
 
-      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(query.text('Settings')).toHaveAttribute('aria-selected', 'true');
       expect(screen.getByTestId('indicator')).toHaveAttribute('data-direction', 'backward');
     });
   });
 
   describe('panel visibility', () => {
-    it('hides non-selected panels with hidden attribute', () => {
-      renderTabs();
+    it('hides non-selected panels with hidden attribute', async () => {
+      await renderTabs();
       const panels = screen.queryAllByRole('tabpanel', { hidden: true });
       const visible = Array.from(panels).filter(p => !p.hasAttribute('hidden'));
       const hidden = Array.from(panels).filter(p => p.hasAttribute('hidden'));
@@ -624,14 +601,14 @@ describe('Tabs', () => {
       expect(hidden).toHaveLength(2);
     });
 
-    it('non-selected panels have data-hidden', () => {
-      renderTabs();
+    it('non-selected panels have data-hidden', async () => {
+      await renderTabs();
       const panels = screen.queryAllByRole('tabpanel', { hidden: true }).filter(p => p.hasAttribute('data-hidden'));
       expect(panels).toHaveLength(2);
     });
 
-    it('non-selected panels have inert attribute, selected panel does not', () => {
-      renderTabs();
+    it('non-selected panels have inert attribute, selected panel does not', async () => {
+      await renderTabs();
       const panels = screen.queryAllByRole('tabpanel', { hidden: true });
       const inert = Array.from(panels).filter(p => p.hasAttribute('inert'));
       const notInert = Array.from(panels).filter(p => !p.hasAttribute('inert'));
@@ -642,10 +619,9 @@ describe('Tabs', () => {
     });
 
     it('inert updates when selection changes', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
 
       const panels = screen.queryAllByRole('tabpanel', { hidden: true });
       const [account, settings, billing] = Array.from(panels);
@@ -656,27 +632,26 @@ describe('Tabs', () => {
   });
 
   describe('roving tabindex', () => {
-    it('selected tab has tabIndex=0, others have tabIndex=-1', () => {
-      renderTabs();
-      expect(screen.getByText('Account')).toHaveAttribute('tabindex', '0');
-      expect(screen.getByText('Settings')).toHaveAttribute('tabindex', '-1');
-      expect(screen.getByText('Billing')).toHaveAttribute('tabindex', '-1');
+    it('selected tab has tabIndex=0, others have tabIndex=-1', async () => {
+      await renderTabs();
+      expect(query.text('Account')).toHaveAttribute('tabindex', '0');
+      expect(query.text('Settings')).toHaveAttribute('tabindex', '-1');
+      expect(query.text('Billing')).toHaveAttribute('tabindex', '-1');
     });
 
-    it('puts the tab stop on a selected tab that is not first', () => {
-      renderTabs({ defaultValue: 'tab2' });
-      expect(screen.getByText('Settings')).toHaveAttribute('tabindex', '0');
-      expect(screen.getByText('Account')).toHaveAttribute('tabindex', '-1');
+    it('puts the tab stop on a selected tab that is not first', async () => {
+      await renderTabs({ defaultValue: 'tab2' });
+      expect(query.text('Settings')).toHaveAttribute('tabindex', '0');
+      expect(query.text('Account')).toHaveAttribute('tabindex', '-1');
     });
 
     it('tabIndex updates when selection changes', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByText('Settings'));
+      await click(query.text('Settings'));
 
-      expect(screen.getByText('Account')).toHaveAttribute('tabindex', '-1');
-      expect(screen.getByText('Settings')).toHaveAttribute('tabindex', '0');
+      expect(query.text('Account')).toHaveAttribute('tabindex', '-1');
+      expect(query.text('Settings')).toHaveAttribute('tabindex', '0');
     });
   });
 
@@ -684,9 +659,9 @@ describe('Tabs', () => {
   // the focused element. A state marker that lands after that write is absent from the flush, which
   // is how a CSS anchor on `[data-selected]` loses its transition. So the marker leads the tab's props.
   describe('attribute order', () => {
-    it('emits data-selected ahead of the roving tabindex', () => {
-      renderTabs();
-      const names = Array.from(screen.getByRole('tab', { name: 'Account' }).attributes).map(a => a.name);
+    it('emits data-selected ahead of the roving tabindex', async () => {
+      await renderTabs();
+      const names = Array.from(query.tab('Account').attributes).map(a => a.name);
       expect(names.indexOf('data-selected')).toBeGreaterThanOrEqual(0);
       expect(names.indexOf('data-selected')).toBeLessThan(names.indexOf('tabindex'));
     });
@@ -694,20 +669,20 @@ describe('Tabs', () => {
 
   describe('accessibility (axe)', () => {
     it('has no violations', async () => {
-      const { container } = renderTabs();
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderTabs();
+      await expectAccessible(container);
     });
 
     it('has no violations with vertical orientation', async () => {
-      const { container } = renderTabs({ orientation: 'vertical' });
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderTabs({ orientation: 'vertical' });
+      await expectAccessible(container);
     });
   });
 
   describe('consumer ref forwarding', () => {
-    it('forwards a consumer ref on Tab (CompositeItem shape)', () => {
+    it('forwards a consumer ref on Tab (CompositeItem shape)', async () => {
       const ref = createRef<HTMLButtonElement>();
-      render(
+      await render(
         <Tabs.Root defaultValue='tab1'>
           <Tabs.List>
             <Tabs.Tab
@@ -727,10 +702,10 @@ describe('Tabs', () => {
   });
 
   describe('inert state', () => {
-    it('marks deselected panels inert and leaves the selected panel interactive', () => {
-      renderTabs({ defaultValue: 'tab1' });
+    it('marks deselected panels inert and leaves the selected panel interactive', async () => {
+      await renderTabs({ defaultValue: 'tab1' });
 
-      const [selected, deselected] = screen.getAllByRole('tabpanel', { hidden: true });
+      const [selected, deselected] = query.tabpanel.all.hidden();
 
       expect(selected).not.toHaveAttribute('inert');
       expect(deselected).toHaveAttribute('inert');
@@ -761,49 +736,47 @@ describe('Tabs', () => {
       };
     }
 
-    it('renders every panel element but only the selected panel children', () => {
-      renderTabs();
+    it('renders every panel element but only the selected panel children', async () => {
+      await renderTabs();
 
-      expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(3);
-      expect(screen.getByText('Account content')).toBeVisible();
-      expect(screen.queryByText('Settings content')).not.toBeInTheDocument();
-      expect(screen.queryByText('Billing content')).not.toBeInTheDocument();
+      expect(query.tabpanel.all.hidden()).toHaveLength(3);
+      expect(query.text('Account content')).toBeVisible();
+      expect(query.text.maybe('Settings content')).toBeNull();
+      expect(query.text.maybe('Billing content')).toBeNull();
     });
 
     it('swaps children when the selection changes', async () => {
-      const user = userEvent.setup();
-      renderTabs();
+      await renderTabs();
 
-      await user.click(screen.getByRole('tab', { name: 'Settings' }));
+      await click(query.tab('Settings'));
 
-      expect(screen.getByText('Settings content')).toBeVisible();
-      expect(screen.queryByText('Account content')).not.toBeInTheDocument();
-      expect(screen.getAllByRole('tabpanel', { hidden: true })[0]).toHaveAttribute('hidden');
+      expect(query.text('Settings content')).toBeVisible();
+      expect(query.text.maybe('Account content')).toBeNull();
+      expect(query.tabpanel.all.hidden()[0]).toHaveAttribute('hidden');
     });
 
     it('keeps the leaving panel visible with its children until its exit animation finishes', async () => {
-      const user = userEvent.setup();
-      renderTabs();
-      const [leaving] = screen.getAllByRole('tabpanel', { hidden: true });
+      await renderTabs();
+      const [leaving] = query.tabpanel.all.hidden();
       const animations = mockAnimations();
       try {
-        await user.click(screen.getByRole('tab', { name: 'Settings' }));
+        await click(query.tab('Settings'));
 
         expect(leaving).toHaveAttribute('data-ending-style');
         expect(leaving).toHaveAttribute('inert');
         expect(leaving).not.toHaveAttribute('hidden');
-        expect(screen.getByText('Account content')).toBeInTheDocument();
+        expect(query.text('Account content')).toBeInTheDocument();
 
         await animations.finish();
 
         expect(leaving).toHaveAttribute('hidden');
-        expect(screen.queryByText('Account content')).not.toBeInTheDocument();
+        expect(query.text.maybe('Account content')).toBeNull();
       } finally {
         animations.restore();
       }
     });
 
-    it('marks a newly selected panel with data-starting-style, but not the initial one', () => {
+    it('marks a newly selected panel with data-starting-style, but not the initial one', async () => {
       function Controlled({ value }: { value: string }) {
         return (
           <Tabs.Root value={value}>
@@ -816,8 +789,8 @@ describe('Tabs', () => {
           </Tabs.Root>
         );
       }
-      const view = render(<Controlled value='tab1' />);
-      const [first, second] = screen.getAllByRole('tabpanel', { hidden: true });
+      const view = renderFirstFrame(<Controlled value='tab1' />);
+      const [first, second] = query.tabpanel.all.hidden();
       expect(first).not.toHaveAttribute('data-starting-style');
 
       view.rerender(<Controlled value='tab2' />);
@@ -826,8 +799,8 @@ describe('Tabs', () => {
       expect(second.style.getPropertyValue('--cl-tab-transition-direction')).toBe('1');
     });
 
-    it('renders children before selection with keepMounted', () => {
-      render(
+    it('renders children before selection with keepMounted', async () => {
+      await render(
         <Tabs.Root defaultValue='tab1'>
           <Tabs.List>
             <Tabs.Tab value='tab1'>Account</Tabs.Tab>
@@ -843,7 +816,7 @@ describe('Tabs', () => {
         </Tabs.Root>,
       );
 
-      expect(screen.getByText('Settings content')).not.toBeVisible();
+      expect(query.text('Settings content')).not.toBeVisible();
     });
 
     it('holds the leaving panel content while its exit animation runs', async () => {
@@ -863,14 +836,13 @@ describe('Tabs', () => {
           </Tabs.Root>
         );
       }
-      const user = userEvent.setup();
-      render(<Controlled />);
+      await render(<Controlled />);
       const animations = mockAnimations();
       try {
-        await user.click(screen.getByRole('tab', { name: 'Settings' }));
+        await click(query.tab('Settings'));
 
-        expect(screen.getByText('Account for tab1')).toBeInTheDocument();
-        expect(screen.queryByText('Account for tab2')).not.toBeInTheDocument();
+        expect(query.text('Account for tab1')).toBeInTheDocument();
+        expect(query.text.maybe('Account for tab2')).toBeNull();
 
         await animations.finish();
       } finally {
@@ -896,7 +868,7 @@ describe('Tabs', () => {
   });
 
   describe('transition direction', () => {
-    function renderTwoTabs() {
+    async function renderTwoTabs() {
       return render(
         <Tabs.Root
           defaultValue='tab1'
@@ -913,31 +885,30 @@ describe('Tabs', () => {
     }
 
     it('does not flip direction backward when re-selecting the active tab', async () => {
-      const user = userEvent.setup();
-      renderTwoTabs();
+      await renderTwoTabs();
 
-      const panel = screen.getAllByRole('tabpanel', { hidden: true })[1];
+      const panel = query.tabpanel.all.hidden()[1];
 
       // Moving forward to tab2 sets direction = 1.
-      await user.click(screen.getByRole('tab', { name: 'Two' }));
+      await click(query.tab('Two'));
       expect(panel.style.getPropertyValue('--cl-tab-transition-direction')).toBe('1');
 
       // Re-selecting the already-active tab must not flip direction to -1.
-      await user.click(screen.getByRole('tab', { name: 'Two' }));
+      await click(query.tab('Two'));
       expect(panel.style.getPropertyValue('--cl-tab-transition-direction')).toBe('1');
     });
   });
 
-  it('forwards a ref to the list', () => {
+  it('forwards a ref to the list', async () => {
     const ref = createRef<HTMLDivElement>();
-    render(
+    await render(
       <Tabs.Root defaultValue='tab1'>
         <Tabs.List ref={ref}>
           <Tabs.Tab value='tab1'>Account</Tabs.Tab>
         </Tabs.List>
       </Tabs.Root>,
     );
-    expect(ref.current).toBe(screen.getByRole('tablist'));
+    expect(ref.current).toBe(query.tablist());
   });
 
   describe('consumer key handlers', () => {
@@ -963,28 +934,33 @@ describe('Tabs', () => {
 
     it('calls a tab onKeyDown for navigation keys', async () => {
       const onTab = vi.fn();
-      render(<HandlerTabs onTab={onTab} />);
-      screen.getByRole('tab', { name: 'A' }).focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await render(<HandlerTabs onTab={onTab} />);
+      await focus(query.tab('A'));
+      await press.ArrowRight();
       expect(onTab).toHaveBeenCalledWith('ArrowRight');
-      expect(screen.getByRole('tab', { name: 'B' })).toHaveFocus();
+      expect(query.tab('B')).toHaveFocus();
     });
 
     it('stops arrows at the list but lets End reach a parent', async () => {
       const onParent = vi.fn();
-      render(<HandlerTabs onParent={onParent} />);
-      screen.getByRole('tab', { name: 'A' }).focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await render(<HandlerTabs onParent={onParent} />);
+      await focus(query.tab('A'));
+      await press.ArrowRight();
       expect(onParent).not.toHaveBeenCalled();
-      await userEvent.keyboard('{End}');
+      await press.End();
       expect(onParent).toHaveBeenCalledWith('End');
     });
 
-    it.each(['{Shift>}', '{Control>}', '{Meta>}', '{Alt>}'])('moves with %s held', async modifier => {
-      render(<HandlerTabs />);
-      screen.getByRole('tab', { name: 'A' }).focus();
-      await userEvent.keyboard(`${modifier}{ArrowRight}`);
-      expect(screen.getByRole('tab', { name: 'B' })).toHaveFocus();
+    it.each([
+      ['Shift', { shiftKey: true }],
+      ['Control', { ctrlKey: true }],
+      ['Meta', { metaKey: true }],
+      ['Alt', { altKey: true }],
+    ] as const)('moves with %s held', async (_, modifiers) => {
+      await render(<HandlerTabs />);
+      await focus(query.tab('A'));
+      await press.ArrowRight(modifiers);
+      expect(query.tab('B')).toHaveFocus();
     });
   });
 });

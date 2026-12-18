@@ -1,8 +1,9 @@
 import { logger } from '@clerk/shared/logger';
-import { act, renderHook, screen } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { query } from '../../__tests__/testing';
 import { OwnerRegistryProvider, useVirtualEntries } from '../owner-registry';
 import type { RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
@@ -26,7 +27,7 @@ function Scope({ options, children }: { options: MosaicLocationOptions; children
   const { route, scope } = useRouterScope(routes, { ...options, root: 'account' });
   return (
     <MosaicRoutingScope scope={scope}>
-      <output data-testid='route'>{route}</output>
+      <output>{route}</output>
       {children}
     </MosaicRoutingScope>
   );
@@ -49,7 +50,7 @@ const flush = () =>
     await Promise.resolve();
   });
 
-const route = () => screen.getByTestId('route').textContent;
+const route = () => query.status().textContent;
 
 describe('useReturnUrl', () => {
   it('adds a link for the scope in virtual mode, and changes nothing else', () => {

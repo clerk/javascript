@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query, render } from '../../__tests__/testing';
 import { assign } from '../assign';
 import { createActor, mockActor } from '../create-actor';
 import { createMachine } from '../create-machine';
@@ -442,7 +443,7 @@ describe('Wizard AFTER — scope-boundary signal (the seam parent-link would hoo
 const STEP_LABEL: Record<string, string> = { intro: 'Welcome', details: 'Your details', review: 'Review & submit' };
 
 describe('Wizard AFTER — driven through useMachine', () => {
-  it('advances and retreats the displayed step on NEXT/PREV and no-ops at the terminal', () => {
+  it('advances and retreats the displayed step on NEXT/PREV and no-ops at the terminal', async () => {
     const descriptors: StepDescriptor[] = [
       { id: 'intro' },
       { id: 'details', guard: () => true },
@@ -457,33 +458,33 @@ describe('Wizard AFTER — driven through useMachine', () => {
       const [snapshot, send] = useMachine(machine, { snapshot: { value: 'intro' } });
       return (
         <div>
-          <output data-testid='step'>{STEP_LABEL[snapshot.value]}</output>
+          <output>{STEP_LABEL[snapshot.value]}</output>
           <button onClick={() => send({ type: 'PREV' })}>Back</button>
           <button onClick={() => send({ type: 'NEXT' })}>Next</button>
         </div>
       );
     }
 
-    render(<Wizard />);
-    expect(screen.getByTestId('step')).toHaveTextContent('Welcome');
+    await render(<Wizard />);
+    expect(query.status()).toHaveTextContent('Welcome');
 
-    fireEvent.click(screen.getByText('Next'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Your details');
+    await click(query.text('Next'));
+    expect(query.status()).toHaveTextContent('Your details');
 
-    fireEvent.click(screen.getByText('Next'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Review & submit');
+    await click(query.text('Next'));
+    expect(query.status()).toHaveTextContent('Review & submit');
 
     // Terminal: NEXT is a no-op, the step does not change.
-    fireEvent.click(screen.getByText('Next'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Review & submit');
+    await click(query.text('Next'));
+    expect(query.status()).toHaveTextContent('Review & submit');
 
-    fireEvent.click(screen.getByText('Back'));
-    expect(screen.getByTestId('step')).toHaveTextContent('Your details');
+    await click(query.text('Back'));
+    expect(query.status()).toHaveTextContent('Your details');
   });
 });
 
 describe('Wizard AFTER — useSelector scopes re-renders to the step slice', () => {
-  it('a stepper re-renders on navigation but not on an unrelated context change', () => {
+  it('a stepper re-renders on navigation but not on an unrelated context change', async () => {
     const machine = createWizardMachine([{ id: 'intro' }, { id: 'details', guard: () => true }]);
     // Seed at 'intro' (furthest-reachable would land on 'details' otherwise).
     const actor = createActor(machine, { snapshot: { value: 'intro' } });
@@ -493,11 +494,11 @@ describe('Wizard AFTER — useSelector scopes re-renders to the step slice', () 
     function StepIndicator() {
       const current = useSelector(actor, s => s.value);
       renders();
-      return <output data-testid='current'>{current}</output>;
+      return <output>{current}</output>;
     }
 
-    render(<StepIndicator />);
-    expect(screen.getByTestId('current')).toHaveTextContent('intro');
+    await render(<StepIndicator />);
+    expect(query.status()).toHaveTextContent('intro');
     renders.mockClear();
 
     // A GOTO to the current step is a no-op → no notify → no re-render.
@@ -507,12 +508,12 @@ describe('Wizard AFTER — useSelector scopes re-renders to the step slice', () 
     // A real navigation changes the selected slice → re-render.
     act(() => actor.send({ type: 'NEXT' }));
     expect(renders).toHaveBeenCalled();
-    expect(screen.getByTestId('current')).toHaveTextContent('details');
+    expect(query.status()).toHaveTextContent('details');
   });
 });
 
 describe('Wizard AFTER — mockActor teleports into an otherwise-unreachable step', () => {
-  it('renders a gated step the user could never click into (the swingset seam)', () => {
+  it('renders a gated step the user could never click into (the swingset seam)', async () => {
     // `locked` is gated out, so no sequence of NEXT/GOTO reaches it. Teleport in to
     // snapshot its content — exactly the docs use case.
     const machine = createWizardMachine([{ id: 'intro' }, { id: 'locked', guard: () => false }]);
@@ -523,8 +524,8 @@ describe('Wizard AFTER — mockActor teleports into an otherwise-unreachable ste
       return <div>{snapshot.value === 'locked' ? 'Locked step content' : snapshot.value}</div>;
     }
 
-    render(<Step />);
-    expect(screen.getByText('Locked step content')).toBeInTheDocument();
+    await render(<Step />);
+    expect(query.text('Locked step content')).toBeInTheDocument();
     expect(actor.getSnapshot().value).toBe('locked');
   });
 });
