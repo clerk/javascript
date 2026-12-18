@@ -1,4 +1,4 @@
-import { OAUTH_CONSENT_FORWARD_PARAM } from '@clerk/shared/internal/clerk-js/constants';
+import { AUTH_HINT_PARAM } from '@clerk/shared/internal/clerk-js/constants';
 import {
   allStrategiesButtonsComparator,
   backupCodePrefFactorComparator,
@@ -392,7 +392,7 @@ export function useSignInModel({ redirects, routing, provider }: SignInModelOpti
     hostsTask: task => taskInFlow(clerk, task) !== undefined,
     isSetActiveRunning: clerk.__internal_setActiveInProgress,
     isSingleSession: environment.authConfig.singleSessionMode,
-    forwardsSignedInVisitor: router.getSearchParams().get(OAUTH_CONSENT_FORWARD_PARAM) === 'true',
+    forwardsSignedInVisitor: router.getSearchParams().get(AUTH_HINT_PARAM) === 'true',
     app: {
       applicationName: displayConfig.applicationName,
       applicationLogo: applicationLogo(displayConfig),

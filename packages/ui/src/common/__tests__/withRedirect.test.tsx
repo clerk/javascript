@@ -47,7 +47,7 @@ describe('withRedirectToAfterSignIn', () => {
   const Form = withRedirectToAfterSignIn(() => <p>Sign in form</p>);
   const consentUrl = 'http://localhost/oauth-consent?client_id=client_1';
   const withHint = bindCreateFixtures('SignIn', {
-    router: { queryParams: { oauth_consent_forward: 'true', redirect_url: consentUrl } },
+    router: { queryParams: { auth_hint: 'true', redirect_url: consentUrl } },
   });
   const withoutHint = bindCreateFixtures('SignIn', { router: { queryParams: { redirect_url: consentUrl } } });
 
