@@ -12,6 +12,12 @@ import type {
 
 import { debugLogger } from '@/utils/debug';
 
+import {
+  browserDevice401s,
+  isBrowserDeviceBindingRuntime,
+  isNonCookieDeviceRequest,
+  nonBrowserDevice401s,
+} from '../browserDeviceCallback';
 import { clerkMissingFapiClientInResources } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient, FapiRequestInit, FapiResponse, FapiResponseJSON, HTTPMethod } from '../fapiClient';
@@ -167,13 +173,22 @@ export abstract class BaseResource {
       const message = errors[0]?.long_message;
       const code = errors[0]?.code;
 
+      const isBrowserDevice401 =
+        status === 401 &&
+        Boolean(code?.startsWith('device_binding_')) &&
+        Boolean(BaseResource.clerk?.isStandardBrowser) &&
+        isBrowserDeviceBindingRuntime() &&
+        !nonBrowserDevice401s.has(fapiResponse) &&
+        !isNonCookieDeviceRequest(fapiRequestInit.url, fapiRequestInit.headers) &&
+        BaseResource.clerk?.__internal_environment?.webDeviceBinding !== 'off';
+
       // Handle 401 errors based on the specific error code:
       // - dev_browser_unauthenticated: reset the dev browser token
       // - requires_captcha: ignored here, handled by the captcha challenge flow
       // - all other 401s: refresh client/session via handleUnauthenticated
       if (status === 401 && code === 'dev_browser_unauthenticated') {
         await BaseResource.clerk.__internal_handleUnauthenticatedDevBrowser();
-      } else if (status === 401 && code !== 'requires_captcha') {
+      } else if (status === 401 && code !== 'requires_captcha' && !isBrowserDevice401) {
         await BaseResource.clerk.handleUnauthenticated();
       }
 
@@ -190,7 +205,11 @@ export abstract class BaseResource {
         }
       }
 
-      throw new ClerkAPIResponseError(message || statusText, apiResponseOptions);
+      const apiError = new ClerkAPIResponseError(message || statusText, apiResponseOptions);
+      if (isBrowserDevice401) {
+        browserDevice401s.add(apiError);
+      }
+      throw apiError;
     }
 
     return null;

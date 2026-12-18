@@ -433,7 +433,10 @@ export class SignIn extends BaseResource implements SignInResource {
       continueSignIn,
       enterpriseConnectionId,
     } = params || {};
-    const actionCompleteRedirectUrl = redirectUrlComplete;
+    const actionCompleteRedirectUrl =
+      (strategy?.startsWith('oauth_')
+        ? await SignIn.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)
+        : undefined) ?? redirectUrlComplete;
 
     const redirectUrl = SignIn.clerk.buildUrlWithAuth(params.redirectUrl);
 
@@ -1411,6 +1414,10 @@ class SignInFuture implements SignInFutureResource {
         });
         routes.redirectUrl = wrappedRoutes.redirectCallbackUrl;
         routes.actionCompleteRedirectUrl = wrappedRoutes.redirectUrl;
+      } else if (strategy?.startsWith('oauth_')) {
+        routes.actionCompleteRedirectUrl =
+          (await SignIn.clerk.__internal_prepareBrowserOAuthHandoff?.(actionCompleteRedirectUrl)) ??
+          actionCompleteRedirectUrl;
       }
 
       // Reuse the existing sign-in by default so any state already attached to it carries

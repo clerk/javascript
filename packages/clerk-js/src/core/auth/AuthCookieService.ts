@@ -3,18 +3,14 @@ import type { createClerkEventBus } from '@clerk/shared/clerkEventBus';
 import { clerkEvents } from '@clerk/shared/clerkEventBus';
 import type { createCookieHandler } from '@clerk/shared/cookie';
 import { setDevBrowserInURL } from '@clerk/shared/devBrowser';
-import {
-  isClerkAPIResponseError,
-  isClerkRuntimeError,
-  isNetworkError,
-  isUnauthenticatedError,
-} from '@clerk/shared/error';
+import { isClerkAPIResponseError, isClerkRuntimeError, isNetworkError } from '@clerk/shared/error';
 import { inCrossOriginIframe } from '@clerk/shared/internal/clerk-js/runtime';
 import type { Clerk, InstanceType } from '@clerk/shared/types';
 import { noop } from '@clerk/shared/utils';
 
 import { debugLogger } from '@/utils/debug';
 
+import { isSignedOutError } from '../browserDeviceCallback';
 import { clerkMissingDevBrowser } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient } from '../fapiClient';
@@ -71,7 +67,7 @@ export class AuthCookieService {
   private constructor(
     private clerk: Clerk,
     fapiClient: FapiClient,
-    cookieSuffix: string,
+    public readonly cookieSuffix: string,
     private instanceType: InstanceType,
     private clerkEventBus: ReturnType<typeof createClerkEventBus>,
   ) {
@@ -285,7 +281,7 @@ export class AuthCookieService {
       return;
     }
 
-    if (isUnauthenticatedError(e)) {
+    if (isSignedOutError(e)) {
       void this.clerk.handleUnauthenticated().catch(noop);
       return;
     }

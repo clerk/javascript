@@ -8,7 +8,13 @@ import { camelToSnake } from '@clerk/shared/underscore';
 import { debugLogger } from '@/utils/debug';
 
 import { buildURL as buildUrlUtil, filterUndefinedValues } from '../utils';
-import { redactDeviceBindingSecrets } from './browserDeviceKey';
+import {
+  type InternalFetchHooks,
+  internalFetchHooks,
+  isNonCookieDeviceRequest,
+  nonBrowserDevice401s,
+  redactDeviceBindingSecrets,
+} from './browserDeviceCallback';
 import { SUPPORTED_FAPI_VERSION } from './constants';
 import { clerkNetworkError } from './errors';
 
@@ -37,6 +43,7 @@ type FapiRequestOptions = {
    * no content. Without it, an empty body fails to parse, so a required resource never loads from an empty response.
    */
   allowEmptyBody?: boolean;
+  sendGuard?: FapiSendGuard;
 };
 
 export type FapiResponse<T> = Response & {
@@ -70,6 +77,15 @@ export type FapiFetchResponseCallback = (
   response: Response,
   request: FapiRequestInit,
 ) => boolean | Promise<boolean>;
+
+export type FapiSendGuard = () => boolean;
+
+export type FapiRecoveryCallback = (
+  attempt: FapiFetchAttempt,
+  response: Response,
+  request: FapiRequestInit,
+  canRetry: boolean,
+) => Promise<FapiSendGuard | undefined>;
 
 // TODO: Move to @clerk/types
 export interface FapiResponseJSON<T> {
@@ -141,7 +157,6 @@ function isMergeableBody(body: unknown): body is Record<string, unknown> | undef
   return prototype === Object.prototype || prototype === null;
 }
 
-const DEVICE_BINDING_PROOF_PARAM = '__clerk_dpop';
 const DEVICE_BINDING_SECRET_BODY_FIELDS = new Set([
   'code',
   'ticket',
@@ -151,54 +166,19 @@ const DEVICE_BINDING_SECRET_BODY_FIELDS = new Set([
   'handoff_code',
   '__clerk_dpop',
 ]);
-
-const postBeforeFetchRegistrars = new WeakMap<FapiClient, (callback: FapiFetchCallback) => void>();
-
-// Runs after regular onBeforeFetch hooks so browser signing sees headers/params added by native hooks regardless of registration order.
-export function registerPostBeforeFetch(client: FapiClient, callback: FapiFetchCallback): void {
-  const register = postBeforeFetchRegistrars.get(client);
-  if (register) {
-    register(callback);
-  } else {
-    client.onBeforeFetch(callback);
-  }
-}
-
-function sanitizeFetchError(error: unknown, proofs: ReadonlySet<string>): unknown {
-  if (!proofs.size) {
-    return error;
-  }
-
-  try {
-    const message = error instanceof Error ? error.message : String(error);
-    return new Error(redactDeviceBindingSecrets(message, proofs));
-  } catch {
-    return new Error('Failed to fetch');
-  }
-}
+type SentAttempt = { fetchAttempt: FapiFetchAttempt; response: Response };
 
 export function createFapiClient(options: FapiClientOptions): FapiClient {
   const onBeforeRequestCallbacks: Array<FapiRequestCallback<unknown>> = [];
   const onAfterResponseCallbacks: Array<FapiRequestCallback<unknown>> = [];
   const onBeforeFetchCallbacks: Array<FapiFetchCallback> = [];
-  const postBeforeFetchCallbacks: Array<FapiFetchCallback> = [];
   const onFetchResponseCallbacks: Array<FapiFetchResponseCallback> = [];
+  const internalHooks: InternalFetchHooks = {};
 
-  function onBeforeRequest(callback: FapiRequestCallback<unknown>) {
-    onBeforeRequestCallbacks.push(callback);
-  }
-
-  function onAfterResponse(callback: FapiRequestCallback<unknown>) {
-    onAfterResponseCallbacks.push(callback);
-  }
-
-  function onBeforeFetch(callback: FapiFetchCallback) {
-    onBeforeFetchCallbacks.push(callback);
-  }
-
-  function onFetchResponse(callback: FapiFetchResponseCallback) {
-    onFetchResponseCallbacks.push(callback);
-  }
+  const onBeforeRequest = (callback: FapiRequestCallback<unknown>) => onBeforeRequestCallbacks.push(callback);
+  const onAfterResponse = (callback: FapiRequestCallback<unknown>) => onAfterResponseCallbacks.push(callback);
+  const onBeforeFetch = (callback: FapiFetchCallback) => onBeforeFetchCallbacks.push(callback);
+  const onFetchResponse = (callback: FapiFetchResponseCallback) => onFetchResponseCallbacks.push(callback);
 
   async function fetchOnce(
     url: URL,
@@ -206,30 +186,31 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     requestInit: FapiRequestInit,
     attempt: number,
     attemptProofs: Set<string>,
-  ) {
+    sendGuard?: FapiSendGuard,
+  ): Promise<SentAttempt | null> {
     const headers = new Headers(fetchOpts.headers);
-    const method = fetchOpts.method === 'GET' ? 'GET' : 'POST';
-    const fetchAttempt: FapiFetchAttempt = { url: new URL(url), method, headers, attempt };
+    const fetchAttempt: FapiFetchAttempt = {
+      url: new URL(url),
+      method: fetchOpts.method === 'GET' ? 'GET' : 'POST',
+      headers,
+      attempt,
+    };
     for (const callback of onBeforeFetchCallbacks) {
       await callback(fetchAttempt, requestInit);
     }
-    for (const callback of postBeforeFetchCallbacks) {
-      await callback(fetchAttempt, requestInit);
-    }
-    const proof = fetchAttempt.url.searchParams.get(DEVICE_BINDING_PROOF_PARAM);
+    const refusal = await internalHooks.sign?.(fetchAttempt, requestInit);
+    const proof = fetchAttempt.url.searchParams.get('__clerk_dpop');
     if (proof) {
       attemptProofs.add(proof);
     }
-    const response = await fetch(fetchAttempt.url, { ...fetchOpts, headers });
-    return { fetchAttempt, response };
-  }
-
-  async function wantsRefetch(fetchAttempt: FapiFetchAttempt, response: Response, requestInit: FapiRequestInit) {
-    let refetch = false;
-    for (const callback of onFetchResponseCallbacks) {
-      refetch = (await callback(fetchAttempt, response, requestInit)) || refetch;
+    if (sendGuard?.() === false) {
+      return null;
     }
-    return refetch;
+    const response = refusal ?? (await fetch(fetchAttempt.url, { ...fetchOpts, headers }));
+    if (response.status === 401 && isNonCookieDeviceRequest(fetchAttempt.url, headers)) {
+      nonBrowserDevice401s.add(response);
+    }
+    return { fetchAttempt, response };
   }
 
   function createAttemptFetcher(
@@ -237,6 +218,7 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     fetchOpts: FapiRequestInit,
     requestInit: FapiRequestInit,
     attemptProofs: Set<string>,
+    sendGuard?: FapiSendGuard,
   ) {
     if (requestInit.path?.startsWith('/client/device_binding/') && typeof fetchOpts.body === 'string') {
       for (const [key, secret] of new URLSearchParams(fetchOpts.body)) {
@@ -263,20 +245,37 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
         }
       }
     }
-    if (
-      onBeforeFetchCallbacks.length === 0 &&
-      postBeforeFetchCallbacks.length === 0 &&
-      onFetchResponseCallbacks.length === 0
-    ) {
+    if (!(onBeforeFetchCallbacks.length || onFetchResponseCallbacks.length || internalHooks.sign)) {
       return () => fetch(url, fetchOpts);
     }
     let attempt = 0;
+    const send = (guard = sendGuard) => fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs, guard);
     return async () => {
-      const first = await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs);
-      if (!(await wantsRefetch(first.fetchAttempt, first.response, requestInit))) {
-        return first.response;
+      const first = await send();
+      if (!first) {
+        throw new Error('Request withdrawn');
       }
-      return (await fetchOnce(url, fetchOpts, requestInit, attempt++, attemptProofs)).response;
+      let cur = first;
+      let refetch = false;
+      for (const callback of onFetchResponseCallbacks) {
+        refetch = (await callback(cur.fetchAttempt, cur.response, requestInit)) || refetch;
+      }
+      if (refetch) {
+        cur = (await send()) ?? cur;
+      }
+      for (let retries = 2; ; retries--) {
+        const guard: FapiSendGuard | undefined = await internalHooks.recover?.(
+          cur.fetchAttempt,
+          cur.response,
+          requestInit,
+          retries > 0,
+        );
+        const next: SentAttempt | null = guard && retries > 0 ? await send(guard) : null;
+        if (!next) {
+          return cur.response;
+        }
+        cur = next;
+      }
     };
   }
 
@@ -457,8 +456,15 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     try {
       if (beforeRequestCallbacksResult) {
         const maxTries = requestOptions?.fetchMaxTries ?? (isBrowserOnline() ? 4 : 11);
+        const fetchAttempt = createAttemptFetcher(
+          url,
+          fetchOpts,
+          requestInit,
+          attemptProofs,
+          requestOptions?.sendGuard,
+        );
         // TODO @userland-errors:
-        response = await retry(createAttemptFetcher(url, fetchOpts, requestInit, attemptProofs), {
+        response = await retry(fetchAttempt, {
           // This retry handles only network errors, not 4xx or 5xx responses,
           // so we want to try once immediately to handle simple network blips.
           // Since fapiClient is responsible for the network layer only,
@@ -482,7 +488,16 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
         response = new Response('{}', requestInit); // Mock an empty json response
       }
     } catch (e) {
-      const sanitizedError = sanitizeFetchError(e, attemptProofs);
+      let sanitizedError = e;
+      if (attemptProofs.size) {
+        try {
+          sanitizedError = new Error(
+            redactDeviceBindingSecrets(e instanceof Error ? e.message : String(e), attemptProofs),
+          );
+        } catch {
+          sanitizedError = new Error('Failed to fetch');
+        }
+      }
       const urlStr = redactDeviceBindingSecrets(url.toString(), attemptProofs);
       debugLogger.error('network error', { error: sanitizedError, url: urlStr, method }, 'fapiClient');
       clerkNetworkError(urlStr, sanitizedError as Error);
@@ -506,6 +521,9 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
             throw e;
           });
     const fapiResponse: FapiResponse<T> = Object.assign(response, { payload: json ?? null });
+    if (response.status === 401 && isNonCookieDeviceRequest(url, requestInit.headers)) {
+      nonBrowserDevice401s.add(fapiResponse);
+    }
     if (!response.ok) {
       debugLogger.error('request failed', { method, path: requestInit.path, status: response.status }, 'fapiClient');
     }
@@ -525,8 +543,6 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     onFetchResponse,
     request,
   };
-  postBeforeFetchRegistrars.set(client, callback => {
-    postBeforeFetchCallbacks.push(callback);
-  });
+  internalFetchHooks.set(client, internalHooks);
   return client;
 }

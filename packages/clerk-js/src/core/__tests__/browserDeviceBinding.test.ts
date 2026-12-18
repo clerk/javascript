@@ -30,11 +30,13 @@ type FakeIdbBehavior = {
   failRead?: Error;
   failWrite?: Error;
   openDelayMs?: number;
+  deferTransaction?: (stage: 'read' | 'commit', resume: () => void) => boolean;
 };
 
 function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
   const databases = new Map<string, Map<string, Map<IDBValidKey, unknown>>>();
   const openCalls: Array<{ name: string; version?: number }> = [];
+  const abortTransaction = vi.fn();
 
   const schedule = (fn: () => void) => {
     if (behavior.openDelayMs) {
@@ -89,11 +91,16 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
           onversionchange: null,
           transaction: (storeName: string) => {
             const storeMap = stores.get(storeName);
+            let aborted = false;
             const tx: Record<string, any> = {
               error: null,
               oncomplete: null,
               onerror: null,
               onabort: null,
+              abort: () => {
+                aborted = true;
+                abortTransaction();
+              },
               objectStore: () => ({
                 get: (key: IDBValidKey) => {
                   const getReq: Record<string, any> = {
@@ -102,7 +109,10 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
                     onsuccess: null,
                     onerror: null,
                   };
-                  queueMicrotask(() => {
+                  const read = () => {
+                    if (aborted) {
+                      return;
+                    }
                     if (behavior.failRead) {
                       getReq.error = behavior.failRead;
                       getReq.onerror?.(new Event('error'));
@@ -111,7 +121,10 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
                     getReq.result = storeMap?.get(key);
                     getReq.onsuccess?.(new Event('success'));
                     tx.oncomplete?.(new Event('complete'));
-                  });
+                  };
+                  if (!behavior.deferTransaction?.('read', read)) {
+                    queueMicrotask(read);
+                  }
                   return getReq;
                 },
                 put: (value: unknown, key: IDBValidKey) => {
@@ -171,10 +184,17 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
                       }
                       return;
                     }
-                    storeMap?.set(key, value);
                     addReq.result = key;
                     addReq.onsuccess?.(new Event('success'));
-                    tx.oncomplete?.(new Event('complete'));
+                    const commit = () => {
+                      if (!aborted) {
+                        storeMap?.set(key, value);
+                        tx.oncomplete?.(new Event('complete'));
+                      }
+                    };
+                    if (!behavior.deferTransaction?.('commit', commit)) {
+                      commit();
+                    }
                   });
                   return addReq;
                 },
@@ -201,6 +221,7 @@ function createFakeIndexedDB(behavior: FakeIdbBehavior = {}) {
   return {
     factory,
     openCalls,
+    abortTransaction,
     getRecord(dbName: string, storeName: string, key: IDBValidKey) {
       return databases.get(dbName)?.get(storeName)?.get(key);
     },
@@ -372,6 +393,7 @@ describe('browserDeviceBinding', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     globalThis.fetch = originalFetch;
     if (originalIndexedDBDescriptor) {
       Object.defineProperty(globalThis, 'indexedDB', originalIndexedDBDescriptor);
@@ -393,6 +415,194 @@ describe('browserDeviceBinding', () => {
   });
 
   describe('key generation, IndexedDB storage, and cross-tab locking', () => {
+    describe.each(['Web Locks', 'fallback'])('first-key deadline with %s', lock => {
+      beforeEach(() => {
+        if (lock === 'fallback') {
+          Object.defineProperty(globalThis.navigator, 'locks', { value: undefined });
+        }
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      });
+
+      it.each(['read', 'commit'] as const)('aborts a stalled %s transaction before releasing the lock', async stage => {
+        let hold!: (resume: () => void) => void;
+        const stalled = new Promise<() => void>(resolve => (hold = resolve));
+        let reads = 0;
+        let holding = true;
+        installFakeIdb({
+          deferTransaction: (step, resume) => {
+            if (holding && step === stage && (step === 'commit' || ++reads === 2)) {
+              holding = false;
+              hold(resume);
+              return true;
+            }
+            return false;
+          },
+        });
+        let nowMs = 1;
+        const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+        const pending = signer.ensureKey();
+        const resume = await stalled;
+        await vi.advanceTimersByTimeAsync(5_000);
+
+        expect(await pending).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+        expect(fakeIdb.abortTransaction).toHaveBeenCalledTimes(1);
+        resume();
+        const stored = () => fakeIdb.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API);
+        expect(stored()).toBeUndefined();
+
+        const second = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 2 });
+        const winner = await second.ensureKey();
+        expect(winner).toMatchObject({ status: 'ready', key: { createdAt: 2 } });
+        nowMs += 5_000;
+        expect(await signer.ensureKey()).toEqual(winner);
+        expect(stored()).toMatchObject({ createdAt: 2 });
+      });
+
+      it('discards key generation that completes after the next signer wins', async () => {
+        const subtle = globalThis.crypto.subtle;
+        const lateKey = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign', 'verify']);
+        let finish!: () => void;
+        let markStarted!: () => void;
+        const started = new Promise<void>(resolve => (markStarted = resolve));
+        vi.spyOn(subtle, 'generateKey').mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              finish = () => resolve(lateKey);
+              markStarted();
+            }),
+        );
+        const exportKey = vi.spyOn(subtle, 'exportKey');
+        let nowMs = 1;
+        const first = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+        const pending = first.ensureKey();
+        await started;
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(await pending).toMatchObject({ status: 'cannot_prove' });
+
+        const second = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 2 });
+        const winner = await second.ensureKey();
+        expect(winner).toMatchObject({ status: 'ready', key: { createdAt: 2 } });
+        finish();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(exportKey).toHaveBeenCalledTimes(1);
+        nowMs += 5_000;
+        expect(await first.ensureKey()).toEqual(winner);
+        expect(fakeIdb.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API)).toMatchObject({
+          createdAt: 2,
+        });
+      });
+    });
+
+    it.each([false, true])(
+      'ignores a timed-out read that returns after a newer key (existing only: %s)',
+      async existingOnly => {
+        const delayed: FakeIdbBehavior = {};
+        const previous = installFakeIdb(delayed);
+        const first = await new BrowserDeviceBindingSigner(FRONTEND_API).ensureKey();
+        const restored = installFakeIdb();
+        const second = await new BrowserDeviceBindingSigner(FRONTEND_API).ensureKey();
+        expect(first).toMatchObject({ status: 'ready' });
+        expect(second).toMatchObject({ status: 'ready' });
+        expect(second).not.toEqual(first);
+        const generateKey = vi.spyOn(globalThis.crypto.subtle, 'generateKey');
+        delayed.openDelayMs = 6_000;
+        Object.defineProperty(globalThis, 'indexedDB', { value: previous.factory });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        let nowMs = 1_000;
+        const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+
+        const existing = existingOnly ? signer.loadExistingKey() : null;
+        const pending = signer.ensureKey(existingOnly);
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(await pending).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+        expect(await existing).toBeNull();
+
+        Object.defineProperty(globalThis, 'indexedDB', { value: restored.factory });
+        nowMs += 5_000;
+        expect(await signer.ensureKey(existingOnly)).toEqual(second);
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(signer.state).toEqual(second);
+        expect(generateKey).not.toHaveBeenCalled();
+      },
+    );
+
+    it('applies bounded backoff after storage_unavailable so hung IndexedDB does not stall sequential requests', async () => {
+      const hung: FakeIdbBehavior = { openDelayMs: 60_000 };
+      const hungIdb = installFakeIdb(hung);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let nowMs = 10_000;
+      const openSpy = vi.spyOn(hungIdb.factory, 'open');
+      const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+
+      const first = signer.ensureKey();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await first).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+      const opensAfterFirst = openSpy.mock.calls.length;
+
+      nowMs += 1_000;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterFirst);
+
+      nowMs += 4_000;
+      const restored = installFakeIdb();
+      expect(restored).toBeDefined();
+      const recovered = await signer.ensureKey();
+      expect(recovered.status).toBe('ready');
+    });
+
+    it('honors storage backoff in ensureKey while state is still uninitialized after loadExistingKey times out', async () => {
+      const hung: FakeIdbBehavior = { openDelayMs: 60_000 };
+      const hungIdb = installFakeIdb(hung);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let nowMs = 20_000;
+      const openSpy = vi.spyOn(hungIdb.factory, 'open');
+      const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+
+      const pendingExisting = signer.loadExistingKey();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await pendingExisting).toBeNull();
+      expect(signer.state).toEqual({ status: 'uninitialized' });
+      const opensAfterExisting = openSpy.mock.calls.length;
+
+      nowMs += 1_000;
+      expect(await signer.ensureKey(false)).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterExisting);
+
+      nowMs += 4_000;
+      installFakeIdb();
+      expect((await signer.ensureKey(false)).status).toBe('ready');
+    });
+
+    it('applies exponential storage backoff after key_storage_failed so persistent write errors are not retried on every request', async () => {
+      const failingIdb = installFakeIdb({ failWrite: new DOMException('Quota exceeded', 'QuotaExceededError') });
+      let nowMs = 30_000;
+      const openSpy = vi.spyOn(failingIdb.factory, 'open');
+      const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      const opensAfterFirst = openSpy.mock.calls.length;
+
+      // Within 5s cooldown: returns cached key_storage_failed without touching IndexedDB again
+      nowMs += 4_999;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterFirst);
+
+      // After 5s cooldown: retries once, fails again, and backs off to 10s
+      nowMs += 1;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      const opensAfterSecond = openSpy.mock.calls.length;
+      expect(opensAfterSecond).toBeGreaterThan(opensAfterFirst);
+
+      nowMs += 9_999;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterSecond);
+
+      // After 10s cooldown with storage healthy: recovers and resets backoff
+      nowMs += 1;
+      installFakeIdb();
+      expect((await signer.ensureKey()).status).toBe('ready');
+    });
+
     it('generates a non-extractable P-384 key and stores it under the shared R15 names and lock', async () => {
       const fixedNow = 1_797_292_800_123;
       const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => fixedNow });
@@ -1076,7 +1286,7 @@ describe('browserDeviceBinding', () => {
       expect(decodeProof(secondProof).payload.nonce).toBe(NONCE_1);
     });
 
-    it('ignores nonces on 401 responses (BR-JS-4 owns 401 handling)', async () => {
+    it('stores meta.nonce on 401 device_binding_nonce_required and retries once with a fresh proof', async () => {
       globalThis.fetch = vi
         .fn()
         .mockResolvedValueOnce(
@@ -1094,14 +1304,20 @@ describe('browserDeviceBinding', () => {
         isEnabled: () => true,
       });
 
-      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
-      expect(globalThis.localStorage.getItem(STORAGE_KEY)).toBeNull();
+      const response = await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      expect(response.status).toBe(200);
+      expect(globalThis.localStorage.getItem(STORAGE_KEY)).toBe(NONCE_1);
+      expect(globalThis.fetch).toHaveBeenCalledTimes(2);
 
-      await client.request({ path: '/client/sessions/sess_1/tokens', method: 'POST' });
+      const firstProof = ((globalThis.fetch as Mock).mock.calls[0][0] as URL).searchParams.get(
+        DEVICE_BINDING_QUERY_PARAM,
+      )!;
       const secondProof = ((globalThis.fetch as Mock).mock.calls[1][0] as URL).searchParams.get(
         DEVICE_BINDING_QUERY_PARAM,
       )!;
-      expect('nonce' in decodeProof(secondProof).payload).toBe(false);
+      expect('nonce' in decodeProof(firstProof).payload).toBe(false);
+      expect(decodeProof(secondProof).payload.nonce).toBe(NONCE_1);
+      expect(decodeProof(secondProof).payload.jti).not.toBe(decodeProof(firstProof).payload.jti);
     });
   });
 

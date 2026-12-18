@@ -8,7 +8,6 @@ import {
   is4xxError,
   isClerkAPIResponseError,
   isClerkRuntimeError,
-  isUnauthenticatedError,
 } from '@clerk/shared/error';
 import {
   disabledAllAPIKeysFeatures,
@@ -184,13 +183,17 @@ import {
 import { memoizeListenerCallback } from '../utils/memoizeStateListenerCallback';
 import { AuthCookieService } from './auth/AuthCookieService';
 import { CaptchaHeartbeat } from './auth/CaptchaHeartbeat';
+import type { BrowserDeviceBindingSigner } from './browserDeviceBinding';
 import {
-  attachBrowserDeviceBinding,
-  type BrowserDeviceBindingSigner,
   captureDeviceBindingCallback,
   guardDeviceBindingReferrer,
+  type InternalFetchHooks,
   isBrowserDeviceBindingRuntime,
-} from './browserDeviceBinding';
+  isSignedOutError,
+  parseDeviceBindingCallback,
+  registerFetchRecovery,
+  takeDeviceBindingCallback,
+} from './browserDeviceCallback';
 import {
   clerkErrorInitFailed,
   clerkInvalidSignInUrlFormat,
@@ -202,7 +205,14 @@ import {
   clerkUnsupportedEnvironmentWarning,
 } from './errors';
 import { eventBus, events } from './events';
-import type { FapiClient, FapiFetchCallback, FapiFetchResponseCallback, FapiRequestCallback } from './fapiClient';
+import type {
+  FapiClient,
+  FapiFetchAttempt,
+  FapiFetchCallback,
+  FapiFetchResponseCallback,
+  FapiRequestCallback,
+  FapiRequestInit,
+} from './fapiClient';
 import { createFapiClient } from './fapiClient';
 import { createClientFromJwt } from './jwt-client';
 import { APIKeys } from './modules/apiKeys';
@@ -305,9 +315,15 @@ export class Clerk implements ClerkInterface {
   #publicEventBus = createClerkEventBus();
   #moduleManager = new ModuleManager();
   #browserDeviceSigner: BrowserDeviceBindingSigner | null = null;
+  #browserDeviceSignerPromise: Promise<BrowserDeviceBindingSigner | null> | null = null;
+  #browserDeviceImportRetryAt = 0;
+  #browserDeviceImportHooks: InternalFetchHooks | null = null;
+  #browserDeviceCallbackState: { callbackHref: string | null; cleanupFailed: boolean } | null = null;
   #pendingDeviceBindingCallback: string | null = null;
+  #unselectedSessionId: string | undefined;
   #environmentResolved = false;
   #classificationDeadline = 0;
+  #loadAttemptId = 0;
 
   /**
    * Cross-bundle handle to the ModuleManager. clerk-js is loaded standalone
@@ -2139,7 +2155,7 @@ export class Clerk implements ClerkInterface {
               this.updateClient(updatedClient, { __internal_dangerouslySkipEmit: true });
             }
           } catch (e) {
-            if (isUnauthenticatedError(e)) {
+            if (isSignedOutError(e)) {
               void this.handleUnauthenticated();
             } else {
               throw e;
@@ -2231,6 +2247,7 @@ export class Clerk implements ClerkInterface {
         return;
       }
 
+      this.#unselectedSessionId = undefined;
       this.#updateAccessors(newSession);
 
       // Do not revalidate server cache for pending sessions to avoid unmount of `SignIn/SignUp` AIOs when navigating to task
@@ -3411,29 +3428,92 @@ export class Clerk implements ClerkInterface {
   #isBrowserDeviceBindingEnforced = (): boolean =>
     this.#isBrowserDeviceBindingEnabled() && this.environment?.webDeviceBinding === 'enforce';
 
+  #loadBrowserDeviceSigner = (): Promise<BrowserDeviceBindingSigner | null> => {
+    if (this.#browserDeviceSigner) {
+      return Promise.resolve(this.#browserDeviceSigner);
+    }
+    if (!this.#isBrowserDeviceBindingEnabled()) {
+      return Promise.resolve(null);
+    }
+    if (this.#browserDeviceSignerPromise) {
+      return this.#browserDeviceSignerPromise;
+    }
+    if (Date.now() < this.#browserDeviceImportRetryAt) {
+      return Promise.resolve(null);
+    }
+    const hooks = this.#browserDeviceImportHooks ?? undefined;
+    const cb = this.#browserDeviceCallbackState;
+    const promise = import('./browserDeviceBinding')
+      .then(({ attachBrowserDeviceBinding }) => {
+        if (this.#browserDeviceSigner) {
+          return this.#browserDeviceSigner;
+        }
+        const signer = attachBrowserDeviceBinding(this.#fapiClient, {
+          frontendApi: this.frontendApi,
+          isEnabled: this.#isBrowserDeviceBindingEnabled,
+          isEnrollmentEnabled: this.#isBrowserDeviceBindingEnforced,
+          navigate: (url, opts) =>
+            opts?.replace && url.protocol === 'https:'
+              ? window.location.replace(url.href)
+              : windowNavigate(url, { allowedProtocols: ['https:'] }),
+          applyClient: data => this.updateClient(Client.getOrCreateInstance().fromJSON(data)),
+          onReset: async () => {
+            if (this.session) {
+              eventBus.emit(events.UserSignOut, null);
+              await this.setActive({ session: null });
+            }
+          },
+          getClient: () => this.client,
+          getHomeUrl: () => this.environment?.displayConfig?.homeUrl,
+          getLoadId: () => (this.#classificationDeadline > 0 ? this.#loadAttemptId : 0),
+          getSessionId: () => (this.session?.id === this.#unselectedSessionId ? undefined : this.session?.id),
+          getCookieSuffix: () => this.#authService?.cookieSuffix,
+          deadline: () => this.#classificationDeadline,
+          callbackHref: cb?.callbackHref ?? null,
+          cleanupFailed: cb?.cleanupFailed ?? false,
+          hooks,
+        });
+        this.#browserDeviceSigner = signer;
+        this.#browserDeviceCallbackState = null;
+        if (this.client) {
+          signer.onClientUpdate(this.client);
+        }
+        return signer;
+      })
+      .catch(() => {
+        this.#browserDeviceSignerPromise = null;
+        this.#browserDeviceImportRetryAt = Date.now() + 5_000;
+        return null;
+      });
+    this.#browserDeviceSignerPromise = promise;
+    return promise;
+  };
+
+  public __internal_prepareBrowserOAuthHandoff = async (url: string, navigate?: unknown): Promise<string> =>
+    !this.#isBrowserDeviceBindingEnforced() || (navigate !== undefined && navigate !== this.__internal_windowNavigate)
+      ? url
+      : ((await this.#loadBrowserDeviceSigner())?.prepareOAuthHandoff(url) ?? url);
+
   #syncBrowserDeviceBinding = (): void => {
-    const callbackHref = this.#pendingDeviceBindingCallback;
+    const pending = this.#pendingDeviceBindingCallback;
     this.#pendingDeviceBindingCallback = null;
-    if (!this.#isBrowserDeviceBindingEnabled() || this.#browserDeviceSigner) {
+    if (!this.#isBrowserDeviceBindingEnabled()) {
       return;
     }
-    this.#browserDeviceSigner = attachBrowserDeviceBinding(this.#fapiClient, {
-      frontendApi: this.frontendApi,
-      isEnabled: this.#isBrowserDeviceBindingEnabled,
-      isEnrollmentEnabled: this.#isBrowserDeviceBindingEnforced,
-      navigate: (url, opts) =>
-        opts?.replace && url.protocol === 'https:'
-          ? window.location.replace(url.href)
-          : windowNavigate(url, { allowedProtocols: ['https:'] }),
-      applyClient: data => this.updateClient(Client.getOrCreateInstance().fromJSON(data)),
-      getClient: () => this.client,
-      getHomeUrl: () => this.environment?.displayConfig?.homeUrl,
-      deadline: () => this.#classificationDeadline,
-      callbackHref,
-    });
-    if (this.client) {
-      this.#browserDeviceSigner.onClientUpdate(this.client);
+    if (!this.#browserDeviceImportHooks) {
+      this.#browserDeviceCallbackState = takeDeviceBindingCallback(
+        this.#fapiClient,
+        this.#isBrowserDeviceBindingEnforced,
+        pending,
+      );
+      const bootSign = async (attempt: FapiFetchAttempt, request: FapiRequestInit) => {
+        await this.#loadBrowserDeviceSigner();
+        return hooks.sign && hooks.sign !== bootSign ? hooks.sign(attempt, request) : undefined;
+      };
+      const hooks = registerFetchRecovery(this.#fapiClient, bootSign, async () => undefined);
+      this.#browserDeviceImportHooks = hooks;
     }
+    void this.#loadBrowserDeviceSigner();
   };
 
   public updateEnvironment(environment: EnvironmentResource): asserts this is { environment: EnvironmentResource } {
@@ -3729,12 +3809,17 @@ export class Clerk implements ClerkInterface {
 
     let initializationDegradedCounter = 0;
 
+    this.#loadAttemptId++;
+
     let retries = 0;
     while (retries < 2) {
       retries++;
 
       try {
         this.#classificationDeadline = Date.now() + INITIALIZATION_TIMEOUT_MS;
+        const hasCookieHandoff = Boolean(
+          this.#pendingDeviceBindingCallback && parseDeviceBindingCallback(this.#pendingDeviceBindingCallback)?.handoff,
+        );
         const initEnvironmentPromise = Environment.getInstance()
           .fetch({ touch: shouldTouchEnv })
           .then(res => this.updateEnvironment(res))
@@ -3804,22 +3889,48 @@ export class Clerk implements ClerkInterface {
             });
         };
 
-        const [environmentResult, clientResult] = await allSettled([initEnvironmentPromise, initClient()]);
+        const clientInit = hasCookieHandoff
+          ? initEnvironmentPromise.then(async () => {
+              const signer = await this.#loadBrowserDeviceSigner();
+              await signer?.pending;
+              return signer?.handoffNavigating ? null : initClient();
+            })
+          : initClient();
+        const [environmentResult, clientResult] = await allSettled([initEnvironmentPromise, clientInit]);
         if (environmentResult.status === 'rejected') {
           throw environmentResult.reason;
         }
 
+        if (this.#browserDeviceSigner?.handoffNavigating) {
+          return;
+        }
         if (clientResult.status === 'rejected') {
           const e = clientResult.reason;
 
-          if (isError(e, 'requires_captcha')) {
-            await initClient();
+          if (
+            isError(e, 'requires_captcha') ||
+            ((isError(e, 'device_binding_credential_invalid') || isError(e, 'device_binding_key_mismatch')) &&
+              (await this.#loadBrowserDeviceSigner()))
+          ) {
+            try {
+              await initClient();
+            } catch (retryErr) {
+              if (this.#browserDeviceSigner?.handoffNavigating) {
+                return;
+              }
+              throw retryErr;
+            }
           } else {
             throw e;
           }
         }
+        if (this.#browserDeviceSigner?.handoffNavigating) {
+          return;
+        }
 
-        await this.#browserDeviceSigner?.pending;
+        await (
+          await this.#loadBrowserDeviceSigner()
+        )?.pending;
         if (this.#browserDeviceSigner?.handoffNavigating) {
           return;
         }
@@ -3941,7 +4052,8 @@ export class Clerk implements ClerkInterface {
         return currentSession;
       }
     }
-    const session = client.signedInSessions[0];
+    const [session, another] = client.signedInSessions;
+    this.#unselectedSessionId = another && session.id;
     return session || null;
   };
 
@@ -4024,7 +4136,7 @@ export class Clerk implements ClerkInterface {
     }
 
     await session.touch({ intent }).catch(e => {
-      if (isUnauthenticatedError(e)) {
+      if (isSignedOutError(e)) {
         void this.handleUnauthenticated();
       } else {
         throw e;

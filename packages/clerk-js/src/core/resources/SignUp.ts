@@ -458,12 +458,16 @@ export class SignUp extends BaseResource implements SignUpResource {
     } = params;
 
     const redirectUrlWithAuthToken = SignUp.clerk.buildUrlWithAuth(redirectUrl);
+    const actionCompleteRedirectUrl =
+      (strategy?.startsWith('oauth_')
+        ? await SignUp.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)
+        : undefined) ?? redirectUrlComplete;
 
     const authenticateFn = () => {
       const authParams = {
         strategy,
         redirectUrl: redirectUrlWithAuthToken,
-        actionCompleteRedirectUrl: redirectUrlComplete,
+        actionCompleteRedirectUrl,
         unsafeMetadata,
         emailAddress,
         legalAccepted,
@@ -1129,6 +1133,9 @@ class SignUpFuture implements SignUpFutureResource {
         });
         routes.redirectUrl = wrappedRoutes.redirectCallbackUrl;
         routes.actionCompleteRedirectUrl = wrappedRoutes.redirectUrl;
+      } else if (strategy?.startsWith('oauth_')) {
+        routes.actionCompleteRedirectUrl =
+          (await SignUp.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete)) ?? redirectUrlComplete;
       }
 
       const authenticateFn = () => {
