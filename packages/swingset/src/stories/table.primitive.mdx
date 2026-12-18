@@ -2,7 +2,7 @@ import * as TablePrimitiveStories from './table.primitive.stories';
 
 # Table
 
-A headless primitive for a native `<table>` whose rows can run an action, be selected, sorted, or expand to show child rows. It ships no styles; target its `data-*` attributes for appearance. `Table.Root` owns the selection, expanded and sort state, and `Table.Body` renders a row per item.
+A headless primitive for a native `<table>` with row actions, selection, sorting, drag and drop, and expandable rows. It ships no styles. Target its `data-*` attributes for appearance. `Table.Root` owns the selection, expanded and sort state, and `Table.Body` renders a row per item.
 
 ## Example
 
@@ -66,7 +66,7 @@ const [selection, setSelection] = useState<string[]>([]);
 
 Mark the column that names each row with `rowHeader`. Its cells render as row headers, and each row is labelled by its row header. Every interactive table needs one.
 
-The primitive renders no text. The selection checkbox and expand button add the row header after their own `aria-label`, so `aria-label='Select'` reads "Select GET /v1/me". Without an `aria-label` they are named by the row header alone. The header checkbox has no row header, so give it an `aria-label`.
+The selection checkbox, expand button and drag handle add the row header after their own `aria-label`, so `aria-label='Move'` reads "Move GET /v1/me". Without an `aria-label` they are named by the row header alone. The header checkbox has no row header, so give it an `aria-label`.
 
 ### Expandable rows
 
@@ -133,9 +133,46 @@ Pass `onClick` or `href` (with `target`, `rel` and `download`) to `Table.Row`. T
 
 Set `selectionMode` to `'none'`, `'single'` or `'multiple'`. While nothing is selected, clicking an actionable row runs its action. Once a row is selected, clicking a row toggles its selection. Shift-click selects a range. The header checkbox selects every visible row that is not disabled in `'multiple'` mode and does not render otherwise.
 
+### Reordering
+
+Put a `Table.DragHandle` in its own cell in each row of a flat table. Style the moving row with `[data-drag-preview]` and the full selection being moved with `[data-dragging]`. Drag the handle to a row's upper or lower half to drop before or after it. You can also click or tap a handle, then another handle or the upper or lower half of a row away from its controls. Starting from a selected row moves all selected, enabled rows in display order. Disabled handles stay inactive. You can insert before or after a disabled row by targeting the row itself.
+
+<Story
+  name='Reordering'
+  storyModule={TablePrimitiveStories}
+/>
+
+Pass `onReorder` to `Table.Body` and apply the returned `items` to update the rendered order. The original records keep their identity. The optional `dragMessages` prop on `Table.Body` customizes the instructions and announcements.
+
+```tsx
+const [items, setItems] = useState(['Sign in', 'View profile', 'Sign out']);
+
+<Table.Root aria-label='Requests'>
+  <Table.Header>
+    <Table.Column>Move</Table.Column>
+    <Table.Column rowHeader>Request</Table.Column>
+  </Table.Header>
+  <Table.Body
+    items={items}
+    itemToStringValue={item => item}
+    onReorder={({ items }) => setItems(items)}
+    dragMessages={{ canceled: 'Request order unchanged.' }}
+  >
+    {item => (
+      <Table.Row>
+        <Table.Cell>
+          <Table.DragHandle aria-label='Move'>≡</Table.DragHandle>
+        </Table.Cell>
+        <Table.Cell>{item}</Table.Cell>
+      </Table.Row>
+    )}
+  </Table.Body>
+</Table.Root>;
+```
+
 ### Keyboard
 
-The table becomes a grid, with one tab stop, when it has row actions, selection, sortable columns or tree rows. Otherwise it stays a plain table.
+The table becomes a grid, with one tab stop, when it has row actions, selection, sortable columns, reordering or tree rows. Otherwise it stays a plain table.
 
 | Key                      | Action                                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------- |
@@ -146,8 +183,11 @@ The table becomes a grid, with one tab stop, when it has row actions, selection,
 | `Ctrl+Home` / `Ctrl+End` | First or last cell in the table                                                                            |
 | `Enter`                  | Run the row action, or toggle selection if the row has none. On a cell with controls, focus them.          |
 | `Enter` / `Space`        | On a sortable column header, sort by it                                                                    |
+| `Enter` / `Space`        | On a drag handle, pick up the row or drop it at the current position                                       |
+| `ArrowUp` / `ArrowDown`  | While dragging, move to the previous or next drop position                                                 |
+| `Home` / `End`           | While dragging, move to the first or last drop position                                                    |
 | `F2`                     | Focus the controls in the focused cell                                                                     |
-| `Escape`                 | Leave a cell's controls, or clear the selection                                                            |
+| `Escape`                 | Cancel a drag, leave a cell's controls, or clear the selection                                             |
 | `Space`                  | Toggle the row's selection. `Shift+Space` selects a range.                                                 |
 | `Ctrl+A` / `Cmd+A`       | Select all rows in `'multiple'` mode                                                                       |
 
@@ -165,6 +205,7 @@ Left and right swap in right-to-left layouts. A cell with a single button or lin
 | `Table.Cell`              | `td`, or `th scope="row"` in a `rowHeader` column | Cell                                                              |
 | `Table.SelectionCheckbox` | `input type="checkbox"`                           | Selects its row, or all rows inside `Table.Header`                |
 | `Table.ExpandButton`      | `button`                                          | Toggles its row's children. Renders only when the row can expand. |
+| `Table.DragHandle`        | `button`                                          | Picks up and drops rows in a flat table.                          |
 
 Every part accepts `render` for polymorphic rendering and throws outside `Table.Root`. `Table.Row` also throws when it is not rendered by the children function of `Table.Body`.
 
@@ -197,13 +238,17 @@ Every part accepts `render` for polymorphic rendering and throws outside `Table.
 
 ### `Table.Body`
 
-| Prop                | Type                                  | Default      | Description                                           |
-| ------------------- | ------------------------------------- | ------------ | ----------------------------------------------------- |
-| `items`             | `Item[]`                              | — (required) | The records to render                                 |
-| `itemToStringValue` | `(item: Item) => string`              | — (required) | The row's value in the selection and expanded state   |
-| `itemToChildren`    | `(item: Item) => Item[] \| undefined` | —            | An item's child items. Makes the table a tree grid.   |
-| `children`          | `(item: Item) => ReactNode`           | — (required) | Renders the row for an item                           |
-| `renderEmptyState`  | `() => ReactNode`                     | —            | Rendered in one cell spanning every column when empty |
+| Prop                | Type                                       | Default      | Description                                                    |
+| ------------------- | ------------------------------------------ | ------------ | -------------------------------------------------------------- |
+| `items`             | `Item[]`                                   | — (required) | The records to render                                          |
+| `itemToStringValue` | `(item: Item) => string`                   | — (required) | Stable row ID for selection, expansion and reordering          |
+| `itemToChildren`    | `(item: Item) => Item[] \| undefined`      | —            | An item's child items. Makes the table a tree grid.            |
+| `onReorder`         | `(event: TableReorderEvent<Item>) => void` | —            | Enables reordering in a flat table and reports a changed order |
+| `dragMessages`      | `Partial<TableDragMessages>`               | English      | Localizes drag instructions, actions and live announcements    |
+| `children`          | `(item: Item) => ReactNode`                | — (required) | Renders the row for an item                                    |
+| `renderEmptyState`  | `() => ReactNode`                          | —            | Rendered in one cell spanning every column when empty          |
+
+In `TableReorderEvent<Item>`, `items` contains the records in the proposed order. `keys` contains the moved row IDs in display order. `target.key` identifies the destination row and `target.dropPosition` is `'before'` or `'after'`. `order` contains all row IDs in their new order.
 
 ### `Table.Row`
 
@@ -219,21 +264,34 @@ Every part accepts `render` for polymorphic rendering and throws outside `Table.
 
 `Table.Header`, `Table.Cell`, `Table.SelectionCheckbox` and `Table.ExpandButton` take no additional props beyond standard HTML attributes for their default element.
 
+### `Table.DragHandle`
+
+| Prop         | Type     | Default      | Description                                 |
+| ------------ | -------- | ------------ | ------------------------------------------- |
+| `aria-label` | `string` | — (required) | Read before the row header, such as “Move”. |
+
 ## Styling
 
 Each part emits `data-*` attributes you can target with any CSS solution:
 
-| Attribute             | Applies To             | Description                                                         |
-| --------------------- | ---------------------- | ------------------------------------------------------------------- |
-| `data-selected`       | Row                    | Present when the row is selected                                    |
-| `data-disabled`       | Row, SelectionCheckbox | Present when disabled                                               |
-| `data-expanded`       | Row, ExpandButton      | Present when the row is expanded                                    |
-| `data-collapsed`      | ExpandButton           | Present when the row is collapsed                                   |
-| `data-actionable`     | Row                    | Present when the row has an action                                  |
-| `data-checked`        | SelectionCheckbox      | Present when checked                                                |
-| `data-indeterminate`  | SelectionCheckbox      | Present when some rows are selected                                 |
-| `data-sortable`       | Column                 | Present when the column is sortable                                 |
-| `data-sort-direction` | Column                 | `ascending` or `descending` while the table is sorted by the column |
+| Attribute             | Applies To                         | Description                                                         |
+| --------------------- | ---------------------------------- | ------------------------------------------------------------------- |
+| `data-selected`       | Row                                | Present when the row is selected                                    |
+| `data-disabled`       | Row, SelectionCheckbox, DragHandle | Present when disabled                                               |
+| `data-expanded`       | Row, ExpandButton                  | Present when the row is expanded                                    |
+| `data-collapsed`      | ExpandButton                       | Present when the row is collapsed                                   |
+| `data-actionable`     | Row                                | Present when the row has an action                                  |
+| `data-dragging`       | Row                                | Present on each row being moved                                     |
+| `data-drag-preview`   | Row                                | The row following the pointer                                       |
+| `data-drag-shift`     | Row                                | A row shifted to preview a pointer or keyboard move                 |
+| `data-drag-count`     | DragHandle                         | Number of rows in a multi-row move                                  |
+| `data-drop-position`  | Row                                | `before` or `after` on the destination row                          |
+| `data-checked`        | SelectionCheckbox                  | Present when checked                                                |
+| `data-indeterminate`  | SelectionCheckbox                  | Present when some rows are selected                                 |
+| `data-sortable`       | Column                             | Present when the column is sortable                                 |
+| `data-sort-direction` | Column                             | `ascending` or `descending` while the table is sorted by the column |
+
+During a pointer drag, `Table.Body` exposes `--cl-drop-offset` and `--cl-drop-height` for the landing area. Use them as the top and height of a background behind the full group. The moving row uses `--cl-drag-offset` and `--cl-drag-height` on the same body. Set `--cl-layout-duration` and `--cl-layout-easing` on the rows to animate keyboard and pointer moves. Reduced motion skips these animations.
 
 `Table.Row` exposes `--table-row-depth` (`0` for top-level rows) for indenting child rows:
 

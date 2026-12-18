@@ -225,6 +225,8 @@ async function run(action: (user: UserEvent) => Promise<void>) {
   await sleep();
 }
 
+export const nativeInput: (action: () => Promise<void>) => Promise<void> = run;
+
 export function currentUser(): UserEvent {
   if (current) {
     return current;

@@ -1,5 +1,7 @@
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
 
+import type { DragAndDrop } from '../hooks/use-drag-and-drop';
+
 export type TableSelectionMode = 'none' | 'single' | 'multiple';
 
 export interface TableSort {
@@ -13,6 +15,8 @@ export interface TableBodyRows {
 }
 
 export interface TableContextValue {
+  element: HTMLTableElement | null;
+  disabledValues: string[];
   selectionMode: TableSelectionMode;
   selection: string[];
   sort: TableSort | null;
@@ -56,6 +60,8 @@ export interface TableRowContextValue {
 }
 
 export const TableContext = createContext<TableContextValue | null>(null);
+
+export const TableDragContext = createContext<DragAndDrop | null>(null);
 
 export const TableHeaderContext = createContext(false);
 

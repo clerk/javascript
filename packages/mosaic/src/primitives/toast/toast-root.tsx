@@ -17,24 +17,13 @@ import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { useRequiredContext } from '../utils/context';
 import { autoUpdate, getDimensions } from '../utils/dom';
+import { visuallyHidden } from '../utils/visually-hidden';
 import { ToastContext, ToastRootContext, type ToastRootContextValue } from './toast-context';
 import { isAnchored, type ToastObject } from './toast-manager';
 
 export interface ToastRootProps extends ComponentProps<'div'> {
   toast: ToastObject;
 }
-
-const visuallyHidden: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: -1,
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
 
 function ToastAnnouncer(props: { toast: ToastObject }) {
   const { toast } = props;

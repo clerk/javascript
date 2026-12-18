@@ -13,6 +13,8 @@ import { MagnifyingGlass } from '@clerk/mosaic/icons/glyphs/magnifying-glass';
 import { Plus } from '@clerk/mosaic/icons/glyphs/plus';
 import * as React from 'react';
 
+import { useChaosFixture } from '@/components/ChaosProvider';
+import { chaosCompany } from '@/lib/chaos';
 import type { StoryMeta } from '@/lib/types';
 
 // Exposes this file's own source (via the `?raw` webpack rule) so each `<Story>` example
@@ -270,6 +272,84 @@ export function Selection() {
         )}
       </Table.Body>
     </Table.Root>
+  );
+}
+
+export function Reordering() {
+  const seed = useChaosFixture(apiKeys, keys =>
+    keys.map((key, index) => ({ ...key, name: `${chaosCompany(index)} · ${key.name}` })),
+  );
+  const [items, setItems] = React.useState(seed);
+
+  return (
+    <Table.Root
+      aria-label='Reorder API keys'
+      selectionMode='multiple'
+    >
+      <Table.Header>
+        <Table.Column width='4rem'>
+          <VisuallyHidden>Move</VisuallyHidden>
+        </Table.Column>
+        <Table.SelectionColumn aria-label='Select all keys' />
+        <Table.Column rowHeader>Name</Table.Column>
+        <Table.Column>Environment</Table.Column>
+      </Table.Header>
+      <Table.Body
+        items={items}
+        itemToStringValue={keyValue}
+        onReorder={({ items }) => setItems(items)}
+      >
+        {key => (
+          <Table.Row>
+            <Table.Cell>
+              <Table.DragHandle aria-label='Move' />
+            </Table.Cell>
+            <Table.SelectionCell aria-label='Select' />
+            <Table.Cell>{key.name}</Table.Cell>
+            <Table.Cell>{key.environment}</Table.Cell>
+          </Table.Row>
+        )}
+      </Table.Body>
+    </Table.Root>
+  );
+}
+
+export function ReorderingWithOverflow() {
+  const count = useChaosFixture(24, () => 60);
+  const [builds, setBuilds] = React.useState(() =>
+    Array.from({ length: count }, (_, index) => `Build #${1201 + index}`),
+  );
+
+  return (
+    <div style={{ width: '100%', maxHeight: 280, overflowY: 'auto', overscrollBehaviorY: 'contain' }}>
+      <Table.Root
+        aria-label='Build queue'
+        selectionMode='multiple'
+      >
+        <Table.Header>
+          <Table.Column width='4rem'>
+            <VisuallyHidden>Move</VisuallyHidden>
+          </Table.Column>
+          <Table.SelectionColumn aria-label='Select all builds' />
+          <Table.Column rowHeader>Build queue</Table.Column>
+        </Table.Header>
+        <Table.Body
+          items={builds}
+          itemToStringValue={build => build}
+          onReorder={({ items }) => setBuilds(items)}
+        >
+          {build => (
+            <Table.Row>
+              <Table.Cell>
+                <Table.DragHandle aria-label='Move' />
+              </Table.Cell>
+              <Table.SelectionCell aria-label='Select' />
+              <Table.Cell>{build}</Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table.Root>
+    </div>
   );
 }
 

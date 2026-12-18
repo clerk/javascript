@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { click, query, render, type } from '../../__tests__/testing';
+import { click, press, query, render, type } from '../../__tests__/testing';
 import { Table } from '.';
 import { stickySides, styles } from './table.styles';
 
@@ -240,6 +240,46 @@ describe('Mosaic Table', () => {
     );
     const cell = query.rowheader('Alpha');
     expect(cell).toHaveClass('cl-table-cell', ...(stylex.props(styles.cell).className ?? '').split(' '));
+  });
+
+  it('uses translated destination names for both the drag handles and keyboard announcements', async () => {
+    await render(
+      <Table.Root aria-label='Keys'>
+        <Table.Header>
+          <Table.Column>Move</Table.Column>
+          <Table.Column rowHeader>Name</Table.Column>
+        </Table.Header>
+        <Table.Body
+          items={['Alpha', 'Beta', 'Gamma']}
+          itemToStringValue={name => name}
+          onReorder={vi.fn()}
+          dragMessages={{
+            before: name => `${name}の前に移動`,
+            after: name => `${name}の後に移動`,
+          }}
+        >
+          {name => (
+            <Table.Row>
+              <Table.Cell>
+                <Table.DragHandle aria-label='Move' />
+              </Table.Cell>
+              <Table.Cell>{name}</Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table.Root>,
+    );
+
+    await click(query.button('Move Beta'));
+    const status = query.status();
+    expect(query.button('Alphaの前に移動')).toBeInTheDocument();
+    expect(query.button('Gammaの後に移動')).toBeInTheDocument();
+    await press.ArrowUp();
+    expect(status).toHaveTextContent(/^Alphaの前に移動$/);
+    await press.End();
+    expect(status).toHaveTextContent(/^Gammaの後に移動$/);
+    await press.Enter();
+    expect(status).toHaveTextContent('Dropped after Gamma.');
   });
 
   describe('sorting', () => {

@@ -107,6 +107,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - An input that reformats as the user types without moving the caret → `useFormattedInput` (`src/primitives/hooks/`)
 - A part that must sit inside its root, or two or more nested context providers → `useRequiredContext` and `Provider` (`src/primitives/utils/context.tsx`), see [Component contexts](docs/contexts.md)
 - Arrow-key navigation with one tab stop across a group of items → `useComposite`, with `useCompositeItems` and `useCompositeItem` (`src/primitives/hooks/`)
+- Reordering items in a flat collection by drag, keyboard or tap → `useDragAndDrop` (`src/primitives/hooks/`), as in [Table](src/primitives/table/README.md#reordering)
 - A panel that animates open and closed to its measured size → `usePanelSize` (`src/primitives/hooks/`)
 - A modal surface that must not be dismissed while its action runs → `useModalCloseGuard` (`src/modals/`)
 - One screen replacing another on the same card or dialog → `Flow` (`src/components/flow/`), see [Views](docs/views.md)
