@@ -317,6 +317,22 @@ describe('Switcher', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/\/switched$/)));
     });
 
+    it('switches the account when the next page fails to open', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { clerk, navigate } = await renderSwitcher(
+        {},
+        signedIn({ environment: fapiEnvironment({ display_config: { after_switch_session_url: '/switched' } }) }),
+      );
+      navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+      const user = await open();
+
+      const menu = await openAccounts(user);
+      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/\/switched$/)));
+      await waitFor(() => expect(clerk.session?.id).toBe(bobSession.id));
+    });
+
     it('signs out of the active account alone while another stays signed in', async () => {
       const { fapi, navigate } = await renderSwitcher();
       const user = await open();

@@ -39,6 +39,20 @@ export async function signOutOfTask(clerk: LoadedClerk, sessionId: string): Prom
   return landing;
 }
 
+/**
+ * Opens a page from `setActive`'s `navigate` callback. clerk-js sets the new session only once that callback resolves,
+ * so a navigation that fails is logged: throwing would leave the user with no session. Resolves to whether it opened.
+ */
+export async function navigateWhileActivating(router: MosaicRouter, to: string): Promise<boolean> {
+  try {
+    await router.navigate(to);
+    return true;
+  } catch (error) {
+    console.error('[Clerk] Could not open the next page', error);
+    return false;
+  }
+}
+
 export function navigateAfter(
   router: MosaicRouter,
   destination: string,
@@ -48,7 +62,7 @@ export function navigateAfter(
     const task = created.currentTask;
     if (task) {
       if (!keepsTask(task)) {
-        await router.navigate(taskUrl(task));
+        await navigateWhileActivating(router, taskUrl(task));
       }
       return;
     }
@@ -57,6 +71,6 @@ export function navigateAfter(
       router.windowNavigate(decorated);
       return;
     }
-    await router.navigate(destination);
+    await navigateWhileActivating(router, destination);
   };
 }

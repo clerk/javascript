@@ -99,6 +99,18 @@ describe('finishing a sign-in whose session has the organization task', () => {
     expect(screen.getByRole('button', { name: 'Create organization' })).toHaveAttribute('aria-busy', 'true');
   });
 
+  it('lets go of the create screen when the next page fails to open', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { clerk, user, navigate } = await signInToTask('/sign-in', { fallbackRedirectUrl: '/welcome' });
+    await taskHeading();
+    navigate.mockRejectedValue(new Error('Navigation failed'));
+
+    await createOrganization(user);
+
+    await waitFor(() => expect(clerk.session?.status).toBe('active'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Create organization' })).toBeNull());
+  });
+
   it('keeps the chooser up, pending, while the browser leaves after an organization is chosen', async () => {
     visit('/sign-in');
     const acme = fapiOrganization({ id: 'org_acme', name: 'Acme', slug: 'acme' });

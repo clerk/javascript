@@ -13,6 +13,7 @@ import { useGetPortalContainer } from '../../primitives/portal';
 import { PortalContext } from '../../primitives/portal/portal';
 import { replaceInPages, shrinkTotal } from '../../utils/infinite-pages';
 import { ORGANIZATION_PERMISSIONS } from '../../utils/permissions';
+import { navigateWhileActivating } from '../../utils/redirect';
 import { createOrganizationModal } from '../create-organization/create-organization.modal';
 import { inviteMembersModal } from '../invite-members/invite-members.modal';
 import { organizationProfileModal } from '../organization-profile/organization-profile.modal';
@@ -338,7 +339,7 @@ export function useSwitcherModel(
         navigate: async ({ session, decorateUrl }) => {
           const task = session.currentTask;
           if (task) {
-            await router.navigate(buildTaskUrl(task, { base: signInUrl() }));
+            await navigateWhileActivating(router, buildTaskUrl(task, { base: signInUrl() }));
             return;
           }
           const afterSwitchSessionUrl = options.afterSwitchSessionUrl || displayConfig.afterSwitchSessionUrl;
@@ -346,7 +347,7 @@ export function useSwitcherModel(
             return;
           }
           // `redirectUrl` decorated for us; taking the callback takes the Safari ITP refresh with it.
-          await router.navigate(decorateUrl(afterSwitchSessionUrl));
+          await navigateWhileActivating(router, decorateUrl(afterSwitchSessionUrl));
         },
       }),
     onSignOutSession: sessionId =>

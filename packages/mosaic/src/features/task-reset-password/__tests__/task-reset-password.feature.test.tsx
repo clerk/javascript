@@ -137,6 +137,18 @@ describe('TaskResetPassword', () => {
       expect(fapi.client.sessions[0]?.status).toBe('active');
     });
 
+    it('activates the session when the next page fails to open', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { clerk, navigate } = await renderTask();
+      navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+    });
+
     it('keeps other devices signed in when the user unchecks the box', async () => {
       const { fapi, navigate } = await renderTask();
       const user = await fillPasswords();

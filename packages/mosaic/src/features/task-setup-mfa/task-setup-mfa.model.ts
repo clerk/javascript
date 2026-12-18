@@ -8,7 +8,7 @@ import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { allowsIdentificationCreation } from '../../utils/allows-identification-creation';
-import { signOutOfTask } from '../../utils/redirect';
+import { navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import {
   configuredFactors,
@@ -104,7 +104,8 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
       return;
     }
     if (nextTask) {
-      await router.navigate(
+      await navigateWhileActivating(
+        router,
         clerk.__internal_getOption('taskUrls')?.[nextTask.key] ??
           buildTaskUrl(nextTask, { base: clerk.buildSignInUrl() }),
       );
@@ -115,7 +116,7 @@ export function useTaskSetupMfaModel(options: TaskSetupMfaModelOptions = {}): Ta
       router.windowNavigate(decorated);
       return;
     }
-    await router.navigate(redirectUrlComplete);
+    await navigateWhileActivating(router, redirectUrlComplete);
   };
 
   const { enrollPhoneNumber, enrollSms, resendSms } = smsEnabled

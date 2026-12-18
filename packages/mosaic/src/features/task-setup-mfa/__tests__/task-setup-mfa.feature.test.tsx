@@ -1,7 +1,7 @@
 import type { UserJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { type FakeFapiState, holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import {
@@ -96,6 +96,22 @@ describe('TaskSetupMFA', () => {
 
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('activates the session when the next page fails to open', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { clerk, fapi, navigate } = await renderTask();
+    navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    const code = await screen.findByRole('textbox', { name: 'Verification code' });
+    resolveTask(fapi);
+    await user.type(code, '123456');
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+    await waitFor(() => expect(clerk.session?.status).toBe('active'));
   });
 
   it('keeps the same authenticator secret after going back to the methods', async () => {
