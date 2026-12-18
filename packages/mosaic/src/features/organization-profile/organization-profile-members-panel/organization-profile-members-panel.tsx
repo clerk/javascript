@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { useInvitationsTableController } from './invitations-table-tab.controller';
 import { useInvitationsTableModel } from './invitations-table-tab.model';
 import { useMembersTableController, useMembersTableSearchController } from './members-table-tab.controller';
@@ -7,12 +5,25 @@ import { useMembersTableModel } from './members-table-tab.model';
 import type { MembersRolesState } from './members-table-tab.types';
 import { useInviteMembersController } from './organization-profile-invite-members.controller';
 import { useMembersPanelAccessModel, useMembersPanelRolesModel } from './organization-profile-members-panel.model';
+import type { OrganizationProfileMembersPanelProps } from './organization-profile-members-panel.types';
 import type { OrganizationProfileMembersPanelViewProps } from './organization-profile-members-panel.view';
 import { OrganizationProfileMembersPanelView } from './organization-profile-members-panel.view';
 import { useRequestsTableController } from './requests-table-tab.controller';
 import { useRequestsTableModel } from './requests-table-tab.model';
 
-export function OrganizationProfileMembersPanel({ fallback }: { fallback?: ReactNode }) {
+/**
+ * The Members page of `<OrganizationProfile />` on its own: the active Organization's members, invitations and
+ * Membership Requests, with ways to invite, change Roles and remove members. It reads the Organization and the
+ * user's Permissions from Clerk, so it takes no data, and shows only the tabs those Permissions allow. It renders
+ * `fallback` until Clerk loads, and nothing at all when no Organization is active or the user can neither read
+ * members nor manage invitations.
+ *
+ * @example
+ * ```tsx
+ * <OrganizationProfileMembersPanel />
+ * ```
+ */
+export function OrganizationProfileMembersPanel({ fallback }: OrganizationProfileMembersPanelProps = {}) {
   const access = useMembersPanelAccessModel();
   if (access.status === 'loading') {
     return fallback ?? null;

@@ -40,6 +40,8 @@ export const DrawerAttrs = {
   noDrag: 'data-drawer-no-drag',
 } as const;
 
+let registered = false;
+
 /**
  * Registers the high-frequency vars as non-inheriting custom properties so the
  * browser can type/animate them cheaply. Safe to call repeatedly: it is a no-op
@@ -48,9 +50,10 @@ export const DrawerAttrs = {
  * and styling work regardless.
  */
 export function registerDrawerCssVars(): void {
-  if (typeof CSS === 'undefined' || !('registerProperty' in CSS)) {
+  if (registered || typeof CSS === 'undefined' || !('registerProperty' in CSS)) {
     return;
   }
+  registered = true;
   const defs = [
     [DrawerCssVars.swipeY, '<length>', '0px'],
     [DrawerCssVars.snapOffset, '<length>', '0px'],

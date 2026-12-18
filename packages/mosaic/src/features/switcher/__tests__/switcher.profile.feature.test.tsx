@@ -21,7 +21,7 @@ import { useVirtualEntries, useVirtualWrite } from '../../../routing/owner-regis
 import { OrganizationProfile } from '../../organization-profile/organization-profile';
 import { OrganizationSwitcher } from '../../organization-switcher/organization-switcher';
 import { Profile } from '../../profile/profile';
-import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
 import { UserButton } from '../../user-button/user-button';
 import { Switcher } from '../switcher';
 

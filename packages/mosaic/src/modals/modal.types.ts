@@ -1,7 +1,7 @@
 import type { ComponentType, Context, ReactNode } from 'react';
 
 import type { DialogVariant } from '../components/dialog/dialog';
-import type { PortalContainer } from '../primitives/portal';
+import type { PortalContextValue } from '../primitives/portal/portal';
 import type { SegmentParts } from '../routing/location';
 import type { ModalRoutingMode } from '../routing/router-adapter';
 import type { ModalContentLoader } from './modal-content-loader';
@@ -39,7 +39,7 @@ export interface ModalSurface<Options> extends ModalSurfaceConfig<Options>, Moda
 }
 
 export interface ModalHandle<Options> {
-  open: (options?: Options, container?: PortalContainer) => void;
+  open: (options?: Options, portal?: PortalContextValue) => void;
   close: () => void;
   preload: () => void;
 }

@@ -1,6 +1,7 @@
 import type { HeadingProps } from '@clerk/mosaic/components/heading';
-import { Heading, HeadingLevelProvider, useHeadingLevel } from '@clerk/mosaic/components/heading';
+import { Heading, HeadingLevelContext, HeadingLevelProvider } from '@clerk/mosaic/components/heading';
 import type { ReactNode } from 'react';
+import { useContext } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -129,7 +130,7 @@ export function Colors(props: Record<string, unknown>) {
 }
 
 function LevelHeading({ children }: { children: ReactNode }) {
-  const level = useHeadingLevel();
+  const level = useContext(HeadingLevelContext);
   return (
     <Heading level={level}>
       {children} (h{level})

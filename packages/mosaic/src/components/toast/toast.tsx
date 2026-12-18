@@ -8,6 +8,8 @@ import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import type { ToastObject } from '../../primitives/toast';
 import { Toast as Primitive } from '../../primitives/toast';
 import { mergeStyleProps, themeProps } from '../../props';
+import { focusOutline } from '../../styles/focus-outline.styles';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { tooltipSurface } from '../../styles/tooltip-surface.styles';
 import { Icon } from '../icon';
@@ -59,13 +61,19 @@ function StackedToast(props: { toast: ToastObject; zIndex: number }) {
   return (
     <Primitive.Root
       toast={toast}
-      {...mergeStyleProps(themeProps('toast-root'), stylex.props(reset.base, styles.root, styles.stackOrder(zIndex)))}
+      {...mergeStyleProps(
+        themeProps('toast-root'),
+        stylex.props(reset.base, styles.root, styles.stackOrder(zIndex), focusOutline.visible),
+      )}
     >
       <Primitive.Content {...mergeStyleProps(themeProps('toast-item'), stylex.props(reset.base, styles.item))}>
         {type ? (
           <span
             aria-hidden='true'
-            {...mergeStyleProps(themeProps('toast-icon', { type }), stylex.props(styles.icon, iconColors[type]))}
+            {...mergeStyleProps(
+              themeProps('toast-icon', { type }),
+              stylex.props(styles.icon, iconAlign.text, iconColors[type]),
+            )}
           >
             <ToastIndicator
               type={type}
@@ -98,7 +106,7 @@ function AnchoredToast(props: { toast: ToastObject }) {
         toast={toast}
         {...mergeStyleProps(
           themeProps('toast-anchored-root'),
-          stylex.props(reset.base, tooltipSurface.base, styles.anchoredRoot),
+          stylex.props(reset.base, tooltipSurface.base, styles.anchoredRoot, focusOutline.visible),
         )}
       >
         <Primitive.Title {...mergeStyleProps(themeProps('toast-label'), stylex.props(reset.base))} />

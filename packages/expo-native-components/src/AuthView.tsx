@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { NativeSyntheticEvent } from 'react-native';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import type { AuthViewProps } from './AuthView.types';
 import NativeClerkAuthView from './specs/NativeClerkAuthView';
@@ -45,7 +45,9 @@ export function AuthView({
   mode = 'signInOrUp',
   isDismissible = true,
   preferredEmailStrategy,
+  unsafeMetadata,
   logoMaxHeight,
+  enableRestoreCredentials = false,
   onDismiss,
   onHostBack,
 }: AuthViewProps) {
@@ -76,7 +78,9 @@ export function AuthView({
       mode={mode}
       isDismissible={isDismissible}
       preferredEmailStrategy={preferredEmailStrategy}
+      unsafeMetadata={unsafeMetadata}
       logoMaxHeight={logoMaxHeight}
+      enableRestoreCredentials={Platform.OS === 'android' ? enableRestoreCredentials : undefined}
       hostBackButton={!!onHostBack}
       onAuthEvent={handleAuthEvent}
       onHostBack={onHostBack ? () => onHostBack() : undefined}

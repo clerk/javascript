@@ -6,8 +6,8 @@ import { EmptyState } from '../components/empty-state';
 import { ExclamationCircle } from '../icons/glyphs/exclamation-circle';
 import { useMessages } from '../localization';
 import { useActor } from '../machine/use-machine';
-import type { PortalContainer } from '../primitives/portal';
 import { PortalProvider } from '../primitives/portal';
+import type { PortalContextValue } from '../primitives/portal/portal';
 import { useOwnerRegistry } from '../routing/owner-registry';
 import { useRoutingConfig } from '../routing/router-adapter';
 import {
@@ -17,6 +17,7 @@ import {
   useMosaicLocationWriter,
 } from '../routing/use-mosaic-location';
 import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
+import { ModalCloseGuardContext } from './use-modal-close-guard';
 
 // The open modals in the order they opened. Modals are hosted side by side rather than inside
 // one another, so the dialogs cannot tell through the floating tree that one is on top of
@@ -77,9 +78,9 @@ export function ModalSurfaceHost<Options>({
   const modal = React.useMemo<ModalHandle<Options>>(() => {
     const preload = () => surface.loader.send({ type: 'LOAD' });
     return {
-      open: (options, container) => {
+      open: (options, portal) => {
         preload();
-        setRequest({ options, container });
+        setRequest({ options, portal });
         writer.write(surface.initialParts?.(options) ?? []);
       },
       close: () => {
@@ -123,7 +124,7 @@ function ModalSurfaceRoute<Options>({
     wasOpen: false,
     openedOn: undefined,
     taken: undefined,
-    content: { key: 0, options: undefined, container: undefined },
+    content: { key: 0, options: undefined, portal: undefined },
   });
 
   // The modal open state is derived from the routing state, so there is no state to sync and
@@ -163,7 +164,7 @@ function ModalSurfaceRoute<Options>({
       wasOpen: true,
       openedOn: page,
       taken: pending ?? previous.taken,
-      content: { key: previous.content.key + 1, options: pending?.options, container: pending?.container },
+      content: { key: previous.content.key + 1, options: pending?.options, portal: pending?.portal },
     }));
   } else if (!isOpen && state.wasOpen) {
     // Runs once as we are closing, only records wasOpen: false, we can't clear the
@@ -211,25 +212,28 @@ function ModalSlot<Options>({
   const [loaded] = useActor(surface.loader);
   const { Content } = loaded.context;
   const failed = loaded.value === 'failed';
+  const [canClose, setCanClose] = React.useState(true);
 
   const dialog = (
     <Dialog.Root
       open={open && (Content !== undefined || failed)}
       onOpenChange={open => {
-        if (!open && dismissible) {
+        if (!open && dismissible && canClose) {
           close();
         }
       }}
     >
       <Dialog.Popup variant={surface.variant}>
         {Content ? (
-          <Content
-            key={content.key}
-            options={content.options}
-            close={close}
-            path={base}
-            routing={routing}
-          />
+          <ModalCloseGuardContext.Provider value={setCanClose}>
+            <Content
+              key={content.key}
+              options={content.options}
+              close={close}
+              path={base}
+              routing={routing}
+            />
+          </ModalCloseGuardContext.Provider>
         ) : failed ? (
           <LoadFailed />
         ) : null}
@@ -237,10 +241,15 @@ function ModalSlot<Options>({
     </Dialog.Root>
   );
 
-  return content.container === undefined ? (
+  return content.portal?.container === undefined ? (
     dialog
   ) : (
-    <PortalProvider container={content.container}>{dialog}</PortalProvider>
+    <PortalProvider
+      container={content.portal.container}
+      strategy={content.portal.strategy}
+    >
+      {dialog}
+    </PortalProvider>
   );
 }
 
@@ -259,13 +268,13 @@ function LoadFailed() {
 // surface can tell a request it has already taken up from a new one.
 interface ModalRequest<Options> {
   options: Options | undefined;
-  container: PortalContainer | undefined;
+  portal: PortalContextValue | undefined;
 }
 
 interface ModalContent<Options> {
   key: number;
   options: Options | undefined;
-  container: PortalContainer | undefined;
+  portal: PortalContextValue | undefined;
 }
 
 interface ModalState<Options> {

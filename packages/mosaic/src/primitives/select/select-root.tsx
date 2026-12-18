@@ -21,11 +21,22 @@ import {
   useRole,
   useTypeahead,
 } from '@floating-ui/react';
-import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
+import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import { alignSelectedItem } from './align-selected-item';
 import {
@@ -72,6 +83,8 @@ export interface SelectMultipleProps<Value = string> extends SelectBaseProps<Val
   value?: Value[];
   defaultValue?: Value[];
   onValueChange?: (value: Value[]) => void;
+  /** How many values can be selected. Once reached, the unselected items are disabled. */
+  maxSelected?: number;
 }
 
 export type SelectProps<Value = string> = SelectSingleProps<Value> | SelectMultipleProps<Value>;
@@ -81,6 +94,10 @@ function toValues(value: unknown): unknown[] | undefined {
     return undefined;
   }
   return value === null ? [] : [value];
+}
+
+function exceedsMax(props: SelectProps<unknown>, count: number): boolean {
+  return props.multiple === true && props.maxSelected !== undefined && count > props.maxSelected;
 }
 
 function SelectInner(props: SelectProps<unknown>) {
@@ -116,8 +133,14 @@ function SelectInner(props: SelectProps<unknown>) {
     () => [...options].flatMap(([value, disabled]) => (disabled ? [] : [value])),
     [options],
   );
+  const maxReached = exceedsMax(props, selectedValues.length + 1);
+  const toggleAllNext = useMemo(() => toggleAllValues(selectedValues, enabledValues), [selectedValues, enabledValues]);
+  const toggleAllDisabled =
+    enabledValues.length === 0 ||
+    (toggleAllNext.length > selectedValues.length && exceedsMax(props, toggleAllNext.length));
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
+  const isUnmountedIndex = useCallback((index: number) => elementsRef.current[index] == null, []);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -162,6 +185,7 @@ function SelectInner(props: SelectProps<unknown>) {
     update,
   } = useFloating({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: handleOpenChange,
     placement: placementProp,
@@ -261,13 +285,12 @@ function SelectInner(props: SelectProps<unknown>) {
   );
 
   const toggleAll = useCallback(() => {
-    if (!multiple || enabledValues.length === 0) {
+    if (!multiple || toggleAllDisabled) {
       return;
     }
-    const next = toggleAllValues(selectedValues, enabledValues);
-    commitMultiple(next);
-    cacheLabels(next);
-  }, [multiple, selectedValues, enabledValues, commitMultiple, cacheLabels]);
+    commitMultiple(toggleAllNext);
+    cacheLabels(toggleAllNext);
+  }, [multiple, toggleAllDisabled, toggleAllNext, commitMultiple, cacheLabels]);
 
   const registerItem = useCallback((value: unknown, disabled: boolean) => {
     setOptions(prev => new Map(prev).set(value, disabled));
@@ -318,6 +341,7 @@ function SelectInner(props: SelectProps<unknown>) {
     activeIndex,
     selectedIndex,
     onNavigate: setActiveIndex,
+    disabledIndices: isUnmountedIndex,
     loop: true,
   });
   const typeahead = useTypeahead(floatingContext, {
@@ -365,6 +389,7 @@ function SelectInner(props: SelectProps<unknown>) {
       handleSelect,
       enabledValues,
       toggleAll,
+      toggleAllDisabled,
       mounted,
       transitionProps,
     }),
@@ -390,6 +415,7 @@ function SelectInner(props: SelectProps<unknown>) {
       handleSelect,
       enabledValues,
       toggleAll,
+      toggleAllDisabled,
       mounted,
       transitionProps,
     ],
@@ -409,17 +435,21 @@ function SelectInner(props: SelectProps<unknown>) {
   );
 
   const highlightContextValue = useMemo<SelectHighlightContextValue>(
-    () => ({ activeIndex, selectedValues }),
-    [activeIndex, selectedValues],
+    () => ({ activeIndex, selectedValues, maxReached }),
+    [activeIndex, selectedValues, maxReached],
   );
 
   return (
     <FloatingNode id={nodeId}>
-      <SelectContext.Provider value={contextValue}>
-        <SelectItemsContext.Provider value={itemsContextValue}>
-          <SelectHighlightContext.Provider value={highlightContextValue}>{children}</SelectHighlightContext.Provider>
-        </SelectItemsContext.Provider>
-      </SelectContext.Provider>
+      <Provider
+        values={[
+          [SelectContext, contextValue],
+          [SelectItemsContext, itemsContextValue],
+          [SelectHighlightContext, highlightContextValue],
+        ]}
+      >
+        {children}
+      </Provider>
     </FloatingNode>
   );
 }

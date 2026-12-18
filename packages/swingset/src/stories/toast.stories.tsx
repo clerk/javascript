@@ -83,3 +83,22 @@ export function Anchored() {
     </div>
   );
 }
+
+export function Wrapping() {
+  const manager = useToastManager();
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', paddingBlock: '3rem' }}>
+      <Button
+        variant='outline'
+        onClick={() =>
+          manager.add({
+            label: 'Invitations sent to jane@example.com, john@example.com and 12 other members of your organization',
+            type: 'success',
+          })
+        }
+      >
+        Long label
+      </Button>
+    </div>
+  );
+}

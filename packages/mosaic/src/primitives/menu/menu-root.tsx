@@ -36,10 +36,11 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
-import { useDirection } from '../direction-provider';
+import { DirectionContext } from '../direction-provider';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
 import { cssVars } from '../utils/css-vars';
 import { isHoverOpen } from '../utils/interaction-modality';
 import { resolveSideOffset, type SideOffset } from '../utils/side-offset';
@@ -83,13 +84,14 @@ function MenuInner(props: MenuProps) {
   // has a parent node id too, and treating that as nesting makes it hover-open, side-placed, and
   // unclickable by mouse.
   const isNested = parentId != null && parentContext != null;
-  const direction = useDirection();
+  const direction = useContext(DirectionContext);
 
   const [open, setOpen] = useControllableState(props.open, props.defaultOpen ?? false, props.onOpenChange);
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
+  const isUnmountedIndex = useCallback((index: number) => elementsRef.current[index] == null, []);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const pressPointerTypeRef = useRef<string | null>(null);
@@ -106,6 +108,7 @@ function MenuInner(props: MenuProps) {
     placement,
   } = useFloating<HTMLButtonElement>({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: resolvedPlacement,
@@ -195,6 +198,7 @@ function MenuInner(props: MenuProps) {
     nested: isNested,
     rtl: direction === 'rtl',
     onNavigate: setActiveIndex,
+    disabledIndices: isUnmountedIndex,
   });
   const typeahead = useTypeahead(floatingContext, {
     listRef: labelsRef,

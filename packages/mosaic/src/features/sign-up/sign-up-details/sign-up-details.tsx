@@ -48,7 +48,6 @@ export function SignUpDetailsStep({
   const { fields, legalConsent } = step;
   const heading = signUpDetailsHeading(step, m);
   const [first] = signUpFieldNames(fields);
-  const onlyLegalConsent = Boolean(legalConsent) && !first;
   const hasFields = Boolean(first) || Boolean(legalConsent);
   const hasForm = hasFields || step.purpose === 'continue';
   const isEmpty = !hasFields && socialProviders.length === 0 && step.purpose === 'continue';
@@ -71,7 +70,7 @@ export function SignUpDetailsStep({
           {...inertProps(isChallengeShown)}
         >
           <SignUpProviders
-            providers={onlyLegalConsent ? [] : socialProviders}
+            providers={socialProviders}
             showDivider={hasFields}
             pendingProviderId={pendingProviderId}
             isDisabled={isDisabled}
@@ -391,6 +390,9 @@ function PhoneField({ form, required, disabled, autoFocus, inputRef, switchRef, 
   );
 }
 
+// The password field with its strength hint is also written out in sign-in's and task-reset-password's new password
+// forms and in the user profile's password dialog. AGENTS.md (Reuse before you write) asks for one shared answer, and
+// the field has no shared home yet.
 function PasswordField({
   form,
   required,

@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 
 import { useConfirmController } from '../../../blocks/confirm';
-import { usePanelTitle } from '../../../components/panel/panel';
+import { PanelContext } from '../../../components/panel/panel';
 import { useListRemovalFocus } from '../../../hooks/use-list-removal-focus';
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { useMessages } from '../../../localization';
@@ -59,14 +59,15 @@ export function useUserProfileWeb3WalletsController({
   const [owner, setOwner] = useState<WalletAction>();
   const sectionRef = useRef<HTMLDivElement>(null);
   const createdFocus = useRef<{ providerId: string; target: Web3ConnectionTarget } | undefined>(undefined);
-  const panelTitle = usePanelTitle();
+  const panel = useContext(PanelContext);
   const removalFocus = useListRemovalFocus({
     ids: wallets.map(wallet => wallet.id),
     onRemove: remove,
     fallback: () =>
       sectionRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])') ??
       sectionRef.current ??
-      panelTitle(),
+      panel?.titleRef.current ??
+      null,
   });
   const removeWallet = useConfirmController<UserProfileWeb3Wallet>({
     onConfirm: wallet => removalFocus.remove(wallet.id),

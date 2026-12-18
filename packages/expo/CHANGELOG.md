@@ -1,5 +1,66 @@
 # Change Log
 
+## 4.18.10
+
+### Patch Changes
+
+- Updated dependencies [[`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea), [`44a0297`](https://github.com/clerk/javascript/commit/44a02973cdd1e87456ef6b5d263cca07e5f2b24d)]:
+  - @clerk/shared@4.55.0
+  - @clerk/clerk-js@6.50.6
+  - @clerk/react@6.22.3
+
+## 4.18.9
+
+### Patch Changes
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+  - @clerk/clerk-js@6.50.5
+  - @clerk/react@6.22.2
+
+## 4.18.8
+
+### Patch Changes
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+  - @clerk/react@6.22.1
+  - @clerk/clerk-js@6.50.4
+
+## 4.18.7
+
+### Patch Changes
+
+- Updated dependencies [[`f68b298`](https://github.com/clerk/javascript/commit/f68b298561935941ad507775f6077b6f5861df1d), [`fe91546`](https://github.com/clerk/javascript/commit/fe91546bb5dc2feba8dd00c3d324cc9cfb48c9ce), [`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/react@6.22.0
+  - @clerk/shared@4.53.2
+  - @clerk/clerk-js@6.50.3
+
+## 4.18.6
+
+### Patch Changes
+
+- Updated dependencies [[`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1), [`9bc641d`](https://github.com/clerk/javascript/commit/9bc641d8b698be16d573ec1608968596fe4d72c5)]:
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+  - @clerk/clerk-js@6.50.2
+
+## 4.18.5
+
+## 4.18.4
+
+### Patch Changes
+
+- Fix two startup issues with native components. When the app launches in the background before the keychain can be read, the JS SDK now waits for the app to open instead of starting from a stale cached token. When the JS SDK sees a native sign-out that never reached Clerk, it now clears its cached token, so the next launch doesn't sign the user back in. ([#11159](https://github.com/clerk/javascript/pull/11159)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 4.18.3
+
+### Patch Changes
+
+- Fix the JS SDK staying signed out while native components are signed in after a slow app start. When the native SDK takes longer than usual to start, the JS SDK now switches to the native SDK's client and session once it is ready, so native sign-in no longer fails with `session_exists`. ([#11138](https://github.com/clerk/javascript/pull/11138)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 4.18.2
+
 ## 4.18.1
 
 ### Patch Changes

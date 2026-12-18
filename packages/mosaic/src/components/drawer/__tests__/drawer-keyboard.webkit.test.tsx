@@ -63,6 +63,31 @@ describe('drawer with the on-screen keyboard in WebKit', () => {
     expect(field.getBoundingClientRect().top).toBeGreaterThanOrEqual(band().top);
   });
 
+  it.each([
+    [320, 568, 280],
+    [375, 667, KEYBOARD],
+    [390, 844, 336],
+    [844, 390, 190],
+  ])('keeps the field visible as the keyboard rises at %i × %i', async (width, height, keyboardHeight) => {
+    await page.viewport(width, height);
+    viewport.width = width;
+    viewport.height = height;
+    render(<Sheet spacer={500} />);
+    await settle();
+    const field = screen.getByRole('textbox', { name: 'New' });
+    field.focus({ preventScroll: true });
+
+    for (let step = 0; step <= 6; step++) {
+      viewport.height = height - 84 - ((keyboardHeight - 84) * step) / 6;
+      viewport.dispatchEvent(new Event('resize'));
+      viewport.dispatchEvent(new Event('scroll'));
+      await new Promise(requestAnimationFrame);
+      const rect = field.getBoundingClientRect();
+      expect(rect.bottom).toBeLessThanOrEqual(band().bottom);
+      expect(rect.top).toBeGreaterThanOrEqual(band().top);
+    }
+  });
+
   it('lifts a field above the keyboard while the sheet rests at a lower snap point', async () => {
     render(
       <Sheet

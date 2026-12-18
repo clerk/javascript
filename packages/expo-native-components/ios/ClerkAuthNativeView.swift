@@ -6,6 +6,7 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
   private var currentDismissible: Bool = true
   private var currentLogoMaxHeight: CGFloat?
   let strategyState = ClerkInlineAuthStrategyState()
+  let metadataState = ClerkInlineAuthMetadataState()
   private let logoState = ClerkInlineAuthLogoState()
   private var logoBoundsObservation: NSKeyValueObservation?
   private var currentHostBackButton: Bool = false
@@ -30,6 +31,10 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
 
   func setPreferredEmailStrategy(_ preferredEmailStrategy: String?) {
     strategyState.setPreferredEmailStrategy(preferredEmailStrategy)
+  }
+
+  func setUnsafeMetadata(_ unsafeMetadata: [String: Any]?) {
+    metadataState.setUnsafeMetadata(unsafeMetadata)
   }
 
   func setLogoMaxHeight(_ logoMaxHeight: CGFloat?) {
@@ -123,6 +128,7 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
       mode: currentMode,
       dismissible: currentDismissible,
       strategyState: strategyState,
+      metadataState: metadataState,
       logoState: logoState,
       logoMaxHeight: currentLogoMaxHeight,
       hostBackAction: hostBackAction,
@@ -152,6 +158,10 @@ public class ClerkAuthViewModule: Module {
 
       Prop("preferredEmailStrategy") { (view: ClerkAuthNativeView, preferredEmailStrategy: String?) in
         view.setPreferredEmailStrategy(preferredEmailStrategy)
+      }
+
+      Prop("unsafeMetadata") { (view: ClerkAuthNativeView, unsafeMetadata: [String: Any]?) in
+        view.setUnsafeMetadata(unsafeMetadata)
       }
 
       Prop("logoMaxHeight") { (view: ClerkAuthNativeView, logoMaxHeight: CGFloat?) in

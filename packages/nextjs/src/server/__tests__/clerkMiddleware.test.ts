@@ -1598,6 +1598,53 @@ describe('Poppy middleware', () => {
     expect(authenticateRequestMock).not.toHaveBeenCalled();
   });
 
+  const mcp = { type: 'mcp', url: 'https://company.example/mcp', description: 'Manage users.' } as const;
+  const openapi = { type: 'openapi', url: 'https://company.example/openapi.json', description: 'Read users.' } as const;
+
+  it('keeps discovery APIs out of the request data header on ordinary requests', async () => {
+    const middleware = clerkMiddleware({ poppy: { apis: [mcp] }, signInUrl: '/sign-in' });
+    const response = await middleware(mockRequest({ url: 'https://company.example/' }), {} as NextFetchEvent);
+    const requestData = response?.headers.get('x-middleware-request-x-clerk-request-data');
+    assert.ok(requestData);
+    expect(decryptClerkRequestData(requestData)).toEqual({ poppy: true, signInUrl: '/sign-in' });
+  });
+
+  it('adds configured APIs to the Poppy discovery document', async () => {
+    const getPoppyJson = vi.fn().mockResolvedValue(metadata);
+    vi.mocked(clerkClient).mockResolvedValue(Object.assign(await clerkClient(), { artifacts: { getPoppyJson } }));
+    const handler = vi.fn();
+    const middleware = clerkMiddleware(handler, { poppy: { apis: [mcp, openapi] } });
+    const response = await middleware(
+      mockRequest({ url: 'https://company.example/.well-known/poppy.json' }),
+      {} as NextFetchEvent,
+    );
+    assert(response instanceof Response);
+    expect(await response.json()).toEqual({ ...metadata, apis: [mcp, openapi] });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(handler).not.toHaveBeenCalled();
+    expect(authenticateRequestMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: 'omits apis when unspecified', poppy: {}, expected: metadata },
+    { name: 'omits apis when empty', poppy: { apis: [] }, expected: metadata },
+    {
+      name: 'keeps the last configured entry for each exact URL',
+      poppy: { apis: [{ ...mcp, description: 'Old description.' }, { ...mcp, url: mcp.url + '/' }, mcp] },
+      expected: { ...metadata, apis: [mcp, { ...mcp, url: mcp.url + '/' }] },
+    },
+  ])('$name', async ({ poppy, expected }) => {
+    const getPoppyJson = vi.fn().mockResolvedValue(metadata);
+    vi.mocked(clerkClient).mockResolvedValue(Object.assign(await clerkClient(), { artifacts: { getPoppyJson } }));
+    const middleware = clerkMiddleware({ poppy });
+    const response = await middleware(
+      mockRequest({ url: 'https://company.example/.well-known/poppy.json' }),
+      {} as NextFetchEvent,
+    );
+    assert(response instanceof Response);
+    expect(await response.json()).toEqual(expected);
+  });
+
   it.each([
     { label: 'missing', organization: {} },
     { label: 'blank', organization: { name: ' \t' } },

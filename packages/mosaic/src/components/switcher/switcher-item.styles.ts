@@ -21,6 +21,7 @@ export const styles = stylex.create({
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
     position: 'relative',
     textAlign: 'start',
+    textDecorationLine: 'none',
     zIndex: { default: null, ':focus-visible': 1 },
     height: space['8'],
     width: '100%',
@@ -37,7 +38,7 @@ export const styles = stylex.create({
       default: 'transparent',
       ':active:not(:disabled, [aria-disabled="true"])': colorVars['--cl-color-neutral-alpha-200'],
       '@media (hover: hover)': {
-        ':hover:not(:disabled, [aria-disabled="true"])': colorVars['--cl-color-neutral-alpha-100'],
+        ':hover:not(:disabled, [aria-disabled="true"]):not(:active)': colorVars['--cl-color-neutral-alpha-100'],
       },
     },
     cursor: {

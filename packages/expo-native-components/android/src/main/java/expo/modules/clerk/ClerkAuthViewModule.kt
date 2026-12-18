@@ -34,6 +34,7 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.viewevent.EventDispatcher
+import kotlinx.serialization.json.JsonNull
 
 private const val TAG = "ClerkAuthViewModule"
 
@@ -46,12 +47,14 @@ private fun debugLog(tag: String, message: String) {
 class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkComposeNativeViewHost(context, appContext) {
   var isDismissible: Boolean by mutableStateOf(true)
   var preferredEmailStrategy: String? by mutableStateOf(null)
+  var unsafeMetadata: Map<String, Any>? by mutableStateOf(null)
   var logoMaxHeight: Float? by mutableStateOf(null)
   var mode: String? by mutableStateOf(null)
   private var logoViewState by mutableStateOf<View?>(null)
   val logoView: View?
     get() = logoViewState
   var hostBackButton: Boolean by mutableStateOf(false)
+  var enableRestoreCredentials: Boolean by mutableStateOf(false)
 
   private var logoWidth by mutableIntStateOf(0)
   private var logoHeight by mutableIntStateOf(0)
@@ -127,7 +130,9 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
       },
       mode = authMode(mode),
       preferredEmailStrategy = emailStrategy(preferredEmailStrategy),
+      unsafeMetadata = unsafeMetadata,
       isDismissible = isDismissible,
+      enableRestoreCredentials = enableRestoreCredentials,
       onDismiss = ::sendDismissEvent,
       onAuthComplete = {
         sendDismissEvent()
@@ -239,12 +244,20 @@ class ClerkAuthViewModule : Module() {
         view.preferredEmailStrategy = preferredEmailStrategy
       }
 
+      Prop("unsafeMetadata") { view: ClerkAuthNativeView, unsafeMetadata: Map<String, Any?>? ->
+        view.unsafeMetadata = unsafeMetadata?.mapValues { (_, value) -> value ?: JsonNull }
+      }
+
       Prop("logoMaxHeight") { view: ClerkAuthNativeView, logoMaxHeight: Float? ->
         view.logoMaxHeight = logoMaxHeight
       }
 
       Prop("hostBackButton") { view: ClerkAuthNativeView, hostBackButton: Boolean ->
         view.hostBackButton = hostBackButton
+      }
+
+      Prop("enableRestoreCredentials") { view: ClerkAuthNativeView, enableRestoreCredentials: Boolean? ->
+        view.enableRestoreCredentials = enableRestoreCredentials ?: false
       }
 
       OnViewDidUpdateProps { view: ClerkAuthNativeView ->

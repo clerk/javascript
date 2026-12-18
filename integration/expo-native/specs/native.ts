@@ -23,6 +23,7 @@ interface Host {
 const CLOSE_TAKES_EFFECT_MS = 3_000;
 const PASSWORD_SCREEN_TIMEOUT_MS = 20_000;
 const SIGNED_IN_TIMEOUT_MS = 45_000;
+const SAVE_PASSWORD_SHEET_MS = 15_000;
 
 export function nativeAuth(screen: Screen, platform: string) {
   const ios = platform === 'ios';
@@ -36,18 +37,21 @@ export function nativeAuth(screen: Screen, platform: string) {
     passwordContinue: ios ? screen.getByTestId('clerk.auth.signIn.continue') : screen.getByText('Continue'),
     openEmailApp: ios ? screen.getByRole('button', { name: 'Open email app' }) : screen.getByText('Open email app'),
     codeScreen: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByText('Check your email'),
-    codeField: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByRole('textbox').last(),
+    codeField: screen.getByTestId('clerk.auth.signIn.code'),
   };
 }
 
-async function gone(locator: Locator, withinMs: number): Promise<boolean> {
+async function within(withinMs: number, done: () => Promise<boolean>): Promise<boolean> {
   const deadline = Date.now() + withinMs;
-  while ((await locator.count()) > 0) {
+  while (!(await done())) {
     if (Date.now() >= deadline) return false;
     await new Promise(resolve => setTimeout(resolve, 300));
   }
   return true;
 }
+
+const gone = (locator: Locator, withinMs: number): Promise<boolean> =>
+  within(withinMs, async () => (await locator.count()) === 0);
 
 export async function closeNativeAuth(screen: Screen, device: Device, platform: string): Promise<void> {
   if (platform !== 'ios') {
@@ -83,6 +87,13 @@ async function declineAndroidPasswordManager(screen: Screen, signedIn: Locator):
   }
 }
 
+// iOS shows its Save Password? sheet about four seconds after the password is submitted, over whatever is on screen.
+// When the home is faster, a wait for it returns first and the sheet then hides the app from every later read.
+async function declineIosSavePassword(screen: Screen): Promise<void> {
+  const notNow = screen.getByRole('button', { name: 'Not Now' });
+  if (await within(SAVE_PASSWORD_SHEET_MS, async () => (await notNow.count()) > 0)) await notNow.tap();
+}
+
 export async function signInWithPassword(
   host: Host,
   screen: Screen,
@@ -93,12 +104,18 @@ export async function signInWithPassword(
   const field = await reachPasswordScreen(host, screen, platform, user);
   await host.fill(field, user.password);
   await host.tap(nativeAuth(screen, platform).passwordContinue);
+  await declineSavePassword(host, screen, platform);
+}
+
+export async function declineSavePassword(host: Host, screen: Screen, platform: string): Promise<void> {
   if (platform === 'android') await declineAndroidPasswordManager(screen, host.app.signedIn);
+  else await declineIosSavePassword(screen);
 }
 
 export function homeLinks(screen: Screen) {
   return {
     signInPreferringEmailCode: screen.getByTestId('e2e.auth.signInPreferringEmailCode'),
+    signUpWithReferralCode: screen.getByTestId('e2e.auth.signUpWithReferralCode'),
     nativeAuth: screen.getByTestId('e2e.home.nativeAuth'),
     authLogo: screen.getByTestId('e2e.home.authLogo'),
     customSignIn: screen.getByTestId('e2e.home.customSignIn'),

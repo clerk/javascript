@@ -1,22 +1,18 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
+import { useMemo } from 'react';
 
+import { CardContext } from '../../components/card';
 import type { WaitlistReadyModel } from './waitlist.controller';
 import { useWaitlistController } from './waitlist.controller';
-import type { WaitlistModelOptions } from './waitlist.model';
 import { useWaitlistModel } from './waitlist.model';
+import type { WaitlistProps } from './waitlist.types';
 import { WaitlistView } from './waitlist.view';
 
-export interface WaitlistProps extends WaitlistModelOptions {
-  /** Rendered while Clerk loads. */
-  fallback?: ReactNode;
-}
-
 /**
- * A card that collects an email address and adds it to the application's waitlist, then thanks the
- * user. It reads the application from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers.
+ * A card where a visitor enters their email address to join your app's waitlist, then sees a
+ * thank-you message. It renders `fallback` until Clerk loads.
  *
  * An `email_address` query parameter fills in the field.
  *
@@ -35,14 +31,19 @@ export interface WaitlistProps extends WaitlistModelOptions {
  * />
  * ```
  */
-export function Waitlist({ fallback, ...options }: WaitlistProps = {}): ReactElement {
+export function Waitlist({ fallback, elevation, ...options }: WaitlistProps = {}): ReactElement {
   const model = useWaitlistModel(options);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
   }
 
-  return <ReadyWaitlist model={model} />;
+  return (
+    <CardContext.Provider value={cardDefaults}>
+      <ReadyWaitlist model={model} />
+    </CardContext.Provider>
+  );
 }
 
 function ReadyWaitlist({ model }: { model: WaitlistReadyModel }) {

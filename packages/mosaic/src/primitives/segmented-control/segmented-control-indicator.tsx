@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, useRender } from '../utils';
-import { type SegmentedControlDirection, useSegmentedControlContext } from './segmented-control-context';
+import { useRequiredContext } from '../utils/context';
+import { SegmentedControlContext, type SegmentedControlDirection } from './segmented-control-context';
 
 export type SegmentedControlIndicatorProps = ComponentProps<'span'>;
 
 export const SegmentedControlIndicator = React.forwardRef<HTMLSpanElement, SegmentedControlIndicatorProps>(
   function SegmentedControlIndicator(props, ref) {
     const { render, ...otherProps } = props;
-    const { direction } = useSegmentedControlContext();
+    const { direction } = useRequiredContext(SegmentedControlContext, 'SegmentedControl.Root');
 
     return useRender({
       defaultTagName: 'span',

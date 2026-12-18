@@ -73,9 +73,11 @@ export type FilterField =
 
 export type FilterFieldType = FilterField['type'];
 
+const TEXT_OPERATORS: readonly FilterOperator[] = ['contains', 'doesNotContain', 'is', 'isNot', 'startsWith'];
+
 const OPERATORS: Record<FilterFieldType, readonly FilterOperator[]> = {
   option: ['is', 'isNot', 'isAnyOf', 'isNoneOf'],
-  text: ['contains', 'doesNotContain', 'is', 'isNot', 'startsWith'],
+  text: TEXT_OPERATORS,
   number: ['is', 'isNot', 'lessThan', 'greaterThan', 'between'],
   date: ['is', 'before', 'after', 'between'],
   boolean: ['is'],

@@ -32,6 +32,7 @@ export const feedbackStyles = stylex.create({
     alignItems: 'flex-start',
     display: 'flex',
     opacity: { default: 1, ':where([data-starting-style], [data-ending-style])': 0 },
+    overflowWrap: 'anywhere',
     // Leaves the flow while it exits so the message arriving behind it takes the row.
     position: { default: null, ':where([data-ending-style])': 'absolute' },
     textWrap: 'pretty',
@@ -47,10 +48,6 @@ export const feedbackStyles = stylex.create({
       ':where([data-ending-style])': easingVars['--cl-ease-exit'],
     },
     marginTop: GAP,
-  },
-  icon: {
-    flexShrink: 0,
-    height: '1lh',
   },
   error: {
     color: colorVars['--cl-color-negative'],

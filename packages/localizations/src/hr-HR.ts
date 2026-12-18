@@ -1862,6 +1862,8 @@ export const hrHR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1983,6 +1985,8 @@ export const hrHR: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2114,6 +2118,7 @@ export const hrHR: LocalizationResource = {
         infoText__unableToScan: 'Postavite novu metodu prijave u vašem autentifikatoru i unesite Ključ naveden ispod.',
         inputLabel__unableToScan1:
           'Provjerite jesu li omogućene vremenski temeljene ili jednokratne lozinke, zatim završite povezivanje vašeg računa.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Nastavi',
@@ -2481,6 +2486,7 @@ export const hrHR: LocalizationResource = {
           'Provjerite jesu li omogućene vremenski temeljene ili jednokratne lozinke, zatim završite povezivanje vašeg računa.',
         inputLabel__unableToScan2:
           'Alternativno, ako vaš autentifikator podržava TOTP URI-je, možete također kopirati cijeli URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verifikacijski kodovi iz ovog autentifikatora više neće biti potrebni prilikom prijave.',

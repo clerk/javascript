@@ -3,14 +3,15 @@
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { usePopoverContext } from './popover-context';
+import { useRequiredContext } from '../utils/context';
+import { PopoverContext } from './popover-context';
 
 export type PopoverDescriptionProps = Omit<ComponentProps<'p'>, 'id'>;
 
 export const PopoverDescription = React.forwardRef<HTMLParagraphElement, PopoverDescriptionProps>(
   function PopoverDescription(props, ref) {
     const { render, ...otherProps } = props;
-    const { descriptionId, setHasDescription } = usePopoverContext();
+    const { descriptionId, setHasDescription } = useRequiredContext(PopoverContext, 'Popover.Root');
 
     useEffect(() => {
       setHasDescription(true);

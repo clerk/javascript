@@ -15,6 +15,7 @@ import {
   createClerkRequest,
   createRedirect,
   getAuthObjectForAcceptedToken,
+  getPoppyResponse,
   isTokenTypeAccepted,
   makeAuthObjectSerializable,
   TokenType,
@@ -148,7 +149,9 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
 
   const baseNextMiddleware: NextMiddleware = withLogger('clerkMiddleware', logger => async (request, event) => {
     // Handles the case where `options` is a callback function to dynamically access `NextRequest`
-    const resolvedParams = typeof params === 'function' ? await params(request) : params;
+    const middlewareOptions = typeof params === 'function' ? await params(request) : params;
+    const { poppy } = middlewareOptions;
+    const resolvedParams = typeof poppy === 'object' ? { ...middlewareOptions, poppy: true } : middlewareOptions;
 
     const publishableKey = assertKey(resolvedParams.publishableKey || PUBLISHABLE_KEY, () =>
       errorThrower.throwMissingPublishableKeyError(),
@@ -206,34 +209,10 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
     return clerkMiddlewareRequestDataStorage.run(requestDataStore, async () => {
       const resolvedClerkClient = await clerkClient();
 
-      if (options.poppy) {
-        const poppyRequestUrl = createClerkRequest(request).clerkUrl;
-        if (
-          poppyRequestUrl.pathname === '/.well-known/poppy.json' ||
-          poppyRequestUrl.pathname === '/.well-known/oauth-protected-resource'
-        ) {
-          if (request.method !== 'GET') {
-            return new Response(null, { status: 405, headers: { Allow: 'GET' } });
-          }
-          const metadata = await resolvedClerkClient.artifacts.getPoppyJson();
-          const headers = { 'Cache-Control': 'no-store' };
-          if (poppyRequestUrl.pathname === '/.well-known/poppy.json') {
-            return Response.json(metadata, { headers });
-          }
-          const { organization, auth } = metadata as {
-            organization: { domain: string; name?: string };
-            auth: { issuer: string; scopes: Record<string, unknown> };
-          };
-          return Response.json(
-            {
-              resource: `https://${organization.domain}`,
-              resource_name: organization.name?.trim() ? organization.name : undefined,
-              authorization_servers: [auth.issuer],
-              scopes_supported: Object.keys(auth.scopes),
-              bearer_methods_supported: ['header'],
-            },
-            { headers },
-          );
+      if (poppy) {
+        const response = await getPoppyResponse(request, poppy, () => resolvedClerkClient.artifacts.getPoppyJson());
+        if (response) {
+          return response;
         }
       }
 

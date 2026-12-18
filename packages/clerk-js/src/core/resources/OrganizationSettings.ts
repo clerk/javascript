@@ -31,6 +31,7 @@ export class OrganizationSettings extends BaseResource implements OrganizationSe
   enabled: boolean = false;
   maxAllowedMemberships: number = 1;
   forceOrganizationSelection!: boolean;
+  __internal_accessAndOnboardingEnabled: boolean = false;
 
   public constructor(data: OrganizationSettingsJSON | OrganizationSettingsJSONSnapshot | null = null) {
     super();
@@ -69,6 +70,10 @@ export class OrganizationSettings extends BaseResource implements OrganizationSe
       data.force_organization_selection,
       this.forceOrganizationSelection,
     );
+    this.__internal_accessAndOnboardingEnabled = this.withDefault(
+      data.access_and_onboarding_enabled,
+      this.__internal_accessAndOnboardingEnabled,
+    );
 
     return this;
   }
@@ -85,6 +90,7 @@ export class OrganizationSettings extends BaseResource implements OrganizationSe
       },
       enabled: this.enabled,
       max_allowed_memberships: this.maxAllowedMemberships,
+      access_and_onboarding_enabled: this.__internal_accessAndOnboardingEnabled,
     } as unknown as OrganizationSettingsJSONSnapshot;
   }
 }

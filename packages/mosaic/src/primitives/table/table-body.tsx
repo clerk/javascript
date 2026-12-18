@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { type TableItem, TableItemContext, useTableContext } from './table-context';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, type TableItem, TableItemContext } from './table-context';
 
 export interface TableBodyProps<Item> extends Omit<ComponentProps<'tbody'>, 'children'> {
   /** The records to render, one row each. */
@@ -31,7 +32,7 @@ export const TableBody = React.forwardRef(TableBodyImpl) as TableBodyComponent;
 
 function TableBodyImpl<Item>(props: TableBodyProps<Item>, ref: React.ForwardedRef<HTMLTableSectionElement>) {
   const { render, items, itemToStringValue, itemToChildren, children, renderEmptyState, ...otherProps } = props;
-  const { expanded, syncBodyRows, columnCount, excludeFromNavigation } = useTableContext();
+  const { expanded, syncBodyRows, columnCount, excludeFromNavigation } = useRequiredContext(TableContext, 'Table.Root');
   const tree = itemToChildren !== undefined;
 
   const rows = React.useMemo(

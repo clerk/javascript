@@ -1,11 +1,10 @@
-import { Clerk } from '@clerk/clerk-js';
 import { __resetClerkQueryClientForTest } from '@clerk/shared/react';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from 'vitest';
 
+import { resetAuthSignals } from './src/__tests__/feature/auth-signals';
 import {
-  publishableKey,
   startWorker,
   takeUnhandledRequests,
   takeUnsettledHolds,
@@ -54,28 +53,6 @@ class IsolatedBroadcastChannel extends NativeBroadcastChannel {
     openChannels.delete(this);
     super.close();
   }
-}
-
-type Signal<T> = (value: T) => void;
-
-interface AuthSignals {
-  signInResourceSignal: Signal<{ resource: null }>;
-  signInErrorSignal: Signal<{ error: null }>;
-  signInFetchSignal: Signal<{ status: 'idle' }>;
-  signUpResourceSignal: Signal<{ resource: null }>;
-  signUpErrorSignal: Signal<{ error: null }>;
-  signUpFetchSignal: Signal<{ status: 'idle' }>;
-}
-
-const signals = new Clerk(publishableKey()).__internal_state as unknown as AuthSignals;
-
-function resetAuthSignals() {
-  signals.signInResourceSignal({ resource: null });
-  signals.signInErrorSignal({ error: null });
-  signals.signInFetchSignal({ status: 'idle' });
-  signals.signUpResourceSignal({ resource: null });
-  signals.signUpErrorSignal({ error: null });
-  signals.signUpFetchSignal({ status: 'idle' });
 }
 
 beforeAll(async () => {

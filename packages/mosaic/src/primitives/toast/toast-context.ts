@@ -1,5 +1,5 @@
 import type { FloatingContext, Placement } from '@floating-ui/react';
-import { createContext, type MutableRefObject, type RefObject, useContext } from 'react';
+import { createContext, type MutableRefObject, type RefObject } from 'react';
 
 import type { ExternalToastManager, ToastObject } from './toast-manager';
 
@@ -24,14 +24,6 @@ export interface ToastContextValue extends ExternalToastManager {
 
 export const ToastContext = createContext<ToastContextValue | null>(null);
 
-export function useToastContext(): ToastContextValue {
-  const ctx = useContext(ToastContext);
-  if (!ctx) {
-    throw new Error('Toast compound components must be used within <Toast.Provider>');
-  }
-  return ctx;
-}
-
 export interface ToastRootContextValue {
   toast: ToastObject;
   /** True for every toast stacked behind the frontmost one. */
@@ -45,14 +37,6 @@ export interface ToastRootContextValue {
 
 export const ToastRootContext = createContext<ToastRootContextValue | null>(null);
 
-export function useToastRootContext(): ToastRootContextValue {
-  const ctx = useContext(ToastRootContext);
-  if (!ctx) {
-    throw new Error('Toast parts must be used within <Toast.Root>');
-  }
-  return ctx;
-}
-
 export interface ToastPositionerContextValue {
   floatingContext: FloatingContext;
   placement: Placement;
@@ -60,11 +44,3 @@ export interface ToastPositionerContextValue {
 }
 
 export const ToastPositionerContext = createContext<ToastPositionerContextValue | null>(null);
-
-export function useToastPositionerContext(): ToastPositionerContextValue {
-  const ctx = useContext(ToastPositionerContext);
-  if (!ctx) {
-    throw new Error('Toast.Arrow must be used within <Toast.Positioner>');
-  }
-  return ctx;
-}

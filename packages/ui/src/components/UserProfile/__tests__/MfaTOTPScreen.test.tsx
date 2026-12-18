@@ -39,6 +39,7 @@ describe('MfaTOTPScreen', () => {
     );
 
     await findByText(/scan the following QR code/i);
+    expect(getByRole('img', { name: 'Authenticator setup QR code' })).toBeInTheDocument();
     expect(fixtures.clerk.user?.createTOTP).toHaveBeenCalledTimes(1);
 
     await act(async () => {

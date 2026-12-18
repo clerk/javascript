@@ -23,6 +23,7 @@ const LOGOS: Record<KnownOAuthClient, ReactElement> = {
     // eslint-disable-next-line eslint-compat/no-restricted-syntax -- a brand logo with fixed colors, which a currentColor glyph can't draw.
     <svg
       role='img'
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- The logo's accessible name is the untranslated product name.
       aria-label='Claude'
       viewBox='0 0 36 36'
     >
@@ -42,6 +43,7 @@ const LOGOS: Record<KnownOAuthClient, ReactElement> = {
     // eslint-disable-next-line eslint-compat/no-restricted-syntax -- a brand logo with fixed colors, which a currentColor glyph can't draw.
     <svg
       role='img'
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- The logo's accessible name is the untranslated product name.
       aria-label='ChatGPT'
       viewBox='0 0 36 36'
     >

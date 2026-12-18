@@ -8,12 +8,29 @@ import { useUserProfileEditUsernameController } from './user-profile-edit-userna
 import { UserProfileEditUsernameDialog } from './user-profile-edit-username.dialog';
 import { useUserProfilePictureController } from './user-profile-picture.controller';
 import { useUserProfileProfileSectionModel } from './user-profile-profile-section.model';
-import type { ReadyProfileSectionModel, UserProfileNameAttribute } from './user-profile-profile-section.types';
+import type {
+  ReadyProfileSectionModel,
+  UserProfileNameAttribute,
+  UserProfileProfileSectionProps,
+} from './user-profile-profile-section.types';
 import { UserProfileProfileSectionView } from './user-profile-profile-section.view';
 
-export function UserProfileProfileSection() {
+/**
+ * The user's profile image, name and username, with ways to change each one your app allows.
+ * It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk loads,
+ * and nothing at all when nobody is signed in.
+ *
+ * @example
+ * ```tsx
+ * <UserProfileProfileSection />
+ * ```
+ */
+export function UserProfileProfileSection({ fallback = null }: UserProfileProfileSectionProps = {}) {
   const model = useUserProfileProfileSectionModel();
 
+  if (model.status === 'loading') {
+    return fallback;
+  }
   if (model.status !== 'ready') {
     return null;
   }

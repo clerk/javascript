@@ -6,6 +6,7 @@ import { Card } from '../../components/card';
 import type { IconProps } from '../../components/icon';
 import { Icon, IconFrame } from '../../components/icon';
 import { Item } from '../../components/item';
+import { Separator } from '../../components/separator';
 import { Spinner } from '../../components/spinner';
 import { Text } from '../../components/text';
 import { ChevronRight } from '../../icons/glyphs/chevron-right';
@@ -22,15 +23,23 @@ interface VerificationMethod {
 
 export interface VerificationMethodPickerMessages {
   title: string;
-  description: string;
+  description?: string;
   backButton: string;
   helpText: string;
   helpButton: string;
 }
 
+interface VerificationMethodPickerLead {
+  label: string;
+  dividerLabel: string;
+  onClick: () => void;
+}
+
 interface VerificationMethodPickerProps {
   messages: VerificationMethodPickerMessages;
+  lead?: VerificationMethodPickerLead;
   methods: readonly VerificationMethod[];
+  globalErrorMessage?: string;
   pendingMethodId?: string;
   onSelect: (methodId: string) => void;
   onHelp: () => void;
@@ -40,33 +49,56 @@ interface VerificationMethodPickerProps {
 
 export function VerificationMethodPicker({
   messages,
+  lead,
   methods,
+  globalErrorMessage,
   pendingMethodId,
   onSelect,
   onHelp,
   onBack,
   focusRef,
 }: VerificationMethodPickerProps) {
-  const firstMethodRef = useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLDivElement>()]);
+  const firstRef = useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLElement>()]);
+  const isDisabled = Boolean(pendingMethodId);
 
   return (
     <>
       <Card.Header>
         <Card.Title>{messages.title}</Card.Title>
-        <Card.Description>{messages.description}</Card.Description>
+        {messages.description ? <Card.Description>{messages.description}</Card.Description> : null}
       </Card.Header>
+      <Card.Banner
+        role='alert'
+        color='negative'
+      >
+        {globalErrorMessage}
+      </Card.Banner>
       <Card.Content>
+        {lead ? (
+          <>
+            <Button
+              ref={firstRef}
+              type='button'
+              fullWidth
+              disabled={isDisabled}
+              onClick={lead.onClick}
+            >
+              {lead.label}
+            </Button>
+            {methods.length > 0 ? <Separator>{lead.dividerLabel}</Separator> : null}
+          </>
+        ) : null}
         <Item.Group>
           {methods.map((method, index) => {
             const isPending = pendingMethodId === method.id;
             return (
               <Item.Root
                 key={method.id}
-                ref={index === 0 ? firstMethodRef : undefined}
+                ref={index === 0 && !lead ? firstRef : undefined}
                 render={
                   <button
                     type='button'
-                    disabled={Boolean(pendingMethodId)}
+                    disabled={isDisabled}
                     onClick={() => onSelect(method.id)}
                   />
                 }
@@ -104,7 +136,7 @@ export function VerificationMethodPicker({
             type='button'
             color='neutral'
             variant='outline'
-            disabled={Boolean(pendingMethodId)}
+            disabled={isDisabled}
             onClick={onBack}
           >
             {messages.backButton}
@@ -119,7 +151,7 @@ export function VerificationMethodPicker({
             size='sm'
             color='neutral'
             variant='link'
-            disabled={Boolean(pendingMethodId)}
+            disabled={isDisabled}
             onClick={() => {
               if (!pendingMethodId) {
                 onHelp();

@@ -474,8 +474,8 @@ describe('Menu', () => {
 
     it('throws when an indicator or radio item is used outside its owner', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      expect(() => render(<Menu.CheckboxItemIndicator />)).toThrow('must be used within <Menu.CheckboxItem>');
-      expect(() => render(<Menu.RadioItemIndicator />)).toThrow('must be used within <Menu.RadioItem>');
+      expect(() => render(<Menu.CheckboxItemIndicator />)).toThrow('Must be rendered inside <Menu.CheckboxItem>.');
+      expect(() => render(<Menu.RadioItemIndicator />)).toThrow('Must be rendered inside <Menu.RadioItem>.');
       expect(() =>
         render(
           <Menu.Root defaultOpen>
@@ -492,7 +492,7 @@ describe('Menu', () => {
             </Menu.Positioner>
           </Menu.Root>,
         ),
-      ).toThrow('must be used within <Menu.RadioGroup>');
+      ).toThrow('Must be rendered inside <Menu.RadioGroup>.');
       vi.mocked(console.error).mockRestore();
     });
 
@@ -620,6 +620,69 @@ describe('Menu', () => {
       await user.click(screen.getByText('Delete'));
 
       expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('focuses a disabled item with the arrow keys without activating it', async () => {
+      const onClick = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Cut'>Cut</Menu.Item>
+              <Menu.Item
+                label='Copy'
+                disabled
+                onClick={onClick}
+              >
+                Copy
+              </Menu.Item>
+              <Menu.Item label='Paste'>Paste</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByText('Actions'));
+      await new Promise(r => requestAnimationFrame(r));
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+
+      const copy = screen.getByRole('menuitem', { name: 'Copy' });
+      expect(copy).toHaveFocus();
+      expect(copy).toHaveAttribute('data-active', '');
+
+      await user.keyboard('{Enter}');
+
+      expect(onClick).not.toHaveBeenCalled();
+      expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
+    });
+
+    it('skips a disabled item during typeahead', async () => {
+      const user = userEvent.setup();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Paste'>Paste</Menu.Item>
+              <Menu.Item
+                label='Cut'
+                disabled
+              >
+                Cut
+              </Menu.Item>
+              <Menu.Item label='Copy'>Copy</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByText('Actions'));
+      await new Promise(r => requestAnimationFrame(r));
+      await user.keyboard('c');
+
+      expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
     });
   });
 

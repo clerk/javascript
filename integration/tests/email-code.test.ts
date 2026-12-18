@@ -74,9 +74,6 @@ test.describe('sign up and sign in with email code @generic', () => {
           await reloadUser.deleteIfExists();
         }
       });
-
-      // TODO: remove
-      test.skip('sign in has been moved to sign in flow test suite, this will be removed', async () => {});
     });
   });
 });

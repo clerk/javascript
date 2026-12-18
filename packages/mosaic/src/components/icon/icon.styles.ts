@@ -20,9 +20,9 @@ export const styles = stylex.create({
 });
 
 export const sizes = stylex.create({
-  sm: { height: space['3.5'], width: space['3.5'] },
-  md: { height: space['4'], width: space['4'] },
-  lg: { height: space['5'], width: space['5'] },
+  sm: { '--_cl-icon-size': space['3.5'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
+  md: { '--_cl-icon-size': space['4'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
+  lg: { '--_cl-icon-size': space['5'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
   // Sized by the font around it, for an icon that sits in running text or a heading.
-  inherit: { height: '1em', width: '1em' },
+  inherit: { '--_cl-icon-size': '1em', height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
 });

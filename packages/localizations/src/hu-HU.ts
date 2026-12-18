@@ -1864,6 +1864,8 @@ export const huHU: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1985,6 +1987,8 @@ export const huHU: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2117,6 +2121,7 @@ export const huHU: LocalizationResource = {
           'Állíts be egy új bejelentkezési módot a hitelesítő alkalmazásodban, és írd be az alábbi kulcsot.',
         inputLabel__unableToScan1:
           'Bizonyosodj meg, hogy a Time-based vagy a One-time passwords be van kapcsolva, majd fejezd be a fiók összekötését.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Folytatás',
@@ -2481,6 +2486,7 @@ export const huHU: LocalizationResource = {
           'Bizonyosodj meg, hogy a Time-based vagy a One-time passwords be van kapcsolva, majd fejezd be a fiók összekötését a következő kulccsal:',
         inputLabel__unableToScan2:
           'Alternatívaként, ha az hitelesítő alkalmazásod támogatja a TOTP URI-kat, a teljes URI-t is be lehet másolni.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

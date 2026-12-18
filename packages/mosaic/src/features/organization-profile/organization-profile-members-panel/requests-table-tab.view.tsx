@@ -108,6 +108,10 @@ export function RequestsTableTabView({
           onChange={onPageChange}
           label={m.pagination}
           pageSizeLabel={m.pageSize}
+          rangeLabel={m.range}
+          pageSizeLabelCompact={m.pageSizeCompact}
+          firstPageLabel={m.firstPage}
+          lastPageLabel={m.lastPage}
           previousPageLabel={m.previousPage}
           nextPageLabel={m.nextPage}
         />

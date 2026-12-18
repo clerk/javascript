@@ -582,18 +582,32 @@ const List = React.forwardRef<HTMLDivElement, FilterListProps>(function MosaicFi
           return null;
         }
         return (
-          <FilterChipContext.Provider
+          <ChipScope
             key={condition.id}
-            value={{ condition, field }}
+            condition={condition}
+            field={field}
           >
             {children ? children(condition) : <Chip />}
-          </FilterChipContext.Provider>
+          </ChipScope>
         );
       }),
     },
   });
   return context.items.length === 0 ? null : element;
 });
+
+function ChipScope({
+  condition,
+  field,
+  children,
+}: {
+  condition: FilterCondition;
+  field: FilterField;
+  children: React.ReactNode;
+}) {
+  const value = React.useMemo(() => ({ condition, field }), [condition, field]);
+  return <FilterChipContext.Provider value={value}>{children}</FilterChipContext.Provider>;
+}
 
 export type FilterChipProps = MosaicComponentProps<'div'>;
 

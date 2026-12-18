@@ -1,8 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { holdRequests, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
+import { tick } from '../../../__tests__/async';
+import { holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiMembership,
@@ -11,6 +13,7 @@ import {
   fapiSignUp,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
+import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -426,7 +429,21 @@ describe('SignUp', () => {
       expect(passwordField()).toHaveValue('');
     });
 
-    it.todo('sends an email link instead of a code whenever the instance enables the email link');
+    it('clears a password typed again when the route moves to the code screen and back', async () => {
+      const { user } = await renderSignUpWithRouteProbe();
+      await submitStart(user);
+      await codeSent();
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+      await user.type(await screen.findByLabelText('Password', { selector: 'input' }), PASSWORD);
+
+      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).toHaveValue(EMAIL);
+      expect(passwordField()).toHaveValue('');
+    });
   });
 
   describe('filling in missing fields', () => {
@@ -608,7 +625,7 @@ describe('SignUp', () => {
   });
 
   describe('starting over', () => {
-    it('offers Start over when the sign-up needs a requirement the continue screen cannot ask for', async () => {
+    it('offers Start over when the sign-up needs a provider that cannot sign the user in', async () => {
       const { user } = await renderSignUp({
         environment: environment({
           user_settings: {
@@ -616,7 +633,7 @@ describe('SignUp', () => {
               oauth_google: {
                 enabled: true,
                 required: true,
-                authenticatable: true,
+                authenticatable: false,
                 strategy: 'oauth_google',
                 name: 'Google',
                 logo_url: null,
@@ -631,54 +648,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Fill in missing fields' })).toBeNull();
-    });
-
-    it('offers Start over on an instance that verifies email by link', async () => {
-      const { fapi, user } = await renderSignUp({
-        environment: environment({ attributes: { email_address: { required: true, verifications: ['email_link'] } } }),
-      });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'We couldn’t continue signing you up. Start over to try again.',
-      );
-      expect(fapi.signUp.preparations).toEqual([]);
-
-      await user.click(screen.getByRole('button', { name: 'Start over' }));
-
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-      expect(emailField()).toHaveValue('');
-    });
-
-    it('offers Start over on an instance that verifies email by code or link', async () => {
-      const { fapi, user } = await renderSignUp({
-        environment: environment({
-          attributes: { email_address: { required: true, verifications: ['email_code', 'email_link'] } },
-        }),
-      });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(fapi.signUp.preparations).toEqual([]);
-    });
-
-    it('offers Start over when the email belongs to an enterprise connection', async () => {
-      const { fapi, user } = await renderSignUp({ signUp: { enterpriseDomains: ['example.com'] } });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'We couldn’t continue signing you up. Start over to try again.',
-      );
-      expect(fapi.signUp.preparations).toEqual([]);
-
-      await user.click(screen.getByRole('button', { name: 'Start over' }));
-
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     });
   });
 
@@ -892,14 +861,26 @@ describe('SignUp', () => {
       expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
     });
 
-    it('leaves for the sign-in task route for a task it does not show', async () => {
-      const { user, navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'setup-mfa' }] } });
+    it.each(['setup-mfa', 'reset-password'] as const)(
+      'leaves for the sign-in %s task route, which then lands where the sign-up would have',
+      async key => {
+        const { user, navigate } = await renderSignUp(
+          { signUp: { sessionTasks: [{ key }] } },
+          { fallbackRedirectUrl: '/after-sign-up' },
+        );
 
-      await submitStart(user);
-      await enterCode(user);
+        await submitStart(user);
+        await enterCode(user);
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/setup-mfa')));
-    });
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`tasks/${key}`)));
+        const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
+        const [taskPath, taskQuery = ''] = taskUrl.hash.slice(1).split('?');
+        expect(taskPath).toBe(`/tasks/${key}`);
+        expect(new URLSearchParams(taskQuery).get('sign_in_force_redirect_url')).toBe(
+          `${window.location.origin}/after-sign-up`,
+        );
+      },
+    );
   });
 
   describe('arriving signed in', () => {
@@ -919,6 +900,24 @@ describe('SignUp', () => {
 
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(sawForm()).toBe(false);
+    });
+
+    it('leaves once when sign-up mounts in StrictMode', async () => {
+      serveFapi({
+        environment: environment({ auth_config: { single_session_mode: true } }),
+        client: fapiClient([signedInSession]),
+      });
+      const { navigate } = await renderWithClerk(
+        <StrictMode>
+          <SignUp />
+        </StrictMode>,
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+      await tick();
+
+      expect(navigate).toHaveBeenCalledTimes(1);
     });
 
     it('leaves without resuming an unfinished sign-up when a user is signed in, in single-session mode', async () => {
@@ -1039,6 +1038,59 @@ describe('SignUp', () => {
       expect(to).toContain('/sign-in');
       expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
     });
+
+    it('sends no redirect_url on the sign-in link when the page has none, as ui does', async () => {
+      visitWithQuery('/app');
+      const { user, navigate } = await renderSignUp();
+
+      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(to).toContain('/sign-in');
+      expect(decodeURIComponent(to)).not.toContain('redirect_url');
+    });
+
+    it('leaves for forceRedirectUrl over the redirect_url in the query and the app-wide fallback', async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard');
+      const { user, navigate } = await renderSignUp(
+        {},
+        { forceRedirectUrl: '/onboarding' },
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+
+      await submitStart(user);
+      await enterCode(user);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/onboarding')));
+      expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/dashboard'));
+      expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
+    });
+
+    it('leaves for fallbackRedirectUrl over the app-wide fallback when the query has no redirect_url', async () => {
+      const { user, navigate } = await renderSignUp(
+        {},
+        { fallbackRedirectUrl: '/getting-started' },
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+
+      await submitStart(user);
+      await enterCode(user);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/getting-started')));
+      expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
+    });
+
+    it("sends the sign-in link to signInUrl over the app-wide sign-in URL, keeping the page's query", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
+      const { user, navigate } = await renderSignUp({}, { signInUrl: '/login' }, { signInUrl: '/sign-in' });
+
+      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(new URL(to, window.location.origin).pathname).toBe('/login');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
+    });
   });
 
   describe('when sign-ups are closed', () => {
@@ -1068,8 +1120,8 @@ describe('SignUp', () => {
       await waitFor(() => expect(navigations).toEqual(['mailto:help@acme.test']));
     });
 
-    it('shows the waitlist notice in waitlist mode and goes to the waitlist with the redirect_url kept', async () => {
-      visitWithQuery('?redirect_url=%2Fdashboard');
+    it("shows the waitlist notice in waitlist mode and goes to the waitlist with the page's query kept", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
       const { user, navigate } = await renderSignUp(
         {
           environment: environment({
@@ -1095,7 +1147,36 @@ describe('SignUp', () => {
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(to).toContain('/waitlist');
-      expect(decodeURIComponent(to)).toContain('redirect_url=/dashboard');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
+    });
+
+    it("goes to the waitlistUrl it was given over the app option, keeping the page's query", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
+      const { user, navigate } = await renderSignUp(
+        {
+          environment: environment({
+            user_settings: {
+              sign_up: {
+                allowlist_only: false,
+                progressive: true,
+                captcha_enabled: false,
+                mode: 'waitlist',
+                legal_consent_enabled: false,
+              },
+            },
+          }),
+        },
+        { waitlistUrl: '/join' },
+        { waitlistUrl: '/waitlist' },
+      );
+
+      await user.click(await screen.findByRole('button', { name: 'Join waitlist' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(new URL(to, window.location.origin).pathname).toBe('/join');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
     });
   });
 

@@ -18,10 +18,12 @@ import {
   useListNavigation,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
+import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import {
   ComboboxContext,
@@ -173,6 +175,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     placement,
   } = useFloating<HTMLInputElement>({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,
@@ -358,13 +361,15 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
 
   return (
     <FloatingNode id={nodeId}>
-      <ComboboxContext.Provider value={contextValue}>
-        <ComboboxItemsContext.Provider value={itemsContextValue}>
-          <ComboboxHighlightContext.Provider value={highlightContextValue}>
-            {children}
-          </ComboboxHighlightContext.Provider>
-        </ComboboxItemsContext.Provider>
-      </ComboboxContext.Provider>
+      <Provider
+        values={[
+          [ComboboxContext, contextValue],
+          [ComboboxItemsContext, itemsContextValue],
+          [ComboboxHighlightContext, highlightContextValue],
+        ]}
+      >
+        {children}
+      </Provider>
     </FloatingNode>
   );
 }
