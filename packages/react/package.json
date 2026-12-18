@@ -92,6 +92,10 @@
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",
+  "react-native": {
+    "react-dom": false,
+    "react-dom/client": false
+  },
   "files": [
     "dist",
     "preview"
