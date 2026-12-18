@@ -21,6 +21,7 @@ describe('Mosaic rule configuration', () => {
       .filter(path => !path.startsWith('features/'));
     expect(catalogs.sort()).toEqual([
       'components/chart/chart.messages.ts',
+      'components/filter/filter.messages.ts',
       'components/form/form.messages.ts',
       'components/profile/profile.messages.ts',
       'localization/errors.messages.ts',

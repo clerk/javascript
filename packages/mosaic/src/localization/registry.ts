@@ -1,4 +1,5 @@
 import { chartMessages } from '../components/chart/chart.messages';
+import { filterMessages } from '../components/filter/filter.messages';
 import { formMessages } from '../components/form/form.messages';
 import { profileMessages } from '../components/profile/profile.messages';
 import { apiKeysTableMessages } from '../features/api-keys/api-keys-table.messages';
@@ -99,6 +100,7 @@ export const mosaicMessages = {
   taskChooseOrganization: taskChooseOrganizationMessages,
   reverification: reverificationMessages,
   profile: profileMessages,
+  filter: filterMessages,
   form: formMessages,
   chart: chartMessages,
   errors: errorMessages,

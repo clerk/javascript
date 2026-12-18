@@ -1,5 +1,6 @@
 'use client';
 
+import { useSafeLayoutEffect } from '@clerk/shared/react';
 import {
   arrow,
   autoUpdate,
@@ -23,7 +24,16 @@ import {
   useRole,
   useTypeahead,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import { DirectionContext } from '../direction-provider';
@@ -196,15 +206,34 @@ function MenuInner(props: MenuProps) {
     activeIndex,
   });
 
-  const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([
-    hover,
-    click,
-    mousePress,
-    role,
-    dismiss,
-    listNavigation,
-    typeahead,
-  ]);
+  const {
+    getReferenceProps,
+    getFloatingProps,
+    getItemProps: getListItemProps,
+  } = useInteractions([hover, click, mousePress, role, dismiss, listNavigation, typeahead]);
+
+  const openRef = useRef(open);
+  useSafeLayoutEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  const getItemProps = useCallback<MenuContextValue['getItemProps']>(
+    userProps => {
+      const props = getListItemProps(userProps);
+      const onPointerLeave = props['onPointerLeave'];
+      return {
+        ...props,
+        onPointerLeave: (event: PointerEvent<HTMLElement>) => {
+          if (openRef.current && isPointerHandler(onPointerLeave)) {
+            onPointerLeave(event);
+          } else {
+            userProps?.onPointerLeave?.(event);
+          }
+        },
+      };
+    },
+    [getListItemProps],
+  );
 
   useEffect(
     () => () => {
@@ -304,4 +333,8 @@ export function MenuRoot(props: MenuProps) {
   }
 
   return <MenuInner {...props} />;
+}
+
+function isPointerHandler(value: unknown): value is (event: PointerEvent<HTMLElement>) => void {
+  return typeof value === 'function';
 }
