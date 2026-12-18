@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
 import { holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
@@ -65,6 +65,22 @@ describe('SignUp', () => {
       expect(fapi.client.sessions).toHaveLength(1);
       expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
       expect(fapi.signUp.preparations).toEqual(['email_code']);
+    });
+
+    it('keeps Continue pending on the card that leaves while the next one enters', async () => {
+      const { user } = await renderSignUp();
+      vi.spyOn(Element.prototype, 'getAnimations').mockReturnValue([new Animation()]);
+
+      await submitStart(user);
+      await codeSent();
+
+      const leaving = screen
+        .getByRole('textbox', { name: 'Email address', hidden: true })
+        .closest<HTMLElement>('[data-step]');
+      expect(within(leaving!).getByRole('button', { name: 'Continue', hidden: true })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
     });
 
     it('shows only required fields until optional fields are asked for', async () => {
