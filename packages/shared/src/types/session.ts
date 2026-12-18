@@ -252,7 +252,7 @@ export interface SessionResource extends ClerkResource {
    */
   actor: ActClaim | null;
   /**
-   * When the session's actor claim has `type: 'agent'`, this property exposes information about the agent and the [Agent Task](https://clerk.com/docs/guides/ai/agent-tasks) that was used to create the session.
+   * Information about the agent using the session, when the session's actor claim has `type: 'agent'`. Otherwise, `null`. Read more about [agent sessions](https://clerk.com/docs/guides/ai/restrict-agent-sessions).
    */
   agent: AgentActClaim | null;
   /**
