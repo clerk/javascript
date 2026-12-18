@@ -1,9 +1,7 @@
 import type { OAuthDeviceVerificationInfoJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { userEvent as browserUser } from 'vitest/browser';
 
 import { type FakeFapiSeed, fapiUrl, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import {
@@ -18,6 +16,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, paste, press, type } from '../../../__tests__/testing';
 import { OAuthDeviceVerification } from '../oauth-device-verification';
 
 const CODE = 'BFWSZBZM';
@@ -71,7 +70,7 @@ function visit(params: Record<string, string>) {
 async function renderDeviceVerification(seed: FakeFapiSeed = signedIn()) {
   const fapi = serveFapi(seed);
   const view = await renderWithClerk(<OAuthDeviceVerification />);
-  return { ...view, fapi, user: userEvent.setup() };
+  return { ...view, fapi };
 }
 
 const codeField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Device code' });
@@ -81,10 +80,10 @@ const lookedUp = (fapi: ReturnType<typeof serveFapi>) => fapi.oauthDevice.lookup
 const decisions = (fapi: ReturnType<typeof serveFapi>) =>
   fapi.oauthDevice.decisions.map(body => Object.fromEntries(body.entries()));
 
-async function typeCode(user: ReturnType<typeof userEvent.setup>, code: string) {
+async function typeCode(code: string) {
   await screen.findByRole('heading', { name: 'Verify a device' });
-  await user.click(codeField());
-  await user.keyboard(code);
+  await click(codeField());
+  await type(code);
 }
 
 function arriveWithCode() {
@@ -94,14 +93,14 @@ function arriveWithCode() {
 describe('OAuthDeviceVerification', () => {
   describe('entering a code', () => {
     it('shows what the user types in capitals, in two groups of four, and sends it normalized', async () => {
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
-      await typeCode(user, 'bfws zbzm');
+      await typeCode('bfws zbzm');
 
       expect(codeField()).toHaveAttribute('maxlength', '8');
       expect(screen.getByText('-')).toBeVisible();
       expect(codeField()).toHaveValue('BFWSZBZM');
-      await user.click(continueButton());
+      await click(continueButton());
 
       await confirmation();
       expect(lookedUp(fapi)).toEqual([CODE]);
@@ -112,14 +111,14 @@ describe('OAuthDeviceVerification', () => {
     });
 
     it('spreads a pasted code across the boxes in capitals', async () => {
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
       await screen.findByRole('heading', { name: 'Verify a device' });
-      await user.click(codeField());
-      await user.paste('bfws-zbzm');
+      await click(codeField());
+      await paste('bfws-zbzm');
 
       expect(codeField()).toHaveValue('BFWSZBZM');
-      await browserUser.keyboard('{Enter}');
+      await press.Enter();
       await confirmation();
       expect(lookedUp(fapi)).toEqual([CODE]);
     });
@@ -129,32 +128,32 @@ describe('OAuthDeviceVerification', () => {
       ['has a vowel', 'AEIOBCDF'],
       ['is too short', 'BFWS'],
     ])('rejects a code that %s without asking the Frontend API', async (_, code) => {
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
-      await typeCode(user, code);
-      await user.click(continueButton());
+      await typeCode(code);
+      await click(continueButton());
 
       expect(await screen.findByText('Enter a valid 8-character code.')).toBeVisible();
       expect(lookedUp(fapi)).toEqual([]);
     });
 
     it('clears the error once the user edits the code', async () => {
-      const { user } = await renderDeviceVerification();
+      await renderDeviceVerification();
 
-      await typeCode(user, 'BFWS');
-      await user.click(continueButton());
+      await typeCode('BFWS');
+      await click(continueButton());
       await screen.findByText('Enter a valid 8-character code.');
-      await user.click(codeField());
-      await user.keyboard('Z');
+      await click(codeField());
+      await type('Z');
 
       expect(screen.queryByText('Enter a valid 8-character code.')).toBeNull();
     });
 
     it('explains an unknown code next to the field and keeps it editable', async () => {
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
-      await typeCode(user, 'GHJKLMNP');
-      await user.click(continueButton());
+      await typeCode('GHJKLMNP');
+      await click(continueButton());
 
       expect(await screen.findByText("We couldn't find that code. Check it and try again.")).toBeVisible();
       expect(codeField()).toBeEnabled();
@@ -164,26 +163,26 @@ describe('OAuthDeviceVerification', () => {
     });
 
     it('offers another code when the lookup fails unexpectedly', async () => {
-      const { user } = await renderDeviceVerification();
+      await renderDeviceVerification();
       const held = holdRequests('post', LOOKUP_PATH);
 
-      await typeCode(user, CODE);
-      await user.click(continueButton());
+      await typeCode(CODE);
+      await click(continueButton());
       await waitFor(() => expect(held.requests).toHaveLength(1));
       held.fail('internal_clerk_error');
 
       expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
       expect(screen.getByText('Check your connection and try again.')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Enter another code' }));
+      await click(screen.getByRole('button', { name: 'Enter another code' }));
       expect(await screen.findByRole('heading', { name: 'Verify a device' })).toBeVisible();
     });
 
     it('holds Continue and the field while the code is checked', async () => {
-      const { user } = await renderDeviceVerification();
+      await renderDeviceVerification();
       const held = holdRequests('post', LOOKUP_PATH);
 
-      await typeCode(user, CODE);
-      await user.click(continueButton());
+      await typeCode(CODE);
+      await click(continueButton());
 
       await waitFor(() => expect(continueButton()).toHaveAttribute('aria-busy', 'true'));
       expect(codeField().readOnly || codeField().disabled).toBe(true);
@@ -314,10 +313,10 @@ describe('OAuthDeviceVerification', () => {
       ['Deny', 'false', 'Access denied', 'You denied this request. Return to your device.'],
     ])('sends %s once and reports the decision', async (action, approved, title, description) => {
       arriveWithCode();
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
       await confirmation();
-      await user.click(screen.getByRole('button', { name: action }));
+      await click(screen.getByRole('button', { name: action }));
 
       expect(await screen.findByRole('heading', { name: title })).toBeVisible();
       expect(screen.getByText(description)).toBeVisible();
@@ -330,11 +329,11 @@ describe('OAuthDeviceVerification', () => {
       ['Deny', 'Approve', 'Access denied'],
     ])('shows only %s as pending and locks %s', async (action, other, title) => {
       arriveWithCode();
-      const { user } = await renderDeviceVerification();
+      await renderDeviceVerification();
 
       await confirmation();
       const held = holdRequests('post', DECISION_PATH);
-      await user.click(screen.getByRole('button', { name: action }));
+      await click(screen.getByRole('button', { name: action }));
 
       await waitFor(() => expect(screen.getByRole('button', { name: action })).toHaveAttribute('aria-busy', 'true'));
       expect(screen.getByRole('button', { name: other })).toBeDisabled();
@@ -362,14 +361,14 @@ describe('OAuthDeviceVerification', () => {
 
     it('reports a request decided elsewhere without claiming success', async () => {
       arriveWithCode();
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
       await confirmation();
       fapi.oauthDevice.requests = fapi.oauthDevice.requests.map(request => ({
         ...request,
         info: { ...request.info, status: 'approved' },
       }));
-      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await click(screen.getByRole('button', { name: 'Approve' }));
 
       expect(await screen.findByRole('heading', { name: 'This request was already completed' })).toBeVisible();
       expect(screen.getByText('It was decided elsewhere. Return to your device.')).toBeVisible();
@@ -379,14 +378,14 @@ describe('OAuthDeviceVerification', () => {
 
     it('reports a code that expired before the decision', async () => {
       arriveWithCode();
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
       await confirmation();
       fapi.oauthDevice.requests = fapi.oauthDevice.requests.map(request => ({
         ...request,
         info: { ...request.info, expires_at: 0 },
       }));
-      await user.click(screen.getByRole('button', { name: 'Deny' }));
+      await click(screen.getByRole('button', { name: 'Deny' }));
 
       expect(await screen.findByRole('heading', { name: 'This code expired' })).toBeVisible();
       expect(screen.getByText('Start over on your device.')).toBeVisible();
@@ -394,11 +393,11 @@ describe('OAuthDeviceVerification', () => {
 
     it('reports too many attempts at decision time', async () => {
       arriveWithCode();
-      const { fapi, user } = await renderDeviceVerification();
+      const { fapi } = await renderDeviceVerification();
 
       await confirmation();
       fapi.oauthDevice.rateLimited = true;
-      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await click(screen.getByRole('button', { name: 'Approve' }));
 
       expect(await screen.findByRole('heading', { name: 'Too many attempts' })).toBeVisible();
       expect(screen.getByText('Wait before trying another code.')).toBeVisible();
@@ -406,17 +405,17 @@ describe('OAuthDeviceVerification', () => {
 
     it('offers another code after an unexpected failure', async () => {
       arriveWithCode();
-      const { user } = await renderDeviceVerification();
+      await renderDeviceVerification();
 
       await confirmation();
       const held = holdRequests('post', DECISION_PATH);
-      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await click(screen.getByRole('button', { name: 'Approve' }));
       await waitFor(() => expect(held.requests).toHaveLength(1));
       held.fail('internal_clerk_error');
 
       expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
       expect(screen.getByText('Check your connection and try again.')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Enter another code' }));
+      await click(screen.getByRole('button', { name: 'Enter another code' }));
 
       expect(await screen.findByRole('heading', { name: 'Verify a device' })).toBeVisible();
       expect(codeField()).toHaveValue('');
@@ -425,11 +424,11 @@ describe('OAuthDeviceVerification', () => {
     it('logs an error Clerk has no screen for once', async () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       arriveWithCode();
-      const { user } = await renderDeviceVerification();
+      await renderDeviceVerification();
 
       await confirmation();
       const held = holdRequests('post', DECISION_PATH);
-      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await click(screen.getByRole('button', { name: 'Approve' }));
       await waitFor(() => expect(held.requests).toHaveLength(1));
       held.fail('internal_clerk_error');
 
@@ -440,16 +439,16 @@ describe('OAuthDeviceVerification', () => {
 
   describe('a code that was already used or decided', () => {
     it('keeps the application logo in place from entry to the outcome', async () => {
-      const { user } = await renderDeviceVerification(
+      await renderDeviceVerification(
         signedIn(
           { status: 'approved' },
           { environment: fapiEnvironment({ display_config: { logo_image_url: `${PIXEL}#app` } }) },
         ),
       );
 
-      await typeCode(user, CODE);
+      await typeCode(CODE);
       const logo = await screen.findByRole('img', { name: 'Acme' });
-      await user.click(continueButton());
+      await click(continueButton());
 
       expect(await screen.findByRole('heading', { name: "You've approved this" })).toBeVisible();
       expect(screen.getByRole('img', { name: 'Acme' })).toBe(logo);
@@ -496,14 +495,14 @@ describe('OAuthDeviceVerification', () => {
 
     it('offers another code when the Frontend API reports a status it does not know', async () => {
       const revoked = { ...fapiOAuthDeviceVerificationInfo(), status: 'revoked' };
-      const { user } = await renderDeviceVerification();
+      await renderDeviceVerification();
       worker.use(http.post(fapiUrl(LOOKUP_PATH), () => HttpResponse.json({ response: revoked, client: null })));
 
-      await typeCode(user, CODE);
-      await user.click(continueButton());
+      await typeCode(CODE);
+      await click(continueButton());
 
       expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Enter another code' }));
+      await click(screen.getByRole('button', { name: 'Enter another code' }));
       expect(await screen.findByRole('heading', { name: 'Verify a device' })).toBeVisible();
     });
   });
@@ -513,11 +512,11 @@ describe('OAuthDeviceVerification', () => {
 
     it('asks which organization to approve for and defaults to the last active one', async () => {
       arriveWithCode();
-      const { fapi, user } = await renderDeviceVerification(signedIn(readsOrganizations, {}, globex.id));
+      const { fapi } = await renderDeviceVerification(signedIn(readsOrganizations, {}, globex.id));
 
       await confirmation();
       expect(screen.getByRole('combobox', { name: /^Grant access for:/ })).toHaveTextContent('Globex');
-      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await click(screen.getByRole('button', { name: 'Approve' }));
 
       await screen.findByRole('heading', { name: 'Device approved' });
       expect(decisions(fapi)).toEqual([{ user_code: CODE, approved: 'true', organization_id: 'org_2' }]);
@@ -525,12 +524,12 @@ describe('OAuthDeviceVerification', () => {
 
     it('approves for the organization the user picks', async () => {
       arriveWithCode();
-      const { fapi, user } = await renderDeviceVerification(signedIn(readsOrganizations, {}, globex.id));
+      const { fapi } = await renderDeviceVerification(signedIn(readsOrganizations, {}, globex.id));
 
       await confirmation();
-      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
-      await user.click(await screen.findByRole('option', { name: 'Acme Corp' }));
-      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
+      await click(await screen.findByRole('option', { name: 'Acme Corp' }));
+      await click(screen.getByRole('button', { name: 'Approve' }));
 
       await screen.findByRole('heading', { name: 'Device approved' });
       expect(decisions(fapi)).toEqual([{ user_code: CODE, approved: 'true', organization_id: 'org_1' }]);
@@ -546,11 +545,11 @@ describe('OAuthDeviceVerification', () => {
 
     it('does not ask when the application does not read organizations', async () => {
       arriveWithCode();
-      const { fapi, user } = await renderDeviceVerification(signedIn({}, {}, globex.id));
+      const { fapi } = await renderDeviceVerification(signedIn({}, {}, globex.id));
 
       await confirmation();
       expect(screen.queryByRole('combobox')).toBeNull();
-      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await click(screen.getByRole('button', { name: 'Approve' }));
       await screen.findByRole('heading', { name: 'Device approved' });
       expect(decisions(fapi)).toEqual([{ user_code: CODE, approved: 'true' }]);
     });

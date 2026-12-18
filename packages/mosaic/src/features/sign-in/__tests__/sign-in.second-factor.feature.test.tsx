@@ -1,10 +1,10 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { type FakeFapiSeed, holdRequests } from '../../../__tests__/feature/fake-fapi';
 import { BACKUP_CODE, type FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiEnvironment } from '../../../__tests__/feature/fapi';
+import { click, type } from '../../../__tests__/testing';
 import type { SignInProps } from '../sign-in';
 import {
   ACTIVATION,
@@ -44,9 +44,9 @@ async function signInWithPassword(user: FakeSignInUser, seed: FakeFapiSeed = {},
     { ...seed, signIn: { users: { [EMAIL]: { password: PASSWORD, ...user } } } },
     props,
   );
-  await submitIdentifier(rendered.user);
+  await submitIdentifier();
   await passwordHeading();
-  await submitPassword(rendered.user);
+  await submitPassword();
   return rendered;
 }
 
@@ -55,14 +55,14 @@ const methodButtons = () =>
     .getAllByRole('button')
     .map(button => button.textContent);
 
-async function openMethods(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Use another method' }));
+async function openMethods() {
+  await click(screen.getByRole('button', { name: 'Use another method' }));
   await methodsHeading();
 }
 
 describe('signing in with a password and an authenticator app', () => {
   it('goes to the second factor when the password needs one, and signs in with the code on the same sign-in', async () => {
-    const { user, navigate, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
+    const { navigate, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
 
     expect(await totpHeading()).toBeInTheDocument();
     expect(
@@ -73,7 +73,7 @@ describe('signing in with a password and an authenticator app', () => {
     expect(fapi.signIn.secondFactorPreparations).toEqual([]);
 
     const activation = holdRequests('post', ACTIVATION);
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
     await waitFor(() => expect(activation.requests).toHaveLength(1));
     expect(screen.getByRole('heading', { name: 'Two-step verification' })).toBeInTheDocument();
     activation.release();
@@ -85,26 +85,26 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('goes to the second factor when an email code needs one', async () => {
-    const { user, navigate, fapi } = await renderSignIn({
+    const { navigate, fapi } = await renderSignIn({
       signIn: { users: { [EMAIL]: { ...EMAIL_CODE_USERS[EMAIL], secondFactors: ['totp'] } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
     await emailCodeHeading();
 
-    await enterCode(user);
+    await enterCode();
 
     expect(await totpHeading()).toBeInTheDocument();
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(fapi.signIn.attempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'email_code' }]);
     expect(fapi.signIn.secondFactorAttempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'totp' }]);
   });
 
   it('shows a wrong code under the field, keeps it in the field and keeps the screen', async () => {
-    const { user, navigate } = await signInWithPassword({ secondFactors: ['totp'] });
+    const { navigate } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
 
-    await enterSecondFactorCode(user, '111111');
+    await enterSecondFactorCode('111111');
 
     expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
     expect(codeField()).toHaveAttribute('aria-invalid', 'true');
@@ -115,11 +115,11 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('shows a lockout above the form and keeps the screen', async () => {
-    const { user, navigate } = await signInWithPassword({ secondFactors: ['totp'] });
+    const { navigate } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
     const attempt = holdRequests('post', SECOND_FACTOR_ATTEMPT, {}, { once: true });
 
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
     await waitFor(() => expect(attempt.requests).toHaveLength(1));
     attempt.fail('user_locked', 'Your account is locked.');
 
@@ -129,11 +129,11 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('shows Back and no Use another method when the app is the only second factor, and Back returns to an empty start', async () => {
-    const { user, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
+    const { fapi } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
 
     expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
 
     expect(await startHeading()).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveValue('');
@@ -141,10 +141,10 @@ describe('signing in with a password and an authenticator app', () => {
   });
 
   it('shows why on the code screen and keeps it when the session cannot be activated, then activates the same session without a second attempt', async () => {
-    const { user, navigate, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
+    const { navigate, fapi } = await signInWithPassword({ secondFactors: ['totp'] });
     await totpHeading();
     const activation = holdRequests('post', ACTIVATION, {}, { once: true });
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
     await waitFor(() => expect(activation.requests).toHaveLength(1));
     activation.fail('form_param_invalid', ACTIVATION_ERROR);
 
@@ -152,7 +152,7 @@ describe('signing in with a password and an authenticator app', () => {
     expect(screen.getByRole('heading', { name: 'Two-step verification' })).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
 
-    await user.click(continueButton());
+    await click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(fapi.signIn.secondFactorAttempts).toHaveLength(1);
@@ -161,7 +161,7 @@ describe('signing in with a password and an authenticator app', () => {
 
 describe('signing in with a password and an SMS code', () => {
   it('sends a code to the phone on arrival, shows where it went, and signs in with it', async () => {
-    const { user, navigate, fapi } = await signInWithPassword({ secondFactors: ['phone_code'] });
+    const { navigate, fapi } = await signInWithPassword({ secondFactors: ['phone_code'] });
 
     expect(await phoneCodeHeading()).toBeInTheDocument();
     expect(screen.getByText('Enter the verification code sent to your phone')).toBeInTheDocument();
@@ -174,7 +174,7 @@ describe('signing in with a password and an SMS code', () => {
     ]);
     expect(fapi.signIn.preparations).toEqual([]);
 
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(fapi.signIn.secondFactorAttempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'phone_code' }]);
@@ -183,14 +183,14 @@ describe('signing in with a password and an SMS code', () => {
   it('keeps Resend locked for 30 seconds, then clears the code and its error and sends a new one', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onTestFinished(() => void vi.useRealTimers());
-    const { user, fapi } = await signInWithPassword({ secondFactors: ['phone_code'] });
+    const { fapi } = await signInWithPassword({ secondFactors: ['phone_code'] });
     await phoneCodeHeading();
     expect(await codeSent()).toBeDisabled();
-    await enterSecondFactorCode(user, '111111');
+    await enterSecondFactorCode('111111');
     expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
 
     await act(() => vi.advanceTimersByTimeAsync(30_000));
-    await user.click(await screen.findByRole('button', { name: 'Resend' }));
+    await click(await screen.findByRole('button', { name: 'Resend' }));
 
     expect(await codeSent()).toBeDisabled();
     expect(codeField()).toHaveValue('');
@@ -202,13 +202,13 @@ describe('signing in with a password and an SMS code', () => {
   });
 
   it('shows why above the form when the code cannot be sent', async () => {
-    const { user } = await renderSignIn({
+    await renderSignIn({
       signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['phone_code'] } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
     await passwordHeading();
     const send = holdRequests('post', SECOND_FACTOR_SEND, {}, { once: true });
-    await submitPassword(user);
+    await submitPassword();
     await waitFor(() => expect(send.requests).toHaveLength(1));
 
     send.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
@@ -220,17 +220,17 @@ describe('signing in with a password and an SMS code', () => {
   });
 
   it('checks a code typed while the code is being sent once the send returns', async () => {
-    const { user, navigate } = await renderSignIn({
+    const { navigate } = await renderSignIn({
       signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['phone_code'] } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
     await passwordHeading();
     const send = holdRequests('post', SECOND_FACTOR_SEND, {}, { once: true });
-    await submitPassword(user);
+    await submitPassword();
     await phoneCodeHeading();
     await waitFor(() => expect(send.requests).toHaveLength(1));
 
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     expect(continueButton()).toHaveAttribute('aria-busy', 'true');
     send.release();
@@ -239,13 +239,13 @@ describe('signing in with a password and an SMS code', () => {
   });
 
   it('keeps Back locked and the code field open while the code is being sent', async () => {
-    const { user } = await renderSignIn({
+    await renderSignIn({
       signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['phone_code'] } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
     await passwordHeading();
     const send = holdRequests('post', SECOND_FACTOR_SEND, {}, { once: true });
-    await submitPassword(user);
+    await submitPassword();
     await phoneCodeHeading();
     await waitFor(() => expect(send.requests).toHaveLength(1));
 
@@ -262,10 +262,10 @@ describe('choosing another second factor', () => {
   const ALL = { secondFactors: ['backup_code', 'phone_code', 'totp'] } as const satisfies FakeSignInUser;
 
   it('opens on the authenticator app, lists every method in legacy order, and signs in with a backup code', async () => {
-    const { user, navigate, fapi } = await signInWithPassword(ALL);
+    const { navigate, fapi } = await signInWithPassword(ALL);
     await totpHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
     expect(await methodsHeading()).toBeInTheDocument();
     expect(methodButtons()).toEqual([
       'Use your authenticator app',
@@ -274,7 +274,7 @@ describe('choosing another second factor', () => {
       'Back',
       'Get help',
     ]);
-    await user.click(screen.getByRole('button', { name: 'Use a backup code' }));
+    await click(screen.getByRole('button', { name: 'Use a backup code' }));
 
     expect(await backupCodeHeading()).toBeInTheDocument();
     expect(
@@ -284,8 +284,8 @@ describe('choosing another second factor', () => {
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     expect(fapi.signIn.secondFactorPreparations).toEqual([]);
 
-    await user.type(screen.getByRole('textbox', { name: 'Backup code' }), BACKUP_CODE);
-    await user.click(continueButton());
+    await type(BACKUP_CODE, screen.getByRole('textbox', { name: 'Backup code' }));
+    await click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(fapi.signIn.secondFactorAttempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'backup_code' }]);
@@ -298,14 +298,14 @@ describe('choosing another second factor', () => {
   });
 
   it('shows a wrong backup code under the field and keeps the screen', async () => {
-    const { user, navigate } = await signInWithPassword(ALL);
+    const { navigate } = await signInWithPassword(ALL);
     await totpHeading();
-    await openMethods(user);
-    await user.click(screen.getByRole('button', { name: 'Use a backup code' }));
+    await openMethods();
+    await click(screen.getByRole('button', { name: 'Use a backup code' }));
     await backupCodeHeading();
 
-    await user.type(screen.getByRole('textbox', { name: 'Backup code' }), 'not-a-code');
-    await user.click(continueButton());
+    await type('not-a-code', screen.getByRole('textbox', { name: 'Backup code' }));
+    await click(continueButton());
 
     expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Backup code' })).toHaveAttribute('aria-invalid', 'true');
@@ -314,48 +314,48 @@ describe('choosing another second factor', () => {
   });
 
   it('sends a code when switching to SMS, and sends none when coming back to it from a backup code', async () => {
-    const { user, fapi } = await signInWithPassword(ALL);
+    const { fapi } = await signInWithPassword(ALL);
     await totpHeading();
 
-    await openMethods(user);
-    await user.click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
+    await openMethods();
+    await click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
     await phoneCodeHeading();
     await codeSent();
     expect(fapi.signIn.secondFactorPreparations).toEqual([
       { signInId: SIGN_IN_ID, strategy: 'phone_code', identificationId: PHONE_ID },
     ]);
 
-    await openMethods(user);
-    await user.click(screen.getByRole('button', { name: 'Use a backup code' }));
+    await openMethods();
+    await click(screen.getByRole('button', { name: 'Use a backup code' }));
     await backupCodeHeading();
-    await openMethods(user);
-    await user.click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
+    await openMethods();
+    await click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
 
     expect(await phoneCodeHeading()).toBeInTheDocument();
     expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
   });
 
   it('returns to the card and sends no second code when the user picks the method they are on, as legacy lists it', async () => {
-    const { user, fapi } = await signInWithPassword({ secondFactors: ['backup_code', 'phone_code'] });
+    const { fapi } = await signInWithPassword({ secondFactors: ['backup_code', 'phone_code'] });
     await phoneCodeHeading();
     await codeSent();
 
-    await openMethods(user);
+    await openMethods();
     expect(methodButtons()).toEqual([`Send SMS code to ${MASKED_PHONE}`, 'Use a backup code', 'Back', 'Get help']);
-    await user.click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
+    await click(screen.getByRole('button', { name: `Send SMS code to ${MASKED_PHONE}` }));
 
     expect(await phoneCodeHeading()).toBeInTheDocument();
     expect(fapi.signIn.secondFactorPreparations).toHaveLength(1);
   });
 
   it('goes back from the list to the card it came from, with a wrong code and its error cleared', async () => {
-    const { user } = await signInWithPassword(ALL);
+    await signInWithPassword(ALL);
     await totpHeading();
-    await enterSecondFactorCode(user, '111111');
+    await enterSecondFactorCode('111111');
     expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
 
-    await openMethods(user);
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await openMethods();
+    await click(screen.getByRole('button', { name: 'Back' }));
 
     expect(await totpHeading()).toBeInTheDocument();
     expect(codeField()).toHaveValue('');
@@ -363,27 +363,27 @@ describe('choosing another second factor', () => {
   });
 
   it('opens Get help from the list and goes back to the list', async () => {
-    const { user } = await signInWithPassword(ALL);
+    await signInWithPassword(ALL);
     await totpHeading();
-    await openMethods(user);
+    await openMethods();
 
-    await user.click(screen.getByRole('button', { name: 'Get help' }));
+    await click(screen.getByRole('button', { name: 'Get help' }));
     expect(await helpHeading()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Email support' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
 
     expect(await methodsHeading()).toBeInTheDocument();
   });
 
   it('sends a code to the second email address when the user switches to it', async () => {
     const workEmail = 'ada.work@example.com';
-    const { user, fapi } = await signInWithPassword({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
+    const { fapi } = await signInWithPassword({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
     await emailCodeHeading();
     await codeSent();
 
-    await openMethods(user);
+    await openMethods();
     expect(methodButtons()).toEqual([`Email code to ${EMAIL}`, `Email code to ${workEmail}`, 'Back', 'Get help']);
-    await user.click(screen.getByRole('button', { name: `Email code to ${workEmail}` }));
+    await click(screen.getByRole('button', { name: `Email code to ${workEmail}` }));
 
     expect(await emailCodeHeading()).toBeInTheDocument();
     expect(screen.getByText(workEmail)).toBeInTheDocument();
@@ -408,7 +408,7 @@ describe('choosing another second factor', () => {
 
 describe('signing in from a new device', () => {
   it('goes to the new-device check when the password needs one, says why, and signs in with the emailed code', async () => {
-    const { user, navigate, fapi } = await signInWithPassword({
+    const { navigate, fapi } = await signInWithPassword({
       secondFactors: ['email_code'],
       newDevice: 'needs_client_trust',
     });
@@ -425,14 +425,14 @@ describe('signing in from a new device', () => {
       { signInId: SIGN_IN_ID, strategy: 'email_code', identificationId: EMAIL_ID },
     ]);
 
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(fapi.signIn.secondFactorAttempts).toEqual([{ signInId: SIGN_IN_ID, strategy: 'email_code' }]);
   });
 
   it('draws the same card and notice when the check comes as a second factor', async () => {
-    const { user, navigate } = await signInWithPassword({
+    const { navigate } = await signInWithPassword({
       secondFactors: ['email_code'],
       newDevice: 'needs_second_factor',
     });
@@ -441,7 +441,7 @@ describe('signing in from a new device', () => {
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     await codeSent();
 
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
@@ -449,11 +449,11 @@ describe('signing in from a new device', () => {
   it.each(['needs_client_trust', 'needs_second_factor'] as const)(
     'keeps the notice when the session cannot be activated, on %s',
     async newDevice => {
-      const { user } = await signInWithPassword({ secondFactors: ['email_code'], newDevice });
+      await signInWithPassword({ secondFactors: ['email_code'], newDevice });
       await emailCodeHeading();
       await codeSent();
       const activation = holdRequests('post', ACTIVATION, {}, { once: true });
-      await enterSecondFactorCode(user);
+      await enterSecondFactorCode();
       await waitFor(() => expect(activation.requests).toHaveLength(1));
 
       activation.fail('form_param_invalid', ACTIVATION_ERROR);
@@ -464,7 +464,7 @@ describe('signing in from a new device', () => {
   );
 
   it('shows the notice on the authenticator app, as legacy does, and keeps it when the session cannot be activated', async () => {
-    const { user } = await signInWithPassword({
+    await signInWithPassword({
       secondFactors: ['totp'],
       newDevice: 'needs_second_factor',
       hasTwoFactor: true,
@@ -472,7 +472,7 @@ describe('signing in from a new device', () => {
     expect(await totpHeading()).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     const activation = holdRequests('post', ACTIVATION, {}, { once: true });
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
     activation.fail('form_param_invalid', ACTIVATION_ERROR);
@@ -513,7 +513,7 @@ describe('signing in from a new device', () => {
   });
 
   it('offers an SMS code and an email code only, and opens on the SMS code', async () => {
-    const { user } = await signInWithPassword({
+    await signInWithPassword({
       secondFactors: ['email_code', 'totp', 'backup_code', 'phone_code'],
       newDevice: 'needs_client_trust',
       clientTrustAllChannels: true,
@@ -522,20 +522,20 @@ describe('signing in from a new device', () => {
     expect(await phoneCodeHeading()).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
     await codeSent();
-    await openMethods(user);
+    await openMethods();
 
     expect(methodButtons()).toEqual([`Email code to ${EMAIL}`, `Send SMS code to ${MASKED_PHONE}`, 'Back', 'Get help']);
   });
 
   it('shows a wrong code under the field and keeps the screen and its notice', async () => {
-    const { user, navigate } = await signInWithPassword({
+    const { navigate } = await signInWithPassword({
       secondFactors: ['email_code'],
       newDevice: 'needs_client_trust',
     });
     await emailCodeHeading();
     await codeSent();
 
-    await enterSecondFactorCode(user, '111111');
+    await enterSecondFactorCode('111111');
 
     expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
     expect(screen.getByText(NEW_DEVICE_NOTICE)).toBeInTheDocument();
@@ -543,11 +543,11 @@ describe('signing in from a new device', () => {
   });
 
   it('returns to an empty start from Back', async () => {
-    const { user } = await signInWithPassword({ secondFactors: ['email_code'], newDevice: 'needs_client_trust' });
+    await signInWithPassword({ secondFactors: ['email_code'], newDevice: 'needs_client_trust' });
     await emailCodeHeading();
     await codeSent();
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
 
     expect(await startHeading()).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveValue('');

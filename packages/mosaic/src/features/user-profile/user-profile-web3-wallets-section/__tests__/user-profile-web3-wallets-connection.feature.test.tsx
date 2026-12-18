@@ -1,13 +1,12 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import { fapiVerification, fapiWeb3Wallet } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { registerWallets, stubEvmModules } from '../../../../__tests__/feature/wallets';
+import { click, query } from '../../../../__tests__/testing';
 import { UserProfileWeb3WalletsSection } from '../user-profile-web3-wallets-section';
 import { signedInWallets } from './user-profile-web3-wallets.fixtures';
 
@@ -40,9 +39,8 @@ describe('Web3 connection rows', () => {
     const creation = holdRequests('post', '/v1/me/web3_wallets');
 
     expect(screen.queryByRole('button', { name: `Connect ${name}` })).toBeNull();
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: `Manage ${name}` }));
-    await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
+    await click(screen.getByRole('button', { name: `Manage ${name}` }));
+    await click(query.menuitem('Verify'));
     await waitFor(() => expect(fapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'));
     expect(fapi.client.sessions[0]?.user.web3_wallets.map(wallet => wallet.id)).toEqual(['saved_wallet']);
     expect(creation.requests).toHaveLength(0);
@@ -71,10 +69,9 @@ describe('Web3 connection rows', () => {
     const creation = holdRequests('post', '/v1/me/web3_wallets');
     const preparation = holdRequests('post', '/v1/me/web3_wallets/:id/prepare_verification');
 
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Select the wallet account that matches this address.');
+    await click(query.button('Manage MetaMask'));
+    await click(query.menuitem('Verify'));
+    expect(await query.alert.wait()).toHaveTextContent('Select the wallet account that matches this address.');
     expect(creation.requests).toHaveLength(0);
     expect(preparation.requests).toHaveLength(0);
     expect(fapi.client.sessions[0]?.user.web3_wallets.map(wallet => wallet.id)).toEqual(['saved_wallet']);
@@ -98,12 +95,12 @@ describe('Web3 connection rows', () => {
     const { clerk } = await renderWithClerk(<UserProfileWeb3WalletsSection />);
     stubEvmModules(clerk);
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: `Connect ${name}` }));
+    await click(await screen.findByRole('button', { name: `Connect ${name}` }));
     await waitFor(() => expect(fapi.client.sessions[0]?.user.web3_wallets).toHaveLength(1));
     expect(await screen.findByRole('button', { name: `Manage ${name}` })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: `Verify ${name}` })).toBeNull();
     expect(screen.queryByRole('button', { name: `Connect ${name}` })).toBeNull();
-    expect(screen.getByText('Verifying')).toBeInTheDocument();
+    expect(query.text('Verifying')).toBeInTheDocument();
     expect(screen.getByTitle('0x1234567890abcdef')).toBeInTheDocument();
 
     signature.resolve('signature');
@@ -140,16 +137,16 @@ describe('Web3 connection rows', () => {
     try {
       const fapi = serveFapi(signedInWallets(['web3_solana_signature']));
       await renderWithClerk(<UserProfileWeb3WalletsSection />);
-      await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Solana' }));
-      await userEvent.setup().click(await screen.findByRole('button', { name: 'Test Solana' }));
+      await click(await query.button.wait('Connect Solana'));
+      await click(await query.button.wait('Test Solana'));
 
       await waitFor(() => expect(fapi.client.sessions[0]?.user.web3_wallets).toHaveLength(1));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Manage Solana' })).toBeInTheDocument());
-      expect(screen.queryByRole('button', { name: 'Verify Solana' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Connect Solana' })).toBeNull();
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Manage Solana' })).toHaveFocus());
-      expect(screen.getByText('Verifying')).toBeInTheDocument();
+      await waitFor(() => expect(query.button('Manage Solana')).toBeInTheDocument());
+      expect(query.button.maybe('Verify Solana')).toBeNull();
+      expect(query.button.maybe('Connect Solana')).toBeNull();
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+      await waitFor(() => expect(query.button('Manage Solana')).toHaveFocus());
+      expect(query.text('Verifying')).toBeInTheDocument();
 
       signature.resolve([{ signature: new Uint8Array([4, 5, 6]) }]);
       await waitFor(() => expect(fapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'));
@@ -208,26 +205,23 @@ describe('Web3 connection rows', () => {
       const creation = holdRequests('post', '/v1/me/web3_wallets');
       const preparation = holdRequests('post', '/v1/me/web3_wallets/:id/prepare_verification');
 
-      expect(screen.queryByRole('button', { name: 'Connect Solana' })).toBeNull();
-      const user = userEvent.setup();
-      await openMenu(user, screen.getByRole('button', { name: 'Manage Solana' }));
-      await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
-      await user.click(await screen.findByRole('button', { name: 'Saved Solana' }));
+      expect(query.button.maybe('Connect Solana')).toBeNull();
+      await click(query.button('Manage Solana'));
+      await click(query.menuitem('Verify'));
+      await click(await query.button.wait('Saved Solana'));
       if (outcome !== 'mismatch') {
         await waitFor(() => expect(preparation.requests).toHaveLength(1));
         preparation.release();
         if (outcome === 'retry') {
-          await waitFor(() =>
-            expect(screen.getByRole('alert')).toHaveTextContent('You have rejected the signature request.'),
-          );
-          await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-          expect(screen.getByRole('button', { name: 'Manage Solana' })).toBeEnabled();
-          expect(screen.queryByRole('button', { name: 'Connect Solana' })).toBeNull();
+          await waitFor(() => expect(query.alert()).toHaveTextContent('You have rejected the signature request.'));
+          await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+          expect(query.button('Manage Solana')).toBeEnabled();
+          expect(query.button.maybe('Connect Solana')).toBeNull();
           expect(fapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('unverified');
           expect(signatures).toBe(1);
-          await openMenu(user, screen.getByRole('button', { name: 'Manage Solana' }));
-          await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
-          await user.click(await screen.findByRole('button', { name: 'Saved Solana' }));
+          await click(query.button('Manage Solana'));
+          await click(query.menuitem('Verify'));
+          await click(await query.button.wait('Saved Solana'));
         }
         await waitFor(() =>
           expect(fapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'),
@@ -235,7 +229,7 @@ describe('Web3 connection rows', () => {
         expect(signatures).toBe(outcome === 'retry' ? 2 : 1);
       } else {
         await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('Select the wallet account that matches this address.'),
+          expect(query.alert()).toHaveTextContent('Select the wallet account that matches this address.'),
         );
         expect(preparation.requests).toHaveLength(0);
         expect(signatures).toBe(0);

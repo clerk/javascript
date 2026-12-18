@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -13,8 +12,8 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import { useModal } from '../../../modals/use-modal';
 import { useVirtualEntries } from '../../../routing/owner-registry';
 import { UserProfile } from '../user-profile';
@@ -31,7 +30,7 @@ function serve({ userAPIKeysEnabled = false } = {}) {
 beforeAll(() => page.viewport(1280, 800));
 
 function tabNames() {
-  return screen.getAllByRole('tab').map(tab => tab.textContent);
+  return query.tab.all().map(tab => tab.textContent);
 }
 
 function Entry({ base }: { base: string }) {
@@ -55,11 +54,11 @@ describe('UserProfile', () => {
     serve();
     const environment = holdRequests('get', '/v1/environment');
     const rendering = renderWithClerk(<UserProfile fallback={<p>Loading profile</p>} />);
-    expect(await screen.findByText('Loading profile')).toBeVisible();
+    expect(await query.text.wait('Loading profile')).toBeVisible();
     environment.release();
     await rendering;
-    expect(screen.queryByText('Loading profile')).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
+    expect(query.text.maybe('Loading profile')).toBeNull();
+    expect(query.tab('Account')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toBeVisible();
   });
 
@@ -73,9 +72,7 @@ describe('UserProfile', () => {
     });
     expect(screen.getByRole('tab', { name: 'Compte' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'Compte' })).toBeVisible();
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: 'Sécurité' }));
+    await click(screen.getByRole('tab', { name: 'Sécurité' }));
     expect(screen.getByRole('tab', { name: 'Sécurité' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'Sécurité' })).toBeVisible();
   });
@@ -84,8 +81,8 @@ describe('UserProfile', () => {
     const fapi = serve();
     fapi.client = fapiClient();
     await renderWithClerk(<UserProfile fallback={<p>Loading profile</p>} />);
-    expect(screen.queryByRole('navigation', { name: 'User profile' })).toBeNull();
-    expect(screen.queryByText('Loading profile')).toBeNull();
+    expect(query.navigation.maybe('User profile')).toBeNull();
+    expect(query.text.maybe('Loading profile')).toBeNull();
   });
 
   it.each([
@@ -112,11 +109,10 @@ describe('UserProfile', () => {
   it('passes the API keys options to the API keys page', async () => {
     serve({ userAPIKeysEnabled: true });
     await renderWithClerk(<UserProfile apiKeysProps={{ showDescription: true }} />);
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('tab', { name: 'API Keys' }));
-    await screen.findByText('API keys loaded');
-    const dialog = await openDialog(user, screen.getByRole('button', { name: 'Create API key' }), {
+    await click(query.tab('API Keys'));
+    await query.text.wait('API keys loaded');
+    const dialog = await openDialog(query.button('Create API key'), {
       name: 'Add new API key',
     });
     expect(within(dialog).getByRole('textbox', { name: 'Description' })).toBeVisible();
@@ -125,13 +121,12 @@ describe('UserProfile', () => {
   it('switches pages from the navigation', async () => {
     serve({ userAPIKeysEnabled: true });
     await renderWithClerk(<UserProfile />);
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('tab', { name: 'Security' }));
-    expect(screen.getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
+    await click(query.tab('Security'));
+    expect(query.tab('Security')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'Security' })).toBeVisible();
 
-    await user.click(screen.getByRole('tab', { name: 'API Keys' }));
+    await click(query.tab('API Keys'));
     expect(screen.getByRole('heading', { level: 3, name: 'API Keys' })).toBeVisible();
   });
 
@@ -144,8 +139,8 @@ describe('UserProfile', () => {
       />,
     );
     expect(tabNames()).toEqual(['Usage', 'Account', 'Security']);
-    expect(screen.getByRole('tab', { name: 'Usage' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Usage this month')).toBeVisible();
+    expect(query.tab('Usage')).toHaveAttribute('aria-selected', 'true');
+    expect(query.text('Usage this month')).toBeVisible();
   });
 
   it('keeps the root page at the base and writes the segments legacy used', async () => {
@@ -156,13 +151,12 @@ describe('UserProfile', () => {
         <Entry base='/user' />
       </>,
     );
-    const user = userEvent.setup();
     expect(entry()).toBeNull();
 
-    await user.click(screen.getByRole('tab', { name: 'API Keys' }));
+    await click(query.tab('API Keys'));
     expect(entry()).toEqual(['api-keys']);
 
-    await user.click(screen.getByRole('tab', { name: 'Account' }));
+    await click(query.tab('Account'));
     expect(entry()).toEqual([]);
   });
 
@@ -174,10 +168,9 @@ describe('UserProfile', () => {
         <Entry base='/modal/user' />
       </>,
     );
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Open profile' }));
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Open profile'));
+    const dialog = await query.dialog.wait();
 
     expect(await within(dialog).findByRole('tab', { name: 'API Keys' })).toHaveAttribute('aria-selected', 'true');
     expect(entry()).toEqual(['api-keys']);
@@ -191,10 +184,9 @@ describe('UserProfile', () => {
         <Entry base='/modal/user' />
       </>,
     );
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Open profile' }));
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Open profile'));
+    const dialog = await query.dialog.wait();
 
     expect(await within(dialog).findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
     expect(within(dialog).queryByRole('tab', { name: 'API Keys' })).not.toBeInTheDocument();
@@ -209,10 +201,9 @@ describe('UserProfile', () => {
         <Entry base='/modal/user' />
       </>,
     );
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Open profile' }));
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Open profile'));
+    const dialog = await query.dialog.wait();
 
     expect(await within(dialog).findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
     await waitFor(() => expect(entry()).toEqual([]));
@@ -226,41 +217,38 @@ describe('UserProfile', () => {
         <Entry base='/modal/user' />
       </>,
     );
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Open profile' }));
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Open profile'));
+    const dialog = await query.dialog.wait();
     expect(await within(dialog).findByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Close profile' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await click(query.button.hidden('Close profile'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(entry()).toBeNull();
   });
 
   it('starts on the first page again after it was unmounted', async () => {
     serve();
     const { rerender } = await renderWithClerk(<UserProfile key='first' />);
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('tab', { name: 'Security' }));
-    rerender(<p>Elsewhere</p>);
-    rerender(<UserProfile key='second' />);
+    await click(query.tab('Security'));
+    await rerender(<p>Elsewhere</p>);
+    await rerender(<UserProfile key='second' />);
 
-    expect(screen.getByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
+    expect(query.tab('Account')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toBeVisible();
   });
 
   it('falls back to the first page when the current page disappears', async () => {
     serve({ userAPIKeysEnabled: true });
     const { rerender } = await renderWithClerk(<UserProfile />);
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('tab', { name: 'API Keys' }));
-    expect(screen.getByRole('tab', { name: 'API Keys' })).toHaveAttribute('aria-selected', 'true');
+    await click(query.tab('API Keys'));
+    expect(query.tab('API Keys')).toHaveAttribute('aria-selected', 'true');
 
-    rerender(<UserProfile apiKeysProps={{ hide: true }} />);
+    await rerender(<UserProfile apiKeysProps={{ hide: true }} />);
 
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(query.tab('Account')).toHaveAttribute('aria-selected', 'true'));
     expect(tabNames()).toEqual(['Account', 'Security']);
   });
 
@@ -272,10 +260,9 @@ describe('UserProfile', () => {
         <UserProfile path='/second' />
       </>,
     );
-    const user = userEvent.setup();
-    const [first, second] = screen.getAllByRole('navigation', { name: 'User profile' }).map(nav => within(nav));
+    const [first, second] = query.navigation.all('User profile').map(nav => within(nav));
 
-    await user.click(first.getByRole('tab', { name: 'Security' }));
+    await click(first.getByRole('tab', { name: 'Security' }));
 
     expect(first.getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
     expect(second.getByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
@@ -293,10 +280,9 @@ describe('UserProfile', () => {
   it('passes additional OAuth scopes to connected accounts', async () => {
     serveFapi(signedIn());
     await renderWithClerk(<UserProfile additionalOAuthScopes={{ google: ['calendar'] }} />);
-    const user = userEvent.setup();
 
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Google' }));
-    expect(screen.getByRole('menuitem', { name: 'Reconnect' })).toBeEnabled();
+    await click(query.button('Manage Google'));
+    expect(query.menuitem('Reconnect')).toBeEnabled();
   });
 });
 
@@ -335,15 +321,14 @@ describe('UserProfile routed in the URL', () => {
         path='/profile'
       />,
     );
-    const user = userEvent.setup();
     expectSelected('Security');
 
-    await user.click(screen.getByRole('tab', { name: 'Account' }));
+    await click(query.tab('Account'));
     expectSelected('Account');
     expect(window.location.pathname).toBe('/profile');
     expect(window.location.search).toBe('?keep=1');
 
-    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    await click(query.tab('Security'));
     expectSelected('Security');
     expect(window.location.pathname).toBe('/profile/security');
 
@@ -356,15 +341,14 @@ describe('UserProfile routed in the URL', () => {
     serve();
     startAt('/app?keep=1&.user=security');
     await renderWithClerk(<UserProfile routing='query' />);
-    const user = userEvent.setup();
     expectSelected('Security');
 
-    await user.click(screen.getByRole('tab', { name: 'Account' }));
+    await click(query.tab('Account'));
     expectSelected('Account');
     expect(window.location.pathname).toBe('/app');
     expect(window.location.search).toBe('?keep=1&.user=');
 
-    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    await click(query.tab('Security'));
     expectSelected('Security');
     expect(window.location.search).toBe('?keep=1&.user=security');
   });
@@ -381,14 +365,13 @@ describe('UserProfile routed in the URL', () => {
     serve();
     startAt('/app#.user=security');
     const { rerender } = await renderWithClerk(<UserProfile />);
-    const user = userEvent.setup();
     expectSelected('Account');
 
-    await user.click(screen.getByRole('tab', { name: 'Security' }));
-    rerender(<UserProfile routing='query' />);
+    await click(query.tab('Security'));
+    await rerender(<UserProfile routing='query' />);
     expectSelected('Account');
 
-    rerender(<UserProfile routing='hash' />);
+    await rerender(<UserProfile routing='hash' />);
     expectSelected('Security');
   });
 

@@ -1,6 +1,5 @@
 import type { RoleJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -13,6 +12,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, press, type } from '../../../__tests__/testing';
 import type { MosaicExperimental } from '../../../hooks/use-mosaic-experimental';
 import { MosaicProvider } from '../../../mosaic-provider';
 import { PortalProvider } from '../../../primitives/portal';
@@ -62,30 +62,26 @@ async function renderSwitcher(experimental: MosaicExperimental, props: SwitcherP
   return { ...view, fapi };
 }
 
-type User = ReturnType<typeof userEvent.setup>;
-
 const popup = () => screen.queryByRole('dialog', { name: 'Account' });
 const createDialog = () => screen.queryByRole('dialog', { name: 'Create organization' });
 const inviteDialog = () => screen.queryByRole('dialog', { name: 'Invite members' });
 
 async function openSwitcher() {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: /Open account menu/ }));
+  await click(screen.getByRole('button', { name: /Open account menu/ }));
   expect(popup()).toBeInTheDocument();
-  return user;
 }
 
 async function openCreate() {
-  const user = await openSwitcher();
-  await user.click(await screen.findByRole('button', { name: 'Add organization' }));
+  await openSwitcher();
+  await click(await screen.findByRole('button', { name: 'Add organization' }));
   const dialog = await screen.findByRole('dialog', { name: 'Create organization' });
-  return { user, dialog: within(dialog) };
+  return { dialog: within(dialog) };
 }
 
-async function create(user: User, name: string) {
+async function create(name: string) {
   const dialog = within(await screen.findByRole('dialog', { name: 'Create organization' }));
-  await user.type(await dialog.findByRole('textbox', { name: 'Name' }), name);
-  await user.click(dialog.getByRole('button', { name: 'Create organization' }));
+  await type(name, await dialog.findByRole('textbox', { name: 'Name' }));
+  await click(dialog.getByRole('button', { name: 'Create organization' }));
 }
 
 function positionOf(element: HTMLElement) {
@@ -97,10 +93,10 @@ function positionOf(element: HTMLElement) {
 }
 
 async function openInvite() {
-  const user = await openSwitcher();
-  await user.click(screen.getByRole('button', { name: 'Invite members' }));
+  await openSwitcher();
+  await click(screen.getByRole('button', { name: 'Invite members' }));
   const dialog = await screen.findByRole('dialog', { name: 'Invite members' });
-  return { user, dialog: within(dialog) };
+  return { dialog: within(dialog) };
 }
 
 describe('Switcher with experimental.newCreateOrganization', () => {
@@ -121,25 +117,25 @@ describe('Switcher with experimental.newCreateOrganization', () => {
   it('leaves the invite members action on Clerk without its own flag', async () => {
     const { clerk } = await renderSwitcher(flag);
     const openInviteMembers = vi.spyOn(clerk, 'openInviteMembers').mockImplementation(() => {});
-    const user = await openSwitcher();
+    await openSwitcher();
 
-    await user.click(screen.getByRole('button', { name: 'Invite members' }));
+    await click(screen.getByRole('button', { name: 'Invite members' }));
 
     expect(openInviteMembers).toHaveBeenCalled();
   });
 
   it('creates the organization, invites members, then follows afterCreateOrganizationUrl and closes', async () => {
     const { fapi, navigate } = await renderSwitcher(flag, { afterCreateOrganizationUrl: '/orgs/:slug' });
-    const { user, dialog } = await openCreate();
+    const { dialog } = await openCreate();
 
-    await create(user, 'Acme Inc');
-    await user.type(await dialog.findByRole('textbox', { name: 'Email' }), 'grace@example.com{Enter}');
+    await create('Acme Inc');
+    await type('grace@example.com\n', await dialog.findByRole('textbox', { name: 'Email' }));
     const roles = dialog.getByRole('combobox', { name: /Role/ });
     await waitFor(() => expect(roles).toBeEnabled());
-    await user.click(roles);
-    await user.click(await screen.findByRole('option', { name: 'Member' }));
-    await user.click(dialog.getByRole('button', { name: 'Send invitations' }));
-    await user.click(await dialog.findByRole('button', { name: 'Finish' }));
+    await click(roles);
+    await click(await screen.findByRole('option', { name: 'Member' }));
+    await click(dialog.getByRole('button', { name: 'Send invitations' }));
+    await click(await dialog.findByRole('button', { name: 'Finish' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/orgs/acme-inc'));
     await waitFor(() => expect(createDialog()).toBeNull());
@@ -148,9 +144,9 @@ describe('Switcher with experimental.newCreateOrganization', () => {
 
   it('skips the invitations, then navigates and closes, with skipInvitationScreen', async () => {
     const { navigate } = await renderSwitcher(flag, { skipInvitationScreen: true });
-    const { user } = await openCreate();
+    await openCreate();
 
-    await create(user, 'Acme Inc');
+    await create('Acme Inc');
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
     await waitFor(() => expect(createDialog()).toBeNull());
@@ -158,11 +154,11 @@ describe('Switcher with experimental.newCreateOrganization', () => {
 
   it('closes on the invite step without navigating', async () => {
     const { fapi, navigate } = await renderSwitcher(flag);
-    const { user, dialog } = await openCreate();
+    const { dialog } = await openCreate();
 
-    await create(user, 'Acme Inc');
+    await create('Acme Inc');
     expect(await dialog.findByRole('heading', { name: 'Invite new members' })).toBeVisible();
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
     await waitFor(() => expect(createDialog()).toBeNull());
     expect(navigate).not.toHaveBeenCalled();
@@ -178,12 +174,12 @@ describe('Switcher with experimental.newCreateOrganization', () => {
 
   it('stays open while the organization is being created', async () => {
     await renderSwitcher(flag);
-    const { user, dialog } = await openCreate();
+    const { dialog } = await openCreate();
     const hold = holdRequests('post', '/v1/organizations');
 
-    await create(user, 'Acme Inc');
+    await create('Acme Inc');
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
     expect(createDialog()).toBeInTheDocument();
     hold.release();
@@ -203,10 +199,9 @@ describe('Switcher with experimental.newCreateOrganization', () => {
       undefined,
       flag,
     );
-    const user = userEvent.setup();
 
-    await create(user, 'Acme Inc');
-    await user.click(await screen.findByRole('button', { name: 'Skip' }));
+    await create('Acme Inc');
+    await click(await screen.findByRole('button', { name: 'Skip' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
     await waitFor(() => expect(createDialog()).toBeNull());
@@ -215,9 +210,9 @@ describe('Switcher with experimental.newCreateOrganization', () => {
   it('navigates instead when a URL routes it', async () => {
     const { clerk, navigate } = await renderSwitcher(flag, { createOrganizationUrl: '/new-org' });
     const openCreateOrganization = vi.spyOn(clerk, 'openCreateOrganization');
-    const user = await openSwitcher();
+    await openSwitcher();
 
-    await user.click(await screen.findByRole('button', { name: 'Add organization' }));
+    await click(await screen.findByRole('button', { name: 'Add organization' }));
 
     expect(navigate).toHaveBeenCalledWith('/new-org');
     expect(openCreateOrganization).not.toHaveBeenCalled();
@@ -258,14 +253,14 @@ describe('Switcher with experimental.newInviteMembers', () => {
   it("sends invitations from Mosaic's invite members modal instead of Clerk's, then closes", async () => {
     const { clerk, fapi } = await renderSwitcher(flag);
     const openInviteMembers = vi.spyOn(clerk, 'openInviteMembers');
-    const { user, dialog } = await openInvite();
+    const { dialog } = await openInvite();
 
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example.com{Enter}');
+    await type('grace@example.com\n', dialog.getByRole('textbox', { name: 'Email' }));
     const roles = dialog.getByRole('combobox', { name: /Role/ });
     await waitFor(() => expect(roles).toBeEnabled());
-    await user.click(roles);
-    await user.click(await screen.findByRole('option', { name: 'Member' }));
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(roles);
+    await click(await screen.findByRole('option', { name: 'Member' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Invitation sent' })).toBeVisible());
     await waitFor(() => expect(inviteDialog()).toBeNull());
@@ -278,26 +273,26 @@ describe('Switcher with experimental.newInviteMembers', () => {
   it('leaves the create organization action on Clerk without its own flag', async () => {
     const { clerk } = await renderSwitcher(flag);
     const openCreateOrganization = vi.spyOn(clerk, 'openCreateOrganization').mockImplementation(() => {});
-    const user = await openSwitcher();
+    await openSwitcher();
 
-    await user.click(await screen.findByRole('button', { name: 'Add organization' }));
+    await click(await screen.findByRole('button', { name: 'Add organization' }));
 
     expect(openCreateOrganization).toHaveBeenCalled();
   });
 
   it('stays open while the invitations are being sent', async () => {
     await renderSwitcher(flag);
-    const { user, dialog } = await openInvite();
+    const { dialog } = await openInvite();
     const roles = dialog.getByRole('combobox', { name: /Role/ });
     await waitFor(() => expect(roles).toBeEnabled());
-    await user.click(roles);
-    await user.click(await screen.findByRole('option', { name: 'Member' }));
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example.com{Enter}');
+    await click(roles);
+    await click(await screen.findByRole('option', { name: 'Member' }));
+    await type('grace@example.com\n', dialog.getByRole('textbox', { name: 'Email' }));
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
 
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
     expect(inviteDialog()).toBeInTheDocument();
     bulk.release();
@@ -313,20 +308,20 @@ describe('Switcher with experimental.newInviteMembers', () => {
 
   it('stays open and starts over for the new organization when the user switches to one they can invite to', async () => {
     const { clerk, fapi } = await renderSwitcher(flag);
-    const { user, dialog } = await openInvite();
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example.com{Enter}');
+    const { dialog } = await openInvite();
+    await type('grace@example.com\n', dialog.getByRole('textbox', { name: 'Email' }));
     expect(dialog.getByText('grace@example.com')).toBeVisible();
 
     await act(() => clerk.setActive({ organization: 'org_2' }));
 
     const reopened = within(await screen.findByRole('dialog', { name: 'Invite members' }));
     await waitFor(() => expect(reopened.queryByText('grace@example.com')).toBeNull());
-    await user.type(reopened.getByRole('textbox', { name: 'Email' }), 'ada@example.com{Enter}');
+    await type('ada@example.com\n', reopened.getByRole('textbox', { name: 'Email' }));
     const roles = reopened.getByRole('combobox', { name: /Role/ });
     await waitFor(() => expect(roles).toBeEnabled());
-    await user.click(roles);
-    await user.click(await screen.findByRole('option', { name: 'Member' }));
-    await user.click(reopened.getByRole('button', { name: 'Send invites' }));
+    await click(roles);
+    await click(await screen.findByRole('option', { name: 'Member' }));
+    await click(reopened.getByRole('button', { name: 'Send invites' }));
 
     await waitFor(() => expect(inviteDialog()).toBeNull());
     expect(fapi.organizationInvitations.map(item => [item.email_address, item.organization_id])).toEqual([
@@ -336,9 +331,9 @@ describe('Switcher with experimental.newInviteMembers', () => {
 
   it('closes on Cancel', async () => {
     await renderSwitcher(flag);
-    const { user, dialog } = await openInvite();
+    const { dialog } = await openInvite();
 
-    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    await click(dialog.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => expect(inviteDialog()).toBeNull());
   });
@@ -376,11 +371,11 @@ describe('Switcher with experimental.newInviteMembers', () => {
       undefined,
       flag,
     );
-    const { user, dialog } = await openInvite();
+    const { dialog } = await openInvite();
 
     const roles = dialog.getByRole('combobox', { name: /Role/ });
     await waitFor(() => expect(roles).toBeEnabled());
-    await user.click(roles);
+    await click(roles);
     const list = await screen.findByRole('listbox');
 
     expect(positionOf(list)).toBe('fixed');

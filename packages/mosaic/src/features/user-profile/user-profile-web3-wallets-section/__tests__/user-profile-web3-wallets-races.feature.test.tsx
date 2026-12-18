@@ -1,13 +1,12 @@
 import type { UserJSON, Web3Strategy } from '@clerk/shared/types';
-import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../../__tests__/async';
 import { demandReverificationOnce, holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import { fapiVerification, fapiWeb3Wallet } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, press, query, sleep, type } from '../../../../__tests__/testing';
 import { UserProfileWeb3WalletsSection } from '../user-profile-web3-wallets-section';
 import { signedInWallets } from './user-profile-web3-wallets.fixtures';
 
@@ -41,7 +40,7 @@ describe('Web3 wallet selection races', () => {
       vi.stubGlobal('ethereum', { request });
       const { clerk, fapi } = await renderWallets();
       const creation = holdRequests('post', '/v1/me/web3_wallets');
-      await userEvent.setup().click(screen.getByRole('button', { name: 'Connect MetaMask' }));
+      await click(query.button('Connect MetaMask'));
       await waitFor(() => expect(request).toHaveBeenCalledWith({ method: 'eth_requestAccounts' }));
       const session = fapi.client.sessions[0];
       if (!session || !clerk.user) {
@@ -53,7 +52,7 @@ describe('Web3 wallet selection races', () => {
       }
       await act(() => clerk.user?.reload());
       if (kind !== 'null strategy') {
-        expect(screen.queryByRole('button', { name: 'Connect MetaMask' })).toBeNull();
+        expect(query.button.maybe('Connect MetaMask')).toBeNull();
       }
       selection.resolve(['0xabcd']);
       if (kind !== 'unrelated') {
@@ -61,10 +60,8 @@ describe('Web3 wallet selection races', () => {
           expect(fapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'),
         );
       } else {
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Manage MetaMask' })).toBeEnabled());
-        await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('This wallet provider is unavailable.'),
-        );
+        await waitFor(() => expect(query.button('Manage MetaMask')).toBeEnabled());
+        await waitFor(() => expect(query.alert()).toHaveTextContent('This wallet provider is unavailable.'));
         expect(request).toHaveBeenCalledTimes(1);
         expect(fapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('unverified');
       }
@@ -85,9 +82,8 @@ describe('Web3 wallet selection races', () => {
       savedWallet('coinbase', '0xABCD', 'web3_coinbase_wallet_signature'),
     ]);
     const creation = holdRequests('post', '/v1/me/web3_wallets');
-    const user = userEvent.setup();
-    await openMenu(user, screen.getAllByRole('button', { name: 'Manage MetaMask' })[1]);
-    await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
+    await click(query.button.all('Manage MetaMask')[1]);
+    await click(query.menuitem('Verify'));
     await waitFor(() =>
       expect(
         fapi.client.sessions[0]?.user.web3_wallets.find(wallet => wallet.id === 'target')?.verification?.status,
@@ -107,9 +103,8 @@ describe('Web3 wallet selection races', () => {
     const request = vi.fn(() => selection.promise);
     vi.stubGlobal('ethereum', { request });
     const { fapi } = await renderWallets([savedWallet('saved_wallet', '0xabcd')]);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));
-    const remove = screen.getByRole('menuitem', { name: 'Remove wallet' });
+    await click(query.button('Manage MetaMask'));
+    const remove = query.menuitem('Remove wallet');
     const popup = remove.closest('.cl-menu-popup');
     if (!(popup instanceof HTMLElement)) {
       throw new Error('Missing menu popup');
@@ -118,7 +113,7 @@ describe('Web3 wallet selection races', () => {
     await Promise.all(popup.getAnimations().map(animation => animation.finished));
     expect(getComputedStyle(popup).opacity).toBe('1');
     popup.style.setProperty('transition-duration', '10s', 'important');
-    await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
+    await click(query.menuitem('Verify'));
     expect(request).toHaveBeenCalledWith({ method: 'eth_requestAccounts' });
     expect(popup).toHaveAttribute('data-ending-style');
     expect(remove).toBeInTheDocument();
@@ -127,11 +122,11 @@ describe('Web3 wallet selection races', () => {
     if (!(target instanceof HTMLElement)) {
       throw new Error('Missing pointer target');
     }
-    await user.click(target);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await click(target);
+    expect(query.alertdialog.maybe()).toBeNull();
     expect(fapi.client.sessions[0]?.user.web3_wallets).toHaveLength(1);
     selection.reject(new Error('User rejected the request.'));
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    await waitFor(() => expect(query.alert()).toBeInTheDocument());
   });
 
   it.each(['verify', 'connect'] as const)(
@@ -148,35 +143,36 @@ describe('Web3 wallet selection races', () => {
         wallets.push(savedWallet('saved_wallet', '0xabcd'));
       }
       const { fapi } = await renderWallets(wallets);
-      const user = userEvent.setup();
       if (action === 'verify') {
-        await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));
-        await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
+        await click(query.button('Manage MetaMask'));
+        await click(query.menuitem('Verify'));
       } else {
-        await user.click(screen.getByRole('button', { name: 'Connect MetaMask' }));
+        await click(query.button('Connect MetaMask'));
       }
       await waitFor(() => expect(request).toHaveBeenCalledWith({ method: 'eth_requestAccounts' }));
-      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-      const otherTrigger = screen.getByRole('button', { name: 'Manage Coinbase Wallet' });
+      await waitFor(() => expect(query.menu.maybe()).toBeNull());
+      const otherTrigger = query.button('Manage Coinbase Wallet');
       expect(otherTrigger).toHaveAttribute('aria-disabled', 'true');
-      await user.click(otherTrigger);
-      expect(screen.queryByRole('menu')).toBeNull();
+      await click(otherTrigger);
+      expect(query.menu.maybe()).toBeNull();
 
       selection.resolve(['0xabcd']);
       await waitFor(() => expect(request).toHaveBeenCalledWith({ method: 'personal_sign', params: expect.any(Array) }));
-      expect(screen.getByText('Verifying')).toBeInTheDocument();
+      expect(query.text('Verifying')).toBeInTheDocument();
       const pendingWallet = fapi.client.sessions[0]?.user.web3_wallets.find(wallet => wallet.web3_wallet === '0xabcd');
       expect(pendingWallet).toBeDefined();
-      for (const trigger of screen.getAllByRole('button', { name: /^Manage / })) {
+      for (const trigger of query.button.all(/^Manage /)) {
         expect(trigger).toHaveAttribute('aria-disabled', 'true');
-        await user.click(trigger);
+        await click(trigger);
         trigger.focus();
         expect(trigger).toHaveFocus();
-        await user.keyboard('{Enter} {ArrowDown}');
-        await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
-        expect(screen.queryByRole('menu')).toBeNull();
+        await press.Enter();
+        await press.Space();
+        await press.ArrowDown();
+        await sleep();
+        expect(query.menu.maybe()).toBeNull();
       }
-      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(query.alertdialog.maybe()).toBeNull();
       expect(fapi.client.sessions[0]?.user.web3_wallets).toHaveLength(2);
 
       if (action === 'verify') {
@@ -189,22 +185,18 @@ describe('Web3 wallet selection races', () => {
         );
       } else {
         signature.reject(new Error('User rejected the request.'));
-        await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'),
-        );
+        await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
         expect(
           fapi.client.sessions[0]?.user.web3_wallets.find(wallet => wallet.id === pendingWallet?.id)?.verification
             ?.status,
         ).toBe('unverified');
       }
-      await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Manage MetaMask' })).not.toHaveAttribute('aria-disabled', 'true'),
-      );
+      await waitFor(() => expect(query.button('Manage MetaMask')).not.toHaveAttribute('aria-disabled', 'true'));
       expect(fapi.client.sessions[0]?.user.web3_wallets.map(wallet => wallet.id)).toContain(pendingWallet?.id);
-      await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));
-      await user.click(screen.getByRole('menuitem', { name: 'Remove wallet' }));
-      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await click(query.button('Manage MetaMask'));
+      await click(query.menuitem('Remove wallet'));
+      await click(within(query.alertdialog()).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
       expect(fapi.client.sessions[0]?.user.web3_wallets.map(wallet => wallet.id)).toEqual(['other_wallet']);
     },
   );
@@ -217,20 +209,20 @@ describe('Web3 wallet selection races', () => {
     vi.stubGlobal('ethereum', { request });
     const { fapi } = await renderWallets();
     demandReverificationOnce('/v1/me/web3_wallets');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Connect MetaMask' }));
-    await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
-    await user.keyboard('hunter2{Enter}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Manage MetaMask' })).toHaveFocus());
+    await click(query.button('Connect MetaMask'));
+    await waitFor(() => expect(query.labeled('Password')).toHaveFocus());
+    await type('hunter2');
+    await press.Enter();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    await waitFor(() => expect(query.button('Manage MetaMask')).toHaveFocus());
     signature.reject(new Error('User rejected the request.'));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
     request.mockImplementation(({ method }) =>
       Promise.resolve(method === 'eth_requestAccounts' ? ['0xabcd'] : 'signature'),
     );
     const creation = holdRequests('post', '/v1/me/web3_wallets');
-    await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
+    await click(query.button('Manage MetaMask'));
+    await click(query.menuitem('Verify'));
     await waitFor(() => expect(fapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'));
     expect(fapi.client.sessions[0]?.user.web3_wallets).toHaveLength(1);
     expect(creation.requests).toHaveLength(0);

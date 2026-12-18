@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
 import type { FakeSignInOAuthAccount, FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiClient } from '../../../__tests__/feature/fapi';
+import { click } from '../../../__tests__/testing';
 import { SignIn } from '../sign-in';
 import {
   ACTIVATION,
@@ -90,11 +91,11 @@ describe('the social buttons on start', () => {
   });
 
   it('holds the clicked button pending and every other control disabled while the redirect starts', async () => {
-    const { user, clerk } = await renderSignIn({ environment: socialEnvironment() });
+    const { clerk } = await renderSignIn({ environment: socialEnvironment() });
     vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
     const creation = holdRequests('post', SIGN_INS);
 
-    await user.click(await googleButton());
+    await click(await googleButton());
     await waitFor(() => expect(creation.requests).toHaveLength(1));
 
     expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
@@ -106,10 +107,10 @@ describe('the social buttons on start', () => {
   });
 
   it('shows why on start and frees the controls when the provider cannot be started', async () => {
-    const { user } = await renderSignIn({ environment: socialEnvironment() });
+    await renderSignIn({ environment: socialEnvironment() });
     const creation = holdRequests('post', SIGN_INS);
 
-    await user.click(await googleButton());
+    await click(await googleButton());
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('oauth_provider_unavailable', 'Google is not available right now.');
 
@@ -120,13 +121,13 @@ describe('the social buttons on start', () => {
   });
 
   it('shows why on start and frees the controls when Clerk answers with no provider page to leave for', async () => {
-    const { user, clerk } = await renderSignIn({
+    const { clerk } = await renderSignIn({
       environment: socialEnvironment(),
       signIn: { oauthStartsWithoutHandOff: true },
     });
     const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
 
-    await user.click(await googleButton());
+    await click(await googleButton());
 
     expect(await screen.findByText(GENERIC_ERROR)).toBeInTheDocument();
     expect(await googleButton()).not.toHaveAttribute('aria-busy', 'true');
@@ -136,15 +137,15 @@ describe('the social buttons on start', () => {
   });
 
   it("shows the provider's failure in place of the identifier's earlier one", async () => {
-    const { user } = await renderSignIn({ environment: socialEnvironment() });
+    await renderSignIn({ environment: socialEnvironment() });
     const identifier = holdRequests('post', SIGN_INS);
-    await submitIdentifier(user);
+    await submitIdentifier();
     await waitFor(() => expect(identifier.requests).toHaveLength(1));
     identifier.fail('internal_clerk_error', 'The identifier could not be checked.');
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The identifier could not be checked.'));
     const creation = holdRequests('post', SIGN_INS);
 
-    await user.click(await googleButton());
+    await click(await googleButton());
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('oauth_provider_unavailable', 'Google is not available right now.');
 
@@ -152,14 +153,14 @@ describe('the social buttons on start', () => {
   });
 
   it('activates the last active session when Clerk says a session already exists', async () => {
-    const { user, navigate, fapi } = await renderSignIn(
+    const { navigate, fapi } = await renderSignIn(
       { environment: socialEnvironment(), client: fapiClient([sessionOf('sess_existing', 'grace@example.com')]) },
       { fallbackRedirectUrl: '/home' },
     );
     const creation = holdRequests('post', SIGN_INS);
     const activation = holdRequests('post', ACTIVATION);
 
-    await user.click(await googleButton());
+    await click(await googleButton());
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('session_exists');
 
@@ -179,22 +180,22 @@ describe('the social buttons on the method list', () => {
       signIn: { users: { [EMAIL]: { firstFactors: ['password', 'email_code'] } } },
     });
     const leave = vi.spyOn(rendered.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    await submitIdentifier(rendered.user);
+    await submitIdentifier();
     await passwordHeading();
-    await rendered.user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
     await methodsHeading();
     return { ...rendered, leave };
   }
 
   it('opens on the providers from a password card with no other method', async () => {
-    const { user } = await renderSignIn({
+    await renderSignIn({
       environment: socialEnvironment(),
       signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password'] } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
     await passwordHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
 
     expect(await methodsHeading()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Continue with Acme/ })).toHaveFocus();
@@ -209,10 +210,10 @@ describe('the social buttons on the method list', () => {
   });
 
   it('starts a new sign-in with the provider and keeps the list up, inert, while the browser leaves', async () => {
-    const { user, fapi, leave } = await openMethods();
+    const { fapi, leave } = await openMethods();
     const creation = holdRequests('post', SIGN_INS);
 
-    await user.click(await googleButton());
+    await click(await googleButton());
     await waitFor(() => expect(creation.requests).toHaveLength(1));
 
     expect(await googleButton()).toHaveAttribute('aria-busy', 'true');
@@ -234,9 +235,9 @@ describe('the social buttons on the method list', () => {
   it('keeps the list up, inert, however long the browser takes to leave', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onTestFinished(() => void vi.useRealTimers());
-    const { user, leave } = await openMethods();
+    const { leave } = await openMethods();
 
-    await user.click(await googleButton());
+    await click(await googleButton());
     await waitFor(() => expect(leave).toHaveBeenCalled());
     await act(() => vi.advanceTimersByTimeAsync(10_000));
 
@@ -246,8 +247,8 @@ describe('the social buttons on the method list', () => {
   });
 
   it('shows start, usable, when the browser restores the page on the way back from the provider', async () => {
-    const { user, leave } = await openMethods();
-    await user.click(await googleButton());
+    const { leave } = await openMethods();
+    await click(await googleButton());
     await waitFor(() => expect(leave).toHaveBeenCalled());
 
     act(() => {
@@ -265,43 +266,43 @@ describe('a user whose first factors the card does not draw yet', () => {
     ['Google alone', ['oauth_google']],
     ['an email link alone', ['email_link']],
   ])('opens on the providers for %s, and Back returns to start', async (_name, firstFactors) => {
-    const { user } = await renderSignIn({
+    await renderSignIn({
       environment: socialEnvironment(),
       signIn: { users: { [EMAIL]: { firstFactors } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
 
     expect(await methodsHeading()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Continue with Acme/ })).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
     expect(await startHeading()).toBeInTheDocument();
   });
 
   it('returns from Get help to the providers', async () => {
-    const { user } = await renderSignIn({
+    await renderSignIn({
       environment: socialEnvironment(),
       signIn: { users: { [EMAIL]: { firstFactors: ['oauth_google'] } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
     await methodsHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Get help' }));
+    await click(screen.getByRole('button', { name: 'Get help' }));
     await helpHeading();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
 
     expect(await methodsHeading()).toBeInTheDocument();
   });
 
   it('leaves for the provider from the list', async () => {
-    const { user, clerk } = await renderSignIn({
+    const { clerk } = await renderSignIn({
       environment: socialEnvironment(),
       signIn: { users: { [EMAIL]: { firstFactors: ['oauth_google'] } } },
     });
     const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    await submitIdentifier(user);
+    await submitIdentifier();
     await methodsHeading();
 
-    await user.click(await googleButton());
+    await click(await googleButton());
 
     await waitFor(() => expect(leave).toHaveBeenCalled());
     expect(screen.getByRole('heading', { name: 'Use another method' })).toBeInTheDocument();
@@ -309,18 +310,18 @@ describe('a user whose first factors the card does not draw yet', () => {
   });
 
   it('shows Cannot sign in on an instance with no provider to offer', async () => {
-    const { user } = await renderSignIn({ signIn: { users: { [EMAIL]: { firstFactors: ['email_link'] } } } });
-    await submitIdentifier(user);
+    await renderSignIn({ signIn: { users: { [EMAIL]: { firstFactors: ['email_link'] } } } });
+    await submitIdentifier();
 
     expect(await screen.findByRole('heading', { name: 'Cannot sign in' })).toBeInTheDocument();
   });
 
   it('opens on the email code when an email link comes first', async () => {
-    const { user } = await renderSignIn({
+    await renderSignIn({
       environment: socialEnvironment(),
       signIn: { users: { [EMAIL]: { firstFactors: ['email_link', 'email_code'] } } },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
 
     expect(await emailCodeHeading()).toBeInTheDocument();
   });
@@ -334,15 +335,15 @@ describe('the social buttons on the lists for a password the user cannot use', (
       environment: socialEnvironment(),
       signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: RESET_BY_EMAIL, ...seeded } } },
     });
-    await submitIdentifier(rendered.user);
+    await submitIdentifier();
     await passwordHeading();
     return rendered;
   }
 
   it('lists the providers under the reset and above the other methods on the forgot-password list', async () => {
-    const { user } = await passwordCard({});
+    await passwordCard({});
 
-    await openForgotPassword(user);
+    await openForgotPassword();
 
     expect(cardText('Forgot Password?')).toEqual([
       'Reset your password',
@@ -355,9 +356,9 @@ describe('the social buttons on the lists for a password the user cannot use', (
   });
 
   it('keeps the divider on the forgot-password list when the providers are all that is under the reset', async () => {
-    const { user } = await passwordCard({ firstFactors: ['password', 'reset_password_email_code'] });
+    await passwordCard({ firstFactors: ['password', 'reset_password_email_code'] });
 
-    await openForgotPassword(user);
+    await openForgotPassword();
 
     expect(cardText('Forgot Password?')).toEqual([
       'Reset your password',
@@ -369,9 +370,9 @@ describe('the social buttons on the lists for a password the user cannot use', (
   });
 
   it('lists the providers under the reset and above the other methods for a password found in a breach', async () => {
-    const { user } = await passwordCard({ passwordRejection: 'pwned' });
+    await passwordCard({ passwordRejection: 'pwned' });
 
-    await submitPassword(user);
+    await submitPassword();
     await screen.findByRole('heading', { name: 'Password compromised' });
 
     expect(cardText('Password compromised')).toEqual([
@@ -384,21 +385,21 @@ describe('the social buttons on the lists for a password the user cannot use', (
   });
 
   it('lists the providers above the other methods, with no reset, for a password marked compromised', async () => {
-    const { user } = await passwordCard({ passwordRejection: 'compromised' });
+    await passwordCard({ passwordRejection: 'compromised' });
 
-    await submitPassword(user);
+    await submitPassword();
     await screen.findByRole('heading', { name: 'Password compromised' });
 
     expect(cardText('Password compromised')).toEqual([...PROVIDERS, 'Email code to ada@example.com', 'Get help']);
   });
 
   it('starts a new sign-in with the provider from the forgot-password list, with the reset inert', async () => {
-    const { user, clerk } = await passwordCard({});
+    const { clerk } = await passwordCard({});
     vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    await openForgotPassword(user);
+    await openForgotPassword();
     const creation = holdRequests('post', SIGN_INS);
 
-    await user.click(await googleButton());
+    await click(await googleButton());
     await waitFor(() => expect(creation.requests).toHaveLength(1));
 
     expect(new URLSearchParams(await creation.requests[0].text()).get('strategy')).toBe('oauth_google');
@@ -542,12 +543,10 @@ describe('a return the provider or Clerk refused', () => {
   });
 
   it('clears the error when the user starts again', async () => {
-    const { user } = await signInWithGoogle(
-      returning({ error: { code: 'user_banned', message: 'This account has been banned.' } }),
-    );
+    await signInWithGoogle(returning({ error: { code: 'user_banned', message: 'This account has been banned.' } }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This account has been banned.'));
 
-    await submitIdentifier(user);
+    await submitIdentifier();
 
     expect(await passwordHeading()).toBeInTheDocument();
   });
@@ -625,8 +624,8 @@ describe('a return with an account Clerk does not have', () => {
   it('transfers nothing when start opens without the return, and lets the user sign in', async () => {
     const started = await startWithGoogle(returning(NEW_USER));
 
-    const { fapi, navigate, user } = await openAfterGoogle(started, '/');
-    await submitIdentifier(user);
+    const { fapi, navigate } = await openAfterGoogle(started, '/');
+    await submitIdentifier();
 
     expect(await passwordHeading()).toBeInTheDocument();
     expect(fapi.signIn.transfers).toHaveLength(0);

@@ -27,10 +27,10 @@ async function arriveAt(url: string, pending: 'first factor' | 'second factor') 
     { signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['totp'] } } } },
     PATH_ROUTING,
   );
-  await submitIdentifier(rendered.user);
+  await submitIdentifier();
   await passwordHeading();
   if (pending === 'second factor') {
-    await submitPassword(rendered.user);
+    await submitPassword();
     await totpHeading();
   }
   rendered.unmount();
@@ -53,12 +53,12 @@ describe('opening the first factor from a legacy link, in path routing', () => {
   });
 
   it('lands a sign-in from One Tap’s first-factor URL on the URL it carries', async () => {
-    const { user, navigate } = await arriveAt(`/sign-in#/factor-one?${FORCE_REDIRECT}`, 'first factor');
+    const { navigate } = await arriveAt(`/sign-in#/factor-one?${FORCE_REDIRECT}`, 'first factor');
     await passwordHeading();
 
-    await submitPassword(user);
+    await submitPassword();
     await totpHeading();
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/from-one-tap'));
   });
@@ -79,10 +79,10 @@ describe('opening the second factor from a legacy link, in path routing', () => 
   });
 
   it('lands a sign-in from One Tap’s second-factor URL on the URL it carries', async () => {
-    const { user, navigate } = await arriveAt(`/sign-in#/factor-two?${FORCE_REDIRECT}`, 'second factor');
+    const { navigate } = await arriveAt(`/sign-in#/factor-two?${FORCE_REDIRECT}`, 'second factor');
     await totpHeading();
 
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/from-one-tap'));
   });

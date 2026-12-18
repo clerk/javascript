@@ -1,6 +1,5 @@
 import { reverificationError } from '@clerk/shared/authorization-errors';
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,8 +8,8 @@ import { clerkApiError } from '../../../__tests__/clerk-errors';
 import { openDialog } from '../../../__tests__/feature/dialog';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
-import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { clear, click, press, query, type } from '../../../__tests__/testing';
 import { Button } from '../../../components/button';
 import { Menu } from '../../../components/menu';
 import { useReverificationFlow } from '../../../features/reverification';
@@ -53,32 +52,31 @@ async function renderAccount(options: ConfirmControllerOptions<void>) {
       }}
     </Host>,
   );
-  const user = userEvent.setup();
-  const open = () =>
-    openDialog(user, screen.getByRole('button', { name: 'Delete my account' }), { role: 'alertdialog', name: TITLE });
-  const closed = () => waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-  return { user, ref, open, closed };
+  const open = () => openDialog(query.button('Delete my account'), { role: 'alertdialog', name: TITLE });
+  const closed = () => waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+  return { ref, open, closed };
 }
 
-const field = () => screen.getByRole('textbox');
-const confirmButton = () => screen.getByRole('button', { name: 'Delete account' });
+const field = () => query.textbox();
+const confirmButton = () => query.button('Delete account');
 
 describe('Destructive', () => {
   it('focuses the field, holds the action until the phrase matches, and submits on Enter', async () => {
     const onConfirm = vi.fn(() => Promise.resolve());
-    const { user, open, closed } = await renderAccount({ onConfirm });
+    const { open, closed } = await renderAccount({ onConfirm });
     await open();
 
     await waitFor(() => expect(field()).toHaveFocus());
     expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
 
-    await user.keyboard('Delet{Enter}');
+    await type('Delet');
+    await press.Enter();
     expect(onConfirm).not.toHaveBeenCalled();
     expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
 
-    await user.keyboard('e');
+    await press('e');
     expect(confirmButton()).not.toHaveAttribute('aria-disabled');
-    await user.keyboard('{Enter}');
+    await press.Enter();
     expect(onConfirm).toHaveBeenCalledOnce();
     await closed();
   });
@@ -86,16 +84,16 @@ describe('Destructive', () => {
   it('disables the field and ignores every way out while the action is pending', async () => {
     const run = deferred<void>();
     const onConfirm = vi.fn(() => run.promise);
-    const { user, ref, open, closed } = await renderAccount({ onConfirm });
+    const { ref, open, closed } = await renderAccount({ onConfirm });
     await open();
-    await user.type(field(), 'Delete{Enter}');
+    await type('Delete\n', field());
 
     expect(field()).toBeDisabled();
     expect(confirmButton()).toHaveAttribute('aria-busy', 'true');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await user.keyboard('{Escape}');
+    await click(query.button('Cancel'));
+    await press.Escape();
     act(() => ref.current?.onOpenChange(false));
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(query.alertdialog()).toBeInTheDocument();
     expect(onConfirm).toHaveBeenCalledOnce();
 
     run.resolve();
@@ -104,11 +102,11 @@ describe('Destructive', () => {
 
   it('is an alert dialog: no corner dismiss, and an outside press leaves it open', async () => {
     const onConfirm = vi.fn(() => Promise.resolve());
-    const { user, open } = await renderAccount({ onConfirm });
+    const { open } = await renderAccount({ onConfirm });
     const dialog = await open();
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(query.button.maybe('Close')).toBeNull();
 
-    await user.click(document.body);
+    await click(document.body);
 
     expect(dialog).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
@@ -119,24 +117,24 @@ describe('Destructive', () => {
       .fn<() => Promise<void>>()
       .mockRejectedValueOnce(clerkApiError('subscription_active', 'Your subscription is still active.'))
       .mockResolvedValueOnce(undefined);
-    const { user, open, closed } = await renderAccount({ onConfirm });
+    const { open, closed } = await renderAccount({ onConfirm });
     await open();
 
-    await user.type(field(), 'Delete{Enter}');
+    await type('Delete\n', field());
 
-    expect(await screen.findByText('Your subscription is still active.')).toBeInTheDocument();
+    expect(await query.text.wait('Your subscription is still active.')).toBeInTheDocument();
     expect(field()).toHaveAttribute('aria-invalid', 'true');
     expect(field()).toHaveValue('Delete');
     expect(confirmButton()).not.toHaveAttribute('aria-busy', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await click(query.button('Cancel'));
     await closed();
     await open();
     expect(field()).toHaveValue('');
-    expect(screen.queryByText('Your subscription is still active.')).toBeNull();
+    expect(query.text.maybe('Your subscription is still active.')).toBeNull();
 
-    await user.type(field(), 'Delete');
-    await user.click(confirmButton());
+    await type('Delete', field());
+    await click(confirmButton());
     await closed();
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
@@ -153,7 +151,7 @@ describe('Destructive shared by rows', () => {
       { id: 'project_1', name: 'Production' },
       { id: 'project_2', name: 'Staging' },
     ];
-    const onConfirm = vi.fn((_: Project) => Promise.resolve());
+    const onConfirm = vi.fn<(project: Project) => Promise<void>>(() => Promise.resolve());
     serveFapi({ client: fapiClient([session]) });
     await renderWithClerk(
       <Host<Project> options={{ onConfirm }}>
@@ -184,27 +182,26 @@ describe('Destructive shared by rows', () => {
         )}
       </Host>,
     );
-    const user = userEvent.setup();
 
-    await openMenu(user, screen.getByRole('button', { name: 'Actions for Production' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(await screen.findByRole('alertdialog')).toHaveAccessibleName('Delete Production?');
-    await user.type(screen.getByRole('textbox', { name: 'Type Production to continue' }), 'Production');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await click(query.button('Actions for Production'));
+    await click(query.menuitem('Delete'));
+    expect(await query.alertdialog.wait()).toHaveAccessibleName('Delete Production?');
+    await type('Production', query.textbox('Type Production to continue'));
+    await click(query.button('Cancel'));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
 
-    await openMenu(user, screen.getByRole('button', { name: 'Actions for Staging' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(await screen.findByRole('alertdialog')).toHaveAccessibleName('Delete Staging?');
-    const stagingField = screen.getByRole('textbox', { name: 'Type Staging to continue' });
+    await click(query.button('Actions for Staging'));
+    await click(query.menuitem('Delete'));
+    expect(await query.alertdialog.wait()).toHaveAccessibleName('Delete Staging?');
+    const stagingField = query.textbox('Type Staging to continue');
     expect(stagingField).toHaveValue('');
-    await user.type(stagingField, 'Production{Enter}');
+    await type('Production\n', stagingField);
     expect(onConfirm).not.toHaveBeenCalled();
-    await user.clear(stagingField);
-    await user.type(stagingField, 'Staging');
-    await user.click(screen.getByRole('button', { name: 'Delete project' }));
+    await clear(stagingField);
+    await type('Staging', stagingField);
+    await click(query.button('Delete project'));
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith(projects[1]);
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
   });
 });
 
@@ -244,19 +241,18 @@ describe('Destructive with reverification', () => {
       verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' as const }] },
     });
     await renderWithClerk(<ReverifiedHost action={action} />);
-    const user = userEvent.setup();
-    await openDialog(user, screen.getByRole('button', { name: 'Delete my account' }), {
+    await openDialog(query.button('Delete my account'), {
       role: 'alertdialog',
       name: TITLE,
     });
-    await user.type(field(), 'Delete{Enter}');
+    await type('Delete\n', field());
 
-    const password = await screen.findByLabelText('Password');
+    const password = await query.labeled.wait('Password');
     await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
-    await user.type(password, 'hunter2{Enter}');
+    await type('hunter2\n', password);
 
-    expect(await screen.findByText('Your subscription is still active.')).toBeInTheDocument();
-    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    expect(await query.text.wait('Your subscription is still active.')).toBeInTheDocument();
+    expect(query.alertdialog.all()).toHaveLength(1);
     expect(field()).toHaveValue('Delete');
     expect(field()).toHaveAttribute('aria-invalid', 'true');
     expect(action).toHaveBeenCalledTimes(2);
@@ -304,26 +300,25 @@ describe('Destructive with reverification frames', () => {
         before={before}
       />,
     );
-    const user = userEvent.setup();
     const open = () =>
-      openDialog(user, screen.getByRole('button', { name: 'Delete my account' }), {
+      openDialog(query.button('Delete my account'), {
         role: 'alertdialog',
         name: TITLE,
       });
-    const closed = () => waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    return { user, open, closed };
+    const closed = () => waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    return { open, closed };
   }
 
   it('closes from the verify step when the retried action succeeds', async () => {
     const action = vi.fn().mockResolvedValueOnce(reverificationError()).mockResolvedValue({ done: true });
-    const { user, open, closed } = await renderReverified(action);
+    const { open, closed } = await renderReverified(action);
     await open();
-    await user.type(field(), 'Delete{Enter}');
-    const password = await screen.findByLabelText('Password');
+    await type('Delete\n', field());
+    const password = await query.labeled.wait('Password');
     await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
 
     const recorder = recordFrames();
-    await user.type(password, 'hunter2{Enter}');
+    await type('hunter2\n', password);
     await closed();
     recorder.stop();
 
@@ -334,14 +329,14 @@ describe('Destructive with reverification frames', () => {
 
   it('closes from the verify step when the challenge is cancelled', async () => {
     const action = vi.fn().mockResolvedValue(reverificationError());
-    const { user, open, closed } = await renderReverified(action);
+    const { open, closed } = await renderReverified(action);
     await open();
-    await user.type(field(), 'Delete{Enter}');
-    await screen.findByLabelText('Password');
+    await type('Delete\n', field());
+    await query.labeled.wait('Password');
     await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
 
     const recorder = recordFrames();
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await click(query.button('Close'));
     await closed();
     recorder.stop();
 
@@ -351,22 +346,22 @@ describe('Destructive with reverification frames', () => {
 
   it('shows the confirm step until the next challenge is ready when confirming again after a cancel', async () => {
     const action = vi.fn().mockResolvedValue(reverificationError());
-    const { user, open, closed } = await renderReverified(action);
+    const { open, closed } = await renderReverified(action);
     await open();
-    await user.type(field(), 'Delete{Enter}');
-    await screen.findByLabelText('Password');
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await type('Delete\n', field());
+    await query.labeled.wait('Password');
+    await click(query.button('Close'));
     await closed();
 
     await open();
     const verify = holdRequests('post', VERIFY);
     const recorder = recordFrames();
-    await user.type(field(), 'Delete{Enter}');
+    await type('Delete\n', field());
     await waitFor(() => expect(verify.requests).toHaveLength(1));
     expect(recorder.frames).toEqual(['confirm/open']);
     verify.release();
 
-    await screen.findByLabelText('Password');
+    await query.labeled.wait('Password');
     recorder.stop();
     expect(recorder.frames).toEqual(['confirm/open', 'verify/open']);
     expect(action).toHaveBeenCalledTimes(2);
@@ -375,22 +370,22 @@ describe('Destructive with reverification frames', () => {
   it('shows the confirm step while an action does other work before the run, after a cancel', async () => {
     const action = vi.fn().mockResolvedValue(reverificationError());
     const gates = [deferred<void>(), deferred<void>()];
-    const { user, open, closed } = await renderReverified(action, () => gates[action.mock.calls.length].promise);
+    const { open, closed } = await renderReverified(action, () => gates[action.mock.calls.length].promise);
     await open();
-    await user.type(field(), 'Delete{Enter}');
+    await type('Delete\n', field());
     gates[0].resolve();
-    await screen.findByLabelText('Password');
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await query.labeled.wait('Password');
+    await click(query.button('Close'));
     await closed();
 
     await open();
     const recorder = recordFrames();
-    await user.type(field(), 'Delete{Enter}');
-    await waitFor(() => expect(screen.getByRole('alertdialog').querySelector('[aria-busy="true"]')).not.toBeNull());
+    await type('Delete\n', field());
+    await waitFor(() => expect(query.alertdialog().querySelector('[aria-busy="true"]')).not.toBeNull());
     expect(recorder.frames).toEqual(['confirm/open']);
     gates[1].resolve();
 
-    await screen.findByLabelText('Password');
+    await query.labeled.wait('Password');
     recorder.stop();
     expect(recorder.frames).toEqual(['confirm/open', 'verify/open']);
   });

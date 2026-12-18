@@ -1,11 +1,11 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, type } from '../../../__tests__/testing';
 import { MosaicProvider } from '../../../mosaic-provider';
 import type { RoutingMode } from '../../../routing/use-mosaic-location';
 import { AUTHENTICATOR_ENABLED, setUpAuthenticator, setupMfaHeading } from '../../sign-in/__tests__/sign-in.fixtures';
@@ -46,8 +46,8 @@ const DASHBOARD = encodeURIComponent(`${window.location.origin}/dashboard`);
 describe('reloading on the code screen', () => {
   it.each(URL_MODES)('shows the code screen and sends no second code, in $routing routing', async ({ page, props }) => {
     visitWithQuery(page);
-    const { fapi, user, unmount } = await renderSignUp({}, props);
-    await submitStart(user);
+    const { fapi, unmount } = await renderSignUp({}, props);
+    await submitStart();
     await codeSent();
     const verifyUrl = window.location.href;
 
@@ -71,8 +71,8 @@ describe('sending an email link', () => {
     { ...MODES[1], link: `/sign-up/verify?redirect_url=${DASHBOARD}` },
   ])('sends a link to the verify route, in $routing routing', async ({ page, props, link }) => {
     visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
-    const { fapi, user } = await renderSignUp({ environment: byLink() }, props);
-    await submitStart(user);
+    const { fapi } = await renderSignUp({ environment: byLink() }, props);
+    await submitStart();
 
     expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
     await linkSent();
@@ -83,8 +83,8 @@ describe('sending an email link', () => {
     'activates the sign-up the opened link completed and leaves, in $routing routing',
     async ({ page, props }) => {
       visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
-      const { fapi, user, unmount } = await renderSignUp({ environment: byLink() }, props);
-      await submitStart(user);
+      const { fapi, unmount } = await renderSignUp({ environment: byLink() }, props);
+      await submitStart();
       await screen.findByRole('heading', { name: 'Verify your email' });
       await linkSent();
       unmount();
@@ -105,8 +105,8 @@ describe('going back from the code screen', () => {
     'shows the form with the address kept and the password empty, in $routing routing',
     async ({ page, props }) => {
       visitWithQuery(page);
-      const { user } = await renderSignUp({}, props);
-      await submitStart(user);
+      await renderSignUp({}, props);
+      await submitStart();
       await codeSent();
 
       act(() => window.history.back());
@@ -130,15 +130,15 @@ describe('going back after the email code', () => {
     'shows the form, not the finished email code, with no new history entry, in $routing routing',
     async ({ page, props }) => {
       visitWithQuery(page);
-      const { user } = await renderSignUp({ environment: emailThenPhone() }, props);
-      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-      await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '5555550123');
-      await user.type(passwordField(), PASSWORD);
-      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await renderSignUp({ environment: emailThenPhone() }, props);
+      await type(EMAIL, await screen.findByRole('textbox', { name: 'Email address' }));
+      await type('5555550123', screen.getByRole('textbox', { name: 'Phone number' }));
+      await type(PASSWORD, passwordField());
+      await click(screen.getByRole('button', { name: 'Continue' }));
       await codeSent();
       const entries = window.history.length;
 
-      await enterCode(user);
+      await enterCode();
       expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
       expect(window.history.length).toBe(entries);
 
@@ -152,14 +152,14 @@ describe('going back after the email code', () => {
 describe('going back from the backup codes, in path routing', () => {
   it('keeps the backup codes and their route, until Continue', async () => {
     visitWithQuery('/sign-up');
-    const { user, navigate } = await renderSignUp(
+    const { navigate } = await renderSignUp(
       { environment: mfaSignUpEnvironment(), signUp: { sessionTasks: [{ key: 'setup-mfa' }] } },
       { routing: 'path', path: '/sign-up', fallbackRedirectUrl: '/welcome' },
     );
-    await submitStart(user);
-    await enterCode(user);
+    await submitStart();
+    await enterCode();
     await setupMfaHeading();
-    await setUpAuthenticator(user);
+    await setUpAuthenticator();
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up/tasks/setup-mfa'));
 
     const wentBack = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
@@ -168,7 +168,7 @@ describe('going back from the backup codes, in path routing', () => {
 
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up/tasks/setup-mfa'));
     expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
   });
 });
@@ -250,12 +250,12 @@ describe('prefilling the form from the URL', () => {
 
   it('sends a value the page opened with for a field it does not show, after the host drops the query', async () => {
     visitWithQuery('/sign-up?first_name=Alice');
-    const { fapi, user } = await renderSignUp({}, { routing: 'path', path: '/sign-up' });
+    const { fapi } = await renderSignUp({}, { routing: 'path', path: '/sign-up' });
     await screen.findByRole('heading', { name: 'Create your account' });
 
     act(() => window.history.replaceState(null, '', '/sign-up'));
     expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
-    await submitStart(user);
+    await submitStart();
     await codeSent();
 
     expect(fapi.signUp.creations[0].get('first_name')).toBe('Alice');
@@ -269,12 +269,12 @@ describe('opening sign-up on a sign-up that is already complete', () => {
     'activates the session once behind the loading screen, in $routing routing',
     async ({ page, props }) => {
       visitWithQuery(page);
-      const { fapi, user, navigate, rerender } = await renderSignUp({}, props, {
+      const { fapi, navigate, rerender } = await renderSignUp({}, props, {
         signUpFallbackRedirectUrl: '/welcome',
       });
       const failed = holdRequests('post', ACTIVATION);
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
       await waitFor(() => expect(failed.requests).toHaveLength(1));
       failed.fail('form_param_invalid', ACTIVATION_ERROR);
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
@@ -299,7 +299,7 @@ describe('opening sign-up on a sign-up that is already complete', () => {
 describe('changing the routing of a mounted sign-up', () => {
   it('starts over in the new mode, as the profiles do', async () => {
     visitWithQuery('/app');
-    const { user, rerender } = await renderSignUp();
+    const { rerender } = await renderSignUp();
     await screen.findByRole('heading', { name: 'Create your account' });
 
     rerender(
@@ -308,7 +308,7 @@ describe('changing the routing of a mounted sign-up', () => {
         path='/app'
       />,
     );
-    await submitStart(user);
+    await submitStart();
     await codeSent();
 
     expect(window.location.pathname).toBe('/app/verify-email-address');
@@ -328,7 +328,7 @@ describe('under a host router that reports the pathname after sign-up writes it'
         />
       </MosaicProvider>,
     );
-    await submitStart(userEvent.setup());
+    await submitStart();
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up/verify-email-address'));
 
     await waitFor(() => expect(continueButton()).toHaveAttribute('aria-busy', 'true'));
