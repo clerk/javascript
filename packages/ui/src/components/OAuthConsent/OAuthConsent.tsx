@@ -16,20 +16,21 @@ import {
 } from '@/ui/customizables';
 import { ApplicationLogo } from '@/ui/elements/ApplicationLogo';
 import { Card } from '@/ui/elements/Card';
-import { withCardStateProvider } from '@/ui/elements/contexts';
+import { useCardState, withCardStateProvider } from '@/ui/elements/contexts';
 import { Header } from '@/ui/elements/Header';
 import { LoadingCardContainer } from '@/ui/elements/LoadingCard';
 import { Modal } from '@/ui/elements/Modal';
 import { Alert, Textarea } from '@/ui/primitives';
 import { Route, Switch } from '@/ui/router';
 
+import { AccountSwitcher } from './AccountSwitcher';
 import { getClientIdentityNotice } from './clientIdentity';
 import { InlineAction } from './InlineAction';
 import { getKnownOAuthClient } from './knownClients';
 import { ListGroup, ListGroupCheckboxItem, ListGroupContent, ListGroupHeader, ListGroupHeaderTitle } from './ListGroup';
 import { LogoGroup, LogoGroupIcon, LogoGroupItem, LogoGroupItemContainer, LogoGroupSeparator } from './LogoGroup';
 import { OrgSelect } from './OrgSelect';
-import { getForwardedParams, getOAuthConsentFromSearch, getRedirectUriFromSearch } from './utils';
+import { getAccountIdentifier, getForwardedParams, getOAuthConsentFromSearch, getRedirectUriFromSearch } from './utils';
 
 const OFFLINE_ACCESS_SCOPE = 'offline_access';
 const PRIVATE_METADATA_SCOPE = 'private_metadata';
@@ -38,8 +39,10 @@ const USER_ORG_READ_SCOPE = 'user:org:read';
 function _OAuthConsent() {
   const ctx = useOAuthConsentContext();
   const clerk = useClerk();
+  const card = useCardState();
   const { user } = useUser();
   const {
+    authConfig: { singleSessionMode },
     displayConfig: { applicationName, logoImageUrl },
     organizationSettings,
   } = useEnvironment();
@@ -184,7 +187,7 @@ function _OAuthConsent() {
     }
   };
 
-  const primaryIdentifier = user?.primaryEmailAddress?.emailAddress || user?.primaryPhoneNumber?.phoneNumber;
+  const showAccountSwitcher = !singleSessionMode && !hasContextCallbacks;
 
   const displayedScopes = scopes.map(item => ({
     ...item,
@@ -204,6 +207,7 @@ function _OAuthConsent() {
       >
         <Card.Root>
           <Card.Content>
+            <Card.Alert>{card.error}</Card.Alert>
             <Header.Root>
               {/* both have avatars */}
               {oauthApplicationLogoUrl && logoImageUrl && (
@@ -287,7 +291,7 @@ function _OAuthConsent() {
               <Header.Subtitle
                 localizationKey={localizationKeys('oauthConsent.subtitle', {
                   applicationName,
-                  identifier: primaryIdentifier || '',
+                  identifier: getAccountIdentifier(user),
                 })}
               />
             </Header.Root>
@@ -390,13 +394,14 @@ function _OAuthConsent() {
                 value='false'
                 colorScheme='secondary'
                 variant='outline'
+                isDisabled={card.isLoading}
                 localizationKey={localizationKeys('oauthConsent.action__deny')}
               />
               <Button
                 type='submit'
                 name='consented'
                 value='true'
-                isDisabled={isMissingOrgSelection}
+                isDisabled={isMissingOrgSelection || card.isLoading}
                 localizationKey={localizationKeys('oauthConsent.action__allow')}
               />
               <Text
@@ -414,7 +419,7 @@ function _OAuthConsent() {
               </Text>
             </Grid>
           </Card.Content>
-          <Card.Footer />
+          <Card.Footer>{showAccountSwitcher && <AccountSwitcher />}</Card.Footer>
         </Card.Root>
         {!hasContextCallbacks &&
           forwardedParams.map(([key, value]) => (
@@ -495,12 +500,14 @@ function RedirectUriModal({ onOpen, onClose, isOpen, redirectUri, oauthApplicati
 const AuthenticatedRoutes = withCoreUserGuard(withCardStateProvider(_OAuthConsent));
 
 const OAuthConsentInternal = () => {
+  const { user } = useUser();
+
   return (
     <Flow.Root flow='oauthConsent'>
       <Flow.Part>
         <Switch>
           <Route>
-            <AuthenticatedRoutes />
+            <AuthenticatedRoutes key={user?.id} />
           </Route>
         </Switch>
       </Flow.Part>

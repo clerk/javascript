@@ -1139,6 +1139,11 @@ export const enUS: LocalizationResource = {
   membershipRole__basicMember: 'Member',
   membershipRole__guestMember: 'Guest',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: 'Add account',
+      action__switchAccount: 'Switch account',
+      title: 'Signed in as',
+    },
     action__allow: 'Allow',
     action__deny: 'Deny',
     clientIdentity: {

@@ -40,14 +40,16 @@ export const [MenuStateCtx, useMenuState] = createContextAndHook<MenuState>('Men
 type MenuProps = PropsWithChildren<Record<never, never>> & {
   elementId?: MenuId;
   popoverPlacement?: Placement;
+  adjustToReferenceWidth?: boolean | number;
 };
 
 export const Menu = withFloatingTree((props: MenuProps) => {
-  const { popoverPlacement = 'bottom-end', elementId, ...rest } = props;
+  const { popoverPlacement = 'bottom-end', adjustToReferenceWidth, elementId, ...rest } = props;
   const popoverCtx = usePopover({
     placement: popoverPlacement,
     offset: 8,
     shoudFlip: true,
+    adjustToReferenceWidth,
   });
   const { context, isOpen } = popoverCtx;
 
