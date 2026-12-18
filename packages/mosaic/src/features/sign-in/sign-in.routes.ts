@@ -13,15 +13,16 @@ export const signInRoutes = {
   ssoCallback: 'sso-callback',
   taskChooseOrganization: 'tasks/choose-organization',
   taskResetPassword: 'tasks/reset-password',
+  taskSetupMfa: 'tasks/setup-mfa',
 } as const;
 
 export type SignInRoute = RouteName<typeof signInRoutes>;
 
 // Sign-up names its one task in a type. Sign-in keys a table, so hosting another task is one row here.
-// TODO: Host setup-mfa once its feature has a flow to embed.
 const TASK_ROUTES = {
   'choose-organization': 'taskChooseOrganization',
   'reset-password': 'taskResetPassword',
+  'setup-mfa': 'taskSetupMfa',
 } as const satisfies Partial<Record<SessionTask['key'], SignInRoute>>;
 
 /** The session tasks the card shows on its own route. Any other task leaves for its URL. */
@@ -60,6 +61,7 @@ function hasScreen(route: SignInRoute, result: SignInResult): boolean {
     case 'ssoCallback':
     case 'taskChooseOrganization':
     case 'taskResetPassword':
+    case 'taskSetupMfa':
       return false;
   }
 }

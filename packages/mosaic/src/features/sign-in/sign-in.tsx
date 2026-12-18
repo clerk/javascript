@@ -17,6 +17,7 @@ import {
   taskResetPasswordStatus,
   useTaskResetPasswordFlow,
 } from '../task-reset-password/task-reset-password';
+import { TaskSetupMfaContent, taskSetupMfaStatus, useTaskSetupMfaFlow } from '../task-setup-mfa/task-setup-mfa';
 import { useSignInController } from './sign-in.controller';
 import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
@@ -125,11 +126,19 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
     redirectUrlComplete: model.afterSignInUrl,
     hostsTask: model.hostsTask,
   });
-  const task = hostedTaskStatus(model.session, {
+  const mfaTask = useTaskSetupMfaFlow({
+    redirectUrlComplete: model.afterSignInUrl,
+    hostsTask: model.hostsTask,
+  });
+  // Clerk ends setup-mfa as soon as a method is added, before the user has seen the backup codes, so the card keeps the
+  // task and its route until Continue settles, even once the session names the next task or none.
+  const session: SignInReadyModel['session'] = mfaTask.keepsTask ? { type: 'task', key: 'setup-mfa' } : model.session;
+  const task = hostedTaskStatus(session, {
     'choose-organization': taskChooseOrganizationStatus(chooseOrganization),
     'reset-password': taskResetPasswordStatus(passwordTask),
+    'setup-mfa': taskSetupMfaStatus(mfaTask),
   });
-  const controller = useSignInController(model, { router, task });
+  const controller = useSignInController({ ...model, session }, { router, task });
 
   if (controller.status === 'hidden') {
     return null;
@@ -211,6 +220,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       }
       taskChooseOrganization={<TaskChooseOrganizationContent controller={chooseOrganization} />}
       taskResetPassword={<TaskResetPasswordContent flow={passwordTask} />}
+      taskSetupMfa={<TaskSetupMfaContent flow={mfaTask} />}
       applicationLogo={app.applicationLogo}
       renderBranding={app.renderBranding}
     />
