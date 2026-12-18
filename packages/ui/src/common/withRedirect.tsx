@@ -1,6 +1,6 @@
 import type { ComponentGuard } from '@clerk/shared/internal/clerk-js/componentGuards';
 import { isSignedIn, isSignedInAndSingleSessionModeEnabled } from '@clerk/shared/internal/clerk-js/componentGuards';
-import { AUTH_HINT_PARAM } from '@clerk/shared/internal/clerk-js/constants';
+import { AUTH_HINT_CONSENT, AUTH_HINT_PARAM } from '@clerk/shared/internal/clerk-js/constants';
 import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
 import { isDevelopmentFromPublishableKey } from '@clerk/shared/keys';
 import { useClerk } from '@clerk/shared/react';
@@ -60,7 +60,7 @@ export const withRedirectToAfterSignIn = <P extends AvailableComponentProps>(Com
   const HOC = (props: P) => {
     const signInCtx = useSignInContext();
     const { queryParams } = useRouter();
-    const forwardsToOAuthConsent = queryParams[AUTH_HINT_PARAM] === 'true';
+    const forwardsToOAuthConsent = queryParams[AUTH_HINT_PARAM] === AUTH_HINT_CONSENT;
     return withRedirect(
       Component,
       forwardsToOAuthConsent ? isSignedIn : isSignedInAndSingleSessionModeEnabled,

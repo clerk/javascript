@@ -581,7 +581,7 @@ describe('arriving signed in', () => {
   });
 
   it('leaves for the OAuth consent screen without showing the form when the URL forwards a signed-in visitor', async () => {
-    visit('/sign-in?auth_hint=true&redirect_url=%2Foauth-consent%3Fclient_id%3Dclient_1');
+    visit('/sign-in?auth_hint=consent&redirect_url=%2Foauth-consent%3Fclient_id%3Dclient_1');
 
     const { navigate } = await renderSignIn({ client: fapiClient([sessionOf('sess_existing', 'grace@example.com')]) });
 
@@ -591,7 +591,7 @@ describe('arriving signed in', () => {
   });
 
   it('shows the form to a signed-out visitor the URL would forward', async () => {
-    visit('/sign-in?auth_hint=true&redirect_url=%2Foauth-consent%3Fclient_id%3Dclient_1');
+    visit('/sign-in?auth_hint=consent&redirect_url=%2Foauth-consent%3Fclient_id%3Dclient_1');
 
     const { navigate } = await renderSignIn();
 
