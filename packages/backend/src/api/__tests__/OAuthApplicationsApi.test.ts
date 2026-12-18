@@ -5,11 +5,42 @@ import { describe, expect, it } from 'vitest';
 
 import { OAuthTokenExchangeError } from '../../errors';
 import { server, validateHeaders } from '../../mock-server';
-import type { ExchangeOAuthApplicationTokenParams } from '../endpoints';
+import type { CreateOAuthApplicationParams, ExchangeOAuthApplicationTokenParams } from '../endpoints';
 import { createBackendApiClient } from '../factory';
 
 describe('OAuthApplications', () => {
   const oauthApplicationId = 'oauthapp_xxxxx';
+  const cimdUrl = 'https://mcp-client.example.com/oauth/client-metadata.json';
+  const cimdClientJSON = {
+    object: 'oauth_application',
+    id: oauthApplicationId,
+    instance_id: 'ins_xxxxx',
+    name: 'MCP Client',
+    client_id: cimdUrl,
+    client_uri: null,
+    client_image_url: null,
+    dynamically_registered: false,
+    client_id_metadata_document: true,
+    client_id_metadata_document_details: {
+      pre_registered: true,
+      status: 'explicitly_allowed',
+      metadata_status: 'error',
+      metadata_fetched_at: null,
+      metadata_error: 'metadata document returned HTTP 404',
+    },
+    consent_screen_enabled: true,
+    pkce_required: true,
+    public: true,
+    scopes: 'profile email offline_access',
+    redirect_uris: [],
+    authorize_url: 'https://clerk.example.test/oauth/authorize',
+    token_fetch_url: 'https://clerk.example.test/oauth/token',
+    user_info_url: 'https://clerk.example.test/oauth/userinfo',
+    discovery_url: 'https://clerk.example.test/.well-known/openid-configuration',
+    token_introspection_url: 'https://clerk.example.test/oauth/token_info',
+    created_at: 1764600000000,
+    updated_at: 1764600000000,
+  };
 
   describe('list', () => {
     it('forwards the name filter alongside pagination', async () => {
@@ -35,6 +66,112 @@ describe('OAuthApplications', () => {
       const response = await apiClient.oauthApplications.list({ nameQuery: 'run-example', limit: 100, offset: 100 });
 
       expect(response).toEqual({ data: [], totalCount: 100 });
+    });
+
+    it('lists only CIMD clients when clientIdMetadataDocument is true', async () => {
+      const apiClient = createBackendApiClient({
+        apiUrl: 'https://api.clerk.test',
+        secretKey: 'sk_xxxxx',
+      });
+
+      server.use(
+        http.get(
+          'https://api.clerk.test/v1/oauth_applications',
+          validateHeaders(({ request }) => {
+            expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({
+              client_id_metadata_document: 'true',
+            });
+            return HttpResponse.json({ data: [cimdClientJSON], total_count: 1 });
+          }),
+        ),
+      );
+
+      const response = await apiClient.oauthApplications.list({ clientIdMetadataDocument: true });
+
+      expect(response.totalCount).toBe(1);
+      expect(response.data[0].clientId).toBe(cimdUrl);
+      expect(response.data[0].clientIdMetadataDocument).toBe(true);
+    });
+  });
+
+  describe('create', () => {
+    it('pre-registers a CIMD client from its metadata document URL', async () => {
+      const apiClient = createBackendApiClient({
+        apiUrl: 'https://api.clerk.test',
+        secretKey: 'sk_xxxxx',
+      });
+
+      server.use(
+        http.post(
+          'https://api.clerk.test/v1/oauth_applications',
+          validateHeaders(async ({ request }) => {
+            expect(await request.json()).toEqual({
+              client_id_metadata_document_url: cimdUrl,
+              scopes: 'profile email',
+            });
+            return HttpResponse.json(cimdClientJSON);
+          }),
+        ),
+      );
+
+      const response = await apiClient.oauthApplications.create({
+        clientIdMetadataDocumentUrl: cimdUrl,
+        scopes: 'profile email',
+      });
+
+      expect(response.clientId).toBe(cimdUrl);
+      expect(response.clientSecret).toBeUndefined();
+      expect(response.clientIdMetadataDocument).toBe(true);
+      expect(response.clientIdMetadataDocumentDetails).toEqual({
+        preRegistered: true,
+        status: 'explicitly_allowed',
+        metadataStatus: 'error',
+        metadataFetchedAt: null,
+        metadataError: 'metadata document returned HTTP 404',
+      });
+    });
+
+    it('deserializes a regular OAuth application with no CIMD details', async () => {
+      const apiClient = createBackendApiClient({
+        apiUrl: 'https://api.clerk.test',
+        secretKey: 'sk_xxxxx',
+      });
+
+      server.use(
+        http.post(
+          'https://api.clerk.test/v1/oauth_applications',
+          validateHeaders(() =>
+            HttpResponse.json({
+              ...cimdClientJSON,
+              client_id: 'generated_client_id',
+              client_secret: 'secret',
+              client_id_metadata_document: false,
+              client_id_metadata_document_details: null,
+            }),
+          ),
+        ),
+      );
+
+      const response = await apiClient.oauthApplications.create({
+        name: 'My App',
+        redirectUris: ['https://example.com/callback'],
+      });
+
+      expect(response.clientIdMetadataDocument).toBe(false);
+      expect(response.clientIdMetadataDocumentDetails).toBeNull();
+    });
+
+    it('requires a name unless clientIdMetadataDocumentUrl is set, and rejects redirect URIs alongside it', () => {
+      const cimd: CreateOAuthApplicationParams = { clientIdMetadataDocumentUrl: cimdUrl };
+      // @ts-expect-error name is required without clientIdMetadataDocumentUrl
+      const missingName: CreateOAuthApplicationParams = { scopes: 'profile' };
+      // @ts-expect-error the metadata document defines a CIMD client's redirect URIs
+      const withRedirectUris: CreateOAuthApplicationParams = {
+        clientIdMetadataDocumentUrl: cimdUrl,
+        redirectUris: ['https://example.com/callback'],
+      };
+
+      expect([cimd, missingName, withRedirectUris]).toHaveLength(3);
     });
   });
 
