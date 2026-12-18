@@ -6,9 +6,12 @@ import type { OAuthConsentOrganizationAccess } from '@clerk/mosaic/features/oaut
 import { OAuthConsentError, OAuthConsentView } from '@clerk/mosaic/features/oauth-consent/oauth-consent.view';
 import { useState } from 'react';
 
+import { useChaosFixture } from '@/components/ChaosProvider';
+import { chaosEmail } from '@/lib/chaos';
 import type { StoryMeta } from '@/lib/types';
 
 import { dashboardLogomark, manyScopes, organizationScopes, useOAuthConsentFixture } from './fixtures/oauth-consent';
+import { WorkspaceConsent } from './mcp-consent/workspace';
 
 export { default as __source } from './oauth-consent.stories?raw';
 
@@ -194,4 +197,9 @@ export function DashboardLogomark() {
       <OAuthConsentView {...props} />
     </Card.Root>
   );
+}
+
+export function WorkspaceAccess() {
+  const email = useChaosFixture('alice@example.com', () => chaosEmail(0));
+  return <WorkspaceConsent email={email} />;
 }
