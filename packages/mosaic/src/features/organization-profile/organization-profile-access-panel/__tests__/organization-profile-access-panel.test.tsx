@@ -860,7 +860,19 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
 
     expect(await screen.findByText('partner.com')).toBeInTheDocument();
+    expect(screen.queryByText('Association unverified')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ownership unverified')).not.toBeInTheDocument();
+
     await user.click(screen.getByRole('radio', { name: 'Invite automatically' }));
+    expect(screen.getByText('Association unverified')).toBeInTheDocument();
+    expect(screen.queryByText('Ownership unverified')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+    expect(screen.queryByText('Association unverified')).not.toBeInTheDocument();
+    expect(screen.getByText('Ownership unverified')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Default' }));
+    expect(screen.getByText('Association unverified')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     expect(onCreate).toHaveBeenCalledWith(

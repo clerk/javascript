@@ -119,8 +119,11 @@ function PolicyDomainEntry({
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending, ownership, association } = controller;
   const isSso = form.values.authKind === 'sso';
-  const showOwnershipNotice = isSso && ownership.canVerify && !domain.ownershipVerified;
-  const showAssociationNotice = !isSso && !domain.affiliationVerified && association.canVerifyDomain(domain.name);
+  const requiresOwnership = isSso;
+  const requiresAssociation = !isSso && form.values.emailEnrollmentMode !== 'invitation_only';
+  const showOwnershipNotice = requiresOwnership && ownership.canVerify && !domain.ownershipVerified;
+  const showAssociationNotice =
+    requiresAssociation && !domain.affiliationVerified && association.canVerifyDomain(domain.name);
   const hasNotice = showOwnershipNotice || showAssociationNotice;
   const actions = buildDomainActions(controller, domain, m);
 
@@ -135,16 +138,21 @@ function PolicyDomainEntry({
                 verified
                 label={m.associationVerified}
               />
-            ) : !isSso ? (
+            ) : requiresAssociation ? (
               <DomainStatusIndicator
                 verified={false}
                 label={m.associationUnverified}
               />
             ) : null}
-            {isSso ? (
+            {domain.ownershipVerified ? (
               <DomainStatusIndicator
-                verified={domain.ownershipVerified}
-                label={domain.ownershipVerified ? m.ownershipVerified : m.ownershipUnverified}
+                verified
+                label={m.ownershipVerified}
+              />
+            ) : requiresOwnership ? (
+              <DomainStatusIndicator
+                verified={false}
+                label={m.ownershipUnverified}
               />
             ) : null}
             <ActionMenu
