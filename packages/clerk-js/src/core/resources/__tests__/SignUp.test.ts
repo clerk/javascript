@@ -1020,6 +1020,55 @@ describe('SignUp', () => {
         );
       });
 
+      it.each(['saml', 'enterprise_sso'] as const)(
+        'does not prepare browser OAuth handoff for %s sso redirects',
+        async strategy => {
+          vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
+
+          const prepareHandoff = vi.fn();
+          SignUp.clerk = {
+            buildUrlWithAuth: vi.fn().mockReturnValue('https://example.com/sso-callback'),
+            __internal_windowNavigate: vi.fn(),
+            __internal_prepareBrowserOAuthHandoff: prepareHandoff,
+            __internal_environment: {
+              displayConfig: {
+                captchaOauthBypass: [],
+              },
+            },
+          } as any;
+
+          const mockFetch = vi.fn().mockResolvedValue({
+            client: null,
+            response: {
+              id: 'signup_saml_123',
+              verifications: {
+                externalAccount: {
+                  status: 'unverified',
+                  externalVerificationRedirectURL: 'https://idp.example.com/saml',
+                },
+              },
+            },
+          });
+          BaseResource._fetch = mockFetch;
+
+          const signUp = new SignUp();
+          await signUp.__internal_future.sso({
+            strategy,
+            redirectUrl: '/complete',
+            redirectCallbackUrl: '/sso-callback',
+          });
+
+          expect(prepareHandoff).not.toHaveBeenCalled();
+          expect(mockFetch).toHaveBeenCalledWith(
+            expect.objectContaining({
+              body: expect.objectContaining({
+                actionCompleteRedirectUrl: 'https://example.com/complete',
+              }),
+            }),
+          );
+        },
+      );
+
       it('handles absolute redirectUrl without modification', async () => {
         vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
 

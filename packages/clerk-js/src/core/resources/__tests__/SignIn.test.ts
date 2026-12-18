@@ -3510,6 +3510,53 @@ describe('SignIn', () => {
         );
       });
 
+      it.each(['saml', 'enterprise_sso'] as const)(
+        'does not prepare browser OAuth handoff for %s sso redirects',
+        async strategy => {
+          vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
+
+          const prepareHandoff = vi.fn();
+          SignIn.clerk = {
+            buildUrlWithAuth: vi.fn().mockReturnValue('https://example.com/sso-callback'),
+            __internal_windowNavigate: vi.fn(),
+            __internal_prepareBrowserOAuthHandoff: prepareHandoff,
+            __internal_environment: {
+              displayConfig: {
+                captchaOauthBypass: [],
+              },
+            },
+          } as any;
+
+          const mockFetch = vi.fn().mockResolvedValue({
+            client: null,
+            response: {
+              id: 'signin_saml_123',
+              first_factor_verification: {
+                status: 'unverified',
+                external_verification_redirect_url: 'https://idp.example.com/saml',
+              },
+            },
+          });
+          BaseResource._fetch = mockFetch;
+
+          const signIn = new SignIn();
+          await signIn.__internal_future.sso({
+            strategy,
+            redirectUrl: '/complete',
+            redirectCallbackUrl: '/sso-callback',
+          });
+
+          expect(prepareHandoff).not.toHaveBeenCalled();
+          expect(mockFetch).toHaveBeenCalledWith(
+            expect.objectContaining({
+              body: expect.objectContaining({
+                actionCompleteRedirectUrl: 'https://example.com/complete',
+              }),
+            }),
+          );
+        },
+      );
+
       it('reuses an existing ticket sign-in when preparing enterprise SSO', async () => {
         vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
 

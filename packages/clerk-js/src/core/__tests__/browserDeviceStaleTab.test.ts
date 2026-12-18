@@ -1115,7 +1115,7 @@ describe('recovery waits', () => {
     expect(server.calls.at(-1)?.key).toBeUndefined();
 
     release();
-    await settle();
+    await elapseAndSettle(5_000);
     server.jar = { expiresAt: 0 };
     const signedIn = signIn(tab);
     await elapseAndSettle(500);
@@ -1134,9 +1134,15 @@ describe('recovery works again without a reload', () => {
       if (lock === 'fallback') {
         delete (navigator as { locks?: unknown }).locks;
       }
+      vi.useFakeTimers({ toFake: [...FAKE] });
       store.state = 'blocked';
-      const first = await openTab();
-      const second = await openTab();
+      const firstOpen = openTab();
+      await elapseAndSettle(500);
+      const first = await firstOpen;
+      const secondOpen = openTab();
+      await elapseAndSettle(500);
+      const second = await secondOpen;
+      await elapseAndSettle(10_000);
       store.state = 'ready';
       const stalledOpen = store.reads + openNumber;
       let hold!: (resume: () => void) => void;
@@ -1148,7 +1154,6 @@ describe('recovery works again without a reload', () => {
         hold(resume);
         return true;
       };
-      vi.useFakeTimers({ toFake: [...FAKE] });
 
       const unsigned = first.client!.reload();
       const resume = await stalled;
@@ -1157,6 +1162,7 @@ describe('recovery works again without a reload', () => {
       expect(server.calls.at(-1)).toMatchObject({ name: GET_CLIENT, key: undefined });
       expect(store.key).toBeUndefined();
 
+      await elapseAndSettle(10_000);
       const next = lock === 'Web Locks' ? second : first;
       const recovering = next.client!.reload();
       await elapseAndSettle(250);
@@ -1187,10 +1193,14 @@ describe('recovery works again without a reload', () => {
 
   it('after the key store failed while the tab loaded', async () => {
     await signIn(await openTab());
+    vi.useFakeTimers({ toFake: [...FAKE] });
     store.state = 'blocked';
-    const tab = await openTab();
+    const opening = openTab();
+    await elapseAndSettle(500);
+    const tab = await opening;
     expect(server.calls.at(-1)?.key).toBeUndefined();
     store.state = 'ready';
+    await elapseAndSettle(10_000);
     server.age(301);
 
     expect(await renewToken(tab)).toBeTruthy();
@@ -1240,6 +1250,39 @@ describe('recovery works again without a reload', () => {
 
     expect(await startSignIn(tab)).not.toBeNull();
     expect(server.count(RESET)).toBe(0);
+  });
+
+  it('retries lazy browserDeviceBinding import after cooldown without looping on device_binding 401s', async () => {
+    await signIn(await openTab());
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    let importCalls = 0;
+    let failImport = true;
+    vi.doMock('../browserDeviceBinding', importOriginal => {
+      importCalls++;
+      if (failImport) {
+        throw new Error('Loading binding chunk failed');
+      }
+      return importOriginal();
+    });
+
+    const opening = openTab();
+    await elapseAndSettle(500);
+    const tab = await opening;
+    const callsAfterFirstFail = importCalls;
+    expect(callsAfterFirstFail).toBeGreaterThanOrEqual(1);
+
+    const unauthSpy = vi.spyOn(tab, 'handleUnauthenticated');
+    server.age(301);
+    expect(await renewToken(tab)).toBeNull();
+    expect(importCalls).toBe(callsAfterFirstFail);
+    expect(unauthSpy).not.toHaveBeenCalled();
+
+    failImport = false;
+    vi.doUnmock('../browserDeviceBinding');
+    await elapseAndSettle(5_500);
+    expect(await renewToken(tab)).toBeTruthy();
+    expect(server.calls.at(-1)?.key).toBe(store.key);
+    expect(unauthSpy).not.toHaveBeenCalled();
   });
 });
 

@@ -81,6 +81,7 @@ export type BrowserDeviceDispatch = {
   readonly clientId: string | undefined;
   readonly bound: boolean | undefined;
   readonly sessionId: string | undefined;
+  readonly sessionIds: readonly string[] | undefined;
   readonly signedAt: number;
   readonly generation: number;
 };
@@ -99,6 +100,8 @@ export type BrowserDeviceBindingOptions = {
   applyClient?: (data: ClientJSON) => void;
   onReset?: () => Promise<unknown>;
   getClient?: () => ClientResource | null | undefined;
+  getHomeUrl?: () => string | undefined;
+  getLoadId?: () => number;
   getSessionId?: () => string | undefined;
   getCookieSuffix?: () => string | undefined;
   deadline?: () => number;
@@ -142,6 +145,8 @@ const setNonce = (k: string, raw?: string): void => {
 export class BrowserDeviceBindingSigner {
   state: BrowserDeviceSignerState = { status: 'uninitialized' };
   #existingKeyPromise: Promise<BrowserDeviceKeyRecord | null> | null = null;
+  #storageRetryAt = 0;
+  #storageFailures = 0;
   nativeObserved = false;
   clockOffsetMs = 0;
   generation = 0;
@@ -150,11 +155,23 @@ export class BrowserDeviceBindingSigner {
   prepareOAuthHandoff: (url: string) => Promise<string> = async url => url;
   onClientUpdate: (client: ClientResource | null | undefined) => void = noop;
   readonly #frontendApi: string;
+  readonly #storageNow: () => number;
   readonly now: () => number;
 
   constructor(frontendApi: string, options?: { now?: () => number }) {
     this.#frontendApi = frontendApi;
     this.now = options?.now ?? Date.now;
+    this.#storageNow = options?.now ?? (() => Date.now());
+  }
+
+  #noteStorageFailure(): void {
+    this.#storageFailures++;
+    this.#storageRetryAt = this.#storageNow() + Math.min(5_000 * 2 ** (this.#storageFailures - 1), 60_000);
+  }
+
+  #resetStorageBackoff(): void {
+    this.#storageFailures = 0;
+    this.#storageRetryAt = 0;
   }
 
   loadExistingKey(): Promise<BrowserDeviceKeyRecord | null> {
@@ -165,17 +182,25 @@ export class BrowserDeviceBindingSigner {
     if (s.status === 'ready') {
       return Promise.resolve(s.key);
     }
+    if (this.#storageNow() < this.#storageRetryAt) {
+      return Promise.resolve(null);
+    }
     this.#existingKeyPromise ??= timeLimit(readExistingKeyRecord(this.#frontendApi), KEY_LIMIT_MS)
       .then(key => {
         if (key && this.state === s) {
           this.state = { status: 'ready', key };
+          this.#resetStorageBackoff();
         }
         return this.state.status === 'ready' ? this.state.key : null;
+      })
+      .catch(() => {
+        this.#noteStorageFailure();
+        return null;
       })
       .finally(() => {
         this.#existingKeyPromise = null;
       });
-    return this.#existingKeyPromise.catch(() => null);
+    return this.#existingKeyPromise;
   }
 
   ensureKey(existingOnly = false): Promise<BrowserDeviceSignerSettledState> {
@@ -187,6 +212,9 @@ export class BrowserDeviceBindingSigner {
       return Promise.resolve(s);
     }
     const unavailable = () => failCannotProve('storage_unavailable');
+    if (this.#storageNow() < this.#storageRetryAt) {
+      return Promise.resolve(unavailable());
+    }
     if (existingOnly) {
       return this.loadExistingKey().then(key => (key ? { status: 'ready', key } : unavailable()));
     }
@@ -199,6 +227,11 @@ export class BrowserDeviceBindingSigner {
     const promise: Promise<BrowserDeviceSignerSettledState> = loadOrCreateKey(this.#frontendApi, this.now)
       .catch(unavailable)
       .then(settled => {
+        if (settled.status === 'ready') {
+          this.#resetStorageBackoff();
+        } else if (settled.reason === 'storage_unavailable') {
+          this.#noteStorageFailure();
+        }
         if (this.state === loading) {
           this.state = settled;
         }
@@ -256,6 +289,8 @@ export function attachBrowserDeviceBinding(
   let currentClient: ClientResource | null | undefined;
   const getClient = options.getClient ?? (() => currentClient);
   const isActive = () => isEnabled() && !signer.nativeObserved;
+  const isEnforced = () =>
+    (options.isEnrollmentEnabled ? options.isEnrollmentEnabled() : isEnabled()) && !signer.nativeObserved;
   let callbackHref: string | null = null;
   let cleanupFailed = false;
   let isHandoff = false;
@@ -273,6 +308,7 @@ export function attachBrowserDeviceBinding(
         options.getSessionId?.() ||
         client?.lastActiveSessionId ||
         (signedIn?.length === 1 ? signedIn[0].id : undefined),
+      sessionIds: signedIn?.map(s => s.id),
       signedAt,
       generation: signer.generation,
     };
@@ -302,7 +338,8 @@ export function attachBrowserDeviceBinding(
       .then(c => (isActive() ? fn(c) : fallback))
       .catch(() => fallback);
 
-  signer.prepareOAuthHandoff = url => runController(c => c.prepareOAuthHandoff(url), url);
+  signer.prepareOAuthHandoff = url =>
+    isEnforced() ? runController(c => c.prepareOAuthHandoff(url), url) : Promise.resolve(url);
 
   registerFetchRecovery(
     fapiClient,
@@ -391,14 +428,22 @@ export function attachBrowserDeviceBinding(
             callbackHref: options.cleanupFailed ? null : (options.callbackHref ?? null),
             cleanupFailed: options.cleanupFailed,
           }
-        : takeDeviceBindingCallback(fapiClient, isEnabled, options.callbackHref));
+        : takeDeviceBindingCallback(fapiClient, isEnforced, options.callbackHref));
     const parsedCb = callbackHref ? parseDeviceBindingCallback(callbackHref) : null;
     ticketKeyCheck = parsedCb?.h[TICKET_PARAM] !== undefined ? signer.loadExistingKey() : null;
-    isHandoff = Boolean(parsedCb?.handoff);
+    isHandoff = Boolean(parsedCb?.handoff && isEnforced());
     pendingCb = Boolean(callbackHref && !isHandoff);
     if (callbackHref && isHandoff) {
       const href = callbackHref;
-      signer.pending = runController(c => c.start(href), false).then(noop);
+      signer.pending = runController(c => c.start(href), false)
+        .catch(() => false)
+        .finally(() => {
+          if (!signer.handoffNavigating) {
+            isHandoff = false;
+            callbackHref = null;
+          }
+        })
+        .then(noop);
     }
   }
 
@@ -416,6 +461,10 @@ export function attachBrowserDeviceBinding(
     const binding = client.deviceBinding;
     if (!binding) {
       pendingCb = false;
+      ticketKeyCheck = null;
+      if (!cleanupFailed) {
+        callbackHref = null;
+      }
       tryGlobal(() => {
         const key = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${frontendApi}`;
         const raw = sessionStorage.getItem(key);
@@ -440,19 +489,27 @@ export function attachBrowserDeviceBinding(
     if (callbackHref || cleanupFailed) {
       if (pendingCb) {
         pendingCb = false;
-        const ac = ticketKeyCheck ? new AbortController() : undefined;
-        const p = (ticketKeyCheck ?? Promise.resolve(true)).then(ok =>
-          ok && isActive() && getClient()?.deviceBinding
-            ? runController(c => c.start(callbackHref, false, ac?.signal), undefined)
+        const href = callbackHref;
+        const check = ticketKeyCheck;
+        const ac = check ? new AbortController() : undefined;
+        const p = (check ?? Promise.resolve(true)).then(ok =>
+          ok && isEnforced() && getClient()?.deviceBinding
+            ? runController(c => c.start(href, false, ac?.signal), undefined)
             : undefined,
         );
-        signer.pending = timeLimit(p, KEY_LIMIT_MS, ac).then(noop, noop);
+        signer.pending = timeLimit(p, KEY_LIMIT_MS, ac)
+          .finally(() => {
+            if (check) {
+              ticketKeyCheck = null;
+            }
+          })
+          .then(noop, noop);
       }
       return;
     }
     if (
       client.signedInSessions.length &&
-      (binding.key === 'unknown' || (binding.key === 'none' && options.applyClient))
+      ((binding.key === 'unknown' && isEnforced()) || (binding.key === 'none' && options.applyClient))
     ) {
       const pending = runController(c => c.onClientUpdate(client), undefined);
       if (binding.key === 'none') {

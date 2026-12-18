@@ -438,7 +438,8 @@ describe('browserDeviceBinding', () => {
             return false;
           },
         });
-        const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1 });
+        let nowMs = 1;
+        const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
         const pending = signer.ensureKey();
         const resume = await stalled;
         await vi.advanceTimersByTimeAsync(5_000);
@@ -452,6 +453,7 @@ describe('browserDeviceBinding', () => {
         const second = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 2 });
         const winner = await second.ensureKey();
         expect(winner).toMatchObject({ status: 'ready', key: { createdAt: 2 } });
+        nowMs += 5_000;
         expect(await signer.ensureKey()).toEqual(winner);
         expect(stored()).toMatchObject({ createdAt: 2 });
       });
@@ -470,7 +472,8 @@ describe('browserDeviceBinding', () => {
             }),
         );
         const exportKey = vi.spyOn(subtle, 'exportKey');
-        const first = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => 1 });
+        let nowMs = 1;
+        const first = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
         const pending = first.ensureKey();
         await started;
         await vi.advanceTimersByTimeAsync(5_000);
@@ -482,6 +485,7 @@ describe('browserDeviceBinding', () => {
         finish();
         await vi.advanceTimersByTimeAsync(0);
         expect(exportKey).toHaveBeenCalledTimes(1);
+        nowMs += 5_000;
         expect(await first.ensureKey()).toEqual(winner);
         expect(fakeIdb.getRecord(DEVICE_BINDING_DB_NAME, DEVICE_BINDING_STORE_NAME, FRONTEND_API)).toMatchObject({
           createdAt: 2,
@@ -504,7 +508,8 @@ describe('browserDeviceBinding', () => {
         delayed.openDelayMs = 6_000;
         Object.defineProperty(globalThis, 'indexedDB', { value: previous.factory });
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-        const signer = new BrowserDeviceBindingSigner(FRONTEND_API);
+        let nowMs = 1_000;
+        const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
 
         const existing = existingOnly ? signer.loadExistingKey() : null;
         const pending = signer.ensureKey(existingOnly);
@@ -513,12 +518,60 @@ describe('browserDeviceBinding', () => {
         expect(await existing).toBeNull();
 
         Object.defineProperty(globalThis, 'indexedDB', { value: restored.factory });
+        nowMs += 5_000;
         expect(await signer.ensureKey(existingOnly)).toEqual(second);
         await vi.advanceTimersByTimeAsync(1_000);
         expect(signer.state).toEqual(second);
         expect(generateKey).not.toHaveBeenCalled();
       },
     );
+
+    it('applies bounded backoff after storage_unavailable so hung IndexedDB does not stall sequential requests', async () => {
+      const hung: FakeIdbBehavior = { openDelayMs: 60_000 };
+      const hungIdb = installFakeIdb(hung);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let nowMs = 10_000;
+      const openSpy = vi.spyOn(hungIdb.factory, 'open');
+      const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+
+      const first = signer.ensureKey();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await first).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+      const opensAfterFirst = openSpy.mock.calls.length;
+
+      nowMs += 1_000;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterFirst);
+
+      nowMs += 4_000;
+      const restored = installFakeIdb();
+      expect(restored).toBeDefined();
+      const recovered = await signer.ensureKey();
+      expect(recovered.status).toBe('ready');
+    });
+
+    it('honors storage backoff in ensureKey while state is still uninitialized after loadExistingKey times out', async () => {
+      const hung: FakeIdbBehavior = { openDelayMs: 60_000 };
+      const hungIdb = installFakeIdb(hung);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let nowMs = 20_000;
+      const openSpy = vi.spyOn(hungIdb.factory, 'open');
+      const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+
+      const pendingExisting = signer.loadExistingKey();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await pendingExisting).toBeNull();
+      expect(signer.state).toEqual({ status: 'uninitialized' });
+      const opensAfterExisting = openSpy.mock.calls.length;
+
+      nowMs += 1_000;
+      expect(await signer.ensureKey(false)).toEqual({ status: 'cannot_prove', reason: 'storage_unavailable' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterExisting);
+
+      nowMs += 4_000;
+      installFakeIdb();
+      expect((await signer.ensureKey(false)).status).toBe('ready');
+    });
 
     it('generates a non-extractable P-384 key and stores it under the shared R15 names and lock', async () => {
       const fixedNow = 1_797_292_800_123;

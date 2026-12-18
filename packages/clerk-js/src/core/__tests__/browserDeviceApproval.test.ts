@@ -271,7 +271,10 @@ async function startTrip({ page, holder, proxyUrl }: Setup) {
 async function comeBack(setup: Setup, outcome: 'code' | 'unproven') {
   const target = await startTrip(setup);
   const back = origin.visit(target, outcome);
-  return { back: new URL(back), clerk: await openPage(back, setup) };
+  await openPage(back, setup);
+  expect(navigations).toHaveLength(2);
+  expect(navigations[1].href).toBe(setup.page);
+  return { back: new URL(back), clerk: await openPage(navigations[1].href, setup) };
 }
 
 beforeEach(() => {
@@ -395,7 +398,7 @@ describe('the approval trip', () => {
     expect(clerk.client?.id).toBe('client_1');
     expect(clerk.client?.deviceBinding?.key).toBe('enrolled');
     expect(document.URL).toBe(setup.page);
-    expect(navigations).toHaveLength(1);
+    expect(navigations).toHaveLength(2);
     expect(origin.count(RESET)).toBe(0);
   });
 
@@ -413,10 +416,13 @@ describe('the approval trip', () => {
 
     expect(origin.count(RESET)).toBe(0);
     expect(clerk.client?.id).toBe('client_1');
-    expect(navigations.map(url => url.href.split('?')[0])).toEqual([`${setup.holder}${APPROVE_PATH}`]);
+    expect(navigations.map(url => url.href.split('?')[0])).toEqual([
+      `${setup.holder}${APPROVE_PATH}`,
+      setup.page.split('?')[0],
+    ]);
 
     await openPage(setup.page, setup);
-    expect(navigations).toHaveLength(1);
+    expect(navigations).toHaveLength(2);
     expect(origin.count(RESET)).toBe(0);
   });
 
@@ -471,7 +477,13 @@ describe('the approval trip', () => {
         const stored = JSON.parse(sessionStorage.getItem(storageKey)!);
         sessionStorage.setItem(storageKey, JSON.stringify({ ...stored, expiresAt: Date.now() - 1 }));
       }
-      const clerk = await openPage(back.href, proxied);
+      let clerk = await openPage(back.href, proxied);
+      const expectedNavs = state === 'invalid' ? 1 : 2;
+      expect(navigations).toHaveLength(expectedNavs);
+      if (state !== 'invalid') {
+        expect(navigations[1].href).toBe(proxied.page);
+        clerk = await openPage(navigations[1].href, proxied);
+      }
       origin.refusesKey = true;
       const before = origin.count(DISCOVER);
       await expect(clerk.session!.getToken({ skipCache: true })).rejects.toMatchObject({ status: 401 });
@@ -480,11 +492,11 @@ describe('the approval trip', () => {
       expect(clerk.client?.id).toBe('client_1');
       expect(origin.count(KEYS)).toBe(0);
       expect(origin.count(RESET)).toBe(0);
-      expect(navigations).toHaveLength(1);
+      expect(navigations).toHaveLength(expectedNavs);
 
       await openPage(proxied.page, proxied);
       expect(origin.count(RESET)).toBe(0);
-      expect(navigations).toHaveLength(1);
+      expect(navigations).toHaveLength(expectedNavs);
     },
   );
 
@@ -669,7 +681,7 @@ describe('an approve answer', () => {
 
     expect(origin.count(DISCOVER)).toBe(asked + 1);
     expect(origin.count(RESET)).toBe(0);
-    expect(navigations).toHaveLength(1);
+    expect(navigations).toHaveLength(2);
     expect(clerk.client?.id).toBe('client_1');
   });
 

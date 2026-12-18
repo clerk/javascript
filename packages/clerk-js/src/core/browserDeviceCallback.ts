@@ -63,7 +63,7 @@ export type ParsedDeviceBindingCallback = {
   readonly handoff: boolean;
 };
 
-export function parseDeviceBindingCallback(href: string): ParsedDeviceBindingCallback | null {
+function inspectDeviceBindingCallback(href: string) {
   const url = tryCall(() => new URL(href));
   if (!url) {
     return null;
@@ -71,6 +71,7 @@ export function parseDeviceBindingCallback(href: string): ParsedDeviceBindingCal
   const q: Record<string, string> = {};
   const h: Record<string, string> = {};
   let flags = 0;
+  let stripped = false;
   const strip = (raw: string, target: Record<string, string>): string => {
     if (raw.length < 2) {
       return raw;
@@ -90,7 +91,8 @@ export function parseDeviceBindingCallback(href: string): ParsedDeviceBindingCal
           return true;
         }
         hit = true;
-        if (name !== TICKET_PARAM) {
+        stripped = true;
+        if (name !== TICKET_PARAM && name !== OAUTH_HANDOFF_STATE_PARAM) {
           flags |= isQuery ? 1 : 2;
         }
         const eq = part.indexOf('=');
@@ -100,33 +102,49 @@ export function parseDeviceBindingCallback(href: string): ParsedDeviceBindingCal
     return hit ? (kept.some(v => isQuery || v) ? `${raw[0]}${kept.join('&')}` : '') : raw;
   };
   const rel = `${url.pathname}${strip(url.search, q)}${strip(url.hash, h)}`;
-  return h[TICKET_PARAM] !== undefined || flags
-    ? {
-        rel,
-        cleanUrl: `${url.origin}${rel}`,
-        q,
-        h,
-        fromHash: Boolean(flags & 2),
-        handoff: q[OAUTH_HANDOFF_PARAM] !== undefined || q[HANDOFF_CODE_PARAM] !== undefined,
-      }
-    : null;
+  if (!stripped) {
+    return null;
+  }
+  return {
+    rel,
+    cleanUrl: `${url.origin}${rel}`,
+    q,
+    h,
+    fromHash: Boolean(flags & 2),
+    handoff: q[OAUTH_HANDOFF_PARAM] !== undefined || q[HANDOFF_CODE_PARAM] !== undefined,
+    hasCallback: h[TICKET_PARAM] !== undefined || Boolean(flags),
+  };
+}
+
+export function stripDeviceBindingCallbackUrl(
+  href: string,
+): { readonly rel: string; readonly cleanUrl: string } | null {
+  const info = inspectDeviceBindingCallback(href);
+  return info ? { rel: info.rel, cleanUrl: info.cleanUrl } : null;
+}
+
+export function parseDeviceBindingCallback(href: string): ParsedDeviceBindingCallback | null {
+  const info = inspectDeviceBindingCallback(href);
+  return info?.hasCallback ? info : null;
 }
 
 export const captureDeviceBindingCallback = (strip = true): string | null =>
   tryCall(() => {
     const href = window.location.href;
-    const parsed = parseDeviceBindingCallback(href);
-    if (!parsed) {
+    const info = inspectDeviceBindingCallback(href);
+    if (!info) {
       return undefined;
     }
-    return strip
-      ? tryCall(
-          () => (
-            window.history.replaceState(window.history.state, '', parsed.rel),
-            !parseDeviceBindingCallback(window.location.href) && href
-          ),
-        ) || ''
-      : href;
+    if (!strip) {
+      return info.hasCallback ? href : undefined;
+    }
+    const cleaned = tryCall(
+      () => (
+        window.history.replaceState(window.history.state, '', info.rel),
+        !inspectDeviceBindingCallback(window.location.href) && href
+      ),
+    );
+    return info.hasCallback ? cleaned || '' : undefined;
   });
 
 export const guardDeviceBindingReferrer = (fapiClient: FapiClient, active: () => unknown): void => {

@@ -459,8 +459,9 @@ export class SignUp extends BaseResource implements SignUpResource {
 
     const redirectUrlWithAuthToken = SignUp.clerk.buildUrlWithAuth(redirectUrl);
     const actionCompleteRedirectUrl =
-      (await SignUp.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)) ??
-      redirectUrlComplete;
+      (strategy?.startsWith('oauth_')
+        ? await SignUp.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)
+        : undefined) ?? redirectUrlComplete;
 
     const authenticateFn = () => {
       const authParams = {
@@ -1132,7 +1133,7 @@ class SignUpFuture implements SignUpFutureResource {
         });
         routes.redirectUrl = wrappedRoutes.redirectCallbackUrl;
         routes.actionCompleteRedirectUrl = wrappedRoutes.redirectUrl;
-      } else {
+      } else if (strategy?.startsWith('oauth_')) {
         routes.actionCompleteRedirectUrl =
           (await SignUp.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete)) ?? redirectUrlComplete;
       }

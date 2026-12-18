@@ -168,7 +168,7 @@ export abstract class BaseResource {
       const message = errors[0]?.long_message;
       const code = errors[0]?.code;
 
-      const isBrowserDevice401 = browserDevice401s.has(fapiResponse) && Boolean(code?.startsWith('device_binding_'));
+      const isBrowserDevice401 = status === 401 && Boolean(code?.startsWith('device_binding_'));
 
       // Handle 401 errors based on the specific error code:
       // - dev_browser_unauthenticated: reset the dev browser token

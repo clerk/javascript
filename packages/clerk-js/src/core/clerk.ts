@@ -187,6 +187,7 @@ import type { BrowserDeviceBindingSigner } from './browserDeviceBinding';
 import {
   captureDeviceBindingCallback,
   guardDeviceBindingReferrer,
+  type InternalFetchHooks,
   isBrowserDeviceBindingRuntime,
   isSignedOutError,
   parseDeviceBindingCallback,
@@ -315,10 +316,14 @@ export class Clerk implements ClerkInterface {
   #moduleManager = new ModuleManager();
   #browserDeviceSigner: BrowserDeviceBindingSigner | null = null;
   #browserDeviceSignerPromise: Promise<BrowserDeviceBindingSigner | null> | null = null;
+  #browserDeviceImportRetryAt = 0;
+  #browserDeviceImportHooks: InternalFetchHooks | null = null;
+  #browserDeviceCallbackState: { callbackHref: string | null; cleanupFailed: boolean } | null = null;
   #pendingDeviceBindingCallback: string | null = null;
   #unselectedSessionId: string | undefined;
   #environmentResolved = false;
   #classificationDeadline = 0;
+  #loadAttemptId = 0;
 
   /**
    * Cross-bundle handle to the ModuleManager. clerk-js is loaded standalone
@@ -3420,32 +3425,33 @@ export class Clerk implements ClerkInterface {
     );
   };
 
-  public __internal_prepareBrowserOAuthHandoff = async (url: string, navigate?: unknown): Promise<string> =>
-    navigate !== undefined && navigate !== this.__internal_windowNavigate
-      ? url
-      : ((await this.#browserDeviceSignerPromise)?.prepareOAuthHandoff(url) ?? url);
+  #isBrowserDeviceBindingEnforced = (): boolean =>
+    this.#isBrowserDeviceBindingEnabled() && this.environment?.webDeviceBinding === 'enforce';
 
-  #syncBrowserDeviceBinding = (): void => {
-    const pending = this.#pendingDeviceBindingCallback;
-    this.#pendingDeviceBindingCallback = null;
-    if (!this.#isBrowserDeviceBindingEnabled() || this.#browserDeviceSignerPromise) {
-      return;
+  #loadBrowserDeviceSigner = (): Promise<BrowserDeviceBindingSigner | null> => {
+    if (this.#browserDeviceSigner) {
+      return Promise.resolve(this.#browserDeviceSigner);
     }
-    const { callbackHref, cleanupFailed } = takeDeviceBindingCallback(
-      this.#fapiClient,
-      this.#isBrowserDeviceBindingEnabled,
-      pending,
-    );
-    const bootSign = async (attempt: FapiFetchAttempt, request: FapiRequestInit) => {
-      await this.#browserDeviceSignerPromise;
-      return hooks.sign && hooks.sign !== bootSign ? hooks.sign(attempt, request) : undefined;
-    };
-    const hooks = registerFetchRecovery(this.#fapiClient, bootSign, async () => undefined);
-    this.#browserDeviceSignerPromise = import('./browserDeviceBinding')
+    if (!this.#isBrowserDeviceBindingEnabled()) {
+      return Promise.resolve(null);
+    }
+    if (this.#browserDeviceSignerPromise) {
+      return this.#browserDeviceSignerPromise;
+    }
+    if (Date.now() < this.#browserDeviceImportRetryAt) {
+      return Promise.resolve(null);
+    }
+    const hooks = this.#browserDeviceImportHooks ?? undefined;
+    const cb = this.#browserDeviceCallbackState;
+    const promise = import('./browserDeviceBinding')
       .then(({ attachBrowserDeviceBinding }) => {
+        if (this.#browserDeviceSigner) {
+          return this.#browserDeviceSigner;
+        }
         const signer = attachBrowserDeviceBinding(this.#fapiClient, {
           frontendApi: this.frontendApi,
           isEnabled: this.#isBrowserDeviceBindingEnabled,
+          isEnrollmentEnabled: this.#isBrowserDeviceBindingEnforced,
           navigate: (url, opts) =>
             opts?.replace && url.protocol === 'https:'
               ? window.location.replace(url.href)
@@ -3458,14 +3464,17 @@ export class Clerk implements ClerkInterface {
             }
           },
           getClient: () => this.client,
+          getHomeUrl: () => this.environment?.displayConfig?.homeUrl,
+          getLoadId: () => (this.#classificationDeadline > 0 ? this.#loadAttemptId : 0),
           getSessionId: () => (this.session?.id === this.#unselectedSessionId ? undefined : this.session?.id),
           getCookieSuffix: () => this.#authService?.cookieSuffix,
           deadline: () => this.#classificationDeadline,
-          callbackHref,
-          cleanupFailed,
+          callbackHref: cb?.callbackHref ?? null,
+          cleanupFailed: cb?.cleanupFailed ?? false,
           hooks,
         });
         this.#browserDeviceSigner = signer;
+        this.#browserDeviceCallbackState = null;
         if (this.client) {
           signer.onClientUpdate(this.client);
         }
@@ -3473,8 +3482,38 @@ export class Clerk implements ClerkInterface {
       })
       .catch(() => {
         this.#browserDeviceSignerPromise = null;
+        this.#browserDeviceImportRetryAt = Date.now() + 5_000;
         return null;
       });
+    this.#browserDeviceSignerPromise = promise;
+    return promise;
+  };
+
+  public __internal_prepareBrowserOAuthHandoff = async (url: string, navigate?: unknown): Promise<string> =>
+    !this.#isBrowserDeviceBindingEnforced() || (navigate !== undefined && navigate !== this.__internal_windowNavigate)
+      ? url
+      : ((await this.#loadBrowserDeviceSigner())?.prepareOAuthHandoff(url) ?? url);
+
+  #syncBrowserDeviceBinding = (): void => {
+    const pending = this.#pendingDeviceBindingCallback;
+    this.#pendingDeviceBindingCallback = null;
+    if (!this.#isBrowserDeviceBindingEnabled()) {
+      return;
+    }
+    if (!this.#browserDeviceImportHooks) {
+      this.#browserDeviceCallbackState = takeDeviceBindingCallback(
+        this.#fapiClient,
+        this.#isBrowserDeviceBindingEnforced,
+        pending,
+      );
+      const bootSign = async (attempt: FapiFetchAttempt, request: FapiRequestInit) => {
+        await this.#loadBrowserDeviceSigner();
+        return hooks.sign && hooks.sign !== bootSign ? hooks.sign(attempt, request) : undefined;
+      };
+      const hooks = registerFetchRecovery(this.#fapiClient, bootSign, async () => undefined);
+      this.#browserDeviceImportHooks = hooks;
+    }
+    void this.#loadBrowserDeviceSigner();
   };
 
   public updateEnvironment(environment: EnvironmentResource): asserts this is { environment: EnvironmentResource } {
@@ -3770,6 +3809,8 @@ export class Clerk implements ClerkInterface {
 
     let initializationDegradedCounter = 0;
 
+    this.#loadAttemptId++;
+
     let retries = 0;
     while (retries < 2) {
       retries++;
@@ -3850,7 +3891,7 @@ export class Clerk implements ClerkInterface {
 
         const clientInit = hasCookieHandoff
           ? initEnvironmentPromise.then(async () => {
-              const signer = await this.#browserDeviceSignerPromise;
+              const signer = await this.#loadBrowserDeviceSigner();
               await signer?.pending;
               return signer?.handoffNavigating ? null : initClient();
             })
@@ -3868,7 +3909,8 @@ export class Clerk implements ClerkInterface {
 
           if (
             isError(e, 'requires_captcha') ||
-            (isError(e, 'device_binding_credential_invalid') && (await this.#browserDeviceSignerPromise))
+            ((isError(e, 'device_binding_credential_invalid') || isError(e, 'device_binding_key_mismatch')) &&
+              (await this.#loadBrowserDeviceSigner()))
           ) {
             try {
               await initClient();
@@ -3887,7 +3929,7 @@ export class Clerk implements ClerkInterface {
         }
 
         await (
-          await this.#browserDeviceSignerPromise
+          await this.#loadBrowserDeviceSigner()
         )?.pending;
         if (this.#browserDeviceSigner?.handoffNavigating) {
           return;

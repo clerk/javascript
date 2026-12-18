@@ -434,8 +434,9 @@ export class SignIn extends BaseResource implements SignInResource {
       enterpriseConnectionId,
     } = params || {};
     const actionCompleteRedirectUrl =
-      (await SignIn.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)) ??
-      redirectUrlComplete;
+      (strategy?.startsWith('oauth_')
+        ? await SignIn.clerk.__internal_prepareBrowserOAuthHandoff?.(redirectUrlComplete, navigateCallback)
+        : undefined) ?? redirectUrlComplete;
 
     const redirectUrl = SignIn.clerk.buildUrlWithAuth(params.redirectUrl);
 
@@ -1413,7 +1414,7 @@ class SignInFuture implements SignInFutureResource {
         });
         routes.redirectUrl = wrappedRoutes.redirectCallbackUrl;
         routes.actionCompleteRedirectUrl = wrappedRoutes.redirectUrl;
-      } else {
+      } else if (strategy?.startsWith('oauth_')) {
         routes.actionCompleteRedirectUrl =
           (await SignIn.clerk.__internal_prepareBrowserOAuthHandoff?.(actionCompleteRedirectUrl)) ??
           actionCompleteRedirectUrl;
