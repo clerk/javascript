@@ -126,13 +126,13 @@ dependencies {
   }
 
   implementation('com.squareup.okhttp3:okhttp') {
-    version { strictly(okhttpVersion) }
+    version { require(okhttpVersion) }
   }
   implementation('com.squareup.okhttp3:logging-interceptor') {
-    version { strictly(okhttpVersion) }
+    version { require(okhttpVersion) }
   }
   implementation('com.squareup.okhttp3:okhttp-urlconnection') {
-    version { strictly(okhttpUrlConnectionVersion) }
+    version { require(okhttpUrlConnectionVersion) }
   }
 
   // Jetpack Compose for wrapping Clerk views
