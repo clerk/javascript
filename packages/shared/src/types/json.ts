@@ -178,6 +178,7 @@ export interface SignUpJSON extends ClerkResourceJSON {
   external_account_strategy: string | null;
   external_account: any;
   has_password: boolean;
+  password_enabled?: boolean;
   unsafe_metadata: SignUpUnsafeMetadata;
   created_session_id: string | null;
   created_user_id: string | null;
