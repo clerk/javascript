@@ -1,6 +1,7 @@
 import type {
   ClerkAPIErrorJSON,
   ClientJSON,
+  SessionJSON,
   SignInFirstFactorJSON,
   SignInJSON,
   SignInSecondFactorJSON,
@@ -67,7 +68,15 @@ export interface FakeSignInUser {
  * session this client already holds, or a failure.
  */
 export type FakeSignInOAuthAccount =
-  | { identifier: string; needsFirstFactor?: boolean }
+  | {
+      identifier: string;
+      needsFirstFactor?: boolean;
+      /**
+       * FAPI completes the sign-in before the return page loads, as it does on the real return: the client comes back
+       * with the session as its last active one, no sign-in, and the provider as its last strategy.
+       */
+      completesBeforeReturn?: boolean;
+    }
   | { newUser: { emailAddress: string; missingFields?: readonly string[] } }
   | { signedInSession: string }
   | { error: { code: string; message: string; meta?: ClerkAPIErrorJSON['meta'] } };
@@ -79,6 +88,8 @@ export interface FakeSignInSeed {
   oauth?: Record<string, FakeSignInOAuthAccount>;
   /** FAPI answers an OAuth start with a sign-in that has no provider URL to leave for, a malformed answer. */
   oauthStartsWithoutHandOff?: boolean;
+  /** The tasks every session a sign-in creates is pending on. */
+  sessionTasks?: SessionJSON['tasks'];
 }
 
 export interface FakeSignInState {
@@ -95,6 +106,7 @@ export interface FakeSignInState {
   passwordResets: Array<{ signInId: string; password: string; signOutOfOtherSessions: string | null }>;
   oauth: Record<string, FakeSignInOAuthAccount>;
   oauthStartsWithoutHandOff: boolean;
+  sessionTasks: SessionJSON['tasks'];
   /** Every `POST /v1/client/sign_ups` body that transferred a provider's new account to a sign-up. */
   transfers: URLSearchParams[];
   /** Plays the provider sending the browser back: the sign-in on the client becomes what the provider's account leads to. */
@@ -112,6 +124,7 @@ export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
     passwordResets: [],
     oauth: seed.oauth ?? {},
     oauthStartsWithoutHandOff: seed.oauthStartsWithoutHandOff ?? false,
+    sessionTasks: seed.sessionTasks ?? null,
     transfers: [],
     returnFromOAuth: () => {
       throw new Error('The fake FAPI has not started');
@@ -319,7 +332,12 @@ export function signInHandlers(
     return envelope(next, state.client);
   };
   const completedWith = (signIn: SignInJSON, user: UserJSON) => {
-    const session = fapiSession({ id: `sess_${signIn.id}`, user });
+    const tasks = state.signIn.sessionTasks;
+    const session = fapiSession({
+      id: `sess_${signIn.id}`,
+      user,
+      ...(tasks?.length ? { status: 'pending' as const, tasks } : {}),
+    });
     const complete = {
       ...signIn,
       status: 'complete',
@@ -444,7 +462,15 @@ export function signInHandlers(
       return;
     }
     const { complete, sessions } = completedWith(identified, userFor(account.identifier));
-    state.client = { ...state.client, sessions, sign_in: complete as unknown as SignInJSON };
+    state.client = account.completesBeforeReturn
+      ? {
+          ...state.client,
+          sessions,
+          sign_in: null,
+          last_active_session_id: complete.created_session_id,
+          last_authentication_strategy: verification.strategy,
+        }
+      : { ...state.client, sessions, sign_in: complete as unknown as SignInJSON };
   };
 
   return [

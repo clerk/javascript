@@ -10,8 +10,8 @@ import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
 import { readWindowUrl } from '../../routing/window-location';
 import {
-  isTaskChooseOrganizationReady,
   TaskChooseOrganizationContent,
+  taskChooseOrganizationStatus,
   useTaskChooseOrganizationFlow,
 } from '../task-choose-organization';
 import { signUpArrivalQuery } from './sign-up.arrival';
@@ -135,7 +135,7 @@ function SignUpFlow({ model, router }: { model: SignUpReadyModel; router: SignUp
   });
   const controller = useSignUpController(model, {
     router,
-    isTaskLoaded: isTaskChooseOrganizationReady(task),
+    task: taskChooseOrganizationStatus(task),
   });
 
   if (controller.status === 'hidden') {

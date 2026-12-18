@@ -232,3 +232,32 @@ export async function signInWithGoogle(
   const started = await startWithGoogle(seed, props, options);
   return returnFromGoogle(started, props, options);
 }
+
+export const CHOOSE_ORGANIZATION_TASK = [{ key: 'choose-organization' as const }];
+
+/** The password user, whose session finishes with `sessionTasks` pending. */
+export const withTasks = (sessionTasks: Array<{ key: 'choose-organization' | 'setup-mfa' }>): FakeFapiSeed => ({
+  signIn: { users: { [EMAIL]: { password: PASSWORD } }, oauth: { oauth_google: { identifier: EMAIL } }, sessionTasks },
+});
+
+export const taskHeading = () => screen.findByRole('heading', { name: 'Create organization' });
+
+// A host router can settle its navigation before the next page renders, so `navigate` never settles here and the page
+// changes only where a test pushes the URL.
+export function holdNavigation(navigate: Rendered['navigate']) {
+  navigate.mockImplementation(() => new Promise(() => {}));
+}
+
+/** Opens `page`, then signs the password user in with the organization task pending. */
+export async function signInToTask(
+  page: string,
+  props: SignInProps = {},
+  options?: Parameters<typeof renderWithClerk>[1],
+) {
+  visit(page);
+  const rendered = await renderSignIn(withTasks(CHOOSE_ORGANIZATION_TASK), props, options);
+  await submitIdentifier(rendered.user);
+  await passwordHeading();
+  await submitPassword(rendered.user);
+  return rendered;
+}

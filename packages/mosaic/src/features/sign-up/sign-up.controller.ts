@@ -13,7 +13,7 @@ import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
 import { REDIRECT_HOLD_MS } from '../../utils/redirect';
-import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus, AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignUpArrival } from './sign-up.arrival';
@@ -413,6 +413,11 @@ function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): 
   }
 }
 
+// An activation's screen is for its own hold. The task's action holds the task.
+function heldScreenFor({ activation }: ActivityContext, task: AuthTaskStatus): 'loading' | undefined {
+  return task === 'busy' ? undefined : activation?.frozenScreen;
+}
+
 function useUntilRouteChanges<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
   const [held, setHeld] = useState({ route, source: value, value });
   const isNewValue = held.source !== value;
@@ -449,14 +454,14 @@ type SignUpControllerResult =
 
 export function useSignUpController(
   liveModel: SignUpReadyModel,
-  { router: { route, go }, isTaskLoaded }: { router: RouterScope<typeof signUpRoutes>; isTaskLoaded: boolean },
+  { router: { route, go }, task }: { router: RouterScope<typeof signUpRoutes>; task: AuthTaskStatus },
 ): SignUpControllerResult {
   const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
   const sessionFacts = {
     session: liveModel.session,
     isSingleSession: liveModel.instance.isSingleSession,
-    isTaskLoaded,
+    task,
   };
   const ticketFacts = (model: SignUpReadyModel) => ({
     route,
@@ -684,7 +689,7 @@ export function useSignUpController(
     status: 'ready',
     screen: screenFor(correctedRoute, model, {
       isLoading: isLoading || entersEnterpriseSso,
-      heldScreen: isHolding ? activitySnapshot.context.activation?.frozenScreen : undefined,
+      heldScreen: isHolding ? heldScreenFor(activitySnapshot.context, task) : undefined,
       isBlocked: blockedDetails !== undefined,
       hasConnections: connections !== undefined,
       hasEmailLinkStatus: shownEmailLinkStatus !== undefined,

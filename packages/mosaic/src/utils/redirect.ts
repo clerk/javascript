@@ -21,6 +21,24 @@ export function taskUrlFor(clerk: LoadedClerk, task: SessionTask, signInUrl: str
   return clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: signInUrl });
 }
 
+/** What a finished action does to the page. A screen held until the page changes knows from `stay` that none is coming. */
+export type Landing = 'leave' | 'stay';
+
+/** Read it before navigating: whether going to `url` leaves the page the browser is on. */
+export function landingOf(url: string): Landing {
+  const { href } = window.location;
+  return new URL(url, href).href === href ? 'stay' : 'leave';
+}
+
+/** Signs a pending task's session out, landing where `ui` does. */
+export async function signOutOfTask(clerk: LoadedClerk, sessionId: string): Promise<Landing> {
+  const hasOtherSessions = (clerk.client?.signedInSessions ?? []).some(({ id }) => id !== sessionId);
+  const redirectUrl = hasOtherSessions ? clerk.buildAfterMultiSessionSingleSignOutUrl() : clerk.buildAfterSignOutUrl();
+  const landing = landingOf(redirectUrl);
+  await clerk.signOut(hasOtherSessions ? { sessionId, redirectUrl } : { redirectUrl });
+  return landing;
+}
+
 export function navigateAfter(
   router: MosaicRouter,
   destination: string,

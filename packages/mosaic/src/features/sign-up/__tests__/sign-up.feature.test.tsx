@@ -877,9 +877,45 @@ describe('SignUp', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('leaves once an organization is chosen, without showing the create screen or another screen', async () => {
+    it('keeps the task up, pending, while signing out, after the sign-out settles, until the page changes', async () => {
+      const { user, navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
+
+      await submitStart(user);
+      await codeSent();
+      await enterCode(user);
+      await screen.findByRole('heading', { name: 'Create organization' });
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('shows start, usable, once the page has changed after signing out', async () => {
+      const { user, navigate } = await renderSignUp(
+        { signUp: { sessionTasks: [{ key: 'choose-organization' }] } },
+        {},
+        { afterSignOutUrl: '/' },
+      );
+      await submitStart(user);
+      await codeSent();
+      await enterCode(user);
+      await screen.findByRole('heading', { name: 'Create organization' });
+      navigate.mockImplementation(to => {
+        window.history.pushState(null, '', to);
+        return Promise.resolve();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).not.toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('holds the chooser while leaving once an organization is chosen, without showing another screen', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
-      const { user, navigate, container } = await renderSignUp(
+      const { user, navigate, clerk } = await renderSignUp(
         { signUp: { sessionTasks: [{ key: 'choose-organization' }] }, memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
@@ -893,7 +929,9 @@ describe('SignUp', () => {
       await user.click(await screen.findByRole('button', { name: 'Acme' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
-      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await tick();
+      expect(screen.getByRole('button', { name: /Acme/ })).toHaveAttribute('aria-busy', 'true');
       expect(sawEmptyList()).toBe(false);
       expect(sawAnotherScreen()).toBe(false);
     });
@@ -998,7 +1036,7 @@ describe('SignUp', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('leaves once and shows nothing after a visitor who arrived with the organization task pending picks one', async () => {
+    it('leaves once, holding the chooser, after a visitor who arrived with the organization task pending picks one', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
       const pendingSession = fapiSession({
         id: 'sess_pending',
@@ -1006,7 +1044,7 @@ describe('SignUp', () => {
         status: 'pending',
         tasks: [{ key: 'choose-organization' }],
       });
-      const { user, navigate, container } = await renderSignUp(
+      const { user, navigate, clerk } = await renderSignUp(
         { client: fapiClient([pendingSession]), memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
@@ -1015,9 +1053,10 @@ describe('SignUp', () => {
       await user.click(await screen.findByRole('button', { name: 'Acme' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
-      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await tick();
       expect(navigate.mock.calls).toEqual([[expect.stringContaining('/welcome')]]);
-      expect(container).toBeEmptyDOMElement();
+      expect(screen.getByRole('button', { name: /Acme/ })).toHaveAttribute('aria-busy', 'true');
     });
   });
 

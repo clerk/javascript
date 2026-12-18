@@ -10,14 +10,14 @@ import { useMachine } from '../../machine/use-machine';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
-import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus, AuthSessionOverride, AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignInArrival } from './sign-in.arrival';
 import { signInArrival } from './sign-in.arrival';
 import type { SignInReadyModel } from './sign-in.model';
-import type { SignInRoute, signInRoutes } from './sign-in.routes';
-import { correctRoute, nextFor } from './sign-in.routes';
+import type { SignInRoute, signInRoutes, SignInTaskKey } from './sign-in.routes';
+import { correctRoute, isSignInTaskRoute, nextFor } from './sign-in.routes';
 import type {
   SignInFactorOneCodeMethod,
   SignInFactorOneFlow,
@@ -155,7 +155,11 @@ const startFinishing = {
 const startRedirecting = {
   REDIRECT: {
     target: 'redirecting' as const,
-    actions: flow.assign<Redirect>((_, { providerId, frozenModel }) => ({ providerId, frozenModel })),
+    actions: flow.assign<Redirect>((_, { providerId, frozenModel }) => ({
+      providerId,
+      frozenModel,
+      showsResetSuccess: false,
+    })),
   },
 };
 
@@ -416,8 +420,25 @@ function factorOneLists({
   } as const satisfies Record<SignInFactorOneMethodsViewProps['list'], SignInFactorOneMethodsViewProps>;
 }
 
-function flowScreen(context: FlowContext, route: SignInRoute, noMethods: boolean): SignInScreen {
-  return context.showsResetSuccess
+// FAPI can finish a provider sign-in before the return page loads, so the card mounts on `sso-callback` with a session
+// that has a task. It holds there, drawing start with the provider pending, until the task can show.
+function awaitsTaskAfterReturn(
+  route: SignInRoute,
+  session: SignInReadyModel['session'],
+  task: AuthTaskStatus,
+): boolean {
+  return route === 'ssoCallback' && session.type === 'task' && task === 'loading';
+}
+
+function flowScreen(
+  context: FlowContext,
+  route: SignInRoute,
+  override: AuthSessionOverride<SignInTaskKey>,
+  noMethods: boolean,
+): SignInScreen {
+  // The message shows only while the finish holds the card. The task replaces it for good: a hold while the task's action
+  // runs keeps the task, and signing out of the task shows start.
+  return context.showsResetSuccess && override.type === 'hold' && !isSignInTaskRoute(route)
     ? 'resetPasswordSuccess'
     : signInScreen(route, currentFactorOne(context), currentFactorTwo(context), noMethods);
 }
@@ -491,7 +512,8 @@ const flowMachine = flow.createMachine({
       exit: flow.assign(() => ({ error: undefined })),
       on: { ...startFinishing, ...startRedirecting, ...factorEvents, DISMISS: 'signingIn' },
     },
-    signedIn: { on: { ...startFinishing, ...factorEvents, ...methodEvents } },
+    // Signing out of the session's task on this page brings start back here, so every way to sign in runs again.
+    signedIn: { on: { ...startFinishing, ...startRedirecting, ...factorEvents, ...methodEvents } },
   },
 });
 
@@ -535,7 +557,7 @@ function useCodeSends(send: (event: FlowEvent) => void, canSend: boolean): CodeS
       : undefined;
 }
 
-const STATE_OVERRIDE: Partial<Record<FlowState, AuthSessionOverride<never>>> = {
+const STATE_OVERRIDE: Partial<Record<FlowState, AuthSessionOverride<SignInTaskKey>>> = {
   leaving: { type: 'leave' },
   redirecting: { type: 'hold' },
   redirected: { type: 'hold' },
@@ -577,7 +599,7 @@ type SignInController =
 
 export function useSignInController(
   liveModel: SignInReadyModel,
-  { router: { route, go } }: { router: RouterScope<typeof signInRoutes> },
+  { router: { route, go }, task }: { router: RouterScope<typeof signInRoutes>; task: AuthTaskStatus },
 ): SignInController {
   const errorText = useErrorText();
   const arrival = useArrival(route, () =>
@@ -638,8 +660,9 @@ export function useSignInController(
   // settled that return, the route is held, so the guard cannot correct `sso-callback` before the return starts.
   const awaitsReturn =
     arrival.intent === 'return' && snapshot.value === 'signingIn' && !snapshot.context.isReturnSettled;
-  const override: AuthSessionOverride<never> =
-    (awaitsReturn ? { type: 'hold' } : STATE_OVERRIDE[snapshot.value]) ??
+  const awaitsReturnTask = awaitsTaskAfterReturn(route, liveModel.session, task);
+  const override: AuthSessionOverride<SignInTaskKey> =
+    (awaitsReturn || awaitsReturnTask ? { type: 'hold' } : STATE_OVERRIDE[snapshot.value]) ??
     sessionOverride({
       session: liveModel.session,
       sessionOnArrival: arrival.sessionOnArrival,
@@ -647,7 +670,7 @@ export function useSignInController(
       isShowingResult: false,
       finalizeStatus: FINALIZE_STATUS[snapshot.value],
       isSingleSession: liveModel.isSingleSession,
-      isTaskLoaded: true,
+      task,
       isSignedOutOnly: true,
     });
   const isHolding = override.type === 'hold';
@@ -721,7 +744,9 @@ export function useSignInController(
 
   const factorOne = currentFactorOne(snapshot.context);
   const factorTwo = currentFactorTwo(snapshot.context);
-  const screen = returningProviderId ? 'start' : flowScreen(snapshot.context, shownRoute, model.factorOne.noMethods);
+  const screen = returningProviderId
+    ? 'start'
+    : flowScreen(snapshot.context, shownRoute, override, model.factorOne.noMethods);
   const onEditIdentifier = () => {
     send({ type: 'DISMISS' });
     go('start');

@@ -16,13 +16,14 @@ export function sessionOverride<TaskKey extends string>({
   isShowingResult,
   finalizeStatus,
   isSingleSession,
-  isTaskLoaded,
+  task,
   isSignedOutOnly,
 }: AuthSessionOverrideFacts<TaskKey>): AuthSessionOverride<TaskKey> {
   if (isShowingResult) {
     return { type: 'none' };
   }
-  if (finalizeStatus === 'running') {
+  // An action on the task screen can drop the session from under it: signing out empties it before the browser leaves.
+  if (finalizeStatus === 'running' || task === 'busy') {
     return { type: 'hold' };
   }
   switch (session.type) {
@@ -31,7 +32,7 @@ export function sessionOverride<TaskKey extends string>({
     case 'activating':
       return finalizeStatus === 'succeeded' ? { type: 'done' } : { type: 'hold' };
     case 'task':
-      return finalizeStatus === 'succeeded' && !isTaskLoaded ? { type: 'hold' } : session;
+      return finalizeStatus === 'succeeded' && task === 'loading' ? { type: 'hold' } : session;
     case 'active':
       return activeSessionOverride({
         sessionOnArrival: arrivedForResult ? 'none' : sessionOnArrival,
