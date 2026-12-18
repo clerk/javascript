@@ -6,10 +6,15 @@ import { useMemo } from 'react';
 import { Card, CardContext } from '../../components/card';
 import { Flow } from '../../components/flow';
 import { useErrorText, useMessages } from '../../localization';
-import { useOAuthConsentController } from './oauth-consent.controller';
+import { useOAuthConsentAccountSwitchController, useOAuthConsentController } from './oauth-consent.controller';
 import { useOAuthConsentModel } from './oauth-consent.model';
 import { OAuthConsentSkeleton } from './oauth-consent.skeleton';
-import type { OAuthConsentMessages, OAuthConsentProps, OAuthConsentReadyModel } from './oauth-consent.types';
+import type {
+  OAuthConsentAccountSwitch,
+  OAuthConsentMessages,
+  OAuthConsentProps,
+  OAuthConsentReadyModel,
+} from './oauth-consent.types';
 import { OAuthConsentError, OAuthConsentView } from './oauth-consent.view';
 
 /**
@@ -39,7 +44,7 @@ import { OAuthConsentError, OAuthConsentView } from './oauth-consent.view';
 export function OAuthConsent({ fallback, elevation, ...options }: OAuthConsentProps): ReactElement | null {
   const messages = useMessages('oauthConsent');
   const errorText = useErrorText();
-  const model = useOAuthConsentModel(options);
+  const { model, accountSwitch } = useOAuthConsentAccountSwitchController(useOAuthConsentModel(options), messages);
   const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
@@ -69,6 +74,7 @@ export function OAuthConsent({ fallback, elevation, ...options }: OAuthConsentPr
                     key={`${current.actionUrl} ${current.scopes.map(item => item.scope).join(' ')}`}
                     model={current}
                     messages={messages}
+                    accountSwitch={accountSwitch}
                   />
                 ) : null}
               </Flow.Step>
@@ -85,6 +91,14 @@ export function OAuthConsent({ fallback, elevation, ...options }: OAuthConsentPr
   );
 }
 
-function ReadyOAuthConsent({ model, messages }: { model: OAuthConsentReadyModel; messages: OAuthConsentMessages }) {
-  return <OAuthConsentView {...useOAuthConsentController(model, messages)} />;
+function ReadyOAuthConsent({
+  model,
+  messages,
+  accountSwitch,
+}: {
+  model: OAuthConsentReadyModel;
+  messages: OAuthConsentMessages;
+  accountSwitch: OAuthConsentAccountSwitch;
+}) {
+  return <OAuthConsentView {...useOAuthConsentController(model, messages, accountSwitch)} />;
 }

@@ -1103,6 +1103,11 @@ export const esUY: LocalizationResource = {
   membershipRole__basicMember: 'Miembro',
   membershipRole__guestMember: 'Invitado',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

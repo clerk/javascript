@@ -1,11 +1,19 @@
 import { getRedirectDisplay } from '@clerk/shared/internal/clerk-js/oauthConsent';
+import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
+import { getFullName, getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { useClerk, useOAuthConsent, useSession } from '@clerk/shared/react';
-import type { OAuthClientRegistration } from '@clerk/shared/types';
+import type { OAuthClientRegistration, UserResource } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
+import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { toLocalizableError } from '../../utils/errors';
 import { getKnownOAuthClient } from './known-clients';
-import type { OAuthConsentClientIdentity, OAuthConsentModel, OAuthConsentProps } from './oauth-consent.types';
+import type {
+  OAuthConsentAccount,
+  OAuthConsentClientIdentity,
+  OAuthConsentModel,
+  OAuthConsentProps,
+} from './oauth-consent.types';
 import { OFFLINE_ACCESS_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
 
 const POSTED_BY_FORM = ['scope', 'organization_id', 'consented'];
@@ -16,8 +24,23 @@ function readSearchParams(): URLSearchParams {
   return typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
 }
 
+function accountIdentifier(user: UserResource): string {
+  return user.primaryEmailAddress?.emailAddress || user.primaryPhoneNumber?.phoneNumber || '';
+}
+
+function toAccount(sessionId: string, user: UserResource): OAuthConsentAccount {
+  const identifier = accountIdentifier(user) || getIdentifier(user);
+  return {
+    sessionId,
+    name: getFullName(user) || identifier,
+    identifier,
+    imageUrl: user.imageUrl,
+  };
+}
+
 export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthConsentModel {
   const clerk = useClerk();
+  const router = useMosaicRouter();
   const { isLoaded, session } = useSession();
   const environment = useMosaicEnvironment();
   const search = readSearchParams();
@@ -52,6 +75,9 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
   }
 
   const { user } = session;
+  const account = toAccount(session.id, user);
+  const { singleSessionMode } = environment.authConfig;
+  const signInUrl = clerk.buildSignInUrl();
   const redirectDomain = data.redirectDomain ?? getRedirectDisplay(redirectUrl);
   const requested = data.scopes.map(({ scope: name, description }) => ({ scope: name, description }));
   const organizations =
@@ -72,7 +98,26 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
     knownClient: data.oauthApplicationLogoUrl ? undefined : getKnownOAuthClient(redirectDomain),
     applicationLogomarkUrl: environment.displayConfig.logomarkImageUrl || undefined,
     applicationLogoUrl: environment.displayConfig.logoImageUrl || undefined,
-    identifier: user.primaryEmailAddress?.emailAddress || user.primaryPhoneNumber?.phoneNumber || '',
+    identifier: accountIdentifier(user),
+    accountName: account.name,
+    accountImageUrl: account.imageUrl,
+    otherAccounts: singleSessionMode
+      ? []
+      : (clerk.client?.signedInSessions ?? []).flatMap(other =>
+          other.user && other.id !== session.id ? [toAccount(other.id, other.user)] : [],
+        ),
+    onSwitchAccount: singleSessionMode
+      ? undefined
+      : sessionId =>
+          clerk.setActive({
+            session: sessionId,
+            navigate: async ({ session: next }) => {
+              if (next.currentTask) {
+                await router.navigate(buildTaskUrl(next.currentTask, { base: signInUrl }));
+              }
+            },
+          }),
+    onAddAccount: singleSessionMode ? undefined : () => void router.navigate(signInUrl),
     redirectUrl,
     redirectDomain,
     actionUrl: clerk.oauthApplication.buildConsentActionUrl({ clientId: oauthClientId }),

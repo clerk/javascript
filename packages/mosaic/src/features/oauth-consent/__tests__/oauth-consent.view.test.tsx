@@ -18,6 +18,9 @@ function propsFor(overrides: Partial<OAuthConsentViewProps> = {}): OAuthConsentV
     oauthApplicationName: 'Linear',
     clientIdentity: null,
     identifier: 'alice@example.com',
+    accountName: 'Alice Example',
+    otherAccounts: [],
+    isSwitchingAccount: false,
     applicationName: 'Acme',
     scopes: [
       { scope: 'email', label: 'View your email address', description: 'alice@example.com', required: true },

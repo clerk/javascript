@@ -28,6 +28,13 @@ export const oauthConsentMessages = {
   deny: 'Deny',
   denying: 'Denying access',
   signedInAs: 'Signed in as {identifier}',
+  accountSwitcher: {
+    signedInAs: 'Signed in as',
+    switchAccount: 'Switch account',
+    switching: 'Switching account',
+    addAccount: 'Add account',
+    switchError: 'Could not switch account.',
+  },
   loading: 'Loading consent information',
   loaded: 'Consent information loaded',
   loadError: 'Could not load consent information.',

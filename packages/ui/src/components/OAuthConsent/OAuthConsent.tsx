@@ -2,7 +2,7 @@ import { getRedirectDisplay } from '@clerk/shared/internal/clerk-js/oauthConsent
 import { useClerk, useOAuthConsent, useUser } from '@clerk/shared/react';
 import { useEffect, useState } from 'react';
 
-import { useEnvironment, useOAuthConsentContext, withCoreUserGuard } from '@/ui/contexts';
+import { useEnvironment, useOAuthConsentContext } from '@/ui/contexts';
 import {
   Box,
   Button,
@@ -36,11 +36,19 @@ const OFFLINE_ACCESS_SCOPE = 'offline_access';
 const PRIVATE_METADATA_SCOPE = 'private_metadata';
 const USER_ORG_READ_SCOPE = 'user:org:read';
 
+function useLastDefined<T>(value: T | undefined): T | undefined {
+  const [lastDefined, setLastDefined] = useState(value);
+  if (value !== undefined && value !== lastDefined) {
+    setLastDefined(value);
+  }
+  return value ?? lastDefined;
+}
+
 function _OAuthConsent() {
   const ctx = useOAuthConsentContext();
   const clerk = useClerk();
   const card = useCardState();
-  const { user } = useUser();
+  const user = useLastDefined(useUser().user);
   const {
     authConfig: { singleSessionMode },
     displayConfig: { applicationName, logoImageUrl },
@@ -62,18 +70,25 @@ function _OAuthConsent() {
   useEffect(() => {
     setUncheckedScopes([]);
     setSelectedOrgs(null);
-  }, [oauthClientId, scope]);
+  }, [oauthClientId, scope, user?.id]);
 
   // Public path: fetch via hook. Disabled on the accounts portal path
   // (which already has all data via context) to avoid a wasted FAPI request.
   const redirectUri = ctx.redirectUrl ?? getRedirectUriFromSearch();
-  const { data, isLoading, error } = useOAuthConsent({
+  const consent = useOAuthConsent({
     oauthClientId,
     scope,
     redirectUri: redirectUri || undefined,
     // TODO: Remove this once account portal is refactored to use this component
     enabled: !hasContextCallbacks,
   });
+  const { isLoading, error } = consent;
+  const data = useLastDefined(consent.data);
+  const [loadedForUserId, setLoadedForUserId] = useState(user?.id);
+  if (!consent.isFetching && loadedForUserId !== user?.id) {
+    setLoadedForUserId(user?.id);
+  }
+  const isSwitchingAccount = card.isLoading || (!hasContextCallbacks && loadedForUserId !== user?.id);
 
   // Hook returns camelCase `requiresConsent`; the render logic uses snake_case.
   const mappedHookScopes = data?.scopes?.map(s => ({
@@ -135,6 +150,10 @@ function _OAuthConsent() {
     oauthApplicationName || applicationName,
   );
 
+  if (!user) {
+    return null;
+  }
+
   // Error states only apply to the public flow.
   if (!hasContextCallbacks) {
     const errorMessage = !oauthClientId
@@ -156,7 +175,7 @@ function _OAuthConsent() {
       );
     }
 
-    if (isLoading) {
+    if (isLoading && !data) {
       return (
         <Card.Root>
           <Card.Content>
@@ -394,14 +413,14 @@ function _OAuthConsent() {
                 value='false'
                 colorScheme='secondary'
                 variant='outline'
-                isDisabled={card.isLoading}
+                isDisabled={isSwitchingAccount}
                 localizationKey={localizationKeys('oauthConsent.action__deny')}
               />
               <Button
                 type='submit'
                 name='consented'
                 value='true'
-                isDisabled={isMissingOrgSelection || card.isLoading}
+                isDisabled={isMissingOrgSelection || isSwitchingAccount}
                 localizationKey={localizationKeys('oauthConsent.action__allow')}
               />
               <Text
@@ -419,7 +438,7 @@ function _OAuthConsent() {
               </Text>
             </Grid>
           </Card.Content>
-          <Card.Footer>{showAccountSwitcher && <AccountSwitcher />}</Card.Footer>
+          <Card.Footer>{showAccountSwitcher && <AccountSwitcher user={user} />}</Card.Footer>
         </Card.Root>
         {!hasContextCallbacks &&
           forwardedParams.map(([key, value]) => (
@@ -497,17 +516,15 @@ function RedirectUriModal({ onOpen, onClose, isOpen, redirectUri, oauthApplicati
   );
 }
 
-const AuthenticatedRoutes = withCoreUserGuard(withCardStateProvider(_OAuthConsent));
+const AuthenticatedRoutes = withCardStateProvider(_OAuthConsent);
 
 const OAuthConsentInternal = () => {
-  const { user } = useUser();
-
   return (
     <Flow.Root flow='oauthConsent'>
       <Flow.Part>
         <Switch>
           <Route>
-            <AuthenticatedRoutes key={user?.id} />
+            <AuthenticatedRoutes />
           </Route>
         </Switch>
       </Flow.Part>

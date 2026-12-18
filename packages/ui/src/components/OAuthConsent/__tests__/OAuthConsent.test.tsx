@@ -2,7 +2,7 @@ import { ClerkAPIResponseError } from '@clerk/shared/error';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindCreateFixtures } from '@/test/create-fixtures';
-import { render, waitFor } from '@/test/utils';
+import { act, render, waitFor } from '@/test/utils';
 
 import { OptionsProvider } from '../../../contexts';
 import { OAuthConsent } from '../OAuthConsent';
@@ -1355,6 +1355,60 @@ describe('OAuthConsent', () => {
       expect(await findByText('john@example.com')).toBeVisible();
       expect(await findByRole('checkbox', { name: 'Access your email address' })).toBeChecked();
       expect(formAction()).toContain(`_clerk_session_id=${secondSession.id}`);
+    });
+
+    it('keeps the consent card in place while the new account loads', async () => {
+      const listeners = new Set<() => void>();
+      const { findByRole, findByText, getByRole, getByText, queryByText, fixtures, userEvent } = await renderSwitcher(
+        withTwoAccounts,
+        {},
+        listeners,
+      );
+      const clerk = fixtures.clerk as any;
+      const [, secondSession] = fixtures.clerk.client.signedInSessions;
+      const emit = (session: any) => {
+        clerk.session = session;
+        clerk.user = session?.user;
+        clerk.__internal_lastEmittedResources = {
+          ...clerk.__internal_lastEmittedResources,
+          session,
+          user: session?.user,
+        };
+        act(() => listeners.forEach(listener => listener()));
+      };
+      let finishSwitch: () => void = () => {};
+      let finishLoading: (info: typeof fakeConsentInfo) => void = () => {};
+      fixtures.clerk.setActive.mockReturnValueOnce(
+        new Promise<void>(resolve => {
+          finishSwitch = resolve;
+        }),
+      );
+
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      await userEvent.click(await findByRole('menuitem', { name: /john@example\.com/ }));
+
+      emit(undefined);
+      expect(getByText('Clerk CLI')).toBeVisible();
+      expect(getByText('jane@example.com')).toBeVisible();
+      expect(getByRole('button', { name: 'Allow' })).toBeDisabled();
+
+      clerk.oauthApplication.getConsentInfo.mockReturnValueOnce(
+        new Promise(resolve => {
+          finishLoading = resolve;
+        }),
+      );
+      emit(secondSession);
+      await act(async () => finishSwitch());
+
+      expect(await findByText('john@example.com')).toBeVisible();
+      expect(queryByText('jane@example.com')).toBeNull();
+      expect(getByText('Clerk CLI')).toBeVisible();
+      expect(getByRole('button', { name: 'Allow' })).toBeDisabled();
+      expect(getByRole('button', { name: 'Deny' })).toBeDisabled();
+
+      await act(async () => finishLoading(fakeConsentInfo));
+      await waitFor(() => expect(getByRole('button', { name: 'Allow' })).toBeEnabled());
+      expect(getByRole('button', { name: 'Deny' })).toBeEnabled();
     });
 
     it('shows an error and keeps the current account when the switch fails', async () => {

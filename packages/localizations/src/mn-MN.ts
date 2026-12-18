@@ -1102,6 +1102,11 @@ export const mnMN: LocalizationResource = {
   membershipRole__basicMember: 'Гишүүн',
   membershipRole__guestMember: 'Зочин',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

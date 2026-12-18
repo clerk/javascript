@@ -1108,6 +1108,11 @@ export const bnIN: LocalizationResource = {
   membershipRole__basicMember: 'সদস্য',
   membershipRole__guestMember: 'অতিথি',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

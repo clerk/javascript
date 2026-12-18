@@ -15,6 +15,12 @@ const baseModel: OAuthConsentReadyModel = {
   oauthApplicationName: 'Linear',
   clientIdentity: null,
   identifier: 'alice@example.com',
+  accountName: 'Alice Example',
+  otherAccounts: [
+    { sessionId: 'sess_2', name: 'Alice Example', identifier: 'alice@personal.example.com' },
+    { sessionId: 'sess_3', name: 'Bob Builder', identifier: 'bob@example.com' },
+  ],
+  onAddAccount: () => {},
   scopes: [
     { scope: 'profile', description: 'Read your name and profile image' },
     { scope: 'email', description: 'Read your email address' },
@@ -85,6 +91,9 @@ function useMockSubmit() {
 
 export function useOAuthConsentFixture(overrides: Partial<OAuthConsentReadyModel> = {}): OAuthConsentViewProps {
   const messages = useMessages('oauthConsent');
-  const props = useOAuthConsentController({ ...baseModel, ...overrides }, messages);
+  const props = useOAuthConsentController({ ...baseModel, ...overrides }, messages, {
+    isSwitching: false,
+    onSwitchAccount: () => {},
+  });
   return { ...props, ...useMockSubmit() };
 }

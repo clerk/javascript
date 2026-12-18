@@ -1108,6 +1108,11 @@ export const fiFI: LocalizationResource = {
   membershipRole__basicMember: 'Jäsen',
   membershipRole__guestMember: 'Vieras',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

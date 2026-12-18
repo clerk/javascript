@@ -1102,6 +1102,11 @@ export const zhTW: LocalizationResource = {
   membershipRole__basicMember: '成員',
   membershipRole__guestMember: '訪客',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

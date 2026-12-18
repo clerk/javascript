@@ -1102,6 +1102,11 @@ export const bgBG: LocalizationResource = {
   membershipRole__basicMember: 'Член',
   membershipRole__guestMember: 'Гост',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

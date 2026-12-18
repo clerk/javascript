@@ -18,6 +18,18 @@ export type OAuthConsentClientIdentity =
   | { registration: 'dynamic' }
   | { registration: 'metadata_document'; metadataHost: string };
 
+export interface OAuthConsentAccount {
+  sessionId: string;
+  name: string;
+  identifier: string;
+  imageUrl?: string;
+}
+
+export interface OAuthConsentCallbacks {
+  onSwitchAccount?: (sessionId: string) => Promise<unknown>;
+  onAddAccount?: () => void;
+}
+
 export interface OAuthConsentData {
   oauthApplicationName: string;
   clientIdentity: OAuthConsentClientIdentity | null;
@@ -29,6 +41,9 @@ export interface OAuthConsentData {
   oauthApplicationLogoUrl?: string;
   knownClient?: KnownOAuthClient;
   identifier: string;
+  accountName: string;
+  accountImageUrl?: string;
+  otherAccounts: OAuthConsentAccount[];
   redirectUrl: string;
   redirectDomain: string;
   actionUrl: string;
@@ -39,7 +54,7 @@ export interface OAuthConsentData {
   maxOrganizations: number;
 }
 
-export type OAuthConsentReadyModel = OAuthConsentData & { status: 'ready' };
+export type OAuthConsentReadyModel = OAuthConsentData & OAuthConsentCallbacks & { status: 'ready' };
 
 export type OAuthConsentModel =
   | { status: 'loading' }
@@ -83,6 +98,12 @@ export type OAuthConsentOrganizationSelection =
       limit?: never;
     });
 
+export interface OAuthConsentAccountSwitch {
+  isSwitching: boolean;
+  errorMessage?: string;
+  onSwitchAccount?: (sessionId: string) => void;
+}
+
 export interface OAuthConsentViewProps {
   messages: OAuthConsentMessages;
   oauthApplicationName: string;
@@ -90,6 +111,13 @@ export interface OAuthConsentViewProps {
   oauthApplicationLogoUrl?: string;
   knownClient?: KnownOAuthClient;
   identifier: string;
+  accountName: string;
+  accountImageUrl?: string;
+  otherAccounts: OAuthConsentAccount[];
+  isSwitchingAccount: boolean;
+  switchAccountError?: string;
+  onSwitchAccount?: (sessionId: string) => void;
+  onAddAccount?: () => void;
   applicationName: string;
   applicationLogomarkUrl?: string;
   applicationLogoUrl?: string;

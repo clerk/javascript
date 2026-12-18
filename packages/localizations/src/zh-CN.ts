@@ -1099,6 +1099,11 @@ export const zhCN: LocalizationResource = {
   membershipRole__basicMember: '成员',
   membershipRole__guestMember: '访客',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

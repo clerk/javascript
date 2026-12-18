@@ -1108,6 +1108,11 @@ export const hiIN: LocalizationResource = {
   membershipRole__basicMember: 'सदस्य',
   membershipRole__guestMember: 'अतिथि',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      title: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

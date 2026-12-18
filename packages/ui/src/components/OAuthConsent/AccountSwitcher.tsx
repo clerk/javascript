@@ -1,6 +1,6 @@
 import { getFullName } from '@clerk/shared/internal/clerk-js/user';
-import { useClerk, useUser } from '@clerk/shared/react';
-import type { SignedInSessionResource } from '@clerk/shared/types';
+import { useClerk } from '@clerk/shared/react';
+import type { SignedInSessionResource, UserResource } from '@clerk/shared/types';
 
 import { descriptors, Flex, Icon, localizationKeys, SimpleButton, Spinner, Text } from '@/ui/customizables';
 import { useCardState } from '@/ui/elements/contexts';
@@ -12,10 +12,13 @@ import { handleError } from '@/ui/utils/errorHandler';
 import { useMultisessionActions } from '../UserButton/useMultisessionActions';
 import { getAccountIdentifier } from './utils';
 
-export function AccountSwitcher() {
+type AccountSwitcherProps = {
+  user: UserResource;
+};
+
+export function AccountSwitcher({ user }: AccountSwitcherProps) {
   const clerk = useClerk();
   const card = useCardState();
-  const { user } = useUser();
   const { handleAddAccountClicked, handleSessionClicked, otherSessions } = useMultisessionActions({
     user,
     signInUrl: clerk.buildSignInUrl(),
@@ -57,7 +60,7 @@ export function AccountSwitcher() {
             })}
           >
             <UserPreview
-              user={user ?? undefined}
+              user={user}
               size='sm'
               title={localizationKeys('oauthConsent.accountSwitcher.title')}
               subtitle={getAccountIdentifier(user)}
