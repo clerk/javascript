@@ -1266,7 +1266,7 @@ describe('OAuthConsent', () => {
     it('shows the current account and lists only the other accounts', async () => {
       const { findByRole, getByRole, getByText, getAllByRole, userEvent } = await renderSwitcher();
 
-      expect(getByText('Signed in as')).toBeVisible();
+      expect(getByText(/wants to access your .+ account/)).toBeVisible();
       expect(getByText('jane@example.com')).toBeVisible();
 
       await userEvent.click(getByRole('button', { name: /Switch account/ }));
@@ -1275,14 +1275,14 @@ describe('OAuthConsent', () => {
       expect(getByRole('menuitem', { name: 'Add account' })).toBeVisible();
     });
 
-    it('is hidden when the instance allows a single session', async () => {
-      const { queryByRole, queryByText } = await renderSwitcher(
+    it('shows the account in the subtitle without a switcher when the instance allows a single session', async () => {
+      const { getByText, queryByRole } = await renderSwitcher(
         createFixtures.config(f => {
           f.withUser({ email_addresses: ['jane@example.com'] });
         }),
       );
 
-      expect(queryByText('Signed in as')).toBeNull();
+      expect(getByText(/on behalf of jane@example\.com/)).toBeVisible();
       expect(queryByRole('button', { name: /Switch account/ })).toBeNull();
     });
 

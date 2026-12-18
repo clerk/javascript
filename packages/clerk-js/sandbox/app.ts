@@ -256,6 +256,15 @@ async function initControls() {
 
   const pane = new Pane({ title: 'Controls', expanded: false });
 
+  const scenarioParams = { scenario: localStorage.getItem(`${COMPONENT_PROPS_NAMESPACE}-scenario`) ?? '' };
+  pane
+    .addFolder({ title: 'Scenario' })
+    .addBinding(scenarioParams, 'scenario', {
+      label: 'Mock',
+      options: { None: '', ...Object.fromEntries(AVAILABLE_SCENARIOS.map(name => [name, name])) },
+    })
+    .on('change', (ev: any) => setScenario((ev.value || null) as AvailableScenario | null));
+
   const applyVariables = () => {
     const vars: Record<string, string> = {};
     for (const key of Object.keys(VARIABLE_DEFAULTS)) {

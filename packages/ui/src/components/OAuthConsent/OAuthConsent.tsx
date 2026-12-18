@@ -206,7 +206,7 @@ function _OAuthConsent() {
     }
   };
 
-  const showAccountSwitcher = !singleSessionMode && !hasContextCallbacks;
+  const canSwitchAccount = !singleSessionMode && !hasContextCallbacks;
 
   const displayedScopes = scopes.map(item => ({
     ...item,
@@ -308,10 +308,14 @@ function _OAuthConsent() {
               )}
               <Header.Title localizationKey={oauthApplicationName} />
               <Header.Subtitle
-                localizationKey={localizationKeys('oauthConsent.subtitle', {
-                  applicationName,
-                  identifier: getAccountIdentifier(user),
-                })}
+                localizationKey={
+                  canSwitchAccount
+                    ? localizationKeys('oauthConsent.accountSwitcher.subtitle', { applicationName })
+                    : localizationKeys('oauthConsent.subtitle', {
+                        applicationName,
+                        identifier: getAccountIdentifier(user),
+                      })
+                }
               />
             </Header.Root>
             {orgSelectionEnabled && orgOptions.length > 0 && maxOrganizations > 1 && (
@@ -438,7 +442,7 @@ function _OAuthConsent() {
               </Text>
             </Grid>
           </Card.Content>
-          <Card.Footer>{showAccountSwitcher && <AccountSwitcher user={user} />}</Card.Footer>
+          <Card.Footer>{canSwitchAccount && <AccountSwitcher user={user} />}</Card.Footer>
         </Card.Root>
         {!hasContextCallbacks &&
           forwardedParams.map(([key, value]) => (

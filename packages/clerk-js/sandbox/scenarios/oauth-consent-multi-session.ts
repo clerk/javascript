@@ -26,15 +26,12 @@ function createAccount(key: string, firstName: string, lastName: string, email: 
   return { user, session: SessionService.create(user, `sess_${key}`) };
 }
 
-export function OAuthConsentMultiSession(): MockScenario {
-  const accounts = [
-    createAccount('cameron', 'Cameron', 'Walker', 'cameron@personal.com'),
-    createAccount('cameron_work', 'Cameron', 'Walker', 'cameron@acme.com'),
-    createAccount('riley', 'Riley', 'Chen', 'riley@example.com'),
-  ];
+type Account = ReturnType<typeof createAccount>;
+
+function createScenario(accounts: Account[], name: string, description: string): MockScenario {
   let active = accounts[0];
 
-  const activate = (account: (typeof accounts)[number]) => {
+  const activate = (account: Account) => {
     active = account;
     setClerkState({ environment: EnvironmentService.MULTI_SESSION, ...account });
   };
@@ -46,7 +43,7 @@ export function OAuthConsentMultiSession(): MockScenario {
   activate(active);
 
   return {
-    description: 'OAuthConsent component with three signed-in accounts',
+    description,
     handlers: [
       http.get('*/v1/client', () => HttpResponse.json({ response: getClient() })),
       http.post('*/v1/client/sessions/:sessionId/touch', ({ params }) => {
@@ -76,6 +73,37 @@ export function OAuthConsentMultiSession(): MockScenario {
       ...clerkHandlers,
     ],
     initialState: active,
-    name: 'oauth-consent-multi-session',
+    name,
   };
+}
+
+const baseAccounts = () => [
+  createAccount('cameron', 'Cameron', 'Walker', 'cameron@personal.com'),
+  createAccount('cameron_work', 'Cameron', 'Walker', 'cameron@acme.com'),
+  createAccount('riley', 'Riley', 'Chen', 'riley@example.com'),
+];
+
+export function OAuthConsentMultiSession(): MockScenario {
+  return createScenario(
+    baseAccounts(),
+    'oauth-consent-multi-session',
+    'OAuthConsent component with three signed-in accounts',
+  );
+}
+
+export function OAuthConsentManySessions(): MockScenario {
+  return createScenario(
+    [
+      ...baseAccounts(),
+      createAccount('jordan', 'Jordan', 'Lee', 'jordan.lee@northwind.io'),
+      createAccount('priya', 'Priya', 'Patel', 'priya@contoso.com'),
+      createAccount('marcus', 'Marcus', 'Johnson', 'marcus.johnson@fabrikam.dev'),
+      createAccount('sofia', 'Sofia', 'Garcia', 'sofia@globex.com'),
+      createAccount('ethan', 'Ethan', 'Nguyen', 'ethan.nguyen@initech.co'),
+      createAccount('ava', 'Ava', 'Thompson', 'ava@umbrella.org'),
+      createAccount('noah', 'Noah', 'Kim', 'noah.kim@hooli.xyz'),
+    ],
+    'oauth-consent-many-sessions',
+    'OAuthConsent component with ten signed-in accounts',
+  );
 }

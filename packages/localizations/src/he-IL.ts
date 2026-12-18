@@ -1103,7 +1103,7 @@ export const heIL: LocalizationResource = {
     accountSwitcher: {
       action__addAccount: undefined,
       action__switchAccount: undefined,
-      title: undefined,
+      subtitle: undefined,
     },
     action__allow: 'אישור',
     action__deny: 'דחייה',

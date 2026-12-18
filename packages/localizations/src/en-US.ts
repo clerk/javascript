@@ -1142,7 +1142,7 @@ export const enUS: LocalizationResource = {
     accountSwitcher: {
       action__addAccount: 'Add account',
       action__switchAccount: 'Switch account',
-      title: 'Signed in as',
+      subtitle: 'wants to access your {{applicationName}} account',
     },
     action__allow: 'Allow',
     action__deny: 'Deny',
