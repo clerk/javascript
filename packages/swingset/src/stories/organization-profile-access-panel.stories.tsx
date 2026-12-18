@@ -23,7 +23,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { StoryMeta } from '@/lib/types';
 
 const styles = stylex.create({
-  loadingStack: {
+  storyStack: {
     display: 'flex',
     flexDirection: 'column',
     gap: space['4'],
@@ -41,8 +41,6 @@ export const meta: StoryMeta = {
   source:
     'packages/mosaic/src/features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.tsx',
 };
-
-const noop = () => {};
 
 const ssoConnections: AccessSsoConnection[] = [
   {
@@ -211,7 +209,7 @@ const extraDraftPolicies: AccessPolicy[] = [
     enrollmentMode: 'sso',
     status: 'draft',
     authentication: {
-      connections: [{ id: 'ent_okta_1', name: 'Okta Workforce', active: true }],
+      connections: [{ id: 'ent_google_1', name: 'Google Workspace', active: true }],
       directories: [],
       provisioning: 'jit',
       connectionRequired: true,
@@ -223,15 +221,9 @@ const extraDraftPolicies: AccessPolicy[] = [
     id: 'policy_draft_3',
     isDefault: false,
     domains: [{ name: 'qa.acme.com', affiliationVerified: false, ownershipVerified: false }],
-    enrollmentMode: 'sso',
+    enrollmentMode: 'invite_automatically',
     status: 'draft',
-    authentication: {
-      connections: [{ id: 'ent_oidc_1', name: 'Custom OIDC', active: true }],
-      directories: [],
-      provisioning: 'jit',
-      connectionRequired: false,
-      fallback: null,
-    },
+    authentication: null,
     canEdit: true,
   },
 ];
@@ -290,6 +282,13 @@ const initialDirectoryDetails: Record<string, StoryDirectoryRecord> = {
       firstName: 'Ada',
       lastName: 'Lovelace',
     },
+  },
+  dir_entra_1: {
+    syncGroups: false,
+    roleMappings: [],
+    credentialsConfigured: null,
+    groups: sampleDirectoryGroups,
+    testRun: null,
   },
 };
 
@@ -503,29 +502,52 @@ function buildStorySsoRuns(count: number): ConnectionTestRun[] {
   ];
 }
 
-function useStoryAccessPanelState({
+function paginateStoryItems<T>(items: T[], requestedPage: number, pageSize: number) {
+  const maxPage = Math.max(1, Math.ceil(items.length / pageSize));
+  const page = Math.min(requestedPage, maxPage);
+  return {
+    items: items.slice((page - 1) * pageSize, page * pageSize),
+    page,
+    pageSize,
+    totalCount: items.length,
+  };
+}
+
+interface StoryTableErrorState {
+  active?: boolean;
+  draft?: boolean;
+  sso?: boolean;
+  directory?: boolean;
+}
+
+interface StoryTableRetryHandlers {
+  active?: () => void;
+  draft?: () => void;
+  sso?: () => void;
+  directory?: () => void;
+}
+
+function useStoryAccessPanelData({
   initialActivePolicies,
   initialDraftPolicies,
   initialSsoItems,
   initialDirectoryItems,
   initialOwnedDomains,
+  pageSize = 10,
+  isLoading = false,
+  errors,
+  onRetry,
 }: {
   initialActivePolicies: AccessPolicy[];
   initialDraftPolicies: AccessPolicy[];
   initialSsoItems: AccessSsoConnection[];
   initialDirectoryItems: AccessDirectoryConnection[];
   initialOwnedDomains: string[];
-}): {
-  activeList: AccessPolicy[];
-  draftList: AccessPolicy[];
-  ssoItems: AccessSsoConnection[];
-  directoryItems: AccessDirectoryConnection[];
-  policyManage: PolicyManageModel;
-  ssoSetup: SsoSetupModel;
-  ssoManage: SsoManageModel;
-  directorySetup: DirectorySetupModel;
-  directoryManage: DirectoryManageModel;
-} {
+  pageSize?: number;
+  isLoading?: boolean;
+  errors?: StoryTableErrorState;
+  onRetry?: StoryTableRetryHandlers;
+}): AccessPanelData {
   const nextIdRef = useRef(1);
   const allocateId = (prefix: string) => {
     const next = nextIdRef.current;
@@ -533,6 +555,10 @@ function useStoryAccessPanelState({
     return `${prefix}_${next}`;
   };
 
+  const [activePage, setActivePage] = useState(1);
+  const [draftPage, setDraftPage] = useState(1);
+  const [ssoPage, setSsoPage] = useState(1);
+  const [directoryPage, setDirectoryPage] = useState(1);
   const [activeList, setActiveList] = useState<AccessPolicy[]>(initialActivePolicies);
   const [draftList, setDraftList] = useState<AccessPolicy[]>(initialDraftPolicies);
   const [ssoItems, setSsoItems] = useState<AccessSsoConnection[]>(initialSsoItems);
@@ -1146,10 +1172,34 @@ function useStoryAccessPanelState({
   };
 
   return {
-    activeList,
-    draftList,
-    ssoItems,
-    directoryItems,
+    activePolicies: {
+      ...paginateStoryItems(activeList, activePage, pageSize),
+      isLoading,
+      isError: Boolean(errors?.active),
+      onPageChange: setActivePage,
+      onRetry: onRetry?.active,
+    },
+    draftPolicies: {
+      ...paginateStoryItems(draftList, draftPage, pageSize),
+      isLoading,
+      isError: Boolean(errors?.draft),
+      onPageChange: setDraftPage,
+      onRetry: onRetry?.draft,
+    },
+    ssoConnections: {
+      ...paginateStoryItems(ssoItems, ssoPage, pageSize),
+      isLoading,
+      isError: Boolean(errors?.sso),
+      onPageChange: setSsoPage,
+      onRetry: onRetry?.sso,
+    },
+    directories: {
+      ...paginateStoryItems(directoryItems, directoryPage, pageSize),
+      isLoading,
+      isError: Boolean(errors?.directory),
+      onPageChange: setDirectoryPage,
+      onRetry: onRetry?.directory,
+    },
     policyManage,
     ssoSetup,
     ssoManage,
@@ -1158,51 +1208,8 @@ function useStoryAccessPanelState({
   };
 }
 
-const baseData: AccessPanelData = {
-  activePolicies: {
-    items: activePolicies,
-    page: 1,
-    pageSize: 10,
-    totalCount: activePolicies.length,
-    onPageChange: noop,
-  },
-  draftPolicies: {
-    items: draftPolicies,
-    page: 1,
-    pageSize: 10,
-    totalCount: draftPolicies.length,
-    onPageChange: noop,
-  },
-  ssoConnections: {
-    items: ssoConnections,
-    page: 1,
-    pageSize: 10,
-    totalCount: ssoConnections.length,
-    onPageChange: noop,
-  },
-  directories: {
-    items: directoryConnections,
-    page: 1,
-    pageSize: 10,
-    totalCount: directoryConnections.length,
-    onPageChange: noop,
-  },
-  onAddPolicy: noop,
-  onManagePolicy: noop,
-};
-
 export function Default() {
-  const {
-    activeList,
-    draftList,
-    ssoItems,
-    directoryItems,
-    policyManage,
-    ssoSetup,
-    ssoManage,
-    directorySetup,
-    directoryManage,
-  } = useStoryAccessPanelState({
+  const data = useStoryAccessPanelData({
     initialActivePolicies: [defaultPolicy],
     initialDraftPolicies: [],
     initialSsoItems: [],
@@ -1210,103 +1217,24 @@ export function Default() {
     initialOwnedDomains: [],
   });
 
-  return (
-    <AccessPanelContent
-      data={{
-        activePolicies: {
-          items: activeList,
-          page: 1,
-          pageSize: 10,
-          totalCount: activeList.length,
-          onPageChange: noop,
-        },
-        draftPolicies: {
-          items: draftList,
-          page: 1,
-          pageSize: 10,
-          totalCount: draftList.length,
-          onPageChange: noop,
-        },
-        ssoConnections: {
-          items: ssoItems,
-          page: 1,
-          pageSize: 10,
-          totalCount: ssoItems.length,
-          onPageChange: noop,
-        },
-        directories: {
-          items: directoryItems,
-          page: 1,
-          pageSize: 10,
-          totalCount: directoryItems.length,
-          onPageChange: noop,
-        },
-        policyManage,
-        ssoSetup,
-        ssoManage,
-        directorySetup,
-        directoryManage,
-      }}
-    />
-  );
+  return <AccessPanelContent data={data} />;
 }
 
 export function Paginated() {
-  const pageSize = 2;
-  const [activePage, setActivePage] = useState(1);
-  const [draftPage, setDraftPage] = useState(1);
-  const [ssoPage, setSsoPage] = useState(1);
-  const [directoryPage, setDirectoryPage] = useState(1);
+  const data = useStoryAccessPanelData({
+    initialActivePolicies: extraActivePolicies,
+    initialDraftPolicies: extraDraftPolicies,
+    initialSsoItems: ssoConnections,
+    initialDirectoryItems: extraDirectoryConnections,
+    initialOwnedDomains: ['acme.com', 'acme.io', 'eu.acme.com', 'apac.acme.com'],
+    pageSize: 2,
+  });
 
-  return (
-    <AccessPanelContent
-      data={{
-        ...baseData,
-        activePolicies: {
-          items: extraActivePolicies.slice((activePage - 1) * pageSize, activePage * pageSize),
-          page: activePage,
-          pageSize,
-          totalCount: extraActivePolicies.length,
-          onPageChange: setActivePage,
-        },
-        draftPolicies: {
-          items: extraDraftPolicies.slice((draftPage - 1) * pageSize, draftPage * pageSize),
-          page: draftPage,
-          pageSize,
-          totalCount: extraDraftPolicies.length,
-          onPageChange: setDraftPage,
-        },
-        ssoConnections: {
-          items: ssoConnections.slice((ssoPage - 1) * pageSize, ssoPage * pageSize),
-          page: ssoPage,
-          pageSize,
-          totalCount: ssoConnections.length,
-          onPageChange: setSsoPage,
-        },
-        directories: {
-          items: extraDirectoryConnections.slice((directoryPage - 1) * pageSize, directoryPage * pageSize),
-          page: directoryPage,
-          pageSize,
-          totalCount: extraDirectoryConnections.length,
-          onPageChange: setDirectoryPage,
-        },
-      }}
-    />
-  );
+  return <AccessPanelContent data={data} />;
 }
 
 export function ConnectionsTab() {
-  const {
-    activeList,
-    draftList,
-    ssoItems,
-    directoryItems,
-    policyManage,
-    ssoSetup,
-    ssoManage,
-    directorySetup,
-    directoryManage,
-  } = useStoryAccessPanelState({
+  const data = useStoryAccessPanelData({
     initialActivePolicies: activePolicies,
     initialDraftPolicies: draftPolicies,
     initialSsoItems: ssoConnections,
@@ -1316,41 +1244,7 @@ export function ConnectionsTab() {
 
   return (
     <AccessPanelContent
-      data={{
-        activePolicies: {
-          items: activeList,
-          page: 1,
-          pageSize: 10,
-          totalCount: activeList.length,
-          onPageChange: noop,
-        },
-        draftPolicies: {
-          items: draftList,
-          page: 1,
-          pageSize: 10,
-          totalCount: draftList.length,
-          onPageChange: noop,
-        },
-        ssoConnections: {
-          items: ssoItems,
-          page: 1,
-          pageSize: 10,
-          totalCount: ssoItems.length,
-          onPageChange: noop,
-        },
-        directories: {
-          items: directoryItems,
-          page: 1,
-          pageSize: 10,
-          totalCount: directoryItems.length,
-          onPageChange: noop,
-        },
-        policyManage,
-        ssoSetup,
-        ssoManage,
-        directorySetup,
-        directoryManage,
-      }}
+      data={data}
       defaultTab='connections'
     />
   );
@@ -1360,47 +1254,45 @@ export function ReadOnly() {
   return (
     <AccessPanelContent
       data={{
-        activePolicies: baseData.activePolicies,
-        draftPolicies: baseData.draftPolicies,
-        ssoConnections: baseData.ssoConnections,
-        directories: baseData.directories,
+        activePolicies: {
+          items: activePolicies.map(policy => ({ ...policy, canEdit: false })),
+          page: 1,
+          pageSize: 10,
+          totalCount: activePolicies.length,
+        },
+        draftPolicies: {
+          items: draftPolicies.map(policy => ({ ...policy, canEdit: false })),
+          page: 1,
+          pageSize: 10,
+          totalCount: draftPolicies.length,
+        },
+        ssoConnections: {
+          items: ssoConnections.map(connection => ({ ...connection, canManage: false })),
+          page: 1,
+          pageSize: 10,
+          totalCount: ssoConnections.length,
+        },
+        directories: {
+          items: directoryConnections.map(directory => ({ ...directory, canManage: false })),
+          page: 1,
+          pageSize: 10,
+          totalCount: directoryConnections.length,
+        },
       }}
     />
   );
 }
 
 export function Empty() {
-  return (
-    <AccessPanelContent
-      data={{
-        ...baseData,
-        activePolicies: {
-          items: [defaultPolicy],
-          page: 1,
-          pageSize: 10,
-          totalCount: 1,
-        },
-        draftPolicies: {
-          items: [],
-          page: 1,
-          pageSize: 10,
-          totalCount: 0,
-        },
-        ssoConnections: {
-          items: [],
-          page: 1,
-          pageSize: 10,
-          totalCount: 0,
-        },
-        directories: {
-          items: [],
-          page: 1,
-          pageSize: 10,
-          totalCount: 0,
-        },
-      }}
-    />
-  );
+  const data = useStoryAccessPanelData({
+    initialActivePolicies: [defaultPolicy],
+    initialDraftPolicies: [],
+    initialSsoItems: [],
+    initialDirectoryItems: [],
+    initialOwnedDomains: [],
+  });
+
+  return <AccessPanelContent data={data} />;
 }
 
 export function Loading() {
@@ -1414,8 +1306,17 @@ export function Loading() {
     return () => clearTimeout(timer);
   }, [loading]);
 
+  const data = useStoryAccessPanelData({
+    initialActivePolicies: activePolicies,
+    initialDraftPolicies: draftPolicies,
+    initialSsoItems: ssoConnections,
+    initialDirectoryItems: directoryConnections,
+    initialOwnedDomains: ['acme.com', 'acme.io'],
+    isLoading: loading,
+  });
+
   return (
-    <div {...stylex.props(styles.loadingStack)}>
+    <div {...stylex.props(styles.storyStack)}>
       <div>
         <Button
           color='neutral'
@@ -1427,57 +1328,49 @@ export function Loading() {
           Reload
         </Button>
       </div>
-      <AccessPanelContent
-        data={{
-          ...baseData,
-          activePolicies: {
-            ...baseData.activePolicies,
-            isLoading: loading,
-          },
-          draftPolicies: {
-            ...baseData.draftPolicies,
-            isLoading: loading,
-          },
-          ssoConnections: {
-            ...baseData.ssoConnections,
-            isLoading: loading,
-          },
-          directories: {
-            ...baseData.directories,
-            isLoading: loading,
-          },
-        }}
-      />
+      <AccessPanelContent data={data} />
     </div>
   );
 }
 
 export function Errors() {
+  const [errors, setErrors] = useState<StoryTableErrorState>({
+    active: true,
+    draft: true,
+    sso: true,
+    directory: true,
+  });
+  const allErrorsActive = Boolean(errors.active && errors.draft && errors.sso && errors.directory);
+
+  const data = useStoryAccessPanelData({
+    initialActivePolicies: activePolicies,
+    initialDraftPolicies: draftPolicies,
+    initialSsoItems: ssoConnections,
+    initialDirectoryItems: directoryConnections,
+    initialOwnedDomains: ['acme.com', 'acme.io'],
+    errors,
+    onRetry: {
+      active: () => setErrors(prev => ({ ...prev, active: false })),
+      draft: () => setErrors(prev => ({ ...prev, draft: false })),
+      sso: () => setErrors(prev => ({ ...prev, sso: false })),
+      directory: () => setErrors(prev => ({ ...prev, directory: false })),
+    },
+  });
+
   return (
-    <AccessPanelContent
-      data={{
-        ...baseData,
-        activePolicies: {
-          ...baseData.activePolicies,
-          isError: true,
-          onRetry: noop,
-        },
-        draftPolicies: {
-          ...baseData.draftPolicies,
-          isError: true,
-          onRetry: noop,
-        },
-        ssoConnections: {
-          ...baseData.ssoConnections,
-          isError: true,
-          onRetry: noop,
-        },
-        directories: {
-          ...baseData.directories,
-          isError: true,
-          onRetry: noop,
-        },
-      }}
-    />
+    <div {...stylex.props(styles.storyStack)}>
+      <div>
+        <Button
+          color='neutral'
+          size='sm'
+          variant='outline'
+          disabled={allErrorsActive}
+          onClick={() => setErrors({ active: true, draft: true, sso: true, directory: true })}
+        >
+          Reset errors
+        </Button>
+      </div>
+      <AccessPanelContent data={data} />
+    </div>
   );
 }
