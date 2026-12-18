@@ -184,7 +184,13 @@ import {
 import { memoizeListenerCallback } from '../utils/memoizeStateListenerCallback';
 import { AuthCookieService } from './auth/AuthCookieService';
 import { CaptchaHeartbeat } from './auth/CaptchaHeartbeat';
-import { attachBrowserDeviceBinding, isBrowserDeviceBindingRuntime } from './browserDeviceBinding';
+import {
+  attachBrowserDeviceBinding,
+  type BrowserDeviceBindingSigner,
+  captureDeviceBindingCallback,
+  guardDeviceBindingReferrer,
+  isBrowserDeviceBindingRuntime,
+} from './browserDeviceBinding';
 import {
   clerkErrorInitFailed,
   clerkInvalidSignInUrlFormat,
@@ -298,7 +304,10 @@ export class Clerk implements ClerkInterface {
   #touchThrottledUntil = 0;
   #publicEventBus = createClerkEventBus();
   #moduleManager = new ModuleManager();
-  #browserDeviceBindingAttached = false;
+  #browserDeviceSigner: BrowserDeviceBindingSigner | null = null;
+  #pendingDeviceBindingCallback: string | null = null;
+  #environmentResolved = false;
+  #classificationDeadline = 0;
 
   /**
    * Cross-bundle handle to the ModuleManager. clerk-js is loaded standalone
@@ -3390,26 +3399,46 @@ export class Clerk implements ClerkInterface {
     Waitlist.join({ emailAddress });
 
   #isBrowserDeviceBindingEnabled = (): boolean => {
-    if (this.#options.standardBrowser === false || !isBrowserDeviceBindingRuntime()) {
-      return false;
-    }
     const mode = this.environment?.webDeviceBinding;
-    return mode === 'observe' || mode === 'enforce';
+    return (
+      this.#environmentResolved &&
+      this.#options.standardBrowser !== false &&
+      isBrowserDeviceBindingRuntime() &&
+      (mode === 'observe' || mode === 'enforce')
+    );
   };
 
+  #isBrowserDeviceBindingEnforced = (): boolean =>
+    this.#isBrowserDeviceBindingEnabled() && this.environment?.webDeviceBinding === 'enforce';
+
   #syncBrowserDeviceBinding = (): void => {
-    if (this.#browserDeviceBindingAttached || !this.#isBrowserDeviceBindingEnabled()) {
+    const callbackHref = this.#pendingDeviceBindingCallback;
+    this.#pendingDeviceBindingCallback = null;
+    if (!this.#isBrowserDeviceBindingEnabled() || this.#browserDeviceSigner) {
       return;
     }
-    this.#browserDeviceBindingAttached = true;
-    attachBrowserDeviceBinding(this.#fapiClient, {
+    this.#browserDeviceSigner = attachBrowserDeviceBinding(this.#fapiClient, {
       frontendApi: this.frontendApi,
       isEnabled: this.#isBrowserDeviceBindingEnabled,
+      isEnrollmentEnabled: this.#isBrowserDeviceBindingEnforced,
+      navigate: (url, opts) =>
+        opts?.replace && url.protocol === 'https:'
+          ? window.location.replace(url.href)
+          : windowNavigate(url, { allowedProtocols: ['https:'] }),
+      applyClient: data => this.updateClient(Client.getOrCreateInstance().fromJSON(data)),
+      getClient: () => this.client,
+      getHomeUrl: () => this.environment?.displayConfig?.homeUrl,
+      deadline: () => this.#classificationDeadline,
+      callbackHref,
     });
+    if (this.client) {
+      this.#browserDeviceSigner.onClientUpdate(this.client);
+    }
   };
 
   public updateEnvironment(environment: EnvironmentResource): asserts this is { environment: EnvironmentResource } {
     this.environment = environment;
+    this.#environmentResolved = true;
     this.#syncBrowserDeviceBinding();
   }
 
@@ -3480,6 +3509,8 @@ export class Clerk implements ClerkInterface {
     if (!options?.__internal_dangerouslySkipEmit) {
       this.#emit();
     }
+
+    this.#browserDeviceSigner?.onClientUpdate(newClient);
   };
 
   get __internal_environment(): EnvironmentResource | null | undefined {
@@ -3489,8 +3520,7 @@ export class Clerk implements ClerkInterface {
   // TODO: Fix this properly
   // eslint-disable-next-line @typescript-eslint/require-await
   __internal_setEnvironment = async (env: EnvironmentJSON) => {
-    this.environment = new Environment(env);
-    this.#syncBrowserDeviceBinding();
+    this.updateEnvironment(new Environment(env));
 
     // TODO @nikos update
     // if (Clerk.mountComponentRenderer) {
@@ -3636,6 +3666,15 @@ export class Clerk implements ClerkInterface {
   };
 
   #loadInStandardBrowser = async (): Promise<void> => {
+    if (
+      !this.#environmentResolved &&
+      this.#instanceType === 'production' &&
+      !this.isSatellite &&
+      (this.#pendingDeviceBindingCallback = captureDeviceBindingCallback(false))
+    ) {
+      guardDeviceBindingReferrer(this.#fapiClient, () => this.#pendingDeviceBindingCallback);
+    }
+
     /**
      * 0. Init auth service and setup dev browser
      * This is not needed for production instances hence the .clear()
@@ -3695,6 +3734,7 @@ export class Clerk implements ClerkInterface {
       retries++;
 
       try {
+        this.#classificationDeadline = Date.now() + INITIALIZATION_TIMEOUT_MS;
         const initEnvironmentPromise = Environment.getInstance()
           .fetch({ touch: shouldTouchEnv })
           .then(res => this.updateEnvironment(res))
@@ -3779,6 +3819,11 @@ export class Clerk implements ClerkInterface {
           }
         }
 
+        await this.#browserDeviceSigner?.pending;
+        if (this.#browserDeviceSigner?.handoffNavigating) {
+          return;
+        }
+
         this.#authService?.setClientUatCookieForDevelopmentInstances();
 
         if (await this.#redirectFAPIInitiatedFlow()) {
@@ -3794,6 +3839,8 @@ export class Clerk implements ClerkInterface {
         } else {
           throw err;
         }
+      } finally {
+        this.#classificationDeadline = 0;
       }
 
       if (retries >= 2) {

@@ -908,5 +908,94 @@ describe('request', () => {
       expect(sentHeaders.get('content-type')).toBe('application/x-www-form-urlencoded');
       expect([...sentHeaders.keys()].sort()).toEqual(['content-type', 'x-existing']);
     });
+
+    it('redacts secret device-binding form fields without corrupting slashes from return_path', async () => {
+      const client = createFapiClient(baseFapiClientOptions);
+      client.onBeforeFetch(() => {});
+
+      const secretState = 'state_secret_token_123';
+      const secretTicket = 'ticket_secret_value_456';
+      const secretCode = 'code_secret_value_789';
+      const secretHandoff = 'oauth_handoff_secret_101';
+      const secretHandoffCode = 'handoff_code_secret_202';
+
+      (global.fetch as Mock).mockRejectedValueOnce(
+        new Error(
+          `Network error for https://clerk.example.com/v1/client/device_binding/discover?next=%2F with ${secretState} ${secretTicket} ${secretCode} ${secretHandoff} ${secretHandoffCode}`,
+        ),
+      );
+
+      let caught: Error | undefined;
+      try {
+        await client.request(
+          {
+            path: '/client/device_binding/discover',
+            method: 'POST',
+            body: {
+              __clerk_key_state: secretState,
+              return_path: '/',
+              requesting_origin: 'https://app.example.com',
+              ticket: secretTicket,
+              code: secretCode,
+              oauth_handoff: secretHandoff,
+              handoff_code: secretHandoffCode,
+            } as any,
+          },
+          { fetchMaxTries: 1 },
+        );
+      } catch (err) {
+        caught = err as Error;
+      }
+
+      expect(caught).toBeDefined();
+      expect(caught!.message).toContain('https://clerk.example.com/v1/client/device_binding/discover');
+      expect(caught!.message).toContain('next=%2F');
+      expect(caught!.message).not.toContain('https:[REDACTED]');
+      expect(caught!.message).not.toContain(secretState);
+      expect(caught!.message).not.toContain(secretTicket);
+      expect(caught!.message).not.toContain(secretCode);
+      expect(caught!.message).not.toContain(secretHandoff);
+      expect(caught!.message).not.toContain(secretHandoffCode);
+    });
+
+    it.each([
+      ['with fetch hooks', true],
+      ['without fetch hooks', false],
+    ])('redacts form-encoded device-binding secrets containing ~ (%7E) %s', async (_label, registerHook) => {
+      const client = createFapiClient(baseFapiClientOptions);
+      if (registerHook) {
+        client.onBeforeFetch(() => {});
+      }
+
+      (global.fetch as Mock).mockRejectedValueOnce(
+        new Error(
+          'Network error posting https://clerk.example.com/v1/client/device_binding/discover body ticket=ticket%7Eexample&return_path=%2F',
+        ),
+      );
+
+      let caught: Error | undefined;
+      try {
+        await client.request(
+          {
+            path: '/client/device_binding/discover',
+            method: 'POST',
+            body: {
+              ticket: 'ticket~example',
+              return_path: '/',
+            } as any,
+          },
+          { fetchMaxTries: 1 },
+        );
+      } catch (err) {
+        caught = err as Error;
+      }
+
+      expect(caught).toBeDefined();
+      expect(caught!.message).toContain('https://clerk.example.com/v1/client/device_binding/discover');
+      expect(caught!.message).toContain('return_path=%2F');
+      expect(caught!.message).not.toContain('ticket%7Eexample');
+      expect(caught!.message).not.toContain('ticket~example');
+      expect(caught!.message).toContain('ticket=[REDACTED]');
+    });
   });
 });

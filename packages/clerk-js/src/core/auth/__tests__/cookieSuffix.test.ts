@@ -41,5 +41,28 @@ describe('getCookieSuffix', () => {
 
       expect(logger.logOnce).toHaveBeenCalledTimes(2);
     });
+
+    test('omits query and fragment from diagnostic log including encoded parameter names', async () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        value: {
+          href: 'https://admin.example.com/settings?x=1&%5F%5Fclerk_key_code=secret_code_123#%5F%5Fclerk_key_ticket=secret_ticket_456',
+        },
+        configurable: true,
+        writable: true,
+      });
+      try {
+        await getCookieSuffix('pk_live_Y2xlcmsuY2xlcmsuZGV2JA');
+        expect(logger.logOnce).toHaveBeenCalledTimes(1);
+        const msg = String((logger.logOnce as vi.Mock).mock.calls[0]?.[0] ?? '');
+        expect(msg).toContain('url: https://admin.example.com/settings)');
+        expect(msg).not.toContain('secret_code_123');
+        expect(msg).not.toContain('secret_ticket_456');
+        expect(msg).not.toContain('?');
+        expect(msg).not.toContain('#');
+      } finally {
+        Object.defineProperty(window, 'location', { value: originalLocation, configurable: true, writable: true });
+      }
+    });
   });
 });

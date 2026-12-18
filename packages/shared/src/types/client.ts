@@ -1,4 +1,4 @@
-import type { LastAuthenticationStrategy } from './json';
+import type { ClientDeviceBindingJSON, LastAuthenticationStrategy } from './json';
 import type { ClerkResource } from './resource';
 import type { SessionResource, SignedInSessionResource } from './session';
 import type { SignInResource } from './signIn';
@@ -88,6 +88,7 @@ export interface ClientResource extends ClerkResource {
    * [Device Trust](https://clerk.com/docs/guides/secure/device-trust) uses the client cookie to recognize a known browser.
    */
   cookieExpiresAt: Date | null;
+  deviceBinding?: ClientDeviceBindingJSON | null;
   /**
    * The date and time when the client was created.
    */
