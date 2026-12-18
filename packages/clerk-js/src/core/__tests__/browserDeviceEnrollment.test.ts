@@ -1129,6 +1129,9 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def&extra=1',
       'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_state=xyz',
       'https://admin.example.com/?__clerk_key_state=abc&__clerk_key_code=def',
+      `https://${FRONTEND_API}/v1/client/device_binding/complete?__clerk_key_state=abc&__clerk_key_code=def&extra=1`,
+      `https://${FRONTEND_API}/v1/client/device_binding/complete?__clerk_key_state=abc&__clerk_key_code=def#frag`,
+      `https://${FRONTEND_API}/v1/client/device_binding/complete?__clerk_key_state=abc`,
     ];
 
     setDocumentReferrer('');
@@ -1196,6 +1199,38 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect((navNoRef.mock.calls[0][0] as URL).href).toBe(
       'https://admin.example.com/#__clerk_key_state=abc&__clerk_key_code=def',
     );
+
+    // On-demand OAuth FAPI-key enrollment returns a hosted or proxied /v1/client/device_binding/complete URL
+    // (including cross-surface when OAuth started on hosted FAPI and the app talks to a proxy FAPI).
+    for (const fapiCompleteUrl of [
+      `https://${FRONTEND_API}/v1/client/device_binding/complete?__clerk_key_state=st_fapi_123&__clerk_key_code=code_fapi_456`,
+      'https://api.example.com/__clerk/v1/client/device_binding/complete?__clerk_key_state=st_proxy_123&__clerk_key_code=code_proxy_456',
+      'https://app.example.com/__clerk/v1/client/device_binding/complete?__clerk_key_state=st_same_123&__clerk_key_code=code_same_456',
+    ]) {
+      setDocumentReferrer('');
+      setWindowUrl('https://app.example.com/#__clerk_key_ticket=fapi_enroll_ticket_123');
+      globalThis.fetch = vi.fn(() =>
+        Promise.resolve(
+          makeJsonResponse({
+            object: 'device_binding_discovery',
+            action: 'return',
+            redirect_url: fapiCompleteUrl,
+          }),
+        ),
+      ) as unknown as typeof fetch;
+      const navFapiComplete = vi.fn();
+      const cFapiComplete = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        navigate: navFapiComplete,
+        getClient: () => makeClient({ id: 'client_1', deviceBinding: { key: 'enrolled', frontend_api_key: false } }),
+      });
+      await cFapiComplete.start();
+      expect(navFapiComplete).toHaveBeenCalledTimes(1);
+      expect(signer.handoffNavigating).toBe(true);
+      signer.handoffNavigating = false;
+      expect((navFapiComplete.mock.calls[0][0] as URL).href).toBe(fapiCompleteUrl);
+    }
 
     setDocumentReferrer('https://admin.example.com/settings');
     Object.defineProperty(window, 'top', { value: {}, configurable: true });
