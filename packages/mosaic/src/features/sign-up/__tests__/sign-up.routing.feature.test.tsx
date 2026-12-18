@@ -162,7 +162,9 @@ describe('going back from the backup codes, in path routing', () => {
     await setUpAuthenticator(user);
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up/tasks/setup-mfa'));
 
+    const wentBack = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
     act(() => window.history.back());
+    await act(() => wentBack);
 
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up/tasks/setup-mfa'));
     expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
