@@ -92,6 +92,18 @@ public class ClerkExpoModule: Module {
       }
     }
 
+    AsyncFunction("reverify") { (level: String?, promise: Promise) in
+      Task { @MainActor in
+        do {
+          let result = try await ClerkNativeBridge.shared.reverify(level: level)
+          promise.resolve(clerkReverificationPayload(result))
+        } catch {
+          let descriptor = clerkReverificationErrorDescriptor(error)
+          promise.reject(descriptor.code, descriptor.message)
+        }
+      }
+    }
+
     AsyncFunction("getAuthFlowState") { (promise: Promise) in
       self.getAuthFlowState(promise: promise)
     }
