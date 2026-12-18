@@ -119,7 +119,7 @@ export async function focus(element: HTMLElement): Promise<void> {
  */
 export async function type(text: string, element?: Element): Promise<void> {
   const sequence = toKeys(text);
-  await run(user => (element ? user.type(element, sequence) : user.keyboard(sequence)));
+  await run(user => submittingOnEnter(() => (element ? user.type(element, sequence) : user.keyboard(sequence))));
 }
 
 /**
@@ -206,7 +206,64 @@ export const press = Object.assign(pressKey, {
 
 async function pressKey(key: string, modifiers?: Modifiers): Promise<void> {
   const sequence = key.length === 1 ? escape(key) : `{${key}}`;
-  await run(user => holding(user, modifiers, () => user.keyboard(sequence)));
+  await run(user => submittingOnEnter(() => holding(user, modifiers, () => user.keyboard(sequence))));
+}
+
+const clickedOnEnter = ['button', 'color', 'file', 'image', 'reset', 'submit'];
+
+const blocksImplicitSubmission = [
+  'text',
+  'search',
+  'url',
+  'tel',
+  'email',
+  'password',
+  'date',
+  'month',
+  'week',
+  'time',
+  'datetime-local',
+  'number',
+];
+
+async function submittingOnEnter(action: () => Promise<void>) {
+  window.addEventListener('keypress', submitOnEnter);
+  try {
+    await action();
+  } finally {
+    window.removeEventListener('keypress', submitOnEnter);
+  }
+}
+
+function submitOnEnter(event: KeyboardEvent) {
+  const field = event.target;
+  if (event.key !== 'Enter' || event.defaultPrevented || !(field instanceof HTMLInputElement)) {
+    return;
+  }
+  const { form } = field;
+  if (!form || clickedOnEnter.includes(field.type)) {
+    return;
+  }
+  event.preventDefault();
+  const root = form.getRootNode();
+  const scope = root instanceof Document || root instanceof ShadowRoot ? root : form;
+  const controls = Array.from(scope.querySelectorAll('button, input')).filter(
+    (control): control is HTMLButtonElement | HTMLInputElement =>
+      (control instanceof HTMLButtonElement || control instanceof HTMLInputElement) && control.form === form,
+  );
+  const submitter = controls.find(control => control.type === 'submit' || control.type === 'image');
+  if (submitter) {
+    if (!submitter.matches(':disabled')) {
+      submitter.click();
+    }
+    return;
+  }
+  const blocking = controls.filter(
+    control => control instanceof HTMLInputElement && blocksImplicitSubmission.includes(control.type),
+  );
+  if (blocking.length === 1 && blocking[0] === field) {
+    form.requestSubmit();
+  }
 }
 
 const modifierKeys = [
