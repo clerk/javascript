@@ -15,6 +15,7 @@ import { type ReactNode, useCallback, useId, useLayoutEffect, useMemo, useRef, u
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
+import { Provider } from '../utils/context';
 import { DialogContext, type DialogContextValue } from './dialog-context';
 import { createDialogHandle, type DialogHandle } from './dialog-handle';
 import { DialogNestingContext, useDialogNesting } from './dialog-nesting';
@@ -238,6 +239,7 @@ function DialogInner<Payload>(props: DialogProps<Payload> & { isNested: boolean 
       returnFocusRef,
       store,
       modal,
+      closedBy,
       role: ariaRole,
       isNested,
       isStacked: nesting.isStacked,
@@ -256,6 +258,7 @@ function DialogInner<Payload>(props: DialogProps<Payload> & { isNested: boolean 
       returnFocusRef,
       store,
       modal,
+      closedBy,
       ariaRole,
       isNested,
       nesting.isStacked,
@@ -271,9 +274,14 @@ function DialogInner<Payload>(props: DialogProps<Payload> & { isNested: boolean 
 
   return (
     <FloatingNode id={nodeId}>
-      <DialogContext.Provider value={contextValue}>
-        <DialogNestingContext.Provider value={nesting.context}>{content}</DialogNestingContext.Provider>
-      </DialogContext.Provider>
+      <Provider
+        values={[
+          [DialogContext, contextValue],
+          [DialogNestingContext, nesting.context],
+        ]}
+      >
+        {content}
+      </Provider>
     </FloatingNode>
   );
 }

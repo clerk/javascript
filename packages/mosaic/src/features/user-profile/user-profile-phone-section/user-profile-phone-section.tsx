@@ -1,11 +1,25 @@
 import { useUserProfilePhoneSectionController } from './user-profile-phone-section.controller';
 import { useUserProfilePhoneSectionModel } from './user-profile-phone-section.model';
-import type { ReadyPhoneSectionModel } from './user-profile-phone-section.types';
+import type { ReadyPhoneSectionModel, UserProfilePhoneSectionProps } from './user-profile-phone-section.types';
 import { UserProfilePhoneSectionView } from './user-profile-phone-section.view';
 
-export function UserProfilePhoneSection() {
+/**
+ * The phone numbers on the user's account, with ways to add, verify, set as primary and remove
+ * them. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk
+ * loads, and nothing at all when nobody is signed in, phone numbers are turned off for your app, or the
+ * user has no phone numbers and can't add one.
+ *
+ * @example
+ * ```tsx
+ * <UserProfilePhoneSection />
+ * ```
+ */
+export function UserProfilePhoneSection({ fallback = null }: UserProfilePhoneSectionProps = {}) {
   const model = useUserProfilePhoneSectionModel();
 
+  if (model.status === 'loading') {
+    return fallback;
+  }
   if (model.status !== 'ready') {
     return null;
   }

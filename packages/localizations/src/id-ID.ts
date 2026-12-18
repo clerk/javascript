@@ -1855,6 +1855,8 @@ export const idID: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1976,6 +1978,8 @@ export const idID: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2102,6 +2106,7 @@ export const idID: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2453,6 +2458,7 @@ export const idID: LocalizationResource = {
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
         inputLabel__unableToScan2: undefined,
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: undefined,

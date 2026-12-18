@@ -13,6 +13,7 @@ import {
   query,
   render,
   tap,
+  waitFor,
 } from '../../__tests__/testing';
 import { DirectionProvider } from '../direction-provider';
 import { Popover } from '../popover';
@@ -474,8 +475,10 @@ describe('Menu', () => {
 
     it('throws when an indicator or radio item is used outside its owner', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      await expect(render(<Menu.CheckboxItemIndicator />)).rejects.toThrow('must be used within <Menu.CheckboxItem>');
-      await expect(render(<Menu.RadioItemIndicator />)).rejects.toThrow('must be used within <Menu.RadioItem>');
+      await expect(render(<Menu.CheckboxItemIndicator />)).rejects.toThrow(
+        'Must be rendered inside <Menu.CheckboxItem>.',
+      );
+      await expect(render(<Menu.RadioItemIndicator />)).rejects.toThrow('Must be rendered inside <Menu.RadioItem>.');
       await expect(
         render(
           <Menu.Root defaultOpen>
@@ -492,7 +495,7 @@ describe('Menu', () => {
             </Menu.Positioner>
           </Menu.Root>,
         ),
-      ).rejects.toThrow('must be used within <Menu.RadioGroup>');
+      ).rejects.toThrow('Must be rendered inside <Menu.RadioGroup>.');
       vi.mocked(console.error).mockRestore();
     });
 
@@ -615,6 +618,66 @@ describe('Menu', () => {
       await click(query.text('Delete'));
 
       expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('focuses a disabled item with the arrow keys without activating it', async () => {
+      const onClick = vi.fn();
+      await render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Cut'>Cut</Menu.Item>
+              <Menu.Item
+                label='Copy'
+                disabled
+                onClick={onClick}
+              >
+                Copy
+              </Menu.Item>
+              <Menu.Item label='Paste'>Paste</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      await click(query.text('Actions'));
+      await press.ArrowDown();
+      await press.ArrowDown();
+
+      const copy = query.menuitem('Copy');
+      expect(copy).toHaveFocus();
+      expect(copy).toHaveAttribute('data-active', '');
+
+      await press.Enter();
+
+      expect(onClick).not.toHaveBeenCalled();
+      expect(query.text('Actions')).toHaveAttribute('data-open', '');
+    });
+
+    it('skips a disabled item during typeahead', async () => {
+      await render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Paste'>Paste</Menu.Item>
+              <Menu.Item
+                label='Cut'
+                disabled
+              >
+                Cut
+              </Menu.Item>
+              <Menu.Item label='Copy'>Copy</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      await click(query.text('Actions'));
+      await press('c');
+
+      expect(query.menuitem('Copy')).toHaveFocus();
     });
   });
 
@@ -1038,11 +1101,15 @@ describe('Menu', () => {
       await click(query.text('Actions'));
       await press.ArrowDown();
       await press.ArrowRight();
-      expect(query.text('Share')).toHaveAttribute('data-open', '');
+      const share = query.menuitem('Share');
+      expect(share).toHaveAttribute('aria-expanded', 'true');
+      expect(query.menuitem('Email')).toHaveFocus();
+      expect(share).toHaveAttribute('aria-controls', query.menu('Share').id);
 
       await press.Escape();
 
-      expect(query.text('Share')).toHaveAttribute('data-closed', '');
+      expect(share).toHaveAttribute('aria-expanded', 'false');
+      await waitFor(() => expect(share).toHaveFocus());
       expect(query.text('Actions')).toHaveAttribute('data-open', '');
     });
 

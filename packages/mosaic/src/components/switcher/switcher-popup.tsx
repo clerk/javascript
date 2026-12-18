@@ -6,7 +6,7 @@ import type { MosaicElementProps } from '../../props';
 import { themeProps } from '../../props';
 import { Card } from '../card';
 import { Popover } from '../popover';
-import { useSlot } from './switcher.context';
+import { SwitcherSurfaceContext } from './switcher.context';
 import { styles } from './switcher-popup.styles';
 
 export interface SwitcherPopupProps extends MosaicElementProps<'div'> {
@@ -25,11 +25,11 @@ export const SwitcherPopup = React.forwardRef<HTMLDivElement, SwitcherPopupProps
   { renderBranding, children, xstyle, ...rest },
   ref,
 ) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
     <Popover.Popup
       ref={ref}
-      {...themeProps(slot('popover'))}
+      {...themeProps(`${surface}-popover`)}
       xstyle={[styles.popup, xstyle]}
       {...rest}
     >

@@ -192,6 +192,33 @@ describe('Client Singleton', () => {
     expect(Client.getRevision()).toBeGreaterThan(revision);
   });
 
+  it('replaces the session list when a reload applies a response and keeps it when the reload resolves with nothing', async () => {
+    const clientObjectJSON = {
+      object: 'client',
+      id: 'test_id',
+      sessions: [],
+      sign_in: null,
+      sign_up: null,
+      last_active_session_id: null,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    } as unknown as ClientJSON;
+    const client = Client.getOrCreateInstance().fromJSON(clientObjectJSON);
+    let sessions = client.sessions;
+
+    BaseResource._fetch = vi.fn().mockResolvedValue({ response: clientObjectJSON });
+    await client.reload();
+    expect(client.sessions).not.toBe(sessions);
+    sessions = client.sessions;
+
+    BaseResource._fetch = vi.fn().mockResolvedValue(null);
+    Client.markClientStale();
+    await client.reload();
+    expect(client.sessions).toBe(sessions);
+
+    Client.clearInstance();
+  });
+
   describe('__internal_signOut', () => {
     it('returns the response URL and clears sessions while retaining the client', async () => {
       const user = createUser({ id: 'user_1' });

@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, expectAccessible, focus, press, query, render } from '../../__tests__/testing';
 import { Menu } from '../menu';
 import { Popover } from '../popover';
-import { useDialogContext } from './dialog-context';
+import { useRequiredContext } from '../utils/context';
+import { DialogContext } from './dialog-context';
 import { Dialog } from './index';
 
 afterEach(() => cleanup());
@@ -101,6 +102,43 @@ describe('Dialog', () => {
   });
 
   describe('ARIA attributes', () => {
+    it('tracks the title and description as content changes inside an open dialog', async () => {
+      function Content() {
+        const [details, setDetails] = React.useState(false);
+        return (
+          <>
+            {details ? <Dialog.Title>Review order</Dialog.Title> : null}
+            {details ? <Dialog.Description>Delivery details</Dialog.Description> : null}
+            <button
+              type='button'
+              onClick={() => setDetails(!details)}
+            >
+              Toggle details
+            </button>
+          </>
+        );
+      }
+
+      await render(
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup aria-label='Order'>
+            <Content />
+          </Dialog.Popup>
+        </Dialog.Root>,
+      );
+      const popup = query.dialog('Order');
+      const toggle = query.button('Toggle details');
+      expect(popup).not.toHaveAccessibleDescription();
+
+      await click(toggle);
+      expect(popup).toHaveAccessibleName('Review order');
+      expect(popup).toHaveAccessibleDescription('Delivery details');
+
+      await click(toggle);
+      expect(popup).not.toHaveAccessibleDescription();
+      expect(popup).toHaveAccessibleName('Order');
+    });
+
     it('popup has aria-labelledby linked to title', async () => {
       await renderDialog({ defaultOpen: true });
 
@@ -234,11 +272,20 @@ describe('Dialog', () => {
   });
 
   describe('modal behavior', () => {
-    it('defaults to modal=true', async () => {
-      await renderDialog({ defaultOpen: true });
-      // Modal dialog should have role=dialog (already tested)
-      // Focus should be trapped inside the dialog
-      expect(query.dialog()).toBeInTheDocument();
+    it('keeps Tab and Shift+Tab inside the dialog by default', async () => {
+      await renderDialog();
+      const trigger = query.button('Open dialog');
+      await click(trigger);
+
+      const dialog = query.dialog();
+      expect(trigger).toHaveAttribute('aria-controls', dialog.id);
+      const close = query.button('Close');
+      await focus(close);
+      await press.Tab();
+      expect(close).toHaveFocus();
+      await press.ShiftTab();
+      expect(close).toHaveFocus();
+      expect(close.closest('[inert], [aria-hidden="true"]')).toBeNull();
     });
 
     it('non-modal dialog allows background interaction', async () => {
@@ -337,6 +384,8 @@ describe('Dialog', () => {
 
       const dialog = query.dialog();
       expect(dialog.contains(document.activeElement)).toBe(true);
+      expect(dialog).toHaveAccessibleName('Dialog Title');
+      expect(dialog).toHaveAccessibleDescription('Some dialog description');
     });
 
     it('returns focus to trigger on close via Escape', async () => {
@@ -630,6 +679,31 @@ describe('Dialog', () => {
       );
     }
 
+    it('names the dialog before initial focus reaches a text field', async () => {
+      const input = React.createRef<HTMLInputElement>();
+      const onFocus = vi.fn(() =>
+        screen.queryByRole('dialog', { name: 'Edit profile', description: 'Update your name' }),
+      );
+      await render(
+        <Dialog.Root>
+          <Dialog.Trigger>Open dialog</Dialog.Trigger>
+          <Dialog.Popup initialFocus={input}>
+            <Dialog.Title>Edit profile</Dialog.Title>
+            <Dialog.Description>Update your name</Dialog.Description>
+            <input
+              ref={input}
+              aria-label='Name'
+              onFocus={onFocus}
+            />
+          </Dialog.Popup>
+        </Dialog.Root>,
+      );
+
+      await click(query.button('Open dialog'));
+
+      expect(onFocus).toHaveReturnedWith(query.dialog());
+    });
+
     it('focuses a ref target instead of the first tabbable', async () => {
       await render(<InitialFocusFixture useInputRef />);
 
@@ -859,7 +933,7 @@ describe('Dialog', () => {
     it('publishes the role on the context', async () => {
       const seen: string[] = [];
       function Probe() {
-        seen.push(useDialogContext().role);
+        seen.push(useRequiredContext(DialogContext, 'Dialog.Root').role);
         return null;
       }
       await render(

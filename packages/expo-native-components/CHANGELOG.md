@@ -1,5 +1,45 @@
 # @clerk/expo-native-components
 
+## 1.2.0
+
+### Minor Changes
+
+- `AuthView` accepts `unsafeMetadata`. When the flow creates a sign-up, including a sign-in that turns into a sign-up, the metadata is stored on the new user, so it is already in the `user.created` webhook. Sign-ins to an existing account don't send it. ([#11285](https://github.com/clerk/javascript/pull/11285)) by [@mikepitre](https://github.com/mikepitre)
+
+  ```tsx
+  <AuthView unsafeMetadata={{ signUpPlatform: 'ios', termsAcceptedVersion: '2026-11-18' }} />
+  ```
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.5.1` to `1.5.2`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.2. ([#11366](https://github.com/clerk/javascript/pull/11366)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 1.1.4
+
+### Patch Changes
+
+- `AuthView` uses `preferredEmailStrategy` for new sign-up email verifications when the instance enables that strategy for email verification. A verification already in progress keeps its current method. ([#11137](https://github.com/clerk/javascript/pull/11137)) by [@swolfand](https://github.com/swolfand)
+
+## 1.1.3
+
+### Patch Changes
+
+- Fix the Android `UserButton` profile closing right after it opens when the button was tapped before the native SDK finished loading. ([#11263](https://github.com/clerk/javascript/pull/11263)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Bump the bundled `clerk-ios` SDK from `1.8.0` to `1.8.1`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.8.1. ([#11259](https://github.com/clerk/javascript/pull/11259)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 1.1.2
+
+### Patch Changes
+
+- Stop removing the Clerk Android SDK's Kotlin standard library dependency. Gradle can now resolve the Kotlin standard library version the Clerk Android SDK requires, instead of the older version bundled with Expo and React Native. This prevents a `NoClassDefFoundError` crash at startup once the package moves to a Clerk Android SDK built with a newer Kotlin version. If your app forces an older `kotlin-stdlib` version, remove that override so the Clerk Android SDK gets the version it requires. ([#11222](https://github.com/clerk/javascript/pull/11222)) by [@seanperez29](https://github.com/seanperez29)
+
+## 1.1.1
+
+### Patch Changes
+
+- Fix iOS builds that use Expo's Swift Package Manager support (`experiments.swiftPackageManager`), which failed with `Unable to resolve module dependency: 'ClerkKit'`. ([#11139](https://github.com/clerk/javascript/pull/11139)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 1.1.0
 
 ### Minor Changes

@@ -770,23 +770,17 @@ describe('Toast', () => {
   });
 
   describe('announcing', () => {
-    it('announces politely by default', async () => {
-      await renderToast();
+    it.each([
+      { priority: undefined, role: 'status', live: 'polite' },
+      { priority: 'high', role: 'alert', live: 'assertive' },
+    ] as const)('announces the title and description in the $live region', async ({ priority, role, live }) => {
+      await renderToast({}, { options: { priority } });
 
       await click(query.button('Add toast'));
 
-      const status = await query.status.wait();
-      expect(status).toHaveAttribute('aria-live', 'polite');
-      await waitFor(() => expect(status).toHaveTextContent('Saved'));
-    });
-
-    it('announces assertively for high priority', async () => {
-      await renderToast({}, { options: { priority: 'high' } });
-
-      await click(query.button('Add toast'));
-
-      const alert = await query.alert.wait();
-      expect(alert).toHaveAttribute('aria-live', 'assertive');
+      const region = await query[role].wait();
+      expect(region).toHaveAttribute('aria-live', live);
+      await waitFor(() => expect(region).toHaveTextContent('Saved Your changes were saved.'));
     });
   });
 

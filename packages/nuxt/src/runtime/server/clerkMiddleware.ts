@@ -1,5 +1,5 @@
 import type { AuthenticateRequestOptions } from '@clerk/backend/internal';
-import { AuthStatus, constants, getAuthObjectForAcceptedToken } from '@clerk/backend/internal';
+import { AuthStatus, constants, getAuthObjectForAcceptedToken, getPoppyResponse } from '@clerk/backend/internal';
 import { handleNetlifyCacheInDevInstance } from '@clerk/shared/netlifyCacheHandler';
 import { isMalformedURLError } from '@clerk/shared/pathMatcher';
 import type { PendingSessionOptions } from '@clerk/shared/types';
@@ -8,7 +8,7 @@ import type { EventHandler } from 'h3';
 import { appendResponseHeader, createError, eventHandler, useRuntimeConfig } from '#imports';
 
 import { canUseKeyless } from '../utils/feature-flags';
-import { clerkClient } from './clerkClient';
+import { clerkClient, createClerkClientForEvent } from './clerkClient';
 import { resolveKeysWithKeylessFallback } from './keyless/utils';
 import type { AuthFn, AuthOptions } from './types';
 import { createInitialState, toWebRequest } from './utils';
@@ -82,9 +82,17 @@ interface ClerkMiddleware {
  * ```
  */
 export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]) => {
-  const [handler, options] = parseHandlerAndOptions(args);
+  const [handler, { poppy: poppyOverride, ...options }] = parseHandlerAndOptions(args);
   return eventHandler(async event => {
-    const clerkRequest = toWebRequest(event);
+    let clerkRequest: Request;
+    try {
+      clerkRequest = toWebRequest(event);
+    } catch (e) {
+      if (e instanceof TypeError) {
+        throw createError({ statusCode: 400, statusMessage: 'Bad Request' });
+      }
+      throw e;
+    }
 
     // Resolve keyless in development if keys are missing
     let keylessClaimUrl: string | undefined;
@@ -112,6 +120,19 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]) => {
         }
       } catch {
         // Silently fail - continue without keyless
+      }
+    }
+
+    const pathname = event.node.req.url?.split('?', 1)[0];
+    if (pathname?.startsWith('/.well-known/') && pathname === new URL(clerkRequest.url).pathname) {
+      const poppy: AuthenticateRequestOptions['poppy'] = poppyOverride ?? useRuntimeConfig(event).clerk.poppy;
+      if (poppy) {
+        const response = await getPoppyResponse(clerkRequest, poppy, () =>
+          createClerkClientForEvent(event, options).artifacts.getPoppyJson(),
+        );
+        if (response) {
+          return response;
+        }
       }
     }
 

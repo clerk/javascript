@@ -12,6 +12,7 @@ import {
   createClerkRequest,
   createRedirect,
   getAuthObjectForAcceptedToken,
+  getPoppyResponse,
   signedOutAuthObject,
   TokenType,
 } from '@clerk/backend/internal';
@@ -28,7 +29,7 @@ import { authAsyncStorage } from '#async-local-storage';
 
 import { canUseKeyless } from '../utils/feature-flags';
 import { buildClerkHeadTags } from './build-clerk-head-tags';
-import { clerkClient } from './clerk-client';
+import { clerkClient, createClerkClientWithOptions } from './clerk-client';
 import { createCurrentUser } from './current-user';
 import { getSafeEnv, initCloudflareEnv } from './get-safe-env';
 import { createHeadInjector } from './head-injector';
@@ -74,7 +75,7 @@ interface ClerkMiddleware {
 }
 
 export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
-  const [handler, options] = parseHandlerAndOptions(args);
+  const [handler, { poppy, ...options }] = parseHandlerAndOptions(args);
 
   const astroMiddleware: AstroMiddleware = async (context, next) => {
     // if the current page is prerendered, do nothing
@@ -120,6 +121,16 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
       }
     }
 
+    if (poppy) {
+      const response = await getPoppyResponse(clerkRequest, poppy, () =>
+        createClerkClientWithOptions(context, keylessOptions).artifacts.getPoppyJson(),
+      );
+      if (response) {
+        excludeFromRouteCache(context);
+        return response;
+      }
+    }
+
     const requestState = await clerkClient(context).authenticateRequest(
       clerkRequest,
       createAuthenticateRequestOptions(clerkRequest, keylessOptions, context),
@@ -133,10 +144,16 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
         publishableKey: requestState.publishableKey,
       });
 
+      excludeFromRouteCache(context);
+
       const res = new Response(null, { status: 307, headers: requestState.headers });
       return decorateResponseWithObservabilityHeaders(res, requestState);
     } else if (requestState.status === AuthStatus.Handshake) {
       throw new Error('Clerk: handshake status without redirect');
+    }
+
+    if (requestState.isAuthenticated) {
+      excludeFromRouteCache(context);
     }
 
     const authObjectFn = (opts?: PendingSessionOptions) => requestState.toAuth(opts);
@@ -186,6 +203,10 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
         handlerResult = handleControlFlowErrors(e, clerkRequest, requestState, context);
       }
 
+      if (isClerkRedirect(handlerResult)) {
+        excludeFromRouteCache(context);
+      }
+
       if (isRedirect(handlerResult)) {
         return serverRedirectWithAuth(context, clerkRequest, handlerResult, options);
       }
@@ -204,13 +225,19 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
   return astroMiddleware;
 };
 
+const ignoreCacheOptions = () => {};
+
+const excludeFromRouteCache = (context: APIContext) => {
+  if ('cache' in context && context.cache.enabled) {
+    context.cache.set(false);
+    context.cache.set = ignoreCacheOptions;
+  }
+};
+
+const isClerkRedirect = (res: Response) => res.headers.get(constants.Headers.ClerkRedirectTo) === 'true';
+
 const isPrerenderedPage = (context: APIContext) => {
-  return (
-    // for Astro v5
-    ('isPrerendered' in context && context.isPrerendered) ||
-    // for Astro v4
-    ('_isPrerendered' in context && context._isPrerendered)
-  );
+  return 'isPrerendered' in context && context.isPrerendered;
 };
 
 // TODO-SHARED: Duplicate from '@clerk/nextjs'
@@ -233,6 +260,7 @@ export const createAuthenticateRequestOptions = (
     ...options,
     secretKey: options.secretKey || getSafeEnv(context).sk,
     publishableKey: options.publishableKey || getSafeEnv(context).pk,
+    jwtKey: options.jwtKey || getSafeEnv(context).jwtKey,
     signInUrl: options.signInUrl || getSafeEnv(context).signInUrl,
     signUpUrl: options.signUpUrl || getSafeEnv(context).signUpUrl,
     ...handleMultiDomainAndProxy(clerkRequest, options, context),

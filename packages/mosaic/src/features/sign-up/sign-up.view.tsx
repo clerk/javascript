@@ -44,6 +44,7 @@ export function SignUpView(props: SignUpViewProps) {
           wallets,
           protectCheck,
           taskChooseOrganization,
+          taskSetupMfa,
         }) => (
           <>
             <Flow.Step ids={['start']}>
@@ -87,6 +88,8 @@ export function SignUpView(props: SignUpViewProps) {
             </Flow.Step>
 
             <Flow.Step ids={['taskChooseOrganization']}>{taskChooseOrganization}</Flow.Step>
+
+            <Flow.Step ids={['taskSetupMfa']}>{taskSetupMfa}</Flow.Step>
 
             <Flow.Step ids={['loading']}>
               <AuthLoading messages={{ loading: m.loading }} />

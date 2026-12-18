@@ -31,6 +31,8 @@ import type { TaskSetupMfaMethod, TaskSetupMfaStep } from './task-setup-mfa.type
 export interface TaskSetupMfaSelectProps {
   methods: readonly TaskSetupMfaMethod[];
   pendingMethod?: 'authenticator';
+  /** Another action on the card runs, such as signing out. */
+  isDisabled: boolean;
   errorMessage?: string;
   onSelect: (method: TaskSetupMfaMethod) => void;
 }
@@ -41,16 +43,17 @@ export interface TaskSetupMfaSuccessProps {
   copied: boolean;
   onCopy: () => void;
   onDownload: () => void;
-  onPrint: () => void;
   onContinue: () => void;
   pendingAction?: 'copy' | 'complete';
+  /** Another action on the card runs, such as signing out. */
+  isDisabled: boolean;
   errorMessage?: string;
 }
 
 export interface TaskSetupMfaSignOutProps {
   identifier: string;
   onSignOut: () => void;
-  isPending: boolean;
+  isDisabled: boolean;
   errorMessage?: string;
 }
 
@@ -72,13 +75,24 @@ const icons = {
   authenticator: SecurityLockSquare,
 } as const;
 
-export function TaskSetupMfaView(props: TaskSetupMfaViewProps) {
+export function TaskSetupMfaView({ renderBranding, applicationLogo, ...props }: TaskSetupMfaViewProps) {
   return (
     <Card.Root
-      density='relaxed'
-      renderBranding={props.renderBranding}
+      align='center'
+      renderBranding={renderBranding}
     >
-      {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
+      <TaskSetupMfaSteps {...props} />
+    </Card.Root>
+  );
+}
+
+export type TaskSetupMfaStepsProps = Omit<TaskSetupMfaViewProps, 'renderBranding' | 'applicationLogo'>;
+
+/** The task's steps and its sign-out footer, without the card, for a flow that draws the task in its own card. */
+export function TaskSetupMfaSteps(props: TaskSetupMfaStepsProps) {
+  return (
+    <>
       <Flow.Root
         value={props.step}
         direction={props.direction}
@@ -105,11 +119,11 @@ export function TaskSetupMfaView(props: TaskSetupMfaViewProps) {
         )}
       </Flow.Root>
       <SignOutFooter {...props.signOut} />
-    </Card.Root>
+    </>
   );
 }
 
-function SelectStep({ methods, pendingMethod, errorMessage, onSelect }: TaskSetupMfaSelectProps) {
+function SelectStep({ methods, pendingMethod, isDisabled, errorMessage, onSelect }: TaskSetupMfaSelectProps) {
   const m = useMessages('taskSetupMfa').start;
   const firstMethodRef = useFlowAutoFocus<HTMLDivElement>();
 
@@ -134,7 +148,7 @@ function SelectStep({ methods, pendingMethod, errorMessage, onSelect }: TaskSetu
               render={
                 <button
                   type='button'
-                  disabled={pendingMethod !== undefined}
+                  disabled={pendingMethod !== undefined || isDisabled}
                   aria-busy={pendingMethod === method}
                   onClick={() => onSelect(method)}
                 />
@@ -167,9 +181,9 @@ function SuccessStep({
   copied,
   onCopy,
   onDownload,
-  onPrint,
   onContinue,
   pendingAction,
+  isDisabled,
   errorMessage,
 }: TaskSetupMfaSuccessProps) {
   const m = useMessages('taskSetupMfa').success;
@@ -179,7 +193,7 @@ function SuccessStep({
     <>
       <Card.Header>
         <Card.Title>{m[method].title}</Card.Title>
-        <Card.Description>{m[method].description}</Card.Description>
+        <Card.Description>{codes.length > 0 ? m.backupCodesDescription : m[method].description}</Card.Description>
       </Card.Header>
       <Card.Banner
         role='alert'
@@ -189,7 +203,6 @@ function SuccessStep({
       </Card.Banner>
       {codes.length > 0 ? (
         <Card.Content>
-          <Text color='foreground-secondary'>{m.backupCodesDescription}</Text>
           <ul
             aria-label={m.codesLabel}
             {...mergeStyleProps(themeProps('backup-codes'), stylex.props(reset.base, backupCodeStyles.codes))}
@@ -201,7 +214,6 @@ function SuccessStep({
               >
                 <Text
                   render={<code />}
-                  color='foreground-secondary'
                   xstyle={backupCodeStyles.code}
                 >
                   {code}
@@ -210,40 +222,30 @@ function SuccessStep({
             ))}
           </ul>
           <div {...stylex.props(styles.codeActions)}>
+            <Button
+              type='button'
+              variant='outline'
+              color='neutral'
+              fullWidth
+              disabled={pendingAction !== undefined || isDisabled}
+              onClick={onDownload}
+            >
+              <Icon glyph={Download} />
+              {m.download}
+            </Button>
             <SubmitButton
               type='button'
               variant='outline'
               color='neutral'
-              size='sm'
+              fullWidth
               isPending={pendingAction === 'copy'}
-              disabled={pendingAction === 'complete'}
+              disabled={pendingAction === 'complete' || isDisabled}
               pendingLabel={m.copy}
               onClick={onCopy}
             >
               <Icon glyph={copied ? Checkmark : Clipboard} />
               {copied ? m.copied : m.copy}
             </SubmitButton>
-            <Button
-              type='button'
-              variant='outline'
-              color='neutral'
-              size='sm'
-              disabled={pendingAction !== undefined}
-              onClick={onDownload}
-            >
-              <Icon glyph={Download} />
-              {m.download}
-            </Button>
-            <Button
-              type='button'
-              variant='outline'
-              color='neutral'
-              size='sm'
-              disabled={pendingAction !== undefined}
-              onClick={onPrint}
-            >
-              {m.print}
-            </Button>
           </div>
         </Card.Content>
       ) : null}
@@ -252,7 +254,7 @@ function SuccessStep({
           ref={continueRef}
           type='button'
           isPending={pendingAction === 'complete'}
-          disabled={pendingAction === 'copy'}
+          disabled={pendingAction === 'copy' || isDisabled}
           focusableWhenDisabled
           pendingLabel={m.pending}
           onClick={onContinue}
@@ -275,7 +277,7 @@ function ReverifyStep({ controller }: { controller: ReverificationController }) 
   );
 }
 
-function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskSetupMfaSignOutProps) {
+function SignOutFooter({ identifier, onSignOut, isDisabled, errorMessage }: TaskSetupMfaSignOutProps) {
   const m = useMessages('taskSetupMfa').signOut;
 
   return (
@@ -290,7 +292,8 @@ function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskS
           type='button'
           variant='link'
           size='sm'
-          disabled={isPending}
+          disabled={isDisabled}
+          focusableWhenDisabled
           onClick={onSignOut}
         >
           {m.action}

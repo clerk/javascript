@@ -2,7 +2,7 @@ import { cleanup, render as renderFirstFrame, screen } from '@testing-library/re
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { click, expectAccessible, query, render } from '../../__tests__/testing';
+import { click, expectAccessible, press, query, render } from '../../__tests__/testing';
 import { Collapsible } from './index';
 
 afterEach(() => cleanup());
@@ -25,6 +25,20 @@ function renderCollapsible(props: Partial<React.ComponentProps<typeof Collapsibl
 
 describe('Collapsible', () => {
   describe('open/close', () => {
+    it('keeps focus on the trigger while Enter and Space toggle the panel', async () => {
+      await renderCollapsible();
+      const trigger = query.button('Toggle');
+      await press.Tab();
+      await press.Enter();
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(trigger).toHaveAttribute('aria-controls', query.region('Toggle').id);
+
+      await press.Space();
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('opens panel on trigger click', async () => {
       await renderCollapsible();
 

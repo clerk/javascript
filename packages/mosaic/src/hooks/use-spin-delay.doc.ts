@@ -14,7 +14,7 @@ export default {
   options: {
     delay: {
       type: 'number',
-      doc: 'Wait this long before showing the value. `0` shows it straight away.',
+      doc: 'Wait this long before showing the value. `0` shows it straight away, and a value the component mounts with on its first render.',
       default: '150',
     },
     minDuration: {

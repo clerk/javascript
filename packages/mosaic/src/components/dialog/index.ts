@@ -35,7 +35,6 @@ export type { DialogFocusTarget, DialogHandle, DialogOpenChangeDetails, DialogRo
 export type {
   DialogCloseButtonProps,
   DialogCloseProps,
-  DialogContextValue,
   DialogCompactPlacement,
   DialogPopupProps,
   DialogRootProps,

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { click, focus, press, query, render, type } from '../../../__tests__/testing';
 import {
-  CompositeItemsProvider,
+  CompositeItemsContext,
   type CompositeKeyEvent,
   useComposite,
   useCompositeItem,
@@ -461,7 +461,7 @@ describe('useComposite', () => {
           preferred: { key: selected, getItem: () => items.getItem(selected) },
         });
         return (
-          <CompositeItemsProvider value={items}>
+          <CompositeItemsContext.Provider value={items}>
             <div ref={setElement}>
               <ValuedItem
                 name='One'
@@ -472,7 +472,7 @@ describe('useComposite', () => {
                 value={value}
               />
             </div>
-          </CompositeItemsProvider>
+          </CompositeItemsContext.Provider>
         );
       }
       function ValuedItem({ name, value }: { name: string; value: string }) {
@@ -507,7 +507,7 @@ describe('useComposite', () => {
       const items = useCompositeItems();
       const composite = useComposite(element, { getItems: items.getItems, orientation: 'horizontal' });
       return (
-        <CompositeItemsProvider value={items}>
+        <CompositeItemsContext.Provider value={items}>
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Test host; the keys come from the focusable items inside it. */}
           <div
             ref={setElement}
@@ -520,7 +520,7 @@ describe('useComposite', () => {
               />
             ))}
           </div>
-        </CompositeItemsProvider>
+        </CompositeItemsContext.Provider>
       );
     }
 
@@ -559,7 +559,7 @@ describe('useComposite', () => {
         const items = useCompositeItems();
         const composite = useComposite(element, { getItems: items.getItems, orientation: 'horizontal' });
         return (
-          <CompositeItemsProvider value={items}>
+          <CompositeItemsContext.Provider value={items}>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Test host; the keys come from the focusable items inside it. */}
             <div
               ref={setElement}
@@ -569,7 +569,7 @@ describe('useComposite', () => {
               <button>Other</button>
               <Item name='Two' />
             </div>
-          </CompositeItemsProvider>
+          </CompositeItemsContext.Provider>
         );
       }
       await render(<Mixed />);

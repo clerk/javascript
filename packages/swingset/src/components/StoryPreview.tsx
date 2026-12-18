@@ -51,7 +51,12 @@ export function StoryPreview({ name, storyModule }: StoryPreviewProps) {
         </button>
       </div>
 
-      <div className={cn('flex min-h-40 items-center justify-center p-10', fillsFrame(storyModule) && '[&>*]:w-full')}>
+      <div
+        className={cn(
+          'justify-center-safe flex min-h-40 items-center overflow-x-auto p-2.5 sm:p-10',
+          fillsFrame(storyModule) && '[&>*]:w-full',
+        )}
+      >
         {mounted && (
           <StoryMosaicProvider>
             <StoryComp {...values} />

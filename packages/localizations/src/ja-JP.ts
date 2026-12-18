@@ -1861,6 +1861,8 @@ export const jaJP: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1981,6 +1983,8 @@ export const jaJP: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2111,6 +2115,7 @@ export const jaJP: LocalizationResource = {
         infoText__unableToScan: '認証アプリで新しいサインイン方法を設定し、以下のキーを入力してください。',
         inputLabel__unableToScan1:
           '時間ベースまたはワンタイムパスワードが有効になっていることを確認してから、アカウントのリンクを完了してください。',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: '続行',
@@ -2469,6 +2474,7 @@ export const jaJP: LocalizationResource = {
           'タイムベースまたはワンタイムパスワードが有効になっていることを確認し、アカウントのリンクを完了してください。',
         inputLabel__unableToScan2:
           'また、認証アプリがTOTP URIをサポートしている場合は、完全なURIをコピーすることもできます。',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'この認証アプリからの検証コードは、サインイン時には不要になります。',

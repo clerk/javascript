@@ -1,9 +1,8 @@
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import type { SessionTask } from '@clerk/shared/types';
 
 import type { RouteName } from '../../routing/routes';
 import type { AuthSessionOverride } from '../auth-flow/auth-flow.types';
-
-export type SignUpTaskKey = 'choose-organization';
 
 export const signUpRoutes = {
   start: '',
@@ -17,9 +16,41 @@ export const signUpRoutes = {
   protectCheck: 'protect-check',
   continueProtectCheck: 'continue/protect-check',
   taskChooseOrganization: 'tasks/choose-organization',
+  taskSetupMfa: 'tasks/setup-mfa',
+  ssoCallback: 'sso-callback',
+  verify: 'verify',
 } as const;
 
 export type SignUpRoute = RouteName<typeof signUpRoutes>;
+
+const TASK_ROUTES = {
+  'choose-organization': 'taskChooseOrganization',
+  'setup-mfa': 'taskSetupMfa',
+} as const satisfies Partial<Record<SessionTask['key'], SignUpRoute>>;
+
+/** The session tasks the card shows on its own route. Any other task leaves for its URL. */
+export type SignUpTaskKey = keyof typeof TASK_ROUTES;
+
+export function isSignUpTaskKey(key: string): key is SignUpTaskKey {
+  return Object.hasOwn(TASK_ROUTES, key);
+}
+
+export type SignUpReturnRoute = 'ssoCallback' | 'verify';
+
+export type SignUpScreenRoute = Exclude<SignUpRoute, SignUpReturnRoute>;
+
+const RETURN_LANDINGS = {
+  ssoCallback: 'start',
+  verify: 'verifyEmail',
+} as const satisfies Record<SignUpReturnRoute, SignUpScreenRoute>;
+
+export function isReturnRoute(route: SignUpRoute): route is SignUpReturnRoute {
+  return Object.hasOwn(RETURN_LANDINGS, route);
+}
+
+export function landingRoute(route: SignUpRoute): SignUpScreenRoute {
+  return isReturnRoute(route) ? RETURN_LANDINGS[route] : route;
+}
 
 export function detailsRouteFor(route: SignUpRoute): 'start' | 'continue' {
   return route === 'continue' ||
@@ -67,7 +98,7 @@ export interface SignUpRouteFacts {
   canChooseWallet: boolean;
 }
 
-function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }: SignUpRouteFacts): boolean {
+export function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean {
   if (route === 'start' || route === 'wallets' || step.type === 'complete' || step.type === 'transfer') {
     return true;
   }
@@ -77,17 +108,20 @@ function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }
   ) {
     return true;
   }
-  if (hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail')) {
-    return true;
-  }
   return route === routeFor(step, route);
+}
+
+// A hold `allowedRoute` does not express. While the sign-up waits on an email link the email route stays for every
+// step, so only the wait's outcome moves the tab and the next screen never mounts in the tab that waits.
+function waitsOnEmailLink(route: SignUpRoute, { hasEmailLink }: SignUpRouteFacts): boolean {
+  return hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail');
 }
 
 function stepRoute(route: SignUpRoute, step: SignUpNextStep, facts: SignUpRouteFacts): SignUpRoute | undefined {
   if (step.type === 'unknown') {
     return undefined;
   }
-  return allowedRoute(route, step, facts) ? route : routeFor(step, route);
+  return allowedRoute(route, step) || waitsOnEmailLink(route, facts) ? route : routeFor(step, route);
 }
 
 export function correctRoute(
@@ -98,9 +132,9 @@ export function correctRoute(
 ): SignUpRoute | undefined {
   switch (override.type) {
     case 'none':
-      return stepRoute(route === 'wallets' && !facts.canChooseWallet ? 'start' : route, step, facts);
+      return stepRoute(route === 'wallets' && !facts.canChooseWallet ? 'start' : landingRoute(route), step, facts);
     case 'task':
-      return 'taskChooseOrganization';
+      return TASK_ROUTES[override.key];
     case 'hold':
     case 'leave':
     case 'done':

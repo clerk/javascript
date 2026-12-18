@@ -108,6 +108,10 @@ export function RequestsTableTabView({
           onChange={onPageChange}
           label={m.pagination}
           pageSizeLabel={m.pageSize}
+          rangeLabel={m.range}
+          pageSizeLabelCompact={m.pageSizeCompact}
+          firstPageLabel={m.firstPage}
+          lastPageLabel={m.lastPage}
           previousPageLabel={m.previousPage}
           nextPageLabel={m.nextPage}
         />
@@ -168,10 +172,7 @@ function RequestsTableBody({
           <Table.Cell>
             <Entity.Root>
               <Entity.Media>
-                <Avatar.Root
-                  size='fit'
-                  aria-hidden
-                >
+                <Avatar.Root aria-hidden>
                   {request.imageUrl ? (
                     <Avatar.Image
                       src={request.imageUrl}

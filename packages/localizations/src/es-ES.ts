@@ -1860,6 +1860,8 @@ export const esES: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -1980,6 +1982,8 @@ export const esES: LocalizationResource = {
     },
     protectCheck: {
       loading: undefined,
+      referenceLabel: undefined,
+      restartButton: undefined,
       retryButton: undefined,
       subtitle: undefined,
       title: undefined,
@@ -2104,6 +2108,7 @@ export const esES: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2466,6 +2471,7 @@ export const esES: LocalizationResource = {
           'Asegúrese de que las contraseñas basadas en el tiempo o de un solo uso estén habilitadas, luego termine de vincular su cuenta.',
         inputLabel__unableToScan2:
           'Alternativamente, si su autenticador admite TOTP URIs, también puede copiar el URI completo.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'El código de verificación de este autenticador ya no será necesario al iniciar sesión.',

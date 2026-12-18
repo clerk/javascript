@@ -23,6 +23,16 @@ const parkPointer: BrowserCommand<[]> = async ({ page }) => {
 };
 const browserCommands = { parkPointer };
 const pointerSetup = resolve(import.meta.dirname, 'vitest.setup.pointer.mts');
+
+/**
+ * Chromium encodes PNG and JPEG from a canvas only during main thread idle time, and on a busy page it waits up to 5.7s
+ * before encoding anyway, past the 5s test timeout. Chromium turns this off for its own web tests the same way. See
+ * canvas_async_blob_creator.cc in Blink.
+ */
+function chromiumWithoutIdleEncoding() {
+  return playwright({ launchOptions: { args: ['--enable-blink-features=NoIdleEncodingForWebTests'] } });
+}
+
 const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
@@ -77,7 +87,7 @@ export default defineConfig({
         test: {
           name: 'lint-rules',
           environment: 'node',
-          include: ['lint/**/*.test.ts'],
+          include: ['lint/**/*.test.ts', '../../scripts/mosaic-default-contexts.test.mts'],
           setupFiles: ['./lint/vitest.setup.ts'],
         },
       },
@@ -119,7 +129,7 @@ export default defineConfig({
             enabled: true,
             commands: browserCommands,
             headless: true,
-            provider: playwright(),
+            provider: chromiumWithoutIdleEncoding(),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -189,7 +199,7 @@ export default defineConfig({
             enabled: true,
             commands: browserCommands,
             headless: true,
-            provider: playwright(),
+            provider: chromiumWithoutIdleEncoding(),
             instances: [{ browser: 'chromium' }],
           },
         },

@@ -1,6 +1,6 @@
 import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
+import type { AuthProvider } from '@clerk/mosaic/blocks/auth';
 import { useForm } from '@clerk/mosaic/components/form';
-import type { SignInProvider } from '@clerk/mosaic/features/sign-in';
 import type {
   SignUpDetails,
   SignUpDetailsScreen,
@@ -35,17 +35,17 @@ const APPLICATION_LOGO = applicationLogo({
 const EMAIL = 'new@acme.com';
 const PHONE = '+1 555 555 0123';
 
-const socialProviders: SignInProvider[] = [
+const socialProviders: AuthProvider[] = [
   { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
   { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
 ];
 
-const walletProviders: SignInProvider[] = [
+const walletProviders: AuthProvider[] = [
   { id: 'web3_metamask_signature', name: 'MetaMask', iconUrl: 'https://img.clerk.com/static/metamask.svg' },
   { id: 'web3_solana_signature', name: 'Solana', iconUrl: 'https://img.clerk.com/static/solana.svg' },
 ];
 
-const whatsApp: SignInProvider = {
+const whatsApp: AuthProvider = {
   id: 'whatsapp',
   name: 'WhatsApp',
   iconUrl: 'https://img.clerk.com/static/whatsapp.svg',

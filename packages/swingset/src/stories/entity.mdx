@@ -45,7 +45,7 @@ import { Entity } from '@clerk/mosaic/components/entity';
 
 <Entity.Root>
   <Entity.Media>
-    <Avatar.Root size='fit'>
+    <Avatar.Root>
       <Avatar.Image src={member.imageUrl} alt='' />
       <Avatar.Fallback />
     </Avatar.Root>
@@ -60,7 +60,7 @@ import { Entity } from '@clerk/mosaic/components/entity';
 </Entity.Root>;
 ```
 
-Give `Entity.Media` a child that fills it, such as an `Avatar.Root` with `size='fit'`.
+`Avatar.Root` fills `Entity.Media` by default. Set `size` on the avatar to override it.
 
 ## Parts
 

@@ -1,5 +1,5 @@
 export { cssVars } from './css-vars';
-export { canScrollToward, isElement, isHTMLElement, opensKeyboard } from './dom';
+export { canScrollToward, isElement, isHTMLElement, opensKeyboard, safeCapture } from './dom';
 export { Freeze, type FreezeProps } from './freeze';
 export { isHoverOpen, isKeyboardEvent, isKeyboardOpen } from './interaction-modality';
 export { guardKeyboardFocus } from './keyboard-focus';

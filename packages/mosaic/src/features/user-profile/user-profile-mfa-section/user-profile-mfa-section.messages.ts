@@ -34,5 +34,6 @@ export const userProfileMfaMessages = {
     authenticatorDescription:
       'Verification codes from this authenticator will no longer be required when signing in. Your account may not be as secure.',
     confirm: 'Remove',
+    cancel: 'Cancel',
   },
 } as const;

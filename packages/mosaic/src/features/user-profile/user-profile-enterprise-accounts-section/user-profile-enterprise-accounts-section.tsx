@@ -1,15 +1,20 @@
-import type { ReactNode } from 'react';
-
 import { useMessages } from '../../../localization';
 import { useUserProfileEnterpriseAccountsController } from './user-profile-enterprise-accounts-section.controller';
 import type { UserProfileEnterpriseAccountsModel } from './user-profile-enterprise-accounts-section.model';
 import { useUserProfileEnterpriseAccountsModel } from './user-profile-enterprise-accounts-section.model';
+import type { UserProfileEnterpriseAccountsSectionProps } from './user-profile-enterprise-accounts-section.types';
 import { UserProfileEnterpriseAccountsSectionView } from './user-profile-enterprise-accounts-section.view';
 
-export type UserProfileEnterpriseAccountsSectionProps = {
-  fallback?: ReactNode;
-};
-
+/**
+ * The enterprise single sign-on (SSO) accounts linked to the user's account, with a way to link one your app allows.
+ * It renders `fallback` until Clerk loads, and nothing at all when nobody is signed in, enterprise
+ * SSO is turned off for your app, or the user has no enterprise accounts and none to link.
+ *
+ * @example
+ * ```tsx
+ * <UserProfileEnterpriseAccountsSection />
+ * ```
+ */
 export function UserProfileEnterpriseAccountsSection({ fallback }: UserProfileEnterpriseAccountsSectionProps) {
   const model = useUserProfileEnterpriseAccountsModel();
   if (model.status === 'loading') {

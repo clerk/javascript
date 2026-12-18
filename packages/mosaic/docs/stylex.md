@@ -6,7 +6,6 @@ Worked example: `src/components/button/` (`button.styles.ts` and `button.tsx`).
 
 ## Rules
 
-- Styles live in a co-located `<comp>.styles.ts`, never inline in a `.tsx`, even for a few atoms. No lint rule enforces this, so a few files still break it; do not copy them.
 - A `.stylex.ts` file exports only `defineVars`, `defineConsts` and `defineMarker` results (the `enforce-extension` lint rule).
 - Reference tokens by bracket string key (`colorVars['--cl-color-brand']`, `space['2']`). A computed key defeats static analysis and does not compile.
 - `stylex.create` values are literals, same-file locals or `.stylex` tokens. A helper imported from another module cannot be inlined, so there is no `space(n)` or `hover()` helper; write `calc()` and selectors inline.
@@ -55,6 +54,8 @@ Split `stylex.create` by concern into small named objects and compose them in on
 stylex.props(styles.base, variants[variant], sizes[size], isIconOnly && styles.iconOnly, xstyle);
 ```
 
+`mosaic/xstyle-last` checks caller overrides traced to the first parameter, including direct aliases and literal arrays. Review precedence through helper results, conditional expressions and stored arrays manually; the rule does not trace those flows. It reports without reordering expressions, which could change their evaluation order.
+
 Do not put everything in one object, and do not go the other way into one object per property. Do not branch a variant inside a style (`variant === 'primary' ? a : b`); a repeated ternary is a missing variant map. A helper that assembles a slot may return an array of atoms for the caller to spread.
 
 ### Multiplying axes: flatten, don't plumb vars
@@ -73,6 +74,15 @@ A part inset from a rounded surface gets its radius from that surface: `max(0px,
 - **Different component:** the parent computes the radius from the same consts and sets a `--_cl-*-radius` var, and the child reads it with a fallback (`--_cl-button-radius` in `components/action-bar/action-bar.styles.ts` and `components/button/button.styles.ts`).
 
 Do not add a shared `concentric()` helper or a global surface-radius var. A global var inherits into nested surfaces and gives them the wrong value.
+
+### Icons beside text
+
+An icon or spinner next to text that can wrap sits on the text's first line, not the middle of the block. Put `alignItems: 'flex-start'` on the row and compose `iconAlign.text` (`styles/icon-align.styles.ts`) on the icon: `<Icon glyph={X} xstyle={iconAlign.text} />`. The atom shifts the icon by `(1lh - var(--_cl-icon-size)) / 2`, so it tracks the font, the line height and the icon size. Its end margin makes the icon take exactly one line of layout height, so a box taller than the line, such as the toast's 24px circle, does not push the row open below the text.
+
+- `Icon`, `Spinner`, `Checkbox`, `Radio` and `Switch` write `--_cl-icon-size` from their size, and the controls take the atom in a horizontal `Field`. A box around an icon, such as the toast's tinted circle, writes its own size to the var, sizes itself from it and takes the atom instead of the icon (`components/toast/toast.styles.ts`).
+- `1lh` resolves against the icon's own line height. Set the text's font size and line height on the row, and let the text beside the icon inherit them rather than set its own (`features/waitlist/waitlist.styles.ts`). `Field.Label` inside a `Field.Root` sets no size for this reason, so a size on `Field.Root` moves the label and the control together. A size set only on the text element leaves the icon on the row's line.
+- Do not wrap an icon in a `height: 1lh` box to center it, and do not hard-code a `marginTop` or a box height that only matches one line height.
+- The atom uses `transform`, so it cannot share an element with another transform. Move the other one to a child or pseudo-element: `Spinner` keeps the offset on its box and spins a `::before` ring (`components/spinner/spinner.styles.ts`).
 
 ## Conditions and state
 
@@ -97,6 +107,7 @@ backgroundColor: {
 ### Focus, motion, touch, disabled
 
 - **Focus.** Never write a ring by hand. Compose `focusOutline.visible` (the element's own keyboard focus) or `focusOutline.within` (a container that rings when a child is focused) from `styles/focus-outline.styles.ts`. The ring's width, style, color and offset come from `--cl-focus-outline-*` and `--cl-color-ring`. It uses `:focus-visible` and `:has(:focus-visible)`, never `:focus-within`, which also matches a mouse click. The file header explains the longhands and the `Input` exception.
+- **Forced colors.** Forced-colors mode drops `box-shadow` and replaces author colors, so a focus or active state drawn with a shadow or a fill vanishes. Give that state an `outline: '2px solid CanvasText'` and `outlineOffset: '2px'` inside `'@media (forced-colors: active)'`, with `default: null` at both levels so nothing shows in normal mode (`input.styles.ts`, and `otp.styles.ts` for a `[data-active]` slot). An indicator that must keep its own fill, such as a selected tab's underline, sets a system color like `Highlight` and `forcedColorAdjust: 'none'` (`tabs.styles.ts`).
 - **Motion.** Durations and easings come from `durationVars` and `easingVars`; which fits which change, and the reduced-motion gate, are in [Motion](motion.md).
 - **Touch.** Floor an interactive control's hit area at `--cl-target-coarse` under `(pointer: coarse)` with the `touchTarget` atom, plus `touchTargetIcon` for square controls (`button.styles.ts`).
 - **Disabled.** Do not use `pointer-events: none`. Gate `:hover` and `:active` on `:not([data-disabled])`, not `:enabled`, and pressed also on `:not([data-pending])` (reasons in `button.styles.ts`).

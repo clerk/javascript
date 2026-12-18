@@ -23,6 +23,7 @@ export interface OrganizationSettingsJSON extends ClerkResourceJSON {
   organization_creation_defaults: {
     enabled: boolean;
   };
+  access_and_onboarding_enabled?: boolean;
 }
 
 /**
@@ -93,6 +94,13 @@ export interface OrganizationSettingsResource extends ClerkResource {
      */
     enabled: boolean;
   };
+  /**
+   * Whether Access & Onboarding is enabled. Its access policies enroll users
+   * through email domains even while Verified Domains are disabled.
+   *
+   * @hidden
+   */
+  __internal_accessAndOnboardingEnabled: boolean;
   /**
    * @hidden
    */

@@ -86,6 +86,22 @@ describe('Autocomplete', () => {
       expect(document.querySelector('[data-testid="autocomplete-popup"]')).toBeInTheDocument();
     });
 
+    it('tracks the highlighted option when filtering replaces or removes the first result', async () => {
+      await render(<FilteredAutocomplete />);
+      const input = query.combobox();
+
+      await type('a', input);
+      expect(input).toHaveAttribute('aria-activedescendant', query.option('Apple').id);
+
+      await press('a', { ctrlKey: true });
+      await type('b');
+      expect(input).toHaveAttribute('aria-activedescendant', query.option('Banana').id);
+
+      await type('z');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveFocus();
+    });
+
     it('closes when input is cleared', async () => {
       await render(<FilteredAutocomplete />);
 
@@ -104,9 +120,17 @@ describe('Autocomplete', () => {
 
       const input = screen.getByPlaceholderText('Search fruits...');
       await type('a', input);
+      await press.ArrowDown();
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-controls', query.listbox().id);
+      expect(input).toHaveAttribute('aria-activedescendant', query.option('Apple').id);
+
       await press.Escape();
 
       expect(input).toHaveAttribute('data-closed', '');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveFocus();
     });
 
     it('calls onOpenChange when toggled', async () => {
@@ -188,14 +212,14 @@ describe('Autocomplete', () => {
 
   describe('keyboard navigation', () => {
     it('navigates options with arrow keys', async () => {
-      await render(<FilteredAutocomplete />);
+      await render(<StaticAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
       await type('a', input);
-      await press.ArrowDown();
+      expect(query.option('Apple')).toHaveAttribute('data-active');
 
-      const activeOption = document.querySelector('[data-testid="autocomplete-option"][data-active]');
-      expect(activeOption).toBeInTheDocument();
+      await press.ArrowDown();
+      expect(query.option('Banana')).toHaveAttribute('data-active');
     });
 
     it('selects option on Enter', async () => {
@@ -502,6 +526,55 @@ describe('Autocomplete', () => {
       await press.Enter();
 
       expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('highlights a disabled option with ArrowDown without selecting it', async () => {
+      const onValueChange = vi.fn();
+      await render(
+        <Autocomplete.Root
+          onValueChange={onValueChange}
+          defaultOpen
+        >
+          <Autocomplete.Input placeholder='Search...' />
+          <Autocomplete.Positioner>
+            <Autocomplete.Popup>
+              <Autocomplete.Option
+                value='apple'
+                label='Apple'
+              >
+                Apple
+              </Autocomplete.Option>
+              <Autocomplete.Option
+                value='banana'
+                label='Banana'
+                disabled
+              >
+                Banana
+              </Autocomplete.Option>
+              <Autocomplete.Option
+                value='cherry'
+                label='Cherry'
+              >
+                Cherry
+              </Autocomplete.Option>
+            </Autocomplete.Popup>
+          </Autocomplete.Positioner>
+        </Autocomplete.Root>,
+      );
+
+      const input = screen.getByPlaceholderText('Search...');
+      await click(input);
+      await press.ArrowDown();
+      await press.ArrowDown();
+
+      const banana = query.option('Banana');
+      expect(banana).toHaveAttribute('data-active', '');
+      expect(input).toHaveAttribute('aria-activedescendant', banana.id);
+
+      await press.Enter();
+
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue('');
     });
   });
 

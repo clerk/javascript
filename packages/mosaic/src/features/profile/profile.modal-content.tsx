@@ -3,6 +3,8 @@ import React from 'react';
 
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import { profileModalOptions, useMosaicProfile } from '../profile-pages/use-mosaic-profile';
+import { useUserProfileEmailLinkStatusController } from '../user-profile/user-profile-email-section/user-profile-email-link-status.controller';
+import { useUserProfileEmailLinkReturn } from '../user-profile/user-profile-email-section/user-profile-email-section.model';
 import { UserProfileSurface } from './profile';
 import type { ProfileModalContentProps, ProfileModalOptions } from './profile.modal.types';
 
@@ -38,7 +40,8 @@ export function ModalProfile({
   combined: boolean;
 }): React.ReactElement {
   const { isLoaded, user } = useUser();
-  const signedOut = isLoaded && !user;
+  const emailLinkStatus = useUserProfileEmailLinkStatusController(useUserProfileEmailLinkReturn());
+  const signedOut = isLoaded && !user && emailLinkStatus === undefined;
 
   React.useEffect(() => {
     if (signedOut) {

@@ -1,11 +1,11 @@
 'use client';
 
 import type { ExtendedRefs, FloatingContext, ReferenceType, UseInteractionsReturn } from '@floating-ui/react';
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 import type { DialogHandle } from './dialog-handle';
-import type { DialogRole } from './dialog-root';
+import type { DialogClosedBy, DialogRole } from './dialog-root';
 
 export interface DialogContextValue {
   open: boolean;
@@ -24,6 +24,7 @@ export interface DialogContextValue {
    */
   store: DialogHandle;
   modal: boolean;
+  closedBy: DialogClosedBy;
   /** The popup's ARIA role, as the root was told. Lets a styled layer branch on alert-dialog behaviour. */
   role: DialogRole;
   /**
@@ -51,16 +52,3 @@ export interface DialogContextValue {
 }
 
 export const DialogContext = createContext<DialogContextValue | null>(null);
-
-export function useDialogContext() {
-  const ctx = useContext(DialogContext);
-  if (!ctx) {
-    throw new Error('Dialog compound components must be used within <Dialog.Root>');
-  }
-  return ctx;
-}
-
-/** Context access for parts that can also live outside the root — a trigger given a `handle`. */
-export function useOptionalDialogContext() {
-  return useContext(DialogContext);
-}

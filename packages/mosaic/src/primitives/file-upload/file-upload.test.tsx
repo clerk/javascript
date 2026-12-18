@@ -438,7 +438,7 @@ describe('FileUpload', () => {
     it('throws when a part is used outside Root', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       await expect(render(<FileUpload.Trigger>x</FileUpload.Trigger>)).rejects.toThrow(
-        /must be used within <FileUpload.Root>/,
+        /Must be rendered inside <FileUpload.Root>/,
       );
     });
   });

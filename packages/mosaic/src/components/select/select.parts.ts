@@ -1,6 +1,7 @@
 export {
   SelectRoot as Root,
   SelectTrigger as Trigger,
+  SelectValue as Value,
   SelectPopup as Popup,
   SelectItem as Item,
   SelectItemIndicator as ItemIndicator,

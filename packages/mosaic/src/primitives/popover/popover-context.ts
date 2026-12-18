@@ -5,7 +5,7 @@ import type {
   ReferenceType,
   UseInteractionsReturn,
 } from '@floating-ui/react';
-import { createContext, type CSSProperties, useContext } from 'react';
+import { createContext, type CSSProperties } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 
@@ -35,11 +35,3 @@ export interface PopoverContextValue {
 }
 
 export const PopoverContext = createContext<PopoverContextValue | null>(null);
-
-export function usePopoverContext() {
-  const ctx = useContext(PopoverContext);
-  if (!ctx) {
-    throw new Error('Popover compound components must be used within <Popover.Root>');
-  }
-  return ctx;
-}

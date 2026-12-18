@@ -4,7 +4,7 @@ import React from 'react';
 import { Icon } from '../components/icon';
 import type { IconComponent } from '../icons/glyph';
 import { autoUpdate, getDimensions } from '../primitives/utils/dom';
-import { feedbackStyles } from '../styles/feedback.styles';
+import { iconAlign } from '../styles/icon-align.styles';
 
 export function hasMessage(children: React.ReactNode) {
   return React.Children.toArray(children).some(child => child !== '');
@@ -39,7 +39,7 @@ export function FeedbackBody({ icon, children }: { icon: IconComponent; children
     <>
       <Icon
         glyph={icon}
-        xstyle={feedbackStyles.icon}
+        xstyle={iconAlign.text}
       />
       <span>{children}</span>
     </>

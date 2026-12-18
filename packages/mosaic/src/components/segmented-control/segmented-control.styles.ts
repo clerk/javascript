@@ -48,6 +48,8 @@ export const styles = stylex.create({
     display: 'inline-flex',
     isolation: 'isolate',
     position: 'relative',
+    maxWidth: '100%',
+    minWidth: 0,
     width: 'fit-content',
   },
   fullWidth: {
@@ -108,7 +110,7 @@ export const styles = stylex.create({
     display: 'inline-flex',
     flexBasis: { default: null, [stylex.when.ancestor('[data-full-width]', segmentedControlScope)]: 0 },
     flexGrow: { default: null, [stylex.when.ancestor('[data-full-width]', segmentedControlScope)]: 1 },
-    flexShrink: 0,
+    flexShrink: 1,
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
     fontSize: typeScaleVars['--cl-text-sm-size'],
     fontWeight: fontWeightVars['--cl-font-medium'],
@@ -120,6 +122,7 @@ export const styles = stylex.create({
     whiteSpace: 'nowrap',
     zIndex: { default: null, ':focus-visible': 1 },
     height: space['8'],
+    minWidth: 0,
   },
   fallbackIndicator: {
     ...surface,

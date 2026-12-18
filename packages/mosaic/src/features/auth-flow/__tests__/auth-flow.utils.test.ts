@@ -12,7 +12,7 @@ const facts: AuthSessionOverrideFacts = {
   isShowingResult: false,
   finalizeStatus: 'idle',
   isSingleSession: false,
-  isTaskLoaded: true,
+  task: 'ready',
   isSignedOutOnly: true,
 };
 
@@ -27,13 +27,18 @@ describe('session override', () => {
       { type: 'done' },
     ],
     ['follows the resource again after the activation failed', { finalizeStatus: 'failed' }, noOverride],
-    ['shows a task the visitor arrived with', { session: task, sessionOnArrival: 'task', isTaskLoaded: false }, task],
+    ['shows a task the visitor arrived with', { session: task, sessionOnArrival: 'task', task: 'loading' }, task],
     [
       'holds the screen until the task after the flow has loaded',
-      { session: task, finalizeStatus: 'succeeded', isTaskLoaded: false },
+      { session: task, finalizeStatus: 'succeeded', task: 'loading' },
       { type: 'hold' },
     ],
     ['shows the task after the flow once it has loaded', { session: task, finalizeStatus: 'succeeded' }, task],
+    [
+      'holds the task while an action on it runs, after the session goes away',
+      { session: { type: 'activating' }, finalizeStatus: 'succeeded', task: 'busy' },
+      { type: 'hold' },
+    ],
     [
       'is done once the flow it finished is signed in',
       { session: { type: 'active' }, finalizeStatus: 'succeeded' },
@@ -55,7 +60,7 @@ describe('session override', () => {
       { type: 'leave' },
     ],
     [
-      'does not leave when the visitor arrived signed in for a result, in single-session mode',
+      'hides the flow without leaving when the visitor arrived signed in for a result, in single-session mode',
       { session: { type: 'active' }, sessionOnArrival: 'active', arrivedForResult: true, isSingleSession: true },
       { type: 'done' },
     ],

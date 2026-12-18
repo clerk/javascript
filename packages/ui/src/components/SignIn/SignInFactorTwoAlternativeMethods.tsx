@@ -1,3 +1,4 @@
+import { backupCodePrefFactorComparator } from '@clerk/shared/internal/clerk-js/factorSorting';
 import type { SignInSecondFactor } from '@clerk/shared/types';
 import React from 'react';
 
@@ -9,7 +10,6 @@ import { Card } from '@/elements/Card';
 import { useCardState } from '@/elements/contexts';
 import { Header } from '@/elements/Header';
 import { useIsWebAuthnSupported } from '@/hooks';
-import { backupCodePrefFactorComparator } from '@/utils/factorSorting';
 import { formatSafeIdentifier } from '@/utils/formatSafeIdentifier';
 
 import { HavingTrouble } from './HavingTrouble';

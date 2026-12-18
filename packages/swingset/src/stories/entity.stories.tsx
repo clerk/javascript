@@ -19,7 +19,7 @@ export function Default() {
   return (
     <Entity.Root>
       <Entity.Media>
-        <Avatar.Root size='fit'>
+        <Avatar.Root>
           <Avatar.Fallback />
         </Avatar.Root>
       </Entity.Media>
@@ -35,7 +35,7 @@ export function WithBadge() {
   return (
     <Entity.Root>
       <Entity.Media>
-        <Avatar.Root size='fit'>
+        <Avatar.Root>
           <Avatar.Fallback />
         </Avatar.Root>
       </Entity.Media>
@@ -54,7 +54,7 @@ export function LabelOnly() {
   return (
     <Entity.Root>
       <Entity.Media>
-        <Avatar.Root size='fit'>
+        <Avatar.Root>
           <Avatar.Fallback />
         </Avatar.Root>
       </Entity.Media>
@@ -70,7 +70,7 @@ export function Truncation() {
     <div style={{ width: 220 }}>
       <Entity.Root>
         <Entity.Media>
-          <Avatar.Root size='fit'>
+          <Avatar.Root>
             <Avatar.Fallback />
           </Avatar.Root>
         </Entity.Media>

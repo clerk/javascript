@@ -4,12 +4,13 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { Button as HeadlessButton } from '../../primitives/button';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { withTruncatableLabel } from '../../utils/truncatable-label';
-import { ButtonContext } from './button.context';
+import { ButtonContext, InternalButtonContext } from './button.context';
 import { buttonScope } from './button.markers.stylex';
 import { iconSizes, sizes, styles, variants } from './button.styles';
 
@@ -57,30 +58,23 @@ export interface ButtonProps extends MosaicElementProps<'button'> {
  * // Full-width ghost button
  * <Button variant='ghost' fullWidth>Continue</Button>
  */
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function MosaicButton(
-  {
-    color: colorProp,
-    variant: variantProp,
-    size: sizeProp,
-    shape: shapeProp,
-    fullWidth: fullWidthProp,
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function MosaicButton(rawProps, ref) {
+  const {
+    color = 'primary',
+    variant = 'filled',
+    size = 'md',
+    shape = 'default',
+    fullWidth: fullWidthOrDefault,
     touchTarget = true,
-    disabled: disabledProp,
+    disabled = false,
     focusableWhenDisabled = false,
     xstyle,
     children,
     ...rest
-  },
-  ref,
-) {
-  const defaults = React.useContext(ButtonContext);
-  const color = colorProp ?? defaults?.color ?? 'primary';
-  const variant = variantProp ?? defaults?.variant ?? 'filled';
-  const size = sizeProp ?? defaults?.size ?? 'md';
-  const shape = shapeProp ?? defaults?.shape ?? 'default';
+  } = useContextProps(rawProps, ButtonContext);
+  const internal = React.useContext(InternalButtonContext);
   // A link sits in a line of text, so a surrounding fullWidth default would break the line.
-  const fullWidth = fullWidthProp ?? (variant === 'link' ? false : defaults?.fullWidth) ?? false;
-  const disabled = disabledProp ?? defaults?.disabled ?? false;
+  const fullWidth = (variant === 'link' ? rawProps.fullWidth : fullWidthOrDefault) ?? false;
   const isIconShape = shape === 'square' || shape === 'circle';
   const hasTouchTarget = touchTarget && variant !== 'link';
   return (
@@ -103,11 +97,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
           isIconShape && iconSizes[size],
           hasTouchTarget && styles.touchTarget,
           hasTouchTarget && isIconShape && styles.touchTargetIcon,
-          defaults?.sizeStyles,
-          isIconShape && defaults?.iconStyles,
+          internal?.sizeStyles,
+          isIconShape && internal?.iconStyles,
           fullWidth && styles.fullWidth,
           disabled && styles.disabled,
-          defaults?.styles,
+          internal?.styles,
           xstyle,
         ),
         rest,

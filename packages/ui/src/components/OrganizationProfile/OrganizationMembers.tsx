@@ -10,6 +10,7 @@ import { useCardState, withCardStateProvider } from '@/ui/elements/contexts';
 import { Header } from '@/ui/elements/Header';
 import { ProfileCard } from '@/ui/elements/ProfileCard';
 import { Tab, TabPanel, TabPanels, Tabs, TabsList } from '@/ui/elements/Tabs';
+import { membershipRequestsEnabled } from '@/ui/utils/membershipRequests';
 
 import { NotificationCountBadge, useProtect } from '../../common';
 import { useEnvironment } from '../../contexts';
@@ -30,13 +31,13 @@ export const OrganizationMembers = withCardStateProvider(() => {
   const { hasRoleSetMigration } = useFetchRoles();
   const canManageMemberships = useProtect({ permission: 'org:sys_memberships:manage' });
   const canReadMemberships = useProtect({ permission: 'org:sys_memberships:read' });
-  const isDomainsEnabled = organizationSettings?.domains?.enabled && canManageMemberships;
+  const isMembershipRequestsEnabled = membershipRequestsEnabled(organizationSettings) && canManageMemberships;
 
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
 
   const { membershipRequests, memberships, invitations, organization } = useOrganization({
-    membershipRequests: isDomainsEnabled || undefined,
+    membershipRequests: isMembershipRequestsEnabled || undefined,
     invitations: canManageMemberships || undefined,
     memberships: canReadMemberships
       ? {
@@ -106,7 +107,7 @@ export const OrganizationMembers = withCardStateProvider(() => {
                     )}
                   </Tab>
                 )}
-                {canManageMemberships && isDomainsEnabled && (
+                {canManageMemberships && isMembershipRequestsEnabled && (
                   <Tab
                     localizationKey={localizationKeys('organizationProfile.membersPage.start.headerTitle__requests')}
                   >
@@ -171,7 +172,7 @@ export const OrganizationMembers = withCardStateProvider(() => {
                     <OrganizationMembersTabInvitations />
                   </TabPanel>
                 )}
-                {canManageMemberships && isDomainsEnabled && (
+                {canManageMemberships && isMembershipRequestsEnabled && (
                   <TabPanel sx={{ width: '100%' }}>
                     <OrganizationMembersTabRequests />
                   </TabPanel>

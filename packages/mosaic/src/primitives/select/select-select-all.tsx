@@ -4,7 +4,8 @@ import { useListItem } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useSelectContext, useSelectHighlightContext, useSelectItemsContext } from './select-context';
+import { useRequiredContext } from '../utils/context';
+import { SelectContext, SelectHighlightContext, SelectItemsContext } from './select-context';
 
 export interface SelectSelectAllProps extends ComponentProps<'button'> {
   /** Matched by typeahead. */
@@ -17,7 +18,7 @@ export interface SelectSelectAllProps extends ComponentProps<'button'> {
  */
 export const SelectSelectAll = React.forwardRef<HTMLButtonElement, SelectSelectAllProps>(
   function SelectSelectAll(props, ref) {
-    const { multiple } = useSelectContext();
+    const { multiple } = useRequiredContext(SelectContext, 'Select.Root');
     return multiple ? (
       <SelectSelectAllBody
         {...props}
@@ -33,15 +34,15 @@ interface SelectSelectAllBodyProps extends SelectSelectAllProps {
 
 function SelectSelectAllBody(bodyProps: SelectSelectAllBodyProps) {
   const { forwardedRef: ref, render, label, disabled: disabledProp, ...otherProps } = bodyProps;
-  const { enabledValues, toggleAll } = useSelectContext();
-  const { activeIndex, selectedValues } = useSelectHighlightContext();
-  const { getItemProps, registerSelectAll } = useSelectItemsContext();
-  const { ref: itemRef, index } = useListItem({ label: label ?? null });
+  const { enabledValues, toggleAll, toggleAllDisabled } = useRequiredContext(SelectContext, 'Select.Root');
+  const { activeIndex, selectedValues } = useRequiredContext(SelectHighlightContext, 'Select.Root');
+  const { getItemProps, registerSelectAll } = useRequiredContext(SelectItemsContext, 'Select.Root');
+  const disabled = !!disabledProp || toggleAllDisabled;
+  const { ref: itemRef, index } = useListItem({ label: disabled ? null : (label ?? null) });
 
   const selectedCount = enabledValues.filter(value =>
     selectedValues.some(selected => Object.is(selected, value)),
   ).length;
-  const disabled = !!disabledProp || enabledValues.length === 0;
   const checked = enabledValues.length > 0 && selectedCount === enabledValues.length;
 
   useEffect(() => (disabledProp ? undefined : registerSelectAll()), [disabledProp, registerSelectAll]);

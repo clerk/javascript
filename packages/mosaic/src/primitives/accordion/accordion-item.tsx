@@ -3,7 +3,8 @@
 import React, { useMemo } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { AccordionItemContext, type AccordionItemContextValue, useAccordionContext } from './accordion-context';
+import { useRequiredContext } from '../utils/context';
+import { AccordionContext, AccordionItemContext, type AccordionItemContextValue } from './accordion-context';
 
 export interface AccordionItemProps extends ComponentProps<'div'> {
   /** Unique value identifying this item. */
@@ -14,7 +15,7 @@ export interface AccordionItemProps extends ComponentProps<'div'> {
 
 export const AccordionItem = React.forwardRef<HTMLDivElement, AccordionItemProps>(function AccordionItem(props, ref) {
   const { render, value: itemValue, disabled: itemDisabled, ...otherProps } = props;
-  const ctx = useAccordionContext();
+  const ctx = useRequiredContext(AccordionContext, 'Accordion.Root');
 
   const open = ctx.value.includes(itemValue);
   const disabled = itemDisabled ?? ctx.disabled;

@@ -6,9 +6,10 @@ import { click, dispatch, press, query, render, waitFor } from '../../../__tests
 import { Dialog } from '../../dialog/index';
 import { Select } from '../../select/index';
 import { axe } from '../../test-utils/axe';
+import { safeCapture } from '../../utils/dom';
 import { OPEN_GRACE_PERIOD } from '../constants';
 import { DrawerCssVars } from '../css-vars';
-import { getSnapPointSwipeMovement, safeCapture } from '../helpers';
+import { getSnapPointSwipeMovement } from '../helpers';
 import { Drawer } from '../index';
 
 // happy-dom does not implement pointer capture; the engine's safeCapture already
@@ -471,6 +472,47 @@ describe('Drawer', () => {
   });
 
   describe('ARIA + lifecycle', () => {
+    it('describes the drawer only while the custom description is present', async () => {
+      const drawer = (described: boolean) => (
+        <Drawer.Root defaultOpen>
+          <Drawer.Popup>
+            <Drawer.Title>Settings</Drawer.Title>
+            {described && <Drawer.Description render={props => <span {...props} />}>Choose a theme</Drawer.Description>}
+          </Drawer.Popup>
+        </Drawer.Root>
+      );
+
+      const { rerender } = await render(drawer(false));
+      const popup = query.dialog('Settings');
+      expect(popup).not.toHaveAccessibleDescription();
+
+      await rerender(drawer(true));
+      expect(popup).toHaveAccessibleDescription('Choose a theme');
+
+      await rerender(drawer(false));
+      expect(popup).not.toHaveAccessibleDescription();
+      expect(popup).toHaveAccessibleName('Settings');
+    });
+
+    it('preserves explicit references to content outside the drawer', async () => {
+      await render(
+        <>
+          <h2 id='title'>Settings</h2>
+          <p id='help'>Choose a theme</p>
+          <Drawer.Root defaultOpen>
+            <Drawer.Popup
+              aria-labelledby='title'
+              aria-describedby='help'
+            >
+              <Drawer.Title>Appearance</Drawer.Title>
+            </Drawer.Popup>
+          </Drawer.Root>
+        </>,
+      );
+
+      expect(query.dialog('Settings')).toHaveAccessibleDescription('Choose a theme');
+    });
+
     it('popup has role=dialog with aria-labelledby/describedby', async () => {
       await render(<DrawerFixture defaultOpen />);
 
@@ -564,6 +606,70 @@ describe('Drawer', () => {
       await drag(popup, 0, 60, 20); // 60px in 20ms => 3px/ms > 0.4
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it.each([4, 8, 16])('recognizes the same flick in %i samples', async steps => {
+      const onOpenChange = vi.fn();
+      await render(
+        <DrawerFixture
+          defaultOpen
+          onOpenChange={onOpenChange}
+        />,
+      );
+      const popup = query.dialog();
+      stubHeight(popup, 400);
+
+      await drag(popup, 0, 40, 64, { steps });
+
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('cancels a downward flick when the finger reverses within one frame', async () => {
+      const onOpenChange = vi.fn();
+      await render(
+        <DrawerFixture
+          defaultOpen
+          onOpenChange={onOpenChange}
+        />,
+      );
+      const popup = query.dialog();
+      stubHeight(popup, 400);
+      clock.t += OPEN_GRACE_PERIOD + 50;
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 80 });
+      clock.t += 8;
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 110 });
+      clock.t += 4;
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 105 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 105 });
+
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('returns to rest when the system cancels a drag past the close threshold', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
+      stubHeight(popup, 400);
+      clock.t += OPEN_GRACE_PERIOD + 50;
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 250 });
+      await dispatch.pointerCancel(popup, { pointerId: 1, clientY: 250 });
+
+      expect(query.dialog()).not.toHaveAttribute('data-swiping');
+      expect(swipeY(popup)).toBe('0px');
+      expect(swipeProgress(popup)).toBe('0');
+    });
+
+    it('restores the scrim as the finger crosses back above the starting point', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
+      stubHeight(popup, 400);
+      clock.t += OPEN_GRACE_PERIOD + 50;
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 190 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 95 });
+
+      expect(swipeProgress(screen.getByTestId('backdrop'))).toBe('0');
+      expect(parseFloat(swipeY(popup))).toBeLessThan(0);
     });
 
     it('a fast upward flick after dragging down stays open', async () => {
@@ -1143,6 +1249,23 @@ describe('Drawer', () => {
       Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true, writable: true });
     });
 
+    it('keeps the same snap fraction after rotation', async () => {
+      await render(
+        <DrawerFixture
+          defaultOpen
+          snapPoints={SNAP_POINTS}
+          defaultActiveSnapPoint={0}
+        />,
+      );
+      const popup = query.dialog();
+      expect(snapOffset(popup)).toBe('400px');
+
+      Object.defineProperty(window, 'innerHeight', { value: 360, configurable: true });
+      await dispatch.resize(window);
+
+      expect(snapOffset(popup)).toBe('180px');
+    });
+
     it('rests at the last (most open) snap point by default', async () => {
       await render(
         <DrawerFixture
@@ -1411,9 +1534,9 @@ describe('Drawer', () => {
       expect(getSnapPointSwipeMovement(100, -100)).toBe(-100);
     });
 
-    it('square-root damps the movement once the drag overshoots the open edge', () => {
-      expect(getSnapPointSwipeMovement(0, -150)).toBeCloseTo(-Math.sqrt(150));
-      expect(getSnapPointSwipeMovement(100, -250)).toBeCloseTo(-Math.sqrt(150) - 100);
+    it('resists only the distance past the open edge', () => {
+      expect(getSnapPointSwipeMovement(0, -120)).toBeCloseTo(-20);
+      expect(getSnapPointSwipeMovement(100, -220)).toBeCloseTo(-120);
     });
   });
 
@@ -1766,7 +1889,10 @@ describe('Drawer', () => {
       await press.Escape();
 
       expect(query.listbox.maybe()).toBeNull();
-      expect(query.text('Drawer with select')).toBeInTheDocument();
+      const trigger = query.combobox();
+      expect(trigger).toHaveFocus();
+      expect(trigger.closest('[inert], [aria-hidden="true"]')).toBeNull();
+      expect(query.dialog('Drawer with select')).toContainElement(trigger);
     });
   });
 

@@ -8,6 +8,7 @@ import { PortalProvider } from '../../primitives/portal';
 import { Dialog } from '../dialog';
 import { Menu } from '../menu';
 import { ActionBar } from '.';
+import { styles } from './action-bar.styles';
 
 const testStyles = stylex.create({
   positioner: {
@@ -135,6 +136,27 @@ describe('Mosaic ActionBar', () => {
     expect(status).toHaveTextContent('2 selected, bulk actions follow the table');
   });
 
+  it('positions against the viewport so a clipping portal container cannot cut it off', async () => {
+    function Clipped() {
+      const [container, setContainer] = React.useState<HTMLDivElement | null>(null);
+      return (
+        <div
+          ref={setContainer}
+          style={{ overflow: 'hidden', position: 'relative', width: 200 }}
+        >
+          <ActionBar.Root
+            open
+            anchor={useAnchor()}
+            portalRoot={container}
+            aria-label='Bulk actions'
+          />
+        </div>
+      );
+    }
+    await render(<Clipped />);
+    expect(query.toolbar('Bulk actions').parentElement).toHaveStyle({ position: 'fixed' });
+  });
+
   it('styles the positioner independently from the bar', async () => {
     function Positioned() {
       return (
@@ -184,6 +206,32 @@ describe('Mosaic ActionBar', () => {
     await press.ArrowRight();
     expect(query.button('Remove')).toHaveFocus();
     expect(query.button('Plain')).not.toHaveAttribute('tabindex');
+  });
+
+  it('skips a disabled action with the arrow keys', async () => {
+    function WithDisabledAction() {
+      const anchor = useAnchor();
+      return (
+        <>
+          <div ref={anchor} />
+          <ActionBar.Root
+            open
+            anchor={anchor}
+            aria-label='Bulk actions'
+          >
+            <ActionBar.Action>Change role</ActionBar.Action>
+            <ActionBar.Action disabled>Export</ActionBar.Action>
+            <ActionBar.Action>Remove</ActionBar.Action>
+          </ActionBar.Root>
+        </>
+      );
+    }
+    await render(<WithDisabledAction />);
+    await focus(query.button('Change role'));
+    await press.ArrowRight();
+    expect(query.button('Remove')).toHaveFocus();
+    await press.ArrowLeft();
+    expect(query.button('Change role')).toHaveFocus();
   });
 
   it('moves between controls with the arrow keys, wrapping at the ends', async () => {
@@ -295,6 +343,150 @@ describe('Mosaic ActionBar', () => {
     await click(query.button('Clear selection'));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
+  it('renders the dismiss button neutral unless given a color', async () => {
+    function Dismissals() {
+      const anchor = useAnchor();
+      return (
+        <>
+          <div ref={anchor} />
+          <ActionBar.Root
+            open
+            anchor={anchor}
+            aria-label='Bulk actions'
+          >
+            <ActionBar.Dismiss />
+            <ActionBar.Dismiss
+              aria-label='Discard'
+              color='primary'
+            />
+          </ActionBar.Root>
+        </>
+      );
+    }
+    await render(<Dismissals />);
+    expect(query.button('Clear selection')).toHaveAttribute('data-color', 'neutral');
+    expect(query.button('Discard')).toHaveAttribute('data-color', 'primary');
+  });
+
+  it('styles a negative action as destructive', async () => {
+    function Destructive() {
+      const anchor = useAnchor();
+      return (
+        <>
+          <div ref={anchor} />
+          <ActionBar.Root
+            open
+            anchor={anchor}
+            aria-label='Bulk actions'
+          >
+            <ActionBar.Action color='negative'>Remove</ActionBar.Action>
+            <ActionBar.Action
+              color='negative'
+              isPending
+            >
+              Delete
+            </ActionBar.Action>
+          </ActionBar.Root>
+        </>
+      );
+    }
+    await render(<Destructive />);
+    const destructive = (stylex.props(styles.destructive).className ?? '').split(' ');
+    expect(destructive.length).toBeGreaterThan(0);
+    for (const name of ['Remove', 'Delete']) {
+      expect(query.button(name)).toHaveClass(...destructive);
+    }
+  });
+
+  describe('with a pending action', () => {
+    function SaveDraft({ isPending, onSave }: { isPending: boolean; onSave?: () => void }) {
+      const anchor = useAnchor();
+      const formId = React.useId();
+      return (
+        <>
+          <div ref={anchor} />
+          <form
+            id={formId}
+            onSubmit={onSubmit}
+          >
+            <ActionBar.Root
+              open
+              anchor={anchor}
+              aria-label='Draft actions'
+            >
+              <ActionBar.Count>Unsaved changes</ActionBar.Count>
+              <ActionBar.Action
+                form={formId}
+                isPending={isPending}
+                pendingLabel='Saving'
+                onClick={onSave}
+              >
+                Save
+              </ActionBar.Action>
+              <ActionBar.Dismiss aria-label='Discard changes' />
+            </ActionBar.Root>
+          </form>
+        </>
+      );
+    }
+
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+
+    beforeEach(() => {
+      onSubmit.mockClear();
+    });
+
+    it('marks the action busy and announces its pending label', async () => {
+      await render(<SaveDraft isPending />);
+      expect(query.button('Save')).toHaveAttribute('aria-busy', 'true');
+      expect(query.progressbar('Saving')).toBeInTheDocument();
+    });
+
+    it('keeps focus and its roving tab stop while pending', async () => {
+      const { rerender } = await render(<SaveDraft isPending={false} />);
+      const save = query.button('Save');
+      await focus(save);
+      await rerender(<SaveDraft isPending />);
+      expect(save).toHaveFocus();
+      expect(save).toHaveAttribute('tabindex', '0');
+      expect(query.button('Discard changes')).toHaveAttribute('tabindex', '-1');
+      await press.ArrowRight();
+      expect(query.button('Discard changes')).toHaveFocus();
+      await press.ArrowLeft();
+      expect(save).toHaveFocus();
+    });
+
+    it('ignores clicks, Enter and Space while pending', async () => {
+      const onSave = vi.fn();
+      await render(
+        <SaveDraft
+          isPending
+          onSave={onSave}
+        />,
+      );
+      const save = query.button('Save');
+      await click(save);
+      await focus(save);
+      await press.Enter();
+      await press.Space();
+      expect(onSave).not.toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('does not submit an enclosing form', async () => {
+      const onSave = vi.fn();
+      await render(
+        <SaveDraft
+          isPending={false}
+          onSave={onSave}
+        />,
+      );
+      await click(query.button('Save'));
+      expect(onSave).toHaveBeenCalledOnce();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
+
   it('calls focus handlers passed to the root as focus enters and leaves the bar', async () => {
     const onFocus = vi.fn();
     const onBlur = vi.fn();

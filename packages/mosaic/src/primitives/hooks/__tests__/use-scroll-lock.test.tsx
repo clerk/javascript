@@ -29,6 +29,7 @@ const overlays: Array<[string, (open: boolean) => ReactElement]> = [
         <Drawer.Portal>
           <Drawer.Viewport>
             <Drawer.Popup>
+              <Drawer.Handle data-testid='handle' />
               <div data-testid='content' />
             </Drawer.Popup>
           </Drawer.Viewport>
@@ -311,14 +312,24 @@ describe('drawer touch guard', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone');
   });
 
-  it("leaves a drag on the sheet to the drawer's own gesture", async () => {
+  it("leaves a drag on the handle to the drawer's own gesture", async () => {
+    render(overlays[1][1](true));
+    const handle = await screen.findByTestId('handle');
+
+    touch(handle, 'touchstart', 100);
+    expect(touch(handle, 'touchmove', 150).defaultPrevented).toBe(false);
+  });
+
+  it('lets content scroll but blocks a pull past the top from panning the page', async () => {
     render(overlays[1][1](true));
     const content = await screen.findByTestId('content');
+    const list = scroller(0);
+    content.append(list);
 
-    touch(content, 'touchstart', 100);
-    const move = touch(content, 'touchmove', 150);
-
-    expect(move.defaultPrevented).toBe(false);
+    touch(list, 'touchstart', 100);
+    expect(touch(list, 'touchmove', 50).defaultPrevented).toBe(false);
+    touch(list, 'touchstart', 100);
+    expect(touch(list, 'touchmove', 150).defaultPrevented).toBe(true);
   });
 
   it('adds no guard when the viewport does not lock scroll', async () => {

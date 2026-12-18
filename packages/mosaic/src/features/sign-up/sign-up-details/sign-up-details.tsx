@@ -390,6 +390,9 @@ function PhoneField({ form, required, disabled, autoFocus, inputRef, switchRef, 
   );
 }
 
+// The password field with its strength hint is also written out in sign-in's and task-reset-password's new password
+// forms and in the user profile's password dialog. AGENTS.md (Reuse before you write) asks for one shared answer, and
+// the field has no shared home yet.
 function PasswordField({
   form,
   required,

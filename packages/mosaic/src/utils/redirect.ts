@@ -1,1 +1,62 @@
+import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
+import type { ClerkOptions, LoadedClerk, SessionTask, SetActiveNavigate } from '@clerk/shared/types';
+
+import type { MosaicRouter } from '../hooks/use-mosaic-router';
+
 export const REDIRECT_HOLD_MS = 2000;
+
+const ABSOLUTE_URL = /^https?:\/\//;
+
+export function redirectOptions(clerk: LoadedClerk): ClerkOptions {
+  return {
+    signInForceRedirectUrl: clerk.__internal_getOption('signInForceRedirectUrl'),
+    signInFallbackRedirectUrl: clerk.__internal_getOption('signInFallbackRedirectUrl'),
+    signUpForceRedirectUrl: clerk.__internal_getOption('signUpForceRedirectUrl'),
+    signUpFallbackRedirectUrl: clerk.__internal_getOption('signUpFallbackRedirectUrl'),
+    allowedRedirectOrigins: clerk.__internal_getOption('allowedRedirectOrigins'),
+  };
+}
+
+export function taskUrlFor(clerk: LoadedClerk, task: SessionTask, signInUrl: string): string {
+  return clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: signInUrl });
+}
+
+/** What a finished action does to the page. A screen held until the page changes knows from `stay` that none is coming. */
+export type Landing = 'leave' | 'stay';
+
+/** Read it before navigating: whether going to `url` leaves the page the browser is on. */
+export function landingOf(url: string): Landing {
+  const { href } = window.location;
+  return new URL(url, href).href === href ? 'stay' : 'leave';
+}
+
+/** Signs a pending task's session out, landing where `ui` does. */
+export async function signOutOfTask(clerk: LoadedClerk, sessionId: string): Promise<Landing> {
+  const hasOtherSessions = (clerk.client?.signedInSessions ?? []).some(({ id }) => id !== sessionId);
+  const redirectUrl = hasOtherSessions ? clerk.buildAfterMultiSessionSingleSignOutUrl() : clerk.buildAfterSignOutUrl();
+  const landing = landingOf(redirectUrl);
+  await clerk.signOut(hasOtherSessions ? { sessionId, redirectUrl } : { redirectUrl });
+  return landing;
+}
+
+export function navigateAfter(
+  router: MosaicRouter,
+  destination: string,
+  { taskUrl, keepsTask }: { taskUrl: (task: SessionTask) => string; keepsTask: (task: SessionTask) => boolean },
+): SetActiveNavigate {
+  return async ({ session: created, decorateUrl }) => {
+    const task = created.currentTask;
+    if (task) {
+      if (!keepsTask(task)) {
+        await router.navigate(taskUrl(task));
+      }
+      return;
+    }
+    const decorated = decorateUrl(destination);
+    if (decorated !== destination && ABSOLUTE_URL.test(decorated)) {
+      router.windowNavigate(decorated);
+      return;
+    }
+    await router.navigate(destination);
+  };
+}

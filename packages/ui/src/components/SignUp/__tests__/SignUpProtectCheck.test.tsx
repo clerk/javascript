@@ -1,4 +1,5 @@
 import { ClerkAPIResponseError, ClerkRuntimeError } from '@clerk/shared/error';
+import { PRESERVED_QUERYSTRING_PARAMS } from '@clerk/shared/internal/clerk-js/constants';
 import type { SignUpResource } from '@clerk/shared/types';
 import { act, waitFor } from '@testing-library/react';
 import React from 'react';
@@ -7,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindCreateFixtures } from '@/test/create-fixtures';
 import { fireEvent, render } from '@/test/utils';
 
-import { PathRouter } from '../../../router';
+import { OptionsProvider } from '../../../contexts';
+import { HashRouter, PathRouter } from '../../../router';
 import { SignUp } from '../index';
 import { SignUpProtectCheck } from '../SignUpProtectCheck';
 
@@ -599,6 +601,259 @@ describe('SignUpProtectCheck', () => {
     await waitFor(() => {
       expect(mockExecute).toHaveBeenCalledTimes(2);
       expect(fixtures.signUp.submitProtectCheck).toHaveBeenCalledWith({ proofToken: 'proof-retry' });
+    });
+  });
+
+  describe('when the challenge expires', () => {
+    const expiredFixture = () =>
+      createFixtures(f => {
+        f.startSignUpWithProtectCheck({ expiresAt: Date.now() - 60_000 });
+      });
+
+    it('shows a reference the user can quote to support', async () => {
+      const { wrapper, fixtures } = await expiredFixture();
+      (fixtures.signUp as any).reload = vi.fn().mockResolvedValue(fixtures.signUp);
+
+      const { findByText } = render(<SignUpProtectCheck />, { wrapper });
+
+      expect(await findByText('sua_2HseAXFGN12eqlwARPMxyyUa9o9 · protect_check_timed_out')).toBeInTheDocument();
+      expect(await findByText('Reference')).toBeInTheDocument();
+    });
+
+    it('labels the reference and the button with its own localization keys', async () => {
+      const { wrapper: Wrapper, fixtures } = await expiredFixture();
+      (fixtures.signUp as any).reload = vi.fn().mockResolvedValue(fixtures.signUp);
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <Wrapper>
+          <OptionsProvider
+            value={{
+              localization: {
+                actionBlocked: { traceIdLabel: 'Trace ID' },
+                signUp: { protectCheck: { referenceLabel: 'Support code', restartButton: 'Begin again' } },
+              },
+            }}
+          >
+            {children}
+          </OptionsProvider>
+        </Wrapper>
+      );
+
+      const { findByRole, getByText, queryByText } = render(<SignUpProtectCheck />, { wrapper });
+
+      expect(await findByRole('button', { name: 'Begin again' })).toBeInTheDocument();
+      expect(getByText('Support code')).toBeInTheDocument();
+      expect(queryByText('Trace ID')).not.toBeInTheDocument();
+    });
+
+    it('starts the attempt over on retry, because reloading returns the same expired challenge', async () => {
+      const { wrapper, fixtures } = await expiredFixture();
+      const reloadMock = vi.fn().mockResolvedValue(fixtures.signUp);
+      (fixtures.signUp as any).reload = reloadMock;
+
+      const { findByRole } = render(<SignUpProtectCheck />, { wrapper });
+
+      fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+      await waitFor(() =>
+        expect(fixtures.router.navigate).toHaveBeenCalledWith('..', { searchParams: expect.any(URLSearchParams) }),
+      );
+      expect(reloadMock).toHaveBeenCalledTimes(1);
+      expect(mockExecute).not.toHaveBeenCalled();
+    });
+
+    it('starts over on the first retry when the check expired while its script was still running', async () => {
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.startSignUpWithProtectCheck({ expiresAt: Date.now() + 60_000 });
+      });
+      const reloadMock = vi.fn().mockResolvedValue(fixtures.signUp);
+      (fixtures.signUp as any).reload = reloadMock;
+      mockExecute.mockImplementationOnce(() => {
+        (fixtures.signUp as any).protectCheck.expiresAt = Date.now() - 1;
+        return Promise.reject(
+          new ClerkRuntimeError('Protect check script execution failed', {
+            code: 'protect_check_execution_failed',
+          }),
+        );
+      });
+
+      const { findByRole } = render(<SignUpProtectCheck />, { wrapper });
+
+      fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+      await waitFor(() =>
+        expect(fixtures.router.navigate).toHaveBeenCalledWith('..', { searchParams: expect.any(URLSearchParams) }),
+      );
+      expect(mockExecute).toHaveBeenCalledTimes(1);
+      expect(reloadMock).not.toHaveBeenCalled();
+    });
+
+    describe('mounted in the routes', () => {
+      const initialUrl = window.location.href;
+
+      afterEach(() => {
+        window.history.replaceState({}, '', initialUrl);
+      });
+
+      const retryAt = async (path: string, basePath: string, routes: React.ReactNode) => {
+        const { wrapper, fixtures, props } = await expiredFixture();
+        props.setProps({ routing: 'path', path: basePath } as any);
+        (fixtures.signUp as any).reload = vi.fn().mockResolvedValue(fixtures.signUp);
+        vi.mocked(fixtures.clerk.navigate).mockImplementation((to: string) => {
+          window.history.pushState({}, '', new URL(to, window.location.href).href);
+          return Promise.resolve();
+        });
+        window.history.replaceState({}, '', path);
+
+        const { findByRole, queryByText } = render(<PathRouter basePath={basePath}>{routes}</PathRouter>, { wrapper });
+        fireEvent.click(await findByRole('button', { name: /start over/i }));
+        return { queryByText };
+      };
+
+      it.each(['/sign-up/protect-check', '/sign-up/continue/protect-check'])(
+        'returns to the sign-up start from %s',
+        async path => {
+          const { queryByText } = await retryAt(path, '/sign-up', <SignUp />);
+
+          await waitFor(() => expect(window.location.pathname).toBe('/sign-up'));
+          await waitFor(() => expect(queryByText(/verifying your request/i)).not.toBeInTheDocument());
+        },
+      );
+
+      describe('with a ticket in the URL', () => {
+        const setupTicket = async (expiresAt = Date.now() - 60_000) => {
+          const { wrapper, fixtures, props } = await createFixtures(f => {
+            f.withEmailAddress();
+            f.withRestrictedMode();
+            f.startSignUpWithProtectCheck({ expiresAt });
+          });
+          (fixtures.signUp as any).reload = vi.fn().mockResolvedValue(fixtures.signUp);
+          fixtures.signUp.create.mockResolvedValueOnce(fixtures.signUp);
+          vi.mocked(fixtures.clerk.navigate).mockImplementation((to: string) => {
+            window.history.pushState({}, '', new URL(to, window.location.href).href);
+            return Promise.resolve();
+          });
+          return { wrapper, fixtures, props };
+        };
+
+        const renderPath = (wrapper: React.ComponentType<any>) =>
+          render(
+            <PathRouter
+              basePath='/sign-up'
+              preservedParams={PRESERVED_QUERYSTRING_PARAMS}
+            >
+              <SignUp />
+            </PathRouter>,
+            { wrapper },
+          );
+
+        const ticketCreate = expect.objectContaining({ strategy: 'ticket', ticket: 'tkt_abc' });
+
+        it.each(['__clerk_ticket', '__clerk_invitation_token'])(
+          'submits %s again after starting over with path routing',
+          async param => {
+            const { wrapper, fixtures, props } = await setupTicket();
+            props.setProps({ routing: 'path', path: '/sign-up' } as any);
+            fixtures.signUp.create.mockReturnValueOnce(new Promise(() => {}) as Promise<SignUpResource>);
+            window.history.replaceState({}, '', `/sign-up?${param}=tkt_abc`);
+
+            const { findByRole } = renderPath(wrapper);
+            fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+            await waitFor(() => expect(fixtures.signUp.create.mock.calls).toEqual([[ticketCreate], [ticketCreate]]));
+            expect(window.location.pathname).toBe('/sign-up');
+            expect(new URL(window.location.href).searchParams.get(param)).toBe('tkt_abc');
+          },
+        );
+
+        it('submits the ticket again after starting over from the continue step', async () => {
+          const { wrapper, fixtures, props } = await setupTicket();
+          props.setProps({ routing: 'path', path: '/sign-up' } as any);
+          fixtures.signUp.create.mockReset();
+          fixtures.signUp.create.mockReturnValue(new Promise(() => {}) as Promise<SignUpResource>);
+          window.history.replaceState({}, '', '/sign-up/continue/protect-check?__clerk_ticket=tkt_abc');
+
+          const { findByRole } = renderPath(wrapper);
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+          await waitFor(() => expect(fixtures.signUp.create.mock.calls).toEqual([[ticketCreate]]));
+          expect(window.location.pathname).toBe('/sign-up');
+        });
+
+        it('submits the ticket again after starting over with hash routing', async () => {
+          const { wrapper, fixtures } = await setupTicket();
+          fixtures.signUp.create.mockReturnValueOnce(new Promise(() => {}) as Promise<SignUpResource>);
+          window.history.replaceState({}, '', '/?__clerk_ticket=tkt_abc');
+
+          const { findByRole } = render(
+            <HashRouter preservedParams={PRESERVED_QUERYSTRING_PARAMS}>
+              <SignUp />
+            </HashRouter>,
+            { wrapper },
+          );
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+          await waitFor(() => expect(fixtures.signUp.create.mock.calls).toEqual([[ticketCreate], [ticketCreate]]));
+        });
+
+        it('shows a rejected ticket error when the previous attempt was missing enterprise SSO', async () => {
+          const { wrapper, fixtures, props } = await setupTicket();
+          props.setProps({ routing: 'path', path: '/sign-up' } as any);
+          (fixtures.signUp as any).missingFields = ['enterprise_sso'];
+          fixtures.signUp.create.mockRejectedValueOnce(
+            new ClerkAPIResponseError('Error', {
+              data: [{ code: 'ticket_expired', message: 'expired', long_message: 'This invitation has expired.' }],
+              status: 400,
+            }),
+          );
+          window.history.replaceState({}, '', '/sign-up?__clerk_ticket=tkt_abc');
+
+          const { findByRole, findByText } = renderPath(wrapper);
+          fireEvent.click(await findByRole('button', { name: /start over/i }));
+
+          expect(await findByText('This invitation has expired.')).toBeInTheDocument();
+        });
+
+        it('retries an unexpired challenge in place without submitting the ticket again', async () => {
+          const { wrapper, fixtures, props } = await setupTicket(Date.now() + 60_000);
+          props.setProps({ routing: 'path', path: '/sign-up' } as any);
+          mockExecute
+            .mockRejectedValueOnce(
+              new ClerkRuntimeError('Protect check script failed to load', {
+                code: 'protect_check_script_load_failed',
+              }),
+            )
+            .mockReturnValue(new Promise(() => {}));
+          window.history.replaceState({}, '', '/sign-up?__clerk_ticket=tkt_abc');
+
+          const { findByRole } = renderPath(wrapper);
+          fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+          await waitFor(() => expect(mockExecute).toHaveBeenCalledTimes(2));
+          expect(window.location.pathname).toBe('/sign-up/protect-check');
+          expect(fixtures.signUp.create).toHaveBeenCalledTimes(1);
+        });
+      });
+    });
+
+    it('retries any other failure in place and shows its code', async () => {
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.startSignUpWithProtectCheck();
+      });
+      mockExecute
+        .mockRejectedValueOnce(
+          new ClerkRuntimeError('Protect check script failed to load', { code: 'protect_check_script_load_failed' }),
+        )
+        .mockReturnValue(new Promise(() => {}));
+
+      const { findByRole, findByText } = render(<SignUpProtectCheck />, { wrapper });
+
+      expect(
+        await findByText('sua_2HseAXFGN12eqlwARPMxyyUa9o9 · protect_check_script_load_failed'),
+      ).toBeInTheDocument();
+      fireEvent.click(await findByRole('button', { name: /try again/i }));
+
+      await waitFor(() => expect(mockExecute).toHaveBeenCalledTimes(2));
+      expect(fixtures.router.navigate).not.toHaveBeenCalled();
     });
   });
 });

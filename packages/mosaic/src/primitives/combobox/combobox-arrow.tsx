@@ -3,13 +3,14 @@
 import { FloatingArrow, useMergeRefs } from '@floating-ui/react';
 import React from 'react';
 
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
-import { useComboboxContext } from './combobox-context';
+import { ComboboxContext } from './combobox-context';
 
 export type ComboboxArrowProps = Omit<React.ComponentPropsWithoutRef<typeof FloatingArrow>, 'context'>;
 
 export const ComboboxArrow = React.forwardRef<SVGSVGElement, ComboboxArrowProps>(function ComboboxArrow(props, ref) {
-  const { floatingContext, arrowRef, placement } = useComboboxContext();
+  const { floatingContext, arrowRef, placement } = useRequiredContext(ComboboxContext, 'Combobox.Root');
   const mergedRef = useMergeRefs([arrowRef, ref]);
   const side = parsePlacement(placement).side;
 

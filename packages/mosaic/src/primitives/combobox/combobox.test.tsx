@@ -196,9 +196,7 @@ describe('Combobox', () => {
 
   it('requires an item around the selection indicator', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await expect(render(<Combobox.ItemIndicator />)).rejects.toThrow(
-      'Combobox.ItemIndicator must be used within Combobox.Item',
-    );
+    await expect(render(<Combobox.ItemIndicator />)).rejects.toThrow('Must be rendered inside <Combobox.Item>.');
   });
 
   it('measures a custom popup anchor while keeping keyboard focus on the input', async () => {
@@ -479,6 +477,32 @@ describe('Combobox', () => {
   });
 
   describe('selection-only input', () => {
+    it('keeps focus on the input as the active option changes and the popup closes', async () => {
+      await render(<SelectionOnly />);
+      const input = query.combobox('Fruit');
+      await press.Tab();
+      expect(input).toHaveFocus();
+
+      await press.ArrowDown();
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input).toHaveAttribute('aria-controls', query.listbox().id);
+      expect(input).toHaveAttribute('aria-activedescendant', query.option('Apple').id);
+      expect(input).toHaveFocus();
+
+      await press.ArrowDown();
+      expect(input).toHaveAttribute('aria-activedescendant', query.option('Banana').id);
+      expect(input).toHaveFocus();
+
+      await press.ArrowUp();
+      expect(input).toHaveAttribute('aria-activedescendant', query.option('Apple').id);
+      expect(input).toHaveFocus();
+
+      await press.Escape();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveFocus();
+    });
+
     it('keeps the selected option when hover and keyboard highlight move', async () => {
       await render(<SelectionOnly />);
       const trigger = query.button('Show fruits');
@@ -808,7 +832,10 @@ describe('Combobox.Empty', () => {
     expect(status).toBeEmptyDOMElement();
     expect(query.option.all()).toHaveLength(1);
 
-    await type('zzz', input);
+    expect(input).toHaveAttribute('aria-activedescendant', query.option('Banana').id);
+    await type('zzz');
+    expect(input).toHaveFocus();
+    expect(input).not.toHaveAttribute('aria-activedescendant');
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(query.status()).toBe(status);
     expect(status).toHaveTextContent('No fruit found');
@@ -850,6 +877,7 @@ describe('Combobox.Empty', () => {
 
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(query.status()).toBe(status);
+    expect(status).toHaveAttribute('aria-live', 'polite');
     expect(status).toHaveTextContent('No fruit found');
     await expectAccessible(container);
   });

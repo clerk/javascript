@@ -52,7 +52,7 @@ export function createClerkClient(options: ClerkOptions): ClerkClient {
 /**
  * General Types
  */
-export type { OrganizationMembershipRole } from './api/resources';
+export type { EnterpriseConnectionTestRunStatus, OrganizationMembershipRole } from './api/resources';
 export type { VerifyTokenOptions } from './tokens/verify';
 /**
  * JSON types
@@ -75,6 +75,11 @@ export type {
   EnterpriseConnectionOauthConfigJSON,
   EnterpriseConnectionSamlConnectionJSON,
   EnterpriseConnectionSamlConnectionLoginHintJSON,
+  EnterpriseConnectionTestRunJSON,
+  EnterpriseConnectionTestRunLogJSON,
+  EnterpriseConnectionTestRunOauthPayloadJSON,
+  EnterpriseConnectionTestRunParsedUserInfoJSON,
+  EnterpriseConnectionTestRunSamlPayloadJSON,
   ExternalAccountJSON,
   IdentificationLinkJSON,
   InstanceJSON,
@@ -143,6 +148,11 @@ export type {
   EnterpriseConnectionOauthConfig,
   EnterpriseConnectionSamlConnection,
   EnterpriseConnectionSamlConnectionLoginHint,
+  EnterpriseConnectionTestRun,
+  EnterpriseConnectionTestRunLog,
+  EnterpriseConnectionTestRunOauthPayload,
+  EnterpriseConnectionTestRunParsedUserInfo,
+  EnterpriseConnectionTestRunSamlPayload,
   ExternalAccount,
   Feature,
   Instance,

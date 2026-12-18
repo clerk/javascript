@@ -1,17 +1,33 @@
+import { globSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { sep } from 'node:path';
 
 import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect';
 import { describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-import config from '../../oxlint.config.mjs';
-
-import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts';
 import rootConfig from '../../../../oxlint.config.mjs';
+import config from '../../oxlint.config.mjs';
+import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts';
 
 const testFiles = ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'];
 
 describe('Mosaic rule configuration', () => {
+  test('keeps new message catalogs inside features', () => {
+    const catalogs = globSync('**/*.messages.ts', {
+      cwd: new URL('../../src/', import.meta.url),
+    })
+      .map(path => path.split(sep).join('/'))
+      .filter(path => !path.startsWith('features/'));
+    expect(catalogs.sort()).toEqual([
+      'components/chart/chart.messages.ts',
+      'components/form/form.messages.ts',
+      'components/profile/profile.messages.ts',
+      'localization/errors.messages.ts',
+      'localization/roles.messages.ts',
+    ]);
+  });
+
   test('registers the custom and third-party plugins', () => {
     expect(config.plugins).toEqual(expect.arrayContaining(['typescript', 'vitest']));
     expect(config.jsPlugins).toEqual(
@@ -26,6 +42,46 @@ describe('Mosaic rule configuration', () => {
   });
 
   test.each([
+    { rule: 'mosaic/default-context-ownership', files: ['src/**/*.{ts,tsx}'], excludeFiles: [] },
+    {
+      rule: 'mosaic/stable-context-values',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
+      rule: 'mosaic/no-dom-direction',
+      files: ['src/primitives/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+    },
+    {
+      rule: 'mosaic/no-classname-clobber',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [],
+    },
+    {
+      rule: 'mosaic/no-unlocalized-jsx',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'src/**/__tests__/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.test-d.{ts,tsx}',
+        'src/**/*.stories.{ts,tsx}',
+        'src/**/*.messages.ts',
+        'src/**/*.doc.ts',
+        'src/**/*.styles.ts',
+        'src/**/*.stylex.ts',
+      ],
+    },
+    {
+      rule: 'mosaic/stylex-create-file',
+      files: ['src/**/*'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
+      rule: 'mosaic/shared-focus-ring',
+      files: ['src/**/*.styles.ts'],
+      excludeFiles: ['src/styles/focus-outline.styles.ts'],
+    },
     {
       rule: 'mosaic/no-model-react-state',
       files: ['src/**/*.model.{ts,tsx}'],
@@ -43,6 +99,11 @@ describe('Mosaic rule configuration', () => {
     },
     {
       rule: 'mosaic/no-raw-invoke',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
+      rule: 'mosaic/xstyle-last',
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
     },
@@ -65,6 +126,17 @@ describe('Mosaic rule configuration', () => {
     expect(override.files).toEqual(['src/**/*']);
     expect(override.excludeFiles).toEqual([...testFiles, 'src/**/*.test-d.ts']);
     expect(ruleOptions(override, 'boundaries/dependencies')[0]).toBe('error');
+  });
+
+  test('enables physical CSS checks throughout Mosaic production source', () => {
+    const rule = 'mosaic/no-physical-properties';
+    const matching = overrides.filter(override => rule in override.rules);
+    expect(matching).toHaveLength(1);
+    expect(matching[0].files).toEqual(['src/**/*.{ts,tsx}']);
+    expect(matching[0].excludeFiles).toEqual([...testFiles, 'src/**/*.test-d.{ts,tsx}']);
+    expect(matching[0].rules[rule]).toBe('error');
+    expect(rules[rule]).toBeUndefined();
+    expect(rules['custom-rules/no-physical-css-properties']).toBeUndefined();
   });
 
   test('keeps type-aware checks and StyleX checks enabled in production source files', () => {

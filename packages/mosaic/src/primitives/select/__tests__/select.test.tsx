@@ -201,12 +201,20 @@ describe('Select', () => {
     });
 
     it('closes on Escape', async () => {
-      await renderSelect({ defaultOpen: true });
+      await renderSelect({ defaultValue: 'banana' });
+      const trigger = query.combobox();
+      await press.Tab();
+      await press.ArrowDown();
+      expect(trigger).toHaveAttribute('aria-controls', query.listbox().id);
+      const selected = query.option('Banana');
+      await waitFor(() => expect(selected).toHaveFocus());
+      expect(selected.closest('[inert], [aria-hidden="true"]')).toBeNull();
 
       await press.Escape();
 
-      const trigger = query.combobox();
       expect(trigger).toHaveAttribute('data-closed', '');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).toHaveFocus();
     });
 
     it('calls onOpenChange when toggled', async () => {
@@ -409,6 +417,68 @@ describe('Select', () => {
       await click(query.text('Banana'));
 
       expect(onValueChange).not.toHaveBeenCalledWith('banana');
+    });
+
+    async function renderWithDisabled(onValueChange: (value: string) => void) {
+      return render(
+        <Select.Root
+          onValueChange={onValueChange}
+          alignItemWithTrigger={false}
+        >
+          <Select.Trigger>
+            <Select.Value placeholder='Pick...' />
+          </Select.Trigger>
+          <Select.Positioner>
+            <Select.Popup>
+              <Select.Item
+                value='apple'
+                label='Apple'
+              >
+                Apple
+              </Select.Item>
+              <Select.Item
+                value='banana'
+                label='Banana'
+                disabled
+              >
+                Banana
+              </Select.Item>
+              <Select.Item
+                value='blueberry'
+                label='Blueberry'
+              >
+                Blueberry
+              </Select.Item>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Root>,
+      );
+    }
+
+    it('reaches a disabled option with the arrow keys, and ignores Enter on it', async () => {
+      const onValueChange = vi.fn();
+      await renderWithDisabled(onValueChange);
+
+      await focus(query.combobox());
+      await press.ArrowDown();
+      await waitFor(() => expect(document.activeElement).toBe(query.option('Apple')));
+      await press.ArrowDown();
+      expect(document.activeElement).toBe(query.option('Banana'));
+
+      await press.Enter();
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(query.listbox()).toBeInTheDocument();
+    });
+
+    it('skips a disabled option when typing', async () => {
+      await renderWithDisabled(vi.fn());
+
+      await focus(query.combobox());
+      await press.ArrowDown();
+      await waitFor(() => expect(document.activeElement).toBe(query.option('Apple')));
+      await press('b');
+
+      expect(document.activeElement).toBe(query.option('Blueberry'));
     });
   });
 
@@ -767,6 +837,7 @@ describe('Select', () => {
         onValueChange?: (value: string[]) => void;
         renderValue?: (value: string[]) => React.ReactNode;
         disabledValue?: string;
+        maxSelected?: number;
       },
     ) {
       const { renderValue, disabledValue, ...rootProps } = props;
@@ -924,6 +995,61 @@ describe('Select', () => {
       const options = query.option.all();
       await waitFor(() => expect(document.activeElement).toBe(options[0]));
     });
+    describe('maxSelected', () => {
+      it('disables unselected options once reached, and frees them when a value is removed', async () => {
+        const onValueChange = vi.fn();
+        await renderMultiple({ maxSelected: 2, onValueChange });
+
+        await click(query.combobox());
+        await click(query.option('Apple'));
+        await click(query.option('Banana'));
+
+        const cherry = query.option('Cherry');
+        expect(cherry).toHaveAttribute('aria-disabled', 'true');
+        expect(cherry).toHaveAttribute('data-disabled', '');
+        expect(query.option('Apple')).not.toHaveAttribute('aria-disabled');
+
+        await click(cherry);
+        expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana']);
+
+        await click(query.option('Apple'));
+        expect(onValueChange).toHaveBeenLastCalledWith(['banana']);
+        expect(query.option('Cherry')).not.toHaveAttribute('aria-disabled');
+      });
+
+      it('reaches the disabled options with the arrow keys, and ignores Enter on them', async () => {
+        const onValueChange = vi.fn();
+        await renderMultiple({ maxSelected: 2, defaultValue: ['apple', 'banana'], onValueChange });
+
+        await focus(query.combobox());
+        await press.ArrowDown();
+        await waitFor(() => expect(document.activeElement).toBe(query.option('Banana')));
+        await press.ArrowDown();
+        expect(document.activeElement).toBe(query.option('Cherry'));
+
+        await press.Enter();
+        expect(onValueChange).not.toHaveBeenCalled();
+      });
+
+      it('skips the disabled options when typing', async () => {
+        await renderMultiple({ maxSelected: 2, defaultValue: ['apple', 'banana'] });
+
+        await focus(query.combobox());
+        await press.ArrowDown();
+        await waitFor(() => expect(document.activeElement).toBe(query.option('Banana')));
+        await press('c');
+
+        expect(document.activeElement).toBe(query.option('Banana'));
+      });
+
+      it('keeps a value above the limit and disables the unselected options', async () => {
+        await renderMultiple({ maxSelected: 1, defaultValue: ['apple', 'banana'], defaultOpen: true });
+
+        expect(valueText()).toBe('Apple, Banana');
+        expect(query.option('Cherry')).toHaveAttribute('aria-disabled', 'true');
+        expect(query.option('Apple')).not.toHaveAttribute('aria-disabled');
+      });
+    });
   });
 
   describe('select all', () => {
@@ -933,6 +1059,7 @@ describe('Select', () => {
         defaultValue?: string[];
         onValueChange?: (value: string[]) => void;
         disabledValues?: string[];
+        maxSelected?: number;
         selectAll?: React.ComponentProps<typeof Select.SelectAll>;
       } = {},
     ) {
@@ -1132,7 +1259,7 @@ describe('Select', () => {
 
       await focus(query.combobox());
       await press.ArrowDown();
-      await waitFor(() => expect(document.activeElement).toBe(query.option('Apple')));
+      await waitFor(() => expect(document.activeElement).toBe(selectAllOption()));
       await press('a', { ctrlKey: true });
 
       expect(onValueChange).not.toHaveBeenCalled();
@@ -1214,6 +1341,43 @@ describe('Select', () => {
       await click(selectAllOption());
       expect(screen.getByTestId('value')).toHaveTextContent('apple,banana,cherry');
       expect(query.combobox()).toHaveTextContent('Apple, Banana, Cherry');
+    });
+
+    describe('with maxSelected', () => {
+      it('is disabled when selecting every enabled option would pass the limit', async () => {
+        const onValueChange = vi.fn();
+        await renderSelectAll({ maxSelected: 2, onValueChange });
+
+        await click(query.combobox());
+        expect(selectAllOption()).toHaveAttribute('aria-disabled', 'true');
+        expect(selectAllOption()).toHaveAttribute('data-disabled', '');
+
+        await click(selectAllOption());
+        await press('a', { ctrlKey: true });
+        expect(onValueChange).not.toHaveBeenCalled();
+      });
+
+      it('is enabled when every enabled option fits the limit', async () => {
+        const onValueChange = vi.fn();
+        await renderSelectAll({ maxSelected: 2, disabledValues: ['cherry'], onValueChange });
+
+        await click(query.combobox());
+        expect(selectAllOption()).not.toHaveAttribute('aria-disabled');
+
+        await click(selectAllOption());
+        expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana']);
+      });
+
+      it('still clears every option when the value is above the limit', async () => {
+        const onValueChange = vi.fn();
+        await renderSelectAll({ maxSelected: 2, defaultValue: ['apple', 'banana', 'cherry'], onValueChange });
+
+        await click(query.combobox());
+        expect(selectAllOption()).not.toHaveAttribute('aria-disabled');
+
+        await click(selectAllOption());
+        expect(onValueChange).toHaveBeenLastCalledWith([]);
+      });
     });
 
     it('has no axe violations in the mixed state', async () => {
@@ -1360,9 +1524,7 @@ describe('Select.ItemIndicator', () => {
 
   it('requires an item around it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await expect(render(<Select.ItemIndicator />)).rejects.toThrow(
-      'Select.ItemIndicator must be used within Select.Item',
-    );
+    await expect(render(<Select.ItemIndicator />)).rejects.toThrow('Must be rendered inside <Select.Item>.');
   });
 });
 
@@ -1448,7 +1610,9 @@ describe('Select.Group', () => {
 
   it('throws when the label is used outside <Select.Group>', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await expect(render(<Select.GroupLabel>Fruits</Select.GroupLabel>)).rejects.toThrow(/within <Select.Group>/);
+    await expect(render(<Select.GroupLabel>Fruits</Select.GroupLabel>)).rejects.toThrow(
+      'Must be rendered inside <Select.Group>.',
+    );
   });
 });
 

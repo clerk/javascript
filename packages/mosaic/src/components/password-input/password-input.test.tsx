@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { click, press, query, render } from '../../__tests__/testing';
 import { Field } from '../field';
+import { InputContext } from '../input';
 import { PasswordInput } from './password-input';
 
 async function renderPasswordInput() {
@@ -18,6 +19,32 @@ async function renderPasswordInput() {
 }
 
 describe('Mosaic PasswordInput', () => {
+  it('uses the nearest defaults and lets an explicit size win', async () => {
+    const labels = { showPasswordLabel: 'Show', hidePasswordLabel: 'Hide' };
+    await render(
+      <InputContext.Provider value={{ size: 'lg' }}>
+        <PasswordInput
+          aria-label='Inherited'
+          {...labels}
+        />
+        <PasswordInput
+          aria-label='Explicit'
+          size='sm'
+          {...labels}
+        />
+        <InputContext.Provider value={{}}>
+          <PasswordInput
+            aria-label='Reset'
+            {...labels}
+          />
+        </InputContext.Provider>
+      </InputContext.Provider>,
+    );
+    expect(query.labeled('Inherited')).toHaveAttribute('data-size', 'lg');
+    expect(query.labeled('Explicit')).toHaveAttribute('data-size', 'sm');
+    expect(query.labeled('Reset')).toHaveAttribute('data-size', 'md');
+  });
+
   it('hides the password until the toggle shows it, then hides it again', async () => {
     await renderPasswordInput();
     const input = query.labeled('Password');

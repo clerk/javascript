@@ -8,6 +8,7 @@ interface NativeProps extends ViewProps {
   mode?: string;
   isDismissible?: boolean;
   preferredEmailStrategy?: string;
+  unsafeMetadata?: Record<string, unknown>;
   logoMaxHeight?: number;
   enableRestoreCredentials?: boolean;
   hostBackButton?: boolean;

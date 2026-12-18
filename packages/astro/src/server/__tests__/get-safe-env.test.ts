@@ -201,6 +201,17 @@ describe('getSafeEnv', () => {
     delete process.env.CLERK_SECRET_KEY;
   });
 
+  it('falls back to process.env when runtime.env lacks the variable', () => {
+    process.env.CLERK_SECRET_KEY = 'sk_from_process';
+
+    const locals = createLocals({ runtime: { env: {} as InternalEnv } });
+    const env = getSafeEnv(locals);
+
+    expect(env.sk).toBe('sk_from_process');
+
+    delete process.env.CLERK_SECRET_KEY;
+  });
+
   it('returns undefined when no env source has the value', () => {
     delete process.env.PUBLIC_CLERK_PUBLISHABLE_KEY;
     delete process.env.CLERK_SECRET_KEY;

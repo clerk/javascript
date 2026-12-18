@@ -17,7 +17,7 @@ import React from 'react';
 
 import { X } from '../../icons/glyphs/x';
 import {
-  CompositeItemsProvider,
+  CompositeItemsContext,
   useAnimationsFinished,
   useComposite,
   useCompositeItem,
@@ -32,8 +32,8 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { tabularNumbersStyle } from '../../styles/typography.styles';
 import { useHeldMessage } from '../../utils/feedback';
-import type { ButtonProps } from '../button';
-import { Button } from '../button';
+import type { SubmitButtonProps } from '../button';
+import { SubmitButton } from '../button';
 import { Icon } from '../icon';
 import { VisuallyHidden } from '../visually-hidden';
 import { styles } from './action-bar.styles';
@@ -90,6 +90,15 @@ const Root = React.forwardRef<HTMLDivElement, ActionBarRootProps>(function Actio
     getItems: items.getItems,
     orientation: 'horizontal',
     homeEnd: false,
+    getNextItem: (event, target, defaultNext) => {
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      const reachable = items.getItems().filter(item => item === target || !item.matches(':disabled'));
+      const index = reachable.indexOf(target);
+      if (step === 0 || index === -1) {
+        return defaultNext();
+      }
+      return reachable.at((index + step) % reachable.length) ?? null;
+    },
   });
   const countId = React.useId();
   const context = React.useMemo(() => ({ countId }), [countId]);
@@ -118,6 +127,7 @@ const Root = React.forwardRef<HTMLDivElement, ActionBarRootProps>(function Actio
   } = useFloating({
     open,
     placement: 'bottom',
+    strategy: 'fixed',
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(({ rects }) => -rects.floating.height / 4),
@@ -228,7 +238,7 @@ const Root = React.forwardRef<HTMLDivElement, ActionBarRootProps>(function Actio
                   onKeyDown={guardPortalledKeys}
                   {...stylex.props(styles.items)}
                 >
-                  <CompositeItemsProvider value={items}>{heldChildren}</CompositeItemsProvider>
+                  <CompositeItemsContext.Provider value={items}>{heldChildren}</CompositeItemsContext.Provider>
                 </div>
               </Bar>
             </div>
@@ -267,7 +277,7 @@ function Bar({ render, barRefs, onCompositeKeyDown, open, transitionStatus, onFo
   });
 }
 
-export type ActionBarActionProps = ButtonProps;
+export type ActionBarActionProps = SubmitButtonProps;
 
 const Action = React.forwardRef<HTMLButtonElement, ActionBarActionProps>(function ActionBarAction(
   { color, xstyle, ...rest },
@@ -276,13 +286,14 @@ const Action = React.forwardRef<HTMLButtonElement, ActionBarActionProps>(functio
   const compositeItem = useCompositeItem();
   const mergedRef = useMergeRefs([compositeItem, ref]);
   return (
-    <Button
+    <SubmitButton
+      type='button'
       variant='ghost'
       size='md'
       {...rest}
       color={color}
       ref={mergedRef}
-      xstyle={[color === 'negative' && styles.destructive, xstyle]}
+      xstyle={[styles.action, color === 'negative' && styles.destructive, xstyle]}
     />
   );
 });
@@ -337,6 +348,8 @@ const Dismiss = React.forwardRef<HTMLButtonElement, ActionBarDismissProps>(funct
     <Action
       ref={ref}
       shape='square'
+      color='neutral'
+      // eslint-disable-next-line mosaic/no-unlocalized-jsx -- Standalone English fallback; features supply localized copy through props.
       aria-label={ariaLabel ?? 'Clear selection'}
       {...mergeStyleProps(themeProps('action-bar-dismiss'), rest)}
     >

@@ -4,10 +4,14 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { click, query, render, sleep, waitFor } from '../../__tests__/testing';
+import { Avatar } from '../avatar';
+import { AvatarGroup } from '../avatar-group';
 import { Button } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Card } from '../card';
 import { Input } from '../input';
+import { InputGroup } from '../input-group';
+import { Text } from '../text';
 import { Popover } from '.';
 
 afterEach(() => cleanup());
@@ -48,6 +52,9 @@ describe('button defaults', () => {
           <Popover.Popup aria-label='Panel'>
             <Button>Inside popup</Button>
             <Input aria-label='Inside popup' />
+            <InputGroup.Root>
+              <InputGroup.Input aria-label='Popup group' />
+            </InputGroup.Root>
           </Popover.Popup>
         </Popover.Root>
       </Card.Root>,
@@ -55,6 +62,70 @@ describe('button defaults', () => {
 
     expect(query.button('Inside popup')).toHaveAttribute('data-size', 'md');
     expect(query.textbox('Inside popup')).toHaveAttribute('data-size', 'md');
+    expect(query.textbox('Popup group')).toHaveAttribute('data-size', 'md');
+  });
+
+  it('does not join an input group it is opened from', async () => {
+    await render(
+      <InputGroup.Root
+        size='lg'
+        disabled
+        invalid
+      >
+        <Popover.Root defaultOpen>
+          <Popover.Popup aria-label='Panel'>
+            <Input aria-label='Inside popup' />
+          </Popover.Popup>
+        </Popover.Root>
+      </InputGroup.Root>,
+    );
+
+    const input = query.textbox('Inside popup');
+    expect(input).toBeEnabled();
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('data-size', 'md');
+    expect(input).toHaveAttribute('data-variant', 'default');
+  });
+
+  it('does not take avatar group or card footer defaults from where it is opened', async () => {
+    await render(
+      <>
+        <Avatar.Root data-testid='reference-avatar'>
+          <Avatar.Fallback>AB</Avatar.Fallback>
+        </Avatar.Root>
+        <Text data-testid='reference-text'>Reference</Text>
+        <AvatarGroup.Root
+          shape='square'
+          size='lg'
+        >
+          <Popover.Root defaultOpen>
+            <Popover.Popup aria-label='Panel'>
+              <Avatar.Root data-testid='popup-avatar'>
+                <Avatar.Fallback>AB</Avatar.Fallback>
+              </Avatar.Root>
+            </Popover.Popup>
+          </Popover.Root>
+        </AvatarGroup.Root>
+        <Card.Root>
+          <Card.Footer>
+            <Popover.Root defaultOpen>
+              <Popover.Popup aria-label='Footer panel'>
+                <Text data-testid='popup-text'>Inside popup</Text>
+              </Popover.Popup>
+            </Popover.Root>
+          </Card.Footer>
+        </Card.Root>
+      </>,
+    );
+
+    const referenceAvatar = screen.getByTestId('reference-avatar');
+    const popupAvatar = screen.getByTestId('popup-avatar');
+    expect(popupAvatar).not.toHaveAttribute('data-shape', 'square');
+    expect(popupAvatar).not.toHaveAttribute('data-size', 'lg');
+    expect(popupAvatar.className).toBe(referenceAvatar.className);
+    const popupText = screen.getByTestId('popup-text');
+    expect(popupText).not.toHaveAttribute('data-size', 'xs');
+    expect(popupText.className).toBe(screen.getByTestId('reference-text').className);
   });
 });
 

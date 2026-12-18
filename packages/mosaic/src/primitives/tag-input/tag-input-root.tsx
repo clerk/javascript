@@ -2,7 +2,7 @@
 
 import React, { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { readingDirectionKeys, useDirection } from '../direction-provider';
+import { DirectionContext, readingDirectionKeys } from '../direction-provider';
 import { useComposite } from '../hooks/use-composite';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
@@ -82,7 +82,7 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
   }, []);
 
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const direction = useDirection();
+  const direction = React.useContext(DirectionContext);
   const { previousKey, nextKey } = readingDirectionKeys(direction);
   const presentTags = () => value.flatMap(tagValue => tagRefs.current.get(tagValue) ?? []);
 

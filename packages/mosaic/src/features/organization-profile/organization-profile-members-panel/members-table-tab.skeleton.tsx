@@ -107,10 +107,7 @@ export function MembersTableTabSkeleton({
                     shape='pill'
                   >
                     <Entity.Media>
-                      <Avatar.Root
-                        size='fit'
-                        aria-hidden
-                      >
+                      <Avatar.Root aria-hidden>
                         <Avatar.Fallback />
                       </Avatar.Root>
                     </Entity.Media>

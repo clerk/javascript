@@ -4,7 +4,8 @@ import { useListItem } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useSelectHighlightContext, useSelectItemsContext } from './select-context';
+import { useRequiredContext } from '../utils/context';
+import { SelectHighlightContext, SelectItemsContext } from './select-context';
 import { SelectItemContext } from './select-item-context';
 
 export interface SelectItemProps extends Omit<ComponentProps<'button'>, 'value'> {
@@ -14,8 +15,12 @@ export interface SelectItemProps extends Omit<ComponentProps<'button'>, 'value'>
 }
 
 export const SelectItem = React.forwardRef<HTMLButtonElement, SelectItemProps>(function SelectItem(props, ref) {
-  const { activeIndex, selectedValues } = useSelectHighlightContext();
-  const { ref: itemRef, index } = useListItem({ label: props.label ?? String(props.value) });
+  const { activeIndex, selectedValues, maxReached } = useRequiredContext(SelectHighlightContext, 'Select.Root');
+  const isSelected = selectedValues.some(selected => Object.is(selected, props.value));
+  const isLimited = maxReached && !isSelected;
+  const { ref: itemRef, index } = useListItem({
+    label: props.disabled || isLimited ? null : (props.label ?? String(props.value)),
+  });
   return (
     <SelectItemBody
       {...props}
@@ -23,7 +28,8 @@ export const SelectItem = React.forwardRef<HTMLButtonElement, SelectItemProps>(f
       listItemRef={itemRef}
       index={index}
       isActive={activeIndex === index}
-      isSelected={selectedValues.some(selected => Object.is(selected, props.value))}
+      isSelected={isSelected}
+      isLimited={isLimited}
       isAnchor={Object.is(selectedValues.at(-1), props.value)}
     />
   );
@@ -35,14 +41,25 @@ interface SelectItemBodyProps extends SelectItemProps {
   index: number;
   isActive: boolean;
   isSelected: boolean;
+  isLimited: boolean;
   isAnchor: boolean;
 }
 
 const SelectItemBody = React.memo(function SelectItemBody(bodyProps: SelectItemBodyProps) {
-  const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, isAnchor, ...props } = bodyProps;
-  const { render, value, label, disabled, ...otherProps } = props;
+  const {
+    forwardedRef: ref,
+    listItemRef: itemRef,
+    index,
+    isActive,
+    isSelected,
+    isLimited,
+    isAnchor,
+    ...props
+  } = bodyProps;
+  const { render, value, label, disabled: disabledProp, ...otherProps } = props;
+  const disabled = !!disabledProp || isLimited;
   const { setSelectedIndex, getItemProps, handleSelect, registerItem, valueToLabelRef, selectedItemRef } =
-    useSelectItemsContext();
+    useRequiredContext(SelectItemsContext, 'Select.Root');
 
   const displayLabel = label ?? String(value);
 
@@ -54,7 +71,7 @@ const SelectItemBody = React.memo(function SelectItemBody(bodyProps: SelectItemB
     };
   }, [value, displayLabel, valueToLabelRef]);
 
-  useEffect(() => registerItem(value, !!disabled), [value, disabled, registerItem]);
+  useEffect(() => registerItem(value, !!disabledProp), [value, disabledProp, registerItem]);
 
   useEffect(() => {
     if (isAnchor) {
@@ -65,7 +82,7 @@ const SelectItemBody = React.memo(function SelectItemBody(bodyProps: SelectItemB
   const state = {
     selected: isSelected,
     active: isActive,
-    disabled: !!disabled,
+    disabled,
   };
 
   const ownProps = {
