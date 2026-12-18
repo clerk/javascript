@@ -110,6 +110,7 @@ export function taskResetPasswordStatus({ model, isHolding }: TaskResetPasswordH
 export function TaskResetPasswordContent({ flow }: { flow: TaskResetPasswordHold }): ReactElement | null {
   return flow.model.status === 'ready' ? (
     <ReadyTaskResetPasswordSteps
+      key={`${flow.model.userId}:${flow.model.sessionId}`}
       model={flow.model}
       isSigningOut={flow.isSigningOut}
     />
