@@ -18,7 +18,7 @@ const compiler = rspack({
   context: pkgDir,
   entry: { proofPage: entryPath },
   devtool: false,
-  target: ['web', 'es2020'],
+  target: ['web', 'es2019'],
   output: {
     path: outDir,
     filename: outFile,
@@ -36,7 +36,7 @@ const compiler = rspack({
         options: {
           jsc: {
             parser: { syntax: 'typescript' },
-            target: 'es2020',
+            target: 'es2019',
           },
         },
       },

@@ -15,6 +15,7 @@ const STATE_PARAM = `${KEY_PARAM_PREFIX}state`;
 const CODE_PARAM = `${KEY_PARAM_PREFIX}code`;
 const ERROR_PARAM = `${KEY_PARAM_PREFIX}error`;
 const ENROLLMENT_STATE_TTL_MS = 120_000;
+const MAX_RETURN_PATH_BYTES = 2048;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const IPV4_RE = /^\d+(?:\.\d+){3}$/;
 const INVALID_PATH_RE = /\/\/|%(?:2f|5c)|%(?![\da-f]{2})/i;
@@ -211,6 +212,17 @@ const isExactHttpsOrigin = (raw: string): boolean =>
     return u.protocol === 'https:' && u.origin === raw && !u.username && !u.password;
   }, false);
 
+const utf8ByteLength = (value: string): number => {
+  if (typeof TextEncoder === 'function') {
+    return new TextEncoder().encode(value).length;
+  }
+  try {
+    return encodeURIComponent(value).replace(/%[\da-f]{2}/gi, '_').length;
+  } catch {
+    return value.length * 3;
+  }
+};
+
 export async function discoverBrowserDeviceBinding(
   fapiClient: FapiClient,
   signer: BrowserDeviceBindingSigner,
@@ -244,7 +256,8 @@ export async function discoverBrowserDeviceBinding(
       params.returnPath &&
       params.returnPath.startsWith('/') &&
       !INVALID_PATH_RE.test(params.returnPath) &&
-      !params.returnPath.includes('\\')
+      !params.returnPath.includes('\\') &&
+      utf8ByteLength(params.returnPath) <= MAX_RETURN_PATH_BYTES
     ) {
       body.return_path = params.returnPath;
     }

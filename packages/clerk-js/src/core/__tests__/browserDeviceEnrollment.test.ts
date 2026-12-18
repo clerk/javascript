@@ -4012,4 +4012,49 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
     expect(replaceSpy).not.toHaveBeenCalled();
     expect(loc.replaceState).not.toHaveBeenCalled();
   });
+
+  it('omits return_path from discover when its UTF-8 byte length exceeds 2048 bytes', async () => {
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+    });
+
+    const seenBodies: URLSearchParams[] = [];
+    globalThis.fetch = vi.fn((_input: RequestInfo | URL, init: RequestInit = {}) => {
+      seenBodies.push(new URLSearchParams(typeof init.body === 'string' ? init.body : ''));
+      return Promise.resolve(
+        makeJsonResponse({
+          object: 'device_binding_discovery',
+          action: 'sponsor',
+          sponsor_origin: 'https://app.example.com',
+          ticket: 'ticket_ok_12345',
+        }),
+      );
+    }) as unknown as typeof fetch;
+
+    const asciiExact = `/${'a'.repeat(2047)}`;
+    const asciiTooLong = `/${'a'.repeat(2048)}`;
+    const utf8Exact = `/${'é'.repeat(1023)}a`;
+    const utf8TooLong = `/${'é'.repeat(1024)}`;
+
+    expect(asciiExact.length).toBe(2048);
+    expect(asciiTooLong.length).toBe(2049);
+    expect(utf8TooLong.length).toBe(1025);
+
+    await discoverBrowserDeviceBinding(fapiClient, signer, { state: 'state_ascii_ok', returnPath: asciiExact });
+    await discoverBrowserDeviceBinding(fapiClient, signer, { state: 'state_ascii_over', returnPath: asciiTooLong });
+    await discoverBrowserDeviceBinding(fapiClient, signer, { state: 'state_utf8_ok', returnPath: utf8Exact });
+    await discoverBrowserDeviceBinding(fapiClient, signer, { state: 'state_utf8_over', returnPath: utf8TooLong });
+
+    expect(seenBodies).toHaveLength(4);
+    expect(seenBodies[0].get('return_path')).toBe(asciiExact);
+    expect(seenBodies[1].has('return_path')).toBe(false);
+    expect(seenBodies[2].get('return_path')).toBe(utf8Exact);
+    expect(seenBodies[3].has('return_path')).toBe(false);
+  });
 });

@@ -142,6 +142,15 @@ function isMergeableBody(body: unknown): body is Record<string, unknown> | undef
 }
 
 const DEVICE_BINDING_PROOF_PARAM = '__clerk_dpop';
+const DEVICE_BINDING_SECRET_BODY_FIELDS = new Set([
+  'code',
+  'ticket',
+  'state',
+  '__clerk_key_state',
+  'oauth_handoff',
+  'handoff_code',
+  '__clerk_dpop',
+]);
 
 const postBeforeFetchRegistrars = new WeakMap<FapiClient, (callback: FapiFetchCallback) => void>();
 
@@ -211,13 +220,6 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     if (proof) {
       attemptProofs.add(proof);
     }
-    if (requestInit.path?.startsWith('/client/device_binding/') && typeof fetchOpts.body === 'string') {
-      for (const [key, secret] of new URLSearchParams(fetchOpts.body)) {
-        if (secret && key !== 'requesting_origin') {
-          attemptProofs.add(secret).add(encodeURIComponent(secret));
-        }
-      }
-    }
     const response = await fetch(fetchAttempt.url, { ...fetchOpts, headers });
     return { fetchAttempt, response };
   }
@@ -236,6 +238,31 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     requestInit: FapiRequestInit,
     attemptProofs: Set<string>,
   ) {
+    if (requestInit.path?.startsWith('/client/device_binding/') && typeof fetchOpts.body === 'string') {
+      for (const [key, secret] of new URLSearchParams(fetchOpts.body)) {
+        if (secret && DEVICE_BINDING_SECRET_BODY_FIELDS.has(key)) {
+          attemptProofs
+            .add(secret)
+            .add(encodeURIComponent(secret))
+            .add(new URLSearchParams([[key, secret]]).toString().slice(key.length + 1));
+        }
+      }
+      for (const part of fetchOpts.body.split('&')) {
+        const eq = part.indexOf('=');
+        if (eq > 0) {
+          let rawKey: string;
+          try {
+            rawKey = decodeURIComponent(part.slice(0, eq).replace(/\+/g, ' '));
+          } catch {
+            continue;
+          }
+          const rawVal = part.slice(eq + 1);
+          if (rawVal && DEVICE_BINDING_SECRET_BODY_FIELDS.has(rawKey)) {
+            attemptProofs.add(rawVal);
+          }
+        }
+      }
+    }
     if (
       onBeforeFetchCallbacks.length === 0 &&
       postBeforeFetchCallbacks.length === 0 &&
