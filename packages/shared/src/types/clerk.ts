@@ -1010,6 +1010,14 @@ export interface Clerk {
   navigate: CustomNavigation;
 
   /**
+   * Like `navigate`, but always returns a promise to wait on. Only `@clerk/react` defines it, because its `navigate`
+   * returns nothing. Everywhere else `navigate` already returns the promise, so fall back to that.
+   *
+   * @internal
+   */
+  __internal_awaitableNavigate?: (to: string) => Promise<unknown>;
+
+  /**
    * Decorates the provided URL with the auth token for development instances.
    *
    * @param to - The route to create a URL towards.
