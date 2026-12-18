@@ -14,6 +14,12 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import {
+  AUTHENTICATOR_ENABLED,
+  holdNavigation,
+  setUpAuthenticator,
+  setupMfaHeading,
+} from '../../sign-in/__tests__/sign-in.fixtures';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -22,6 +28,7 @@ import {
   emailField,
   enterCode,
   environment,
+  mfaSignUpEnvironment,
   minimumPasswordLength,
   OTHER_EMAIL,
   PASSWORD,
@@ -950,26 +957,120 @@ describe('SignUp', () => {
       expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
     });
 
-    it.each(['setup-mfa', 'reset-password'] as const)(
-      'leaves for the sign-in %s task route, which then lands where the sign-up would have',
-      async key => {
-        const { user, navigate } = await renderSignUp(
-          { signUp: { sessionTasks: [{ key }] } },
-          { fallbackRedirectUrl: '/after-sign-up' },
-        );
+    it('leaves for the sign-in reset-password task route, which then lands where the sign-up would have', async () => {
+      const { user, navigate } = await renderSignUp(
+        { signUp: { sessionTasks: [{ key: 'reset-password' }] } },
+        { fallbackRedirectUrl: '/after-sign-up' },
+      );
 
-        await submitStart(user);
-        await enterCode(user);
+      await submitStart(user);
+      await enterCode(user);
 
-        await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`tasks/${key}`)));
-        const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
-        const [taskPath, taskQuery = ''] = taskUrl.hash.slice(1).split('?');
-        expect(taskPath).toBe(`/tasks/${key}`);
-        expect(new URLSearchParams(taskQuery).get('sign_in_force_redirect_url')).toBe(
-          `${window.location.origin}/after-sign-up`,
-        );
-      },
-    );
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/reset-password')));
+      const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
+      const [taskPath, taskQuery = ''] = taskUrl.hash.slice(1).split('?');
+      expect(taskPath).toBe('/tasks/reset-password');
+      expect(new URLSearchParams(taskQuery).get('sign_in_force_redirect_url')).toBe(
+        `${window.location.origin}/after-sign-up`,
+      );
+    });
+  });
+
+  describe('continuing to the two-step verification task', () => {
+    const renderWithMfaTask = (
+      sessionTasks: Array<{ key: 'setup-mfa' | 'choose-organization' }> = [{ key: 'setup-mfa' }],
+      props: Parameters<typeof renderSignUp>[1] = {},
+    ) => renderSignUp({ environment: mfaSignUpEnvironment(), signUp: { sessionTasks } }, props);
+    const continueToApp = () => screen.getByRole('button', { name: 'Continue' });
+
+    async function signUpToTask(user: Awaited<ReturnType<typeof renderSignUp>>['user']) {
+      await submitStart(user);
+      await enterCode(user);
+      await setupMfaHeading();
+    }
+
+    it('shows the task in the same card after the code, without showing start or navigating', async () => {
+      const { user, navigate } = await renderWithMfaTask();
+      await submitStart(user);
+      await codeSent();
+      const sawStart = watchForHeading('Create your account');
+
+      await enterCode(user);
+
+      expect(await setupMfaHeading()).toBeInTheDocument();
+      expect(sawStart()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('keeps the backup codes up once the session is active, then lands on the after sign-up URL on Continue', async () => {
+      const { user, navigate, clerk } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
+      await signUpToTask(user);
+
+      await setUpAuthenticator(user);
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
+      await user.click(continueToApp());
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the backup codes up, Continue pending, while the browser leaves', async () => {
+      const { user, navigate } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
+      await signUpToTask(user);
+      await setUpAuthenticator(user);
+      holdNavigation(navigate);
+
+      await user.click(continueToApp());
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+      expect(continueToApp()).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('keeps the backup codes up, pending, while signing out from them', async () => {
+      const { user, navigate } = await renderWithMfaTask();
+      await signUpToTask(user);
+      await setUpAuthenticator(user);
+      holdNavigation(navigate);
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      expect(continueToApp()).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('shows the organization task in the same card after Continue when the session has it next', async () => {
+      const { user, navigate } = await renderWithMfaTask([{ key: 'setup-mfa' }, { key: 'choose-organization' }]);
+      await signUpToTask(user);
+      await setUpAuthenticator(user);
+
+      await user.click(continueToApp());
+
+      expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('shows start, usable, once signed out of the task when the sign-out lands on this page', async () => {
+      const { user } = await renderSignUp(
+        { environment: mfaSignUpEnvironment(), signUp: { sessionTasks: [{ key: 'setup-mfa' }] } },
+        {},
+        { afterSignOutUrl: window.location.href },
+      );
+      await signUpToTask(user);
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Continue' })).not.toHaveAttribute('aria-disabled', 'true');
+    });
   });
 
   describe('arriving signed in', () => {

@@ -442,7 +442,13 @@ type SignUpControllerResult =
   | { status: 'hidden' }
   | (Omit<
       SignUpViewProps,
-      'applicationName' | 'applicationLogo' | 'taskChooseOrganization' | 'verifyEmail' | 'verifyPhone' | 'protectCheck'
+      | 'applicationName'
+      | 'applicationLogo'
+      | 'taskChooseOrganization'
+      | 'taskSetupMfa'
+      | 'verifyEmail'
+      | 'verifyPhone'
+      | 'protectCheck'
     > & {
       status: 'ready';
       attempt?: string;

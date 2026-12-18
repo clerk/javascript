@@ -621,7 +621,7 @@ describe('coming back from the provider', () => {
   it('keeps the loading screen up until it leaves for the task route when Google finished the sign-up with a task sign-up does not show', async () => {
     const { fapi, first } = await startWithGoogle({
       client: fapiClient([signedInSession]),
-      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'setup-mfa' }] },
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'reset-password' }] },
     });
     const hold = holdRequests('post', '/v1/client/sessions/:id/touch');
     const sawStart = watchForHeading('Create your account');
@@ -630,27 +630,29 @@ describe('coming back from the provider', () => {
 
     await waitFor(() => expect(hold.requests).toHaveLength(1));
     expect(fapi.client.sign_up).toBeNull();
-    expect(clerk.session?.currentTask?.key).toBe('setup-mfa');
+    expect(clerk.session?.currentTask?.key).toBe('reset-password');
     expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
     hold.release();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
-    expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/sign-in#/tasks/setup-mfa'));
+    expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/sign-in#/tasks/reset-password'));
     expect(sawStart()).toBe(false);
   });
 
   it('leaves for the task route once and shows nothing when Google finished the sign-up with such a task, in single-session mode', async () => {
     const { fapi, first } = await startWithGoogle({
       environment: socialEnvironment({ auth_config: { single_session_mode: true } }),
-      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'setup-mfa' }] },
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'reset-password' }] },
     });
     const hold = holdRequests('post', '/v1/client/sessions/:id/touch');
     const sawStart = watchForHeading('Create your account');
 
     const { container, navigate } = await returnFromGoogle(fapi, first, { signInUrl: '/sign-in' });
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/sign-in#/tasks/setup-mfa')));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/sign-in#/tasks/reset-password')),
+    );
     await tick();
     hold.release();
 
@@ -660,7 +662,7 @@ describe('coming back from the provider', () => {
   });
 
   it('asks for what Google did not provide when another session on the client has a task', async () => {
-    const pendingSession = fapiSession({ ...signedInSession, status: 'pending', tasks: [{ key: 'setup-mfa' }] });
+    const pendingSession = fapiSession({ ...signedInSession, status: 'pending', tasks: [{ key: 'reset-password' }] });
     const { fapi, first } = await startWithGoogle({
       environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
       client: fapiClient([pendingSession]),
@@ -844,7 +846,7 @@ describe('coming back with an account that already has a user', () => {
     const { fapi, first } = await startWithGoogle({
       signUp: {
         oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } },
-        sessionTasks: [{ key: 'setup-mfa' }],
+        sessionTasks: [{ key: 'reset-password' }],
       },
     });
 
@@ -853,7 +855,7 @@ describe('coming back with an account that already has a user', () => {
       signInFallbackRedirectUrl: '/home',
     });
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/setup-mfa')));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/reset-password')));
     expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/home'));
   });
 

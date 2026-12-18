@@ -10,6 +10,7 @@ import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser }
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import type { RouterAdapter } from '../../../routing/router-adapter';
+import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import { SignUp, type SignUpProps } from '../sign-up';
 
 export const EMAIL = 'alice@example.com';
@@ -23,6 +24,14 @@ export function environment({ attributes, ...overrides }: FapiEnvironmentOverrid
     attributes: { email_address: { required: true }, password: { required: true }, ...attributes },
     ...overrides,
   });
+}
+
+/** The sign-up instance with a second factor, which Clerk needs before it asks a new user to set one up. */
+export function mfaSignUpEnvironment() {
+  const mfa = mfaEnvironment();
+  mfa.user_settings.attributes.email_address.required = true;
+  mfa.user_settings.attributes.password.required = true;
+  return mfa;
 }
 
 export function web3Environment(
