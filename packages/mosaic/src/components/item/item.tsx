@@ -9,6 +9,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { FieldContext, useRegisterFieldPartId } from '../field/field.context';
 import * as slots from './item.styles';
 
@@ -21,7 +22,7 @@ export type ItemProps = MosaicComponentProps<'div'>;
  *
  * @example
  * <Item.Root render={({ children, ...props }) => <a {...props} href='/org'>{children}</a>}>
- *   <Item.Media><Avatar.Root size='fit'>…</Avatar.Root></Item.Media>
+ *   <Item.Media><Avatar.Root>…</Avatar.Root></Item.Media>
  *   <Item.Content><Item.Label>Clerk</Item.Label></Item.Content>
  * </Item.Root>
  */
@@ -47,7 +48,7 @@ const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(func
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'div',
     render,
     ref,
@@ -55,6 +56,8 @@ const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(func
       ...mergeStyleProps(themeProps('item-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
     },
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 /** Vertical stack (label + description) that grows to fill the row between media and actions. */

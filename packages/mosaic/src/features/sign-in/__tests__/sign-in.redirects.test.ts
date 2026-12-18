@@ -122,3 +122,65 @@ describe('the sign-up and waitlist links', () => {
     expect(redirects.waitlist).toBe(absolute('/early-access'));
   });
 });
+
+describe('where a sign-up a provider started lands and goes on', () => {
+  it.each([
+    { name: 'the root with nothing set', query: '', props: {}, landing: '/' },
+    {
+      name: 'signUpFallbackRedirectUrl',
+      query: '',
+      props: { signUpFallbackRedirectUrl: '/welcome' },
+      landing: '/welcome',
+    },
+    {
+      name: 'signUpForceRedirectUrl over redirect_url',
+      query: 'redirect_url=%2Ffrom-redirect-url',
+      props: { signUpForceRedirectUrl: '/onboarding' },
+      landing: '/onboarding',
+    },
+    {
+      name: 'redirect_url over signUpFallbackRedirectUrl',
+      query: 'redirect_url=%2Ffrom-redirect-url',
+      props: { signUpFallbackRedirectUrl: '/welcome' },
+      landing: '/from-redirect-url',
+    },
+  ])('lands on $name', ({ query, props, landing }) => {
+    const redirects = signInRedirects(clerkWith(), props, VIRTUAL, new URLSearchParams(query), DISPLAY_CONFIG);
+
+    expect(redirects.afterSignUp).toBe(absolute(landing));
+  });
+
+  it("builds the hand-off URLs on the app's sign-up URL, and the two verify URLs on the instance's, as ui does", () => {
+    const redirects = signInRedirects(
+      clerkWith({ signUpUrl: '/sign-up' }),
+      {},
+      VIRTUAL,
+      new URLSearchParams('redirect_url=%2Ffrom-redirect-url'),
+      DISPLAY_CONFIG,
+    );
+    const preserved = `?redirect_url=${encodeURIComponent(absolute('/from-redirect-url'))}`;
+
+    expect(redirects.signUpHandOff).toEqual({
+      continueSignUpUrl: absolute(`/sign-up#/continue${preserved}`),
+      verifyEmailAddressUrl: `${DISPLAY_CONFIG.signUpUrl}#/verify-email-address`,
+      verifyPhoneNumberUrl: `${DISPLAY_CONFIG.signUpUrl}#/verify-phone-number`,
+      signUpProtectCheckUrl: absolute(`/sign-up#/protect-check${preserved}`),
+      enterpriseConnectionsUrl: absolute(`/sign-up#/enterprise-connections${preserved}`),
+    });
+  });
+
+  it('brings the redirect URLs back with a provider return', () => {
+    const redirects = signInRedirects(
+      clerkWith(),
+      { fallbackRedirectUrl: '/home' },
+      VIRTUAL,
+      new URLSearchParams('redirect_url=%2Ffrom-redirect-url'),
+      DISPLAY_CONFIG,
+    );
+
+    expect(Object.fromEntries(redirects.returnParams)).toEqual({
+      redirect_url: absolute('/from-redirect-url'),
+      sign_in_fallback_redirect_url: absolute('/home'),
+    });
+  });
+});

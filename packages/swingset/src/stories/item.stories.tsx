@@ -29,10 +29,7 @@ export function Default() {
   return (
     <Item.Root>
       <Item.Media>
-        <Avatar.Root
-          shape='square'
-          size='fit'
-        >
+        <Avatar.Root shape='square'>
           <Avatar.Fallback>T</Avatar.Fallback>
         </Avatar.Root>
       </Item.Media>
@@ -65,10 +62,7 @@ export function Interactive() {
       )}
     >
       <Item.Media>
-        <Avatar.Root
-          shape='square'
-          size='fit'
-        >
+        <Avatar.Root shape='square'>
           <Avatar.Fallback>T</Avatar.Fallback>
         </Avatar.Root>
       </Item.Media>
@@ -86,10 +80,7 @@ export function Group() {
       <Item.Group>
         <Item.Root>
           <Item.Media>
-            <Avatar.Root
-              size='fit'
-              shape='square'
-            >
+            <Avatar.Root shape='square'>
               <Avatar.Image
                 src='https://github.com/clerk.png'
                 alt='Clerk'
@@ -121,10 +112,7 @@ export function Group() {
           )}
         >
           <Item.Media>
-            <Avatar.Root
-              size='fit'
-              shape='square'
-            >
+            <Avatar.Root shape='square'>
               <Avatar.Fallback>D</Avatar.Fallback>
             </Avatar.Root>
           </Item.Media>

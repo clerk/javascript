@@ -337,15 +337,17 @@ export interface CardActionsProps extends MosaicComponentProps<'div'> {
    * @default 'row', 'column' in a `relaxed` card, or 'row-end' in a `lg` card
    */
   layout?: CardActionsLayout;
+  showDivider?: boolean;
 }
 
 const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function CardActions(
-  { layout: layoutProp, render, xstyle, ...rest },
+  { layout: layoutProp, showDivider: showDividerProp, render, xstyle, ...rest },
   ref,
 ) {
   const card = React.useContext(InternalCardContext);
   const density = card?.density ?? 'default';
   const layout = layoutProp ?? card?.actionsLayout ?? 'row';
+  const showDivider = showDividerProp ?? card?.fixedHeight ?? false;
   const fullWidth = layout !== 'row-end';
   const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
   const element = useRender({
@@ -354,11 +356,12 @@ const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function Card
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('card-actions', { layout }),
+        themeProps('card-actions', { layout, divider: showDivider }),
         stylex.props(
           reset.base,
           slots.actions.base,
           slots.actionsLayout[layout],
+          showDivider && slots.actions.divider,
           card?.fixedHeight && slots.actions.pinned,
           xstyle,
         ),

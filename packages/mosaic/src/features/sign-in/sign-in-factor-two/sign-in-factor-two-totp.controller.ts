@@ -27,6 +27,7 @@ export function useSignInFactorTwoTotpController({
 
   return {
     form,
+    isResettingPassword: factorTwo.isResettingPassword,
     isPending: form.isSubmitting || isPending,
     showsNewDeviceNotice,
     globalErrorMessage: form.error ?? globalErrorMessage,

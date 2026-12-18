@@ -16,6 +16,12 @@ Lines: `Chart.useLineChart` lays out one monotone curve per series, and `Chart.L
 - Axes, a grid, reference lines, a cursor or a tooltip for a chart built with a chart-type hook.
 - A decorative placeholder chart: leave out `Chart.Selection`.
 
+## Horizontal zoom
+
+Create `const zoom = Chart.useZoom()` and pass `zoom` to either chart hook. Charts with the same ordered category keys can share it. Drag across at least two categories in either direction. Escape cancels. Draw the preview from `chart.brush`, whose `left` and `width` are relative to the plot. Its `start` and `end` are category keys.
+
+Call `zoom.setRange({ start, end })` with inclusive category keys. Pass `{ replace: true }` as the second argument to skip adding a history entry. `zoom.range` is `{ start, end }` or `null` for the full dataset. Pass `defaultRange` for an initial selection or `range` and `onRangeChange` to control it. Pass the range object from `onRangeChange` back unchanged. This lets the hook recognize a reset followed by a reselect of the same endpoints. A chart missing either endpoint shows all rows. `chart.zoom?.window` is the resolved pair of inclusive row positions, or null when all rows are visible. Always provide a reset control. Use `zoom.range` for reset and `zoom.canGoBack` for a previous level distinct from reset. Call `zoom.back()` or `zoom.reset()` from your own controls. Provide a non-drag way to choose a range. The Y domain stays fixed and marks retain their original `datumIndex`.
+
 ## Usage
 
 ```tsx
@@ -136,7 +142,7 @@ Every part takes `className`, `ref`, `render` and the native props of its defaul
 
 Every part throws outside `Chart.Root`. `Chart.Bars` also throws when the chart did not come from `Chart.useBarChart`, and `Chart.Lines` when it did not come from `Chart.useLineChart`. `Chart.Bar` and `Chart.ProjectionOutline` throw outside `Chart.Bars`, and `Chart.Cursor` and `Chart.Tooltip` throw outside `Chart.Selection`. A `Chart.YLine` inside `Chart.Bars`, such as the zero line, paints over the bars.
 
-The namespace also holds `Chart.useBarChart`, `Chart.useLineChart` and `Chart.CanvasRenderError`.
+The namespace also holds `Chart.useZoom`, `Chart.useBarChart`, `Chart.useLineChart` and `Chart.CanvasRenderError`.
 
 ## Props
 
@@ -185,6 +191,7 @@ Name the active type the chart's hook selects, such as `<Chart.Tooltip<ActiveBar
 | `data`              | `readonly TDatum[]`                          | (required)      | The rows                                                           |
 | `series`            | `readonly BarSeries<TDatum>[]`               | (required)      | Stack order and each series' value                                 |
 | `index`             | `(datum: TDatum, index: number) => string`   | (required)      | A unique, stable category key                                      |
+| `zoom`              | `ChartZoom`                                  | —               | Pass `Chart.useZoom()` to enable horizontal drag selection.        |
 | `categoryGap`       | `number`                                     | `0.28`          | Fraction of each category band left empty                          |
 | `margin`            | `Partial<ChartMargin>`                       | `8, 16, 36, 52` | Space around the plot for the axes (top, right, bottom, left)      |
 | `projection`        | `BarProjection`                              | —               | A projected total, drawn when it rises above its category's stack  |
@@ -198,7 +205,7 @@ Name the active type the chart's hook selects, such as `<Chart.Tooltip<ActiveBar
 | `formatValue`       | `(value: number) => string`                  | `String`        | Formats a value in keyboard announcements                          |
 | `messages`          | `Partial<BarChartMessages>`                  | English         | Screen reader text, including how Up and Down move                 |
 
-A `BarSeries` is `{ key, label?, value }`, and a `BarProjection` is `{ datumIndex, value, label? }`. Announcements name each by its `label`, or by `key` and `messages.projected`. `BarSelection` is `{ category, section }`. A new `isBarActive` function repaints the Canvas. `margin` and the last six options are the [options every chart type takes](#options-every-chart-type-takes). `BarChartMessages` adds `vertical`, `positiveValues`, `negativeValues` and `projected` to `ChartMessages`.
+A `BarSeries` is `{ key, label?, value }`, and a `BarProjection` is `{ datumIndex, value, label? }`. Announcements name each by its `label`, or by `key` and `messages.projected`. `BarSelection` is `{ category, section }`. A new `isBarActive` function repaints the Canvas. `margin`, `zoom` and the selection and interaction options are the [options every chart type takes](#options-every-chart-type-takes). `BarChartMessages` adds `vertical`, `positiveValues`, `negativeValues` and `projected` to `ChartMessages`.
 
 The hook returns a `BarChartInstance<TDatum>`: the [chart object](#the-chart-object) with its value axis, `ActiveBar<TDatum>` as `selected` and `BarCategory` entries in `categories`. A `BarCategory` adds the sections a user can select (`sections`), which sections have values (`hasValues`) and whether the chart draws the projection there (`projected`). Its `x` and `width` are the category band.
 
@@ -206,11 +213,12 @@ The hook returns a `BarChartInstance<TDatum>`: the [chart object](#the-chart-obj
 
 ### `Chart.useLineChart`
 
-| Option   | Type                                       | Default    | Description                             |
-| -------- | ------------------------------------------ | ---------- | --------------------------------------- |
-| `data`   | `readonly TDatum[]`                        | (required) | The rows                                |
-| `series` | `readonly LineSeries<TDatum>[]`            | (required) | One line each: `{ key, label?, value }` |
-| `index`  | `(datum: TDatum, index: number) => string` | (required) | A unique, stable category key           |
+| Option   | Type                                       | Default    | Description                                                 |
+| -------- | ------------------------------------------ | ---------- | ----------------------------------------------------------- |
+| `data`   | `readonly TDatum[]`                        | (required) | The rows                                                    |
+| `series` | `readonly LineSeries<TDatum>[]`            | (required) | One line each: `{ key, label?, value }`                     |
+| `index`  | `(datum: TDatum, index: number) => string` | (required) | A unique, stable category key                               |
+| `zoom`   | `ChartZoom`                                | —          | Pass `Chart.useZoom()` to enable horizontal drag selection. |
 
 It also takes the [options every chart type takes](#options-every-chart-type-takes). Its selection is `{ category }`, and `selected` is a `ChartActive`: the `category`, `datumIndex` and `datum`.
 
@@ -224,22 +232,24 @@ The hook returns a `LineChartInstance<TDatum>`: the [chart object](#the-chart-ob
 
 A chart-type hook returns a `ChartInstance` plus what its own marks need. A chart with a value axis, such as bars, returns a `CartesianChartInstance`, which adds `scaleY` and `yTicks`:
 
-| Field                   | Type                                     | Description                                                                                          |
-| ----------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `rootRef`               | `(element: HTMLElement \| null) => void` | Measures the element. `Chart.Root` attaches it                                                       |
-| `size`                  | `ChartSize`                              | The measured container, zero until the first measurement                                             |
-| `plot`                  | `ChartPlot`                              | The plot rectangle inside the margin                                                                 |
-| `scaleY`                | `(value: number) => number`              | Cartesian only. Maps a value to a Y coordinate                                                       |
-| `yTicks`                | `readonly ChartTick[]`                   | Cartesian only. The Y ticks                                                                          |
-| `categories`            | `readonly ChartCategory[]`               | One entry per row: `key`, `datumIndex`, `center`, `x` and `width`                                    |
-| `xTicks`                | `(options?: XTicksOptions) => XTick[]`   | The X labels for a tick mode, as `Chart.XAxis` computes them                                         |
-| `selected`              | `TActive \| null`                        | The selection in the current data                                                                    |
-| `currentCategory`       | `TCategory \| null`                      | The category the user is on, including one without values                                            |
-| `tooltipAnchor`         | `{ left, right, y } \| null`             | The span a tooltip for `selected` sits beside: the selected bar as painted, or a point               |
-| `announcement`          | `string`                                 | The status text for the keyboard selection                                                           |
-| `keyboardInstructions`  | `string`                                 | The keys the chart answers to                                                                        |
-| `select`, `clear`       | `(selection) => void`, `() => void`      | Change the selection and call `onSelectionChange`                                                    |
-| `getInteractionProps()` | `(props?) => ChartInteractionProps`      | Role, `tabIndex`, `ref`, the chart type's `data-*` state and the event handlers, merged with `props` |
+| Field                   | Type                                     | Description                                                                                                        |
+| ----------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `rootRef`               | `(element: HTMLElement \| null) => void` | Measures the element. `Chart.Root` attaches it                                                                     |
+| `size`                  | `ChartSize`                              | The measured container, zero until the first measurement                                                           |
+| `plot`                  | `ChartPlot`                              | The plot rectangle inside the margin                                                                               |
+| `scaleY`                | `(value: number) => number`              | Cartesian only. Maps a value to a Y coordinate                                                                     |
+| `yTicks`                | `readonly ChartTick[]`                   | Cartesian only. The Y ticks                                                                                        |
+| `zoom`                  | `ChartInstance["zoom"]`                  | Shared range, ordered keys and the visible row window. Absent when zoom is off.                                    |
+| `brush`                 | `ChartInstance["brush"]`                 | Drag preview with endpoint keys and plot-relative left and width in pixels.                                        |
+| `categories`            | `readonly ChartCategory[]`               | One per visible row. `datumIndex` indexes the original data. Each entry also has `key`, `center`, `x` and `width`. |
+| `xTicks`                | `(options?: XTicksOptions) => XTick[]`   | The X labels for a tick mode, as `Chart.XAxis` computes them                                                       |
+| `selected`              | `TActive \| null`                        | The selection in the current data                                                                                  |
+| `currentCategory`       | `TCategory \| null`                      | The category the user is on, including one without values                                                          |
+| `tooltipAnchor`         | `{ left, right, y } \| null`             | The span a tooltip for `selected` sits beside: the selected bar as painted, or a point                             |
+| `announcement`          | `string`                                 | The status text for the keyboard selection                                                                         |
+| `keyboardInstructions`  | `string`                                 | The keys the chart answers to                                                                                      |
+| `select`, `clear`       | `(selection) => void`, `() => void`      | Change the selection and call `onSelectionChange`                                                                  |
+| `getInteractionProps()` | `(props?) => ChartInteractionProps`      | Role, `tabIndex`, `ref`, the chart type's `data-*` state and the event handlers, merged with `props`               |
 
 A category's `x` and `width` are the extent its marks occupy: a band for bars. Its `center` is where the pointer snaps and the X tick sits. The tooltip sits beside `tooltipAnchor`, the selected marks as drawn: a bar narrower than its band, or a point with `left` equal to `right`. `Chart.Root` and the shared parts hold the chart as a `ChartInstance`, whose `select` takes no value, so only the code that called the hook can select. `Chart.Grid`, `Chart.YAxis` and `Chart.YLine` throw when the chart has no value axis.
 
@@ -248,6 +258,7 @@ A category's `x` and `width` are the extent its marks occupy: a band for bars. I
 | Option              | Type                                      | Default         | Description                                                                                     |
 | ------------------- | ----------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
 | `margin`            | `Partial<ChartMargin>`                    | `8, 16, 36, 52` | Space around the plot for the axes (top, right, bottom, left)                                   |
+| `zoom`              | `ChartZoom`                               | —               | Pass `Chart.useZoom()` to enable horizontal drag selection.                                     |
 | `selection`         | `TSelection \| null`                      | uncontrolled    | The selection. `null` selects nothing                                                           |
 | `onSelectionChange` | `(selection: TSelection \| null) => void` | —               | Called when the user, `select` or `clear` changes the selection                                 |
 | `defaultSelection`  | `TSelection \| null`                      | `null`          | The selection the chart starts with when it holds the selection                                 |

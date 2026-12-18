@@ -11,13 +11,13 @@ export default {
     'a list row that names one thing',
   ],
   keywords: ['entity', 'user row', 'avatar and name', 'identity', 'media object', 'list item'],
-  practices: [
-    { do: true, text: 'Put the label and description inside `Entity.Content`, beside `Entity.Media`.' },
-    { do: true, text: 'Use `Avatar.Root` with `size="fit"` in `Entity.Media`, so the media box sizes it.' },
-  ],
+  practices: [{ do: true, text: 'Put the label and description inside `Entity.Content`, beside `Entity.Media`.' }],
   parts: {
     'Entity.Root': { description: 'The row, as a `div`.', slot: 'cl-entity' },
-    'Entity.Media': { description: 'The leading avatar or icon box.', slot: 'cl-entity-media' },
+    'Entity.Media': {
+      description: 'The leading avatar or icon box. `Avatar.Root` fills the box by default.',
+      slot: 'cl-entity-media',
+    },
     'Entity.Content': { description: 'Stacks the label and description.', slot: 'cl-entity-content' },
     'Entity.Label': {
       description: 'The name. Runs of text truncate to one line; element children such as icons pass through.',
@@ -31,7 +31,7 @@ export default {
       code: `
 <Entity.Root>
   <Entity.Media>
-    <Avatar.Root size='fit'>
+    <Avatar.Root>
       <Avatar.Image src={member.imageUrl} alt="" />
       <Avatar.Fallback />
     </Avatar.Root>

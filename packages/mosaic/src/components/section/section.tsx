@@ -14,6 +14,7 @@ import { reset } from '../../styles/reset.styles';
 import { sizes as typographySizes, styles as typographyStyles, truncationStyles } from '../../styles/typography.styles';
 import { FeedbackBody, hasMessage, useHeldMessage, useMessageHeight } from '../../utils/feedback';
 import { withTruncatableLabel } from '../../utils/truncatable-label';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import type { HeadingProps } from '../heading';
 import { Heading, HeadingLevelContext } from '../heading';
 import { sectionNestedItemMarker } from './section.markers.stylex';
@@ -185,7 +186,7 @@ const Media = React.forwardRef<HTMLDivElement, SectionMediaProps>(function Secti
   { size = 'md', render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'div',
     render,
     ref,
@@ -195,6 +196,8 @@ const Media = React.forwardRef<HTMLDivElement, SectionMediaProps>(function Secti
       rest,
     ),
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 const Content = React.forwardRef<HTMLDivElement, SectionContentProps>(function SectionContent(

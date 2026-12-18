@@ -1,4 +1,5 @@
 import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
+import type { AuthProvider } from '@clerk/mosaic/blocks/auth';
 import type { FlowDirection } from '@clerk/mosaic/components/flow';
 import type { UseFormResult } from '@clerk/mosaic/components/form';
 import { useForm } from '@clerk/mosaic/components/form';
@@ -16,6 +17,9 @@ import type {
   SignInFactorTwoMethodsViewProps,
   SignInFactorTwoTotpViewProps,
   SignInMethod,
+  SignInResetMethod,
+  SignInResetPasswordValues,
+  SignInResetPasswordViewProps,
   SignInScreen,
   SignInStartValues,
   SignInStartViewProps,
@@ -27,6 +31,8 @@ import {
   SignInFactorTwoBackupCodeView,
   SignInFactorTwoCodeView,
   SignInFactorTwoTotpView,
+  SignInResetPasswordView,
+  SignInResetPasswordWaitingView,
   SignInStartView,
   SignInView,
 } from '@clerk/mosaic/features/sign-in';
@@ -65,6 +71,10 @@ const PHONE_CODE: SignInCodeMethod = {
   identifier: '+15555550100',
 };
 const ALL_METHODS: readonly SignInMethod[] = [EMAIL_CODE, PHONE_CODE, PASSWORD_METHOD];
+const PROVIDERS: readonly AuthProvider[] = [
+  { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
+  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
+];
 const MASKED_PHONE_CODE: SignInCodeMethod = { ...PHONE_CODE, identifier: '+*********00' };
 const SECOND_FACTORS: readonly SignInFactorTwoMethod[] = [
   { id: 'totp', strategy: 'totp' },
@@ -85,11 +95,47 @@ function withFieldError<Values extends object>(
     : form;
 }
 
+const NO_PROVIDERS: Pick<SignInStartViewProps, 'providers' | 'isDisabled' | 'onSelectProvider'> = {
+  providers: [],
+  isDisabled: false,
+  onSelectProvider: noop,
+};
 const IDLE_METHODS: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
+  list: 'methods',
   methods: ALL_METHODS,
   onSelectMethod: noop,
   onShowHelp: noop,
   onBack: noop,
+};
+const PASSWORD_LIST_METHODS: readonly SignInMethod[] = [EMAIL_CODE, PHONE_CODE];
+const IDLE_FORGOT_PASSWORD: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
+  list: 'forgotPassword',
+  methods: PASSWORD_LIST_METHODS,
+  onResetPassword: noop,
+  onSelectMethod: noop,
+  onShowHelp: noop,
+  onBack: noop,
+};
+const IDLE_PASSWORD_PWNED: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
+  list: 'passwordPwned',
+  methods: PASSWORD_LIST_METHODS,
+  onResetPassword: noop,
+  globalErrorMessage:
+    'This password has been found as part of a breach and can not be used, please reset your password.',
+  onSelectMethod: noop,
+  onShowHelp: noop,
+};
+const IDLE_PASSWORD_COMPROMISED: SignInFactorOneMethodsViewProps = {
+  ...NO_PROVIDERS,
+  list: 'passwordCompromised',
+  methods: PASSWORD_LIST_METHODS,
+  globalErrorMessage:
+    'Your password may be compromised. To protect your account, please continue with an alternative sign-in method. You will be required to reset your password after signing in.',
+  onSelectMethod: noop,
+  onShowHelp: noop,
 };
 const IDLE_HELP: SignInFactorOneHelpViewProps = { onEmailSupport: noop, onBack: noop };
 const IDLE_SECOND_FACTORS: SignInFactorTwoMethodsViewProps = {
@@ -106,6 +152,10 @@ function Surface(props: Pick<SignInViewProps, 'screen'> & Partial<SignInViewProp
       start={null}
       password={null}
       code={null}
+      forgotPassword={IDLE_FORGOT_PASSWORD}
+      passwordPwned={IDLE_PASSWORD_PWNED}
+      passwordCompromised={IDLE_PASSWORD_COMPROMISED}
+      resetPassword={null}
       methods={IDLE_METHODS}
       help={IDLE_HELP}
       noMethods={IDLE_HELP}
@@ -113,6 +163,9 @@ function Surface(props: Pick<SignInViewProps, 'screen'> & Partial<SignInViewProp
       factorTwoBackupCode={null}
       factorTwoMethods={IDLE_SECOND_FACTORS}
       factorTwoHelp={IDLE_HELP}
+      taskChooseOrganization={null}
+      taskResetPassword={null}
+      taskSetupMfa={null}
       applicationLogo={APPLICATION_LOGO}
       renderBranding
       {...props}
@@ -136,6 +189,7 @@ function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form
           form={withFieldError(form, 'identifier', error)}
           isPending={false}
           onSignUp={noop}
+          {...NO_PROVIDERS}
           {...overrides}
         />
       }
@@ -215,6 +269,7 @@ function FactorTwoTotp({
       factorTwoCode={
         <SignInFactorTwoTotpView
           form={withFieldError(form, 'code', error)}
+          isResettingPassword={false}
           isPending={false}
           showsNewDeviceNotice={false}
           onUseAnotherMethod={noop}
@@ -246,6 +301,7 @@ function FactorTwoCode({
           isPending={false}
           canExit
           showsNewDeviceNotice={false}
+          isResettingPassword={false}
           onResend={noop}
           canResend={false}
           resendRemainingSeconds={27}
@@ -273,6 +329,7 @@ function FactorTwoBackupCode({
       factorTwoBackupCode={
         <SignInFactorTwoBackupCodeView
           form={withFieldError(form, 'code', error)}
+          isResettingPassword={false}
           isPending={false}
           onUseAnotherMethod={noop}
           {...overrides}
@@ -325,7 +382,10 @@ export function Default() {
           identifierField='email'
           form={start}
           isPending={start.isSubmitting}
+          isDisabled={start.isSubmitting}
           onSignUp={noop}
+          providers={PROVIDERS}
+          onSelectProvider={noop}
         />
       }
       password={
@@ -352,6 +412,9 @@ export function Default() {
         />
       }
       methods={{
+        ...NO_PROVIDERS,
+        providers: PROVIDERS,
+        list: 'methods',
         methods: methods.filter(candidate => candidate.id !== method.id),
         onSelectMethod: id => {
           const selected = methods.find(candidate => candidate.id === id);
@@ -399,7 +462,35 @@ export function StartError() {
 }
 
 export function StartPending() {
-  return <Start isPending />;
+  return (
+    <Start
+      isPending
+      isDisabled
+    />
+  );
+}
+
+export function StartSocial() {
+  return <Start providers={PROVIDERS} />;
+}
+
+export function StartSocialPending() {
+  return (
+    <Start
+      providers={PROVIDERS}
+      pendingProviderId='oauth_google'
+      isDisabled
+    />
+  );
+}
+
+export function StartSocialReturnError() {
+  return (
+    <Start
+      providers={PROVIDERS}
+      globalErrorMessage='You did not grant access to your account.'
+    />
+  );
 }
 
 export function FactorOnePassword() {
@@ -465,12 +556,176 @@ export function FactorOneAlternativeMethods() {
   return <Surface screen='methods' />;
 }
 
+export function FactorOneAlternativeMethodsSocial() {
+  return (
+    <Surface
+      screen='methods'
+      methods={{ ...IDLE_METHODS, providers: PROVIDERS }}
+    />
+  );
+}
+
+export function FactorOneAlternativeMethodsSocialPending() {
+  return (
+    <Surface
+      screen='methods'
+      methods={{ ...IDLE_METHODS, providers: PROVIDERS, pendingProviderId: 'oauth_google', isDisabled: true }}
+    />
+  );
+}
+
 export function FactorOneHelp() {
   return <Surface screen='help' />;
 }
 
 export function FactorOneNoMethods() {
   return <Surface screen='noMethods' />;
+}
+
+const RESET_EMAIL_CODE: SignInResetMethod = {
+  id: 'reset_password_email_code:idn_email',
+  strategy: 'reset_password_email_code',
+  emailAddressId: 'idn_email',
+  identifier: EMAIL,
+};
+const RESET_PHONE_CODE: SignInResetMethod = {
+  id: 'reset_password_phone_code:idn_phone',
+  strategy: 'reset_password_phone_code',
+  phoneNumberId: 'idn_phone',
+  identifier: '+15555550100',
+};
+const NEW_PASSWORD = 'new-horse-battery';
+
+function ResetPassword({
+  error,
+  mismatch = false,
+  ...overrides
+}: Partial<Omit<SignInResetPasswordViewProps, 'form'>> & { error?: string; mismatch?: boolean }) {
+  const form = useForm<SignInResetPasswordValues>({
+    initialValues: {
+      password: error || mismatch ? NEW_PASSWORD : '',
+      confirmPassword: mismatch ? `${NEW_PASSWORD}-2` : '',
+      signOutOfOtherSessions: true,
+    },
+    onSubmit: () => Promise.resolve(),
+  });
+  const withErrors = withFieldError(
+    withFieldError(form, 'password', error),
+    'confirmPassword',
+    mismatch ? 'Passwords don’t match.' : undefined,
+  );
+
+  return (
+    <Surface
+      screen='resetPassword'
+      resetPassword={
+        <SignInResetPasswordView
+          identifier={EMAIL}
+          form={withErrors}
+          isPending={false}
+          isRequired={false}
+          onBack={noop}
+          {...overrides}
+        />
+      }
+    />
+  );
+}
+
+export function FactorOnePasswordForgot() {
+  return <FactorOne onForgotPassword={noop} />;
+}
+
+export function FactorOneForgotPassword() {
+  return <Surface screen='forgotPassword' />;
+}
+
+export function FactorOneForgotPasswordSocial() {
+  return (
+    <Surface
+      screen='forgotPassword'
+      forgotPassword={{ ...IDLE_FORGOT_PASSWORD, providers: PROVIDERS }}
+    />
+  );
+}
+
+export function FactorOneForgotPasswordOnly() {
+  return (
+    <Surface
+      screen='forgotPassword'
+      forgotPassword={{ ...IDLE_FORGOT_PASSWORD, methods: [] }}
+    />
+  );
+}
+
+export function FactorOneResetEmailCode() {
+  return (
+    <FactorOneCode
+      method={RESET_EMAIL_CODE}
+      onUseAnotherMethod={undefined}
+    />
+  );
+}
+
+export function FactorOneResetPhoneCode() {
+  return (
+    <FactorOneCode
+      method={RESET_PHONE_CODE}
+      onUseAnotherMethod={undefined}
+    />
+  );
+}
+
+export function FactorOnePasswordPwned() {
+  return <Surface screen='passwordPwned' />;
+}
+
+export function FactorOnePasswordCompromised() {
+  return <Surface screen='passwordCompromised' />;
+}
+
+export function ResetPasswordForm() {
+  return <ResetPassword />;
+}
+
+export function ResetPasswordRequired() {
+  return (
+    <ResetPassword
+      isRequired
+      globalErrorMessage='For security reasons, it is required to reset your password.'
+    />
+  );
+}
+
+export function ResetPasswordMismatch() {
+  return <ResetPassword mismatch />;
+}
+
+export function ResetPasswordError() {
+  return <ResetPassword error='Your password is too short. It must be at least 8 characters long.' />;
+}
+
+export function ResetPasswordPending() {
+  return <ResetPassword isPending />;
+}
+
+export function ResetPasswordWaiting() {
+  return (
+    <Surface
+      screen='resetPassword'
+      resetPassword={
+        <SignInResetPasswordWaitingView
+          isPending={false}
+          onContinue={noop}
+          onBack={noop}
+        />
+      }
+    />
+  );
+}
+
+export function ResetPasswordSuccess() {
+  return <Surface screen='resetPasswordSuccess' />;
 }
 
 export function FactorTwoAuthenticatorCode() {

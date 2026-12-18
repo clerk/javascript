@@ -16,6 +16,7 @@ export function signInFactorTwo(scope: SignInModelScope): SignInFactorTwoModel {
     signInId: signIn.id,
     startingMethod,
     methods,
+    isResettingPassword: result.isResettingPassword,
     initialPreparedMethodId: initialPreparedMethodId(startingMethod, methods, verification),
     needsCode: (method, preparedMethodId) => needsCodeSent(method, verification, preparedMethodId),
     send: async method => {

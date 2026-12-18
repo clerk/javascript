@@ -15,6 +15,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { Button } from '../button';
 import { Icon } from '../icon';
 import { Input, InputContext, type InputVariant } from '../input';
@@ -218,12 +219,14 @@ export const ComboboxMedia = React.forwardRef<HTMLSpanElement, ComboboxMediaProp
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'span',
     render,
     ref,
     props: mergeStyleProps(themeProps('combobox-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 export type ComboboxLabelProps = MosaicComponentProps<'span'>;

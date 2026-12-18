@@ -192,7 +192,7 @@ For a comprehensive guide on **authoring** JSDoc/Typedoc comments, see [this gui
 
 To review your changes locally, you can run `pnpm run typedoc:generate` to generate the docs. Afterwards, you can inspect the MDX files inside `.typedoc/docs`. But if you want to preview how the Typedoc output will look in Clerk Docs, there's a few things you need to do first:
 
-Create a PR that includes your changes to any Typedoc comments. Once the PR has been merged and a release is published, the release workflow automatically opens a PR in Clerk's docs repository with the Typedoc changes.
+Create a PR with your Typedoc comment changes. After it merges into `clerk/javascript` `main`, the next stable release starts a sync that opens or updates the rolling Typedoc PR in Clerk's internal monorepo. To sync before the next release, run the [Generate Typedocs](https://github.com/clerk/clerk/actions/workflows/docs-typedoc.yml) workflow manually (requires write access to `clerk/clerk`).
 
 Typedoc output is embedded in `clerk-docs` files with the `<Typedoc />` component. For example, if you updated Typedoc comments for the `useAuth()` hook in `clerk/javascript`, you'll need to make sure that in `clerk-docs`, in the `/hooks/use-auth.mdx` file, there's a `<Typedoc />` component linked to the `./clerk-typedoc/react/use-auth.mdx` file, like:
 
@@ -202,7 +202,7 @@ Typedoc output is embedded in `clerk-docs` files with the `<Typedoc />` componen
 
 Read more about this in the [`clerk-docs` CONTRIBUTING.md](https://github.com/clerk/clerk-docs/blob/main/contributing/CONTRIBUTING.md#typedoc-).
 
-Then, to preview how the `<Typedoc />` component renders, that docs PR will have a Vercel preview. Or to get local previews set up, see the [section in `clerk/clerk` about setting up local docs](https://github.com/clerk/clerk?tab=readme-ov-file#5-optional-set-up-local-docs).
+The rolling Typedoc PR has a Vercel preview where you can see how the `<Typedoc />` component renders. To preview locally instead, [set up local Typedoc docs](https://github.com/clerk/clerk?tab=readme-ov-file#5-optional-set-up-local-typedoc-docs).
 
 ### Experimental and internal APIs
 

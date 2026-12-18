@@ -2,7 +2,7 @@
 
 import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 
-import { canScrollToward, isElement } from '../utils/dom';
+import { canScrollToward, isElement, safeCapture } from '../utils/dom';
 import { isIOS } from '../utils/platform';
 import {
   CLOSE_THRESHOLD,
@@ -13,7 +13,7 @@ import {
   VELOCITY_THRESHOLD,
 } from './constants';
 import { DrawerAttrs, DrawerCssVars } from './css-vars';
-import { clamp, dampen, safeCapture } from './helpers';
+import { clamp, dampen } from './helpers';
 import type { SnapController } from './use-snap-points';
 
 export interface UseDrawerDragOptions {

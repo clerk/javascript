@@ -17,7 +17,7 @@ export interface SwitcherAvatarProps {
   name: string;
   imageUrl?: string;
   shape: 'circle' | 'square';
-  size: AvatarProps['size'];
+  size?: AvatarProps['size'];
   focusRing?: boolean;
   xstyle?: AvatarProps['xstyle'];
 }

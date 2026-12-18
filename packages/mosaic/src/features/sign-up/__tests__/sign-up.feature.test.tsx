@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
 import { holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
@@ -14,6 +14,12 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import {
+  AUTHENTICATOR_ENABLED,
+  holdNavigation,
+  setUpAuthenticator,
+  setupMfaHeading,
+} from '../../sign-in/__tests__/sign-in.fixtures';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -22,6 +28,7 @@ import {
   emailField,
   enterCode,
   environment,
+  mfaSignUpEnvironment,
   minimumPasswordLength,
   OTHER_EMAIL,
   PASSWORD,
@@ -356,6 +363,57 @@ describe('SignUp', () => {
       expect(await codeSent()).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
       expect(fapi.signUp.preparations).toEqual(['email_code']);
+    });
+
+    it('checks a code typed while the code is being sent once the send returns, keeping Continue pending', async () => {
+      const { user, navigate } = await renderSignUp();
+      const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
+      await submitStart(user);
+      await waitFor(() => expect(hold.requests).toHaveLength(1));
+
+      await user.click(await screen.findByRole('textbox', { name: 'Verification code' }));
+      await user.keyboard(VERIFICATION_CODE);
+
+      expect(continueButton()).toHaveAttribute('aria-busy', 'true');
+      hold.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(screen.queryByText(/send a verification code before/)).toBeNull();
+    });
+
+    it('shows why the code was not sent, without checking a code typed while it was being sent', async () => {
+      const { user } = await renderSignUp();
+      const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
+      await submitStart(user);
+      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      const attempt = holdRequests('post', '/v1/client/sign_ups/:id/attempt_verification');
+      await user.click(await screen.findByRole('textbox', { name: 'Verification code' }));
+      await user.keyboard(VERIFICATION_CODE);
+
+      hold.fail('form_param_invalid', 'The email code could not be sent.');
+
+      await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy'));
+      expect(screen.getByRole('alert')).toHaveTextContent('The email code could not be sent.');
+      expect(attempt.requests).toHaveLength(0);
+      attempt.release();
+    });
+
+    it('checks the code already sent after a Resend fails', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => void vi.useRealTimers());
+      const { user, navigate } = await renderSignUp();
+      await submitStart(user);
+      await screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      const resend = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification', {}, { once: true });
+      await user.click(await screen.findByRole('button', { name: 'Resend' }));
+      await waitFor(() => expect(resend.requests).toHaveLength(1));
+      resend.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.'));
+
+      await user.click(screen.getByRole('textbox', { name: 'Verification code' }));
+      await user.keyboard(VERIFICATION_CODE);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
     });
 
     it('shows why the code could not be sent and keeps the code screen', async () => {
@@ -826,9 +884,45 @@ describe('SignUp', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('leaves once an organization is chosen, without showing the create screen or another screen', async () => {
+    it('keeps the task up, pending, while signing out, after the sign-out settles, until the page changes', async () => {
+      const { user, navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
+
+      await submitStart(user);
+      await codeSent();
+      await enterCode(user);
+      await screen.findByRole('heading', { name: 'Create organization' });
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('shows start, usable, once the page has changed after signing out', async () => {
+      const { user, navigate } = await renderSignUp(
+        { signUp: { sessionTasks: [{ key: 'choose-organization' }] } },
+        {},
+        { afterSignOutUrl: '/' },
+      );
+      await submitStart(user);
+      await codeSent();
+      await enterCode(user);
+      await screen.findByRole('heading', { name: 'Create organization' });
+      navigate.mockImplementation(to => {
+        window.history.pushState(null, '', to);
+        return Promise.resolve();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).not.toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('holds the chooser while leaving once an organization is chosen, without showing another screen', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
-      const { user, navigate, container } = await renderSignUp(
+      const { user, navigate, clerk } = await renderSignUp(
         { signUp: { sessionTasks: [{ key: 'choose-organization' }] }, memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
@@ -842,7 +936,9 @@ describe('SignUp', () => {
       await user.click(await screen.findByRole('button', { name: 'Acme' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
-      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await tick();
+      expect(screen.getByRole('button', { name: /Acme/ })).toHaveAttribute('aria-busy', 'true');
       expect(sawEmptyList()).toBe(false);
       expect(sawAnotherScreen()).toBe(false);
     });
@@ -861,26 +957,120 @@ describe('SignUp', () => {
       expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
     });
 
-    it.each(['setup-mfa', 'reset-password'] as const)(
-      'leaves for the sign-in %s task route, which then lands where the sign-up would have',
-      async key => {
-        const { user, navigate } = await renderSignUp(
-          { signUp: { sessionTasks: [{ key }] } },
-          { fallbackRedirectUrl: '/after-sign-up' },
-        );
+    it('leaves for the sign-in reset-password task route, which then lands where the sign-up would have', async () => {
+      const { user, navigate } = await renderSignUp(
+        { signUp: { sessionTasks: [{ key: 'reset-password' }] } },
+        { fallbackRedirectUrl: '/after-sign-up' },
+      );
 
-        await submitStart(user);
-        await enterCode(user);
+      await submitStart(user);
+      await enterCode(user);
 
-        await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`tasks/${key}`)));
-        const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
-        const [taskPath, taskQuery = ''] = taskUrl.hash.slice(1).split('?');
-        expect(taskPath).toBe(`/tasks/${key}`);
-        expect(new URLSearchParams(taskQuery).get('sign_in_force_redirect_url')).toBe(
-          `${window.location.origin}/after-sign-up`,
-        );
-      },
-    );
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/reset-password')));
+      const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
+      const [taskPath, taskQuery = ''] = taskUrl.hash.slice(1).split('?');
+      expect(taskPath).toBe('/tasks/reset-password');
+      expect(new URLSearchParams(taskQuery).get('sign_in_force_redirect_url')).toBe(
+        `${window.location.origin}/after-sign-up`,
+      );
+    });
+  });
+
+  describe('continuing to the two-step verification task', () => {
+    const renderWithMfaTask = (
+      sessionTasks: Array<{ key: 'setup-mfa' | 'choose-organization' }> = [{ key: 'setup-mfa' }],
+      props: Parameters<typeof renderSignUp>[1] = {},
+    ) => renderSignUp({ environment: mfaSignUpEnvironment(), signUp: { sessionTasks } }, props);
+    const continueToApp = () => screen.getByRole('button', { name: 'Continue' });
+
+    async function signUpToTask(user: Awaited<ReturnType<typeof renderSignUp>>['user']) {
+      await submitStart(user);
+      await enterCode(user);
+      await setupMfaHeading();
+    }
+
+    it('shows the task in the same card after the code, without showing start or navigating', async () => {
+      const { user, navigate } = await renderWithMfaTask();
+      await submitStart(user);
+      await codeSent();
+      const sawStart = watchForHeading('Create your account');
+
+      await enterCode(user);
+
+      expect(await setupMfaHeading()).toBeInTheDocument();
+      expect(sawStart()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('keeps the backup codes up once the session is active, then lands on the after sign-up URL on Continue', async () => {
+      const { user, navigate, clerk } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
+      await signUpToTask(user);
+
+      await setUpAuthenticator(user);
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
+      await user.click(continueToApp());
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the backup codes up, Continue pending, while the browser leaves', async () => {
+      const { user, navigate } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
+      await signUpToTask(user);
+      await setUpAuthenticator(user);
+      holdNavigation(navigate);
+
+      await user.click(continueToApp());
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+      expect(continueToApp()).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('keeps the backup codes up, pending, while signing out from them', async () => {
+      const { user, navigate } = await renderWithMfaTask();
+      await signUpToTask(user);
+      await setUpAuthenticator(user);
+      holdNavigation(navigate);
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      await act(() => Promise.resolve());
+
+      expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      expect(continueToApp()).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('shows the organization task in the same card after Continue when the session has it next', async () => {
+      const { user, navigate } = await renderWithMfaTask([{ key: 'setup-mfa' }, { key: 'choose-organization' }]);
+      await signUpToTask(user);
+      await setUpAuthenticator(user);
+
+      await user.click(continueToApp());
+
+      expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('shows start, usable, once signed out of the task when the sign-out lands on this page', async () => {
+      const { user } = await renderSignUp(
+        { environment: mfaSignUpEnvironment(), signUp: { sessionTasks: [{ key: 'setup-mfa' }] } },
+        {},
+        { afterSignOutUrl: window.location.href },
+      );
+      await signUpToTask(user);
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Continue' })).not.toHaveAttribute('aria-disabled', 'true');
+    });
   });
 
   describe('arriving signed in', () => {
@@ -947,7 +1137,7 @@ describe('SignUp', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('leaves once and shows nothing after a visitor who arrived with the organization task pending picks one', async () => {
+    it('leaves once, holding the chooser, after a visitor who arrived with the organization task pending picks one', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
       const pendingSession = fapiSession({
         id: 'sess_pending',
@@ -955,7 +1145,7 @@ describe('SignUp', () => {
         status: 'pending',
         tasks: [{ key: 'choose-organization' }],
       });
-      const { user, navigate, container } = await renderSignUp(
+      const { user, navigate, clerk } = await renderSignUp(
         { client: fapiClient([pendingSession]), memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
@@ -964,9 +1154,10 @@ describe('SignUp', () => {
       await user.click(await screen.findByRole('button', { name: 'Acme' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
-      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      await waitFor(() => expect(clerk.session?.status).toBe('active'));
+      await tick();
       expect(navigate.mock.calls).toEqual([[expect.stringContaining('/welcome')]]);
-      expect(container).toBeEmptyDOMElement();
+      expect(screen.getByRole('button', { name: /Acme/ })).toHaveAttribute('aria-busy', 'true');
     });
   });
 

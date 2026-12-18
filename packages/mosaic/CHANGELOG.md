@@ -1,5 +1,94 @@
 # @clerk/mosaic
 
+## 0.24.0
+
+### Minor Changes
+
+- **Breaking:** Avatars now fill `Combobox.Media`, `Entity.Media`, `Item.Media`, `Menu.Media`, `Radio.Media`, `Section.Media` and `Select.Media` by default. Explicit avatar props still win. ([#11373](https://github.com/clerk/javascript/pull/11373)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                                    | After                                                                     |
+  | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+  | `<Avatar.Root size="fit" />`                              | `<Avatar.Root />`                                                         |
+  | `<Avatar.Root />` using the default medium size           | `<Avatar.Root size="md" />`                                               |
+  | Defaults inherited from an outer `AvatarContext.Provider` | Set those props on the avatar or move the provider inside the media slot. |
+
+  Find affected slots with `git grep -nE '<(Combobox|Entity|Item|Menu|Radio|Section|Select)\.Media'`.
+
+- **Breaking:** `Card.Actions` now shows a divider by default on the outer card in a fixed-height dialog. To keep the previous appearance, set `showDivider={false}`. ([#11403](https://github.com/clerk/javascript/pull/11403)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before           | After                                |
+  | ---------------- | ------------------------------------ |
+  | `<Card.Actions>` | `<Card.Actions showDivider={false}>` |
+
+  Find affected cards with `git grep -n '<Card.Actions'` and check for a surrounding `Dialog.Popup` with a `height` prop.
+
+- Use `Chart.useZoom` to zoom line and bar charts horizontally, share a range across charts and control it from your own buttons or range picker. Add `Chart.Overview` to pan through the full series. ([#11390](https://github.com/clerk/javascript/pull/11390)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Use `<Card.Actions showDivider>` to draw a subtle, full-width line above the actions. The divider is hidden by default. ([#11396](https://github.com/clerk/javascript/pull/11396)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Select menus that open over the trigger now fade in and out without scaling, keeping the selected value in place. ([#11394](https://github.com/clerk/javascript/pull/11394)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+## 0.23.0
+
+### Minor Changes
+
+- Add `Span` from `@clerk/mosaic/components/span` to change the color of inline text while keeping the surrounding font size, weight, and line height. ([#11368](https://github.com/clerk/javascript/pull/11368)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Add `maxSelected` to `Select` with `multiple`. Once that many values are selected, the unselected items are disabled until one is removed, and `Select.SelectAll` is disabled while selecting every item would pass the limit. A value above the limit is kept. ([#11190](https://github.com/clerk/javascript/pull/11190)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  Disabled `Select` items can now be reached with the arrow keys, as with Base UI, but still can't be selected. Typing to jump to an item skips disabled items.
+
+- Set `animation="none"` on `Flow.Root` to switch steps without the built-in transitions. The transition data attributes remain available for custom CSS. Existing flows keep the default `scale` animation. ([#11321](https://github.com/clerk/javascript/pull/11321)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- **Breaking:** `InputGroup.Root` now takes size defaults from `InputGroupContext`, with explicit props taking priority. Relaxed cards continue to size groups as `lg`; otherwise groups default to `md`. It no longer inherits size from an outer `InputContext`, so nested groups reset their inputs instead of carrying outer defaults through. ([#11327](https://github.com/clerk/javascript/pull/11327)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                   | After                                                                 |
+  | ---------------------------------------- | --------------------------------------------------------------------- |
+  | `InputContext` supplies the group's size | Use `InputGroupContext` or set `size` on `InputGroup.Root` explicitly |
+
+  Find affected usage with `rg 'InputContext|InputGroup.Root'`.
+
+- Add `Textarea` from `@clerk/mosaic/components/textarea` for multiline fields that grow and shrink with their content. Set `rows` to control the minimum height. ([#11324](https://github.com/clerk/javascript/pull/11324)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Compose `Select.Media` and the new `Select.Value` inside `Select.Trigger` to show an icon, image, or avatar alongside the selected label or placeholder. ([#11369](https://github.com/clerk/javascript/pull/11369)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Set `height` on `Dialog.Popup` to keep a card dialog steady across steps. On screens narrower than `40rem`, the card fills the available height. Long content scrolls between the header and actions. ([#11335](https://github.com/clerk/javascript/pull/11335)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- **Breaking:** `IconFrame` now uses the theme foreground color by default. Monochrome logos stay the same color when a parent row changes color on hover. ([#11369](https://github.com/clerk/javascript/pull/11369)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                          | After                                                                                                                |
+  | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+  | `<IconFrame>` inherited its parent's text color | Use `<IconFrame>` for the theme foreground or set `color: inherit` on `.cl-icon-frame` to keep the previous behavior |
+
+  Find affected frames with `git grep -n '<IconFrame'`.
+
+### Patch Changes
+
+- Disabled `Menu` items and `Autocomplete` options are now reachable with the arrow keys, so keyboard and screen reader users can find them. They still cannot be activated or selected, and `Menu` typeahead still skips disabled items. ([#11191](https://github.com/clerk/javascript/pull/11191)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix the prop and component JSDoc in `@clerk/mosaic/ui` to match how each component behaves. For example, `hidePersonal` on `<OrganizationList />` and `<OrganizationSwitcher />` now says it hides the personal account, and redirect props now say where they fall back to when unset. ([#11274](https://github.com/clerk/javascript/pull/11274)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Match the font weight of the value in `Select.Trigger` to the item labels in the dropdown. ([#11371](https://github.com/clerk/javascript/pull/11371)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix 1Password not offering to save a one-time password when adding an authenticator app in `<UserProfile />`. ([#11364](https://github.com/clerk/javascript/pull/11364)) by [@dmoerner](https://github.com/dmoerner)
+
+- Localize shared component defaults for copying, closing dialogs, pagination, step indicators, phone search, tag removal, avatar overflow, confirmations, pending buttons, combobox clearing, and toast regions. Explicit labels supplied by the application still take precedence. ([#11311](https://github.com/clerk/javascript/pull/11311)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Swipe down to dismiss compact dialogs when outside dismissal is enabled. Keep focused fields visible above the mobile keyboard. ([#11336](https://github.com/clerk/javascript/pull/11336)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix the pressed background of Item and SwitcherItem rows being overridden by the hover background. ([#11358](https://github.com/clerk/javascript/pull/11358)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Keep context values stable in menu indicators, tables, avatar uploads, profiles and the account switcher to avoid unnecessary context updates when their inputs have not changed. ([#11326](https://github.com/clerk/javascript/pull/11326)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Respect localization and overrides for user profile panel headings, billing controls and accessible labels, security Add buttons, and the action bar's Clear selection label. ([#11311](https://github.com/clerk/javascript/pull/11311)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Switch rounding now follows the full-radius token, and phone-input flag sizing follows the base text-size token when those tokens are customized. ([#11315](https://github.com/clerk/javascript/pull/11315)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea)]:
+  - @clerk/shared@4.55.0
+
 ## 0.22.0
 
 ### Minor Changes

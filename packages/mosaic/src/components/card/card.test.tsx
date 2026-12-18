@@ -1079,6 +1079,40 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByTestId('actions')).toHaveClass('cl-card-actions');
   });
 
+  it('defaults to no divider outside a dialog and honors an explicit divider', () => {
+    const { rerender } = render(<Card.Actions data-testid='actions' />);
+    expect(screen.getByTestId('actions')).not.toHaveAttribute('data-divider');
+
+    rerender(
+      <Card.Actions
+        data-testid='actions'
+        showDivider
+      />,
+    );
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-divider', '');
+  });
+
+  it.each([
+    { height: 400, showDivider: undefined, expected: true },
+    { height: 400, showDivider: false, expected: false },
+    { height: undefined, showDivider: undefined, expected: false },
+  ])(
+    'sets the divider to $expected for height=$height and showDivider=$showDivider',
+    ({ height, showDivider, expected }) => {
+      render(
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup height={height}>
+            <Card.Root>
+              <Card.Actions showDivider={showDivider}>Save</Card.Actions>
+            </Card.Root>
+          </Dialog.Popup>
+        </Dialog.Root>,
+      );
+
+      expect(screen.getByText('Save').hasAttribute('data-divider')).toBe(expected);
+    },
+  );
+
   it('makes buttons full width by default', () => {
     render(
       <Card.Actions>

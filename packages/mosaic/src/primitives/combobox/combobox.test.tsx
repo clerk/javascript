@@ -483,6 +483,33 @@ describe('Combobox', () => {
   });
 
   describe('selection-only input', () => {
+    it('keeps focus on the input as the active option changes and the popup closes', async () => {
+      const user = userEvent.setup();
+      render(<SelectionOnly />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await user.tab();
+      expect(input).toHaveFocus();
+
+      await user.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Apple' }).id);
+      expect(input).toHaveFocus();
+
+      await user.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Banana' }).id);
+      expect(input).toHaveFocus();
+
+      await user.keyboard('{ArrowUp}');
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Apple' }).id);
+      expect(input).toHaveFocus();
+
+      await user.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveFocus();
+    });
+
     it('keeps the selected option when hover and keyboard highlight move', async () => {
       const user = userEvent.setup();
       render(<SelectionOnly />);
@@ -820,7 +847,10 @@ describe('Combobox.Empty', () => {
     expect(status).toBeEmptyDOMElement();
     expect(screen.getAllByRole('option')).toHaveLength(1);
 
-    await user.type(input, 'zzz');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Banana' }).id);
+    await user.keyboard('zzz');
+    expect(input).toHaveFocus();
+    expect(input).not.toHaveAttribute('aria-activedescendant');
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(screen.getByRole('status')).toBe(status);
     expect(status).toHaveTextContent('No fruit found');
@@ -863,6 +893,7 @@ describe('Combobox.Empty', () => {
 
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveAttribute('aria-live', 'polite');
     expect(status).toHaveTextContent('No fruit found');
     expect(await axe(container)).toHaveNoViolations();
   });

@@ -6,6 +6,7 @@ import {
   type BarChartHighlight,
   type BarChartProjection,
   type BarSelection,
+  Chart,
   type ChartSeries,
 } from '@clerk/mosaic/components/chart';
 import { type ReactNode, useRef, useState } from 'react';
@@ -59,6 +60,48 @@ export function Default() {
       series={agentsByDay}
       formatCategory={formatDay}
     />
+  );
+}
+
+export function Zoom() {
+  const zoom = Chart.useZoom();
+  return (
+    <>
+      <BarChart.Root
+        aria-label='Active agents by day'
+        zoom={zoom}
+        data={dailyAgents}
+        index={getDay}
+        series={agentsByDay}
+        formatCategory={formatDay}
+      />
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Button
+          size='sm'
+          variant='outline'
+          onClick={() => zoom.setRange({ start: '2026-11-19', end: '2026-11-25' })}
+        >
+          Last 7 days
+        </Button>
+        {zoom.canGoBack ? (
+          <Button
+            size='sm'
+            variant='ghost'
+            onClick={zoom.back}
+          >
+            Back
+          </Button>
+        ) : null}
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={zoom.range === null}
+          onClick={zoom.reset}
+        >
+          Reset zoom
+        </Button>
+      </div>
+    </>
   );
 }
 

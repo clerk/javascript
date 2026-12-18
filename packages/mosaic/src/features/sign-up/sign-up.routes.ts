@@ -1,9 +1,8 @@
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import type { SessionTask } from '@clerk/shared/types';
 
 import type { RouteName } from '../../routing/routes';
 import type { AuthSessionOverride } from '../auth-flow/auth-flow.types';
-
-export type SignUpTaskKey = 'choose-organization';
 
 export const signUpRoutes = {
   start: '',
@@ -17,11 +16,24 @@ export const signUpRoutes = {
   protectCheck: 'protect-check',
   continueProtectCheck: 'continue/protect-check',
   taskChooseOrganization: 'tasks/choose-organization',
+  taskSetupMfa: 'tasks/setup-mfa',
   ssoCallback: 'sso-callback',
   verify: 'verify',
 } as const;
 
 export type SignUpRoute = RouteName<typeof signUpRoutes>;
+
+const TASK_ROUTES = {
+  'choose-organization': 'taskChooseOrganization',
+  'setup-mfa': 'taskSetupMfa',
+} as const satisfies Partial<Record<SessionTask['key'], SignUpRoute>>;
+
+/** The session tasks the card shows on its own route. Any other task leaves for its URL. */
+export type SignUpTaskKey = keyof typeof TASK_ROUTES;
+
+export function isSignUpTaskKey(key: string): key is SignUpTaskKey {
+  return Object.hasOwn(TASK_ROUTES, key);
+}
 
 export type SignUpReturnRoute = 'ssoCallback' | 'verify';
 
@@ -99,6 +111,8 @@ export function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean 
   return route === routeFor(step, route);
 }
 
+// A hold `allowedRoute` does not express. While the sign-up waits on an email link the email route stays for every
+// step, so only the wait's outcome moves the tab and the next screen never mounts in the tab that waits.
 function waitsOnEmailLink(route: SignUpRoute, { hasEmailLink }: SignUpRouteFacts): boolean {
   return hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail');
 }
@@ -120,7 +134,7 @@ export function correctRoute(
     case 'none':
       return stepRoute(route === 'wallets' && !facts.canChooseWallet ? 'start' : landingRoute(route), step, facts);
     case 'task':
-      return 'taskChooseOrganization';
+      return TASK_ROUTES[override.key];
     case 'hold':
     case 'leave':
     case 'done':

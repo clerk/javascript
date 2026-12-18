@@ -8,6 +8,7 @@ import type { ErrorInvokeEvent } from '../../machine/types';
 import { useMachine } from '../../machine/use-machine';
 import { toLocalizableError } from '../../utils/errors';
 import { CODE_RESEND_SECONDS, isResendUnlocked, resendUnlockTime } from '../../utils/verification';
+import { usePendingSend } from '../auth-flow/use-pending-send';
 import type { SignInCodeValues, SignInResult, SignInScreenFlow } from './sign-in.types';
 
 interface CodeContext {
@@ -84,15 +85,23 @@ export function useSignInCodeController({
   onNext,
 }: SignInCodeOptions): SignInCodeController {
   const errorText = useErrorText();
-  const [snapshot, sendEvent] = useMachine(codeMachine, { context: { needsCode, send } });
+  const { sendCode, waitForSend } = usePendingSend(send);
+  const [snapshot, sendEvent] = useMachine(codeMachine, {
+    context: { needsCode, send: sendCode },
+  });
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
-  const form = useForm<SignInCodeValues, SignInResult>({
+  const form = useForm<SignInCodeValues, SignInResult | undefined>({
     initialValues: { code: '' },
-    onSubmit: ({ code: value }) => {
+    onSubmit: async ({ code: value }) => {
       onSubmit();
-      return verify(value);
+      // A code typed while the send runs waits for it, Continue pending. If the send fails, its error shows instead.
+      return (await waitForSend()) ? verify(value) : undefined;
     },
-    onSuccess: onNext,
+    onSuccess: result => {
+      if (result) {
+        onNext(result);
+      }
+    },
   });
   const sendError = snapshot.context.error;
   const isBusy = form.isSubmitting || isPending;

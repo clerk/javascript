@@ -6,9 +6,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { Dialog } from '../../dialog/index';
 import { Select } from '../../select/index';
 import { axe } from '../../test-utils/axe';
+import { safeCapture } from '../../utils/dom';
 import { OPEN_GRACE_PERIOD } from '../constants';
 import { DrawerCssVars } from '../css-vars';
-import { getSnapPointSwipeMovement, safeCapture } from '../helpers';
+import { getSnapPointSwipeMovement } from '../helpers';
 import { Drawer } from '../index';
 
 // happy-dom does not implement pointer capture; the engine's safeCapture already
@@ -476,6 +477,47 @@ describe('Drawer', () => {
   });
 
   describe('ARIA + lifecycle', () => {
+    it('describes the drawer only while the custom description is present', () => {
+      const drawer = (described: boolean) => (
+        <Drawer.Root defaultOpen>
+          <Drawer.Popup>
+            <Drawer.Title>Settings</Drawer.Title>
+            {described && <Drawer.Description render={props => <span {...props} />}>Choose a theme</Drawer.Description>}
+          </Drawer.Popup>
+        </Drawer.Root>
+      );
+
+      const { rerender } = render(drawer(false));
+      const popup = screen.getByRole('dialog', { name: 'Settings' });
+      expect(popup).not.toHaveAccessibleDescription();
+
+      rerender(drawer(true));
+      expect(popup).toHaveAccessibleDescription('Choose a theme');
+
+      rerender(drawer(false));
+      expect(popup).not.toHaveAccessibleDescription();
+      expect(popup).toHaveAccessibleName('Settings');
+    });
+
+    it('preserves explicit references to content outside the drawer', () => {
+      render(
+        <>
+          <h2 id='title'>Settings</h2>
+          <p id='help'>Choose a theme</p>
+          <Drawer.Root defaultOpen>
+            <Drawer.Popup
+              aria-labelledby='title'
+              aria-describedby='help'
+            >
+              <Drawer.Title>Appearance</Drawer.Title>
+            </Drawer.Popup>
+          </Drawer.Root>
+        </>,
+      );
+
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toHaveAccessibleDescription('Choose a theme');
+    });
+
     it('popup has role=dialog with aria-labelledby/describedby', () => {
       render(<DrawerFixture defaultOpen />);
 
@@ -1846,7 +1888,10 @@ describe('Drawer', () => {
       await user.keyboard('{Escape}');
 
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-      expect(screen.getByText('Drawer with select')).toBeInTheDocument();
+      const trigger = screen.getByRole('combobox');
+      expect(trigger).toHaveFocus();
+      expect(trigger.closest('[inert], [aria-hidden="true"]')).toBeNull();
+      expect(screen.getByRole('dialog', { name: 'Drawer with select' })).toContainElement(trigger);
     });
   });
 

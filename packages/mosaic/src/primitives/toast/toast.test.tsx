@@ -788,25 +788,18 @@ describe('Toast', () => {
   });
 
   describe('announcing', () => {
-    it('announces politely by default', async () => {
+    it.each([
+      { priority: undefined, role: 'status', live: 'polite' },
+      { priority: 'high', role: 'alert', live: 'assertive' },
+    ] as const)('announces the title and description in the $live region', async ({ priority, role, live }) => {
       const user = userEvent.setup();
-      renderToast();
+      renderToast({}, { options: { priority } });
 
       await user.click(screen.getByRole('button', { name: 'Add toast' }));
 
-      const status = await screen.findByRole('status');
-      expect(status).toHaveAttribute('aria-live', 'polite');
-      await waitFor(() => expect(status).toHaveTextContent('Saved'));
-    });
-
-    it('announces assertively for high priority', async () => {
-      const user = userEvent.setup();
-      renderToast({}, { options: { priority: 'high' } });
-
-      await user.click(screen.getByRole('button', { name: 'Add toast' }));
-
-      const alert = await screen.findByRole('alert');
-      expect(alert).toHaveAttribute('aria-live', 'assertive');
+      const region = await screen.findByRole(role);
+      expect(region).toHaveAttribute('aria-live', live);
+      await waitFor(() => expect(region).toHaveTextContent('Saved Your changes were saved.'));
     });
   });
 

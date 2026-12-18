@@ -9,6 +9,7 @@ export function SignInFactorTwoBackupCode(props: SignInFactorTwoScreen) {
 
 export function SignInFactorTwoBackupCodeView({
   form,
+  isResettingPassword,
   isPending,
   globalErrorMessage,
   onUseAnotherMethod,
@@ -21,7 +22,7 @@ export function SignInFactorTwoBackupCodeView({
     <VerificationBackupCode
       messages={{
         title: m.backupCodeMfa.title,
-        description: m.backupCodeMfa.description,
+        description: isResettingPassword ? m.resetPasswordMfa.description : m.backupCodeMfa.description,
         fieldLabel: m.backupCodeMfa.label,
         secondaryActionLabel: m.useAnotherMethod,
         primaryActionLabel: m.continue,

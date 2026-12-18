@@ -22,6 +22,16 @@ describe('useSpinDelay', () => {
     expect(result.current).toBeNull();
   });
 
+  it('shows a value it mounts with on the first render when there is no delay', () => {
+    const rendered: Array<string | null> = [];
+    renderHook(() => {
+      const shown = useSpinDelay('a', { delay: 0 });
+      rendered.push(shown);
+      return shown;
+    });
+    expect(rendered[0]).toBe('a');
+  });
+
   it('stays null during the delay window', async () => {
     const { result, rerender } = render(null, { delay: 500, minDuration: 200 });
     await act(() => rerender({ value: 'a' }));

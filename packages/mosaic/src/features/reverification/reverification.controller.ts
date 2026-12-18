@@ -36,6 +36,14 @@ export type ReverificationController = ReverificationControllerState & {
   visible: boolean;
 };
 
+/** The prompt a card shows once the user signs out of it, so nothing can be verified for the session being dropped. */
+export const CLOSED_REVERIFICATION: ReverificationController = { status: 'idle', visible: false };
+
+/** Whether the prompt is up and waits on the user, rather than on Clerk to check it or to run the verified action. */
+export function waitsOnUser(controller: ReverificationController): boolean {
+  return controller.visible && !('isPending' in controller && controller.isPending);
+}
+
 type Overlay = Extract<ReverificationStep, 'method-picker' | 'help'>;
 
 export type ReverificationDeps = Pick<ReverificationActiveModel, 'start' | 'prepare' | 'attempt' | 'finish'>;
