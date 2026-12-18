@@ -375,6 +375,7 @@ export function AccessManageDirectoryView({ controller, backLabel, onBack }: Acc
                 isSaving={false}
                 isRotating={controller.isRotating}
                 isEditing
+                contained
                 showTokenNotice={false}
                 credentialsConfigured={controller.credentialsConfigured}
                 onRotateToken={controller.onRotateToken}

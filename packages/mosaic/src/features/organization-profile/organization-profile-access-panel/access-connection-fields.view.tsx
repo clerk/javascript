@@ -363,6 +363,32 @@ export function SsoMetadataFields({
   );
 }
 
+function CredentialsFieldList({
+  contained,
+  items,
+}: {
+  contained: boolean;
+  items: Array<{ key: string; content: ReactNode } | null>;
+}) {
+  const visible = items.filter((item): item is { key: string; content: ReactNode } => item !== null);
+  if (!contained) {
+    return (
+      <>
+        {visible.map(item => (
+          <div key={item.key}>{item.content}</div>
+        ))}
+      </>
+    );
+  }
+  return (
+    <Section.Body>
+      {visible.map(item => (
+        <Section.Row key={item.key}>{item.content}</Section.Row>
+      ))}
+    </Section.Body>
+  );
+}
+
 export function DirectoryCredentialsFields({
   nameField,
   form,
@@ -373,6 +399,7 @@ export function DirectoryCredentialsFields({
   isRotating,
   canGenerateToken = false,
   isEditing = false,
+  contained = false,
   showTokenNotice = false,
   credentialsConfigured = null,
   onGenerateToken,
@@ -389,6 +416,7 @@ export function DirectoryCredentialsFields({
   isRotating: boolean;
   canGenerateToken?: boolean;
   isEditing?: boolean;
+  contained?: boolean;
   showTokenNotice?: boolean;
   credentialsConfigured?: boolean | null;
   onGenerateToken?: () => void;
@@ -401,93 +429,115 @@ export function DirectoryCredentialsFields({
   if (form.values.provider === 'google') {
     const locked = pending || (!isEditing && configured !== null);
     return (
-      <Section.Body>
-        {nameField ? <Section.Row>{nameField}</Section.Row> : null}
-        <Section.Row>
-          {isEditing && credentialsConfigured ? (
-            <div {...stylex.props(styles.row)}>
-              <Badge color='positive'>{m.credentialsConfigured}</Badge>
-            </div>
-          ) : null}
-          <Field.Root disabled={locked}>
-            <Field.Label>{m.subjectEmail}</Field.Label>
-            <Input
-              type='email'
-              {...form.register('subjectEmail')}
-            />
-          </Field.Root>
-        </Section.Row>
-        <Section.Row>
-          <FileField
-            id={`${form.id}-service-account`}
-            label={m.serviceAccount}
-            accept='.json,application/json'
-            file={form.values.serviceAccountFile}
-            disabled={locked}
-            feedback={form.fields.serviceAccountFile.feedback}
-            onSelect={form.onSelectServiceAccountFile}
-          />
-          {isEditing && onUpdateCredentials ? (
-            <div {...stylex.props(styles.row)}>
-              <SubmitButton
-                type='button'
-                size='sm'
-                variant='outline'
-                color='neutral'
-                isPending={isRotating}
-                disabled={pending || !canUpdateCredentials}
-                onClick={onUpdateCredentials}
-              >
-                {m.updateCredentials}
-              </SubmitButton>
-            </div>
-          ) : null}
-        </Section.Row>
-      </Section.Body>
+      <CredentialsFieldList
+        contained={contained}
+        items={[
+          nameField ? { key: 'name', content: nameField } : null,
+          {
+            key: 'subject-email',
+            content: (
+              <>
+                {isEditing && credentialsConfigured ? (
+                  <div {...stylex.props(styles.row)}>
+                    <Badge color='positive'>{m.credentialsConfigured}</Badge>
+                  </div>
+                ) : null}
+                <Field.Root disabled={locked}>
+                  <Field.Label>{m.subjectEmail}</Field.Label>
+                  <Input
+                    type='email'
+                    {...form.register('subjectEmail')}
+                  />
+                </Field.Root>
+              </>
+            ),
+          },
+          {
+            key: 'service-account',
+            content: (
+              <>
+                <FileField
+                  id={`${form.id}-service-account`}
+                  label={m.serviceAccount}
+                  accept='.json,application/json'
+                  file={form.values.serviceAccountFile}
+                  disabled={locked}
+                  feedback={form.fields.serviceAccountFile.feedback}
+                  onSelect={form.onSelectServiceAccountFile}
+                />
+                {isEditing && onUpdateCredentials ? (
+                  <div {...stylex.props(styles.row)}>
+                    <SubmitButton
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      color='neutral'
+                      isPending={isRotating}
+                      disabled={pending || !canUpdateCredentials}
+                      onClick={onUpdateCredentials}
+                    >
+                      {m.updateCredentials}
+                    </SubmitButton>
+                  </div>
+                ) : null}
+              </>
+            ),
+          },
+        ]}
+      />
     );
   }
 
   return (
-    <Section.Body>
-      {nameField ? <Section.Row>{nameField}</Section.Row> : null}
-      <Section.Row>
-        <CopyField
-          label={m.scimEndpoint}
-          value={configured?.endpointUrl ?? ''}
-        />
-      </Section.Row>
-      <Section.Row>
-        <div>
-          <div {...stylex.props(styles.tokenRow)}>
+    <CredentialsFieldList
+      contained={contained}
+      items={[
+        nameField ? { key: 'name', content: nameField } : null,
+        {
+          key: 'scim-endpoint',
+          content: (
             <CopyField
-              label={m.bearerToken}
-              value={token ?? ''}
-              xstyle={styles.grow}
+              label={m.scimEndpoint}
+              value={configured?.endpointUrl ?? ''}
             />
-            <SubmitButton
-              type='button'
-              size='md'
-              variant='outline'
-              color='neutral'
-              isPending={configured ? isRotating : isSaving}
-              disabled={configured ? pending : !canGenerateToken}
-              onClick={configured ? onRotateToken : onGenerateToken}
-            >
-              {m.generateToken}
-            </SubmitButton>
-          </div>
-          {showTokenNotice ? (
-            <div {...stylex.props(styles.tokenNotice)}>
-              <Icon
-                glyph={InformationCircle}
-                xstyle={iconAlign.text}
-              />
-              <span>{m.tokenNotice}</span>
+          ),
+        },
+        {
+          key: 'bearer-token',
+          content: (
+            <div>
+              <div {...stylex.props(styles.tokenRow)}>
+                <CopyField
+                  label={m.bearerToken}
+                  value={token ?? ''}
+                  xstyle={styles.grow}
+                />
+                <SubmitButton
+                  type='button'
+                  size='md'
+                  variant='outline'
+                  color='neutral'
+                  isPending={configured ? isRotating : isSaving}
+                  disabled={configured ? pending : !canGenerateToken}
+                  onClick={configured ? onRotateToken : onGenerateToken}
+                >
+                  {m.generateToken}
+                </SubmitButton>
+              </div>
+              {showTokenNotice ? (
+                <div {...stylex.props(styles.tokenNotice)}>
+                  <Icon
+                    glyph={InformationCircle}
+                    xstyle={iconAlign.text}
+                  />
+                  <span>{m.tokenNotice}</span>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
-      </Section.Row>
-    </Section.Body>
+          ),
+        },
+      ]}
+    />
   );
 }
 
