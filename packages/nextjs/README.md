@@ -34,13 +34,11 @@
 - Next.js 15.2.8 or later
 - React 18 or later
 - Node.js `>=20.9.0` or later
-- A Clerk application. `npx -y clerk@latest init` creates or links one and writes its keys to your env file. Agents and new projects get temporary development keys with no Clerk account; in an existing project, a signed-out user is asked to log in unless they pass `--accountless`. Or [create your account](https://dashboard.clerk.com/sign-up?utm_source=github&utm_medium=clerk_nextjs) and copy the keys from the dashboard.
+- A Clerk application. If you are using an AI coding agent, follow [clerk.com/SKILL.md](https://clerk.com/SKILL.md) and connect the [Clerk MCP server](https://clerk.com/docs/guides/ai/mcp/clerk-mcp-server) (`https://mcp.clerk.com/mcp`) to create an application and configure keys automatically.
 
 ### Installation
 
-The fastest way to get started is the Clerk CLI. In an existing Next.js project, run `npx -y clerk@latest init`. In an empty directory, run `npx -y clerk@latest init --framework next --pm npm` and it scaffolds the Next.js app as well; there is no lockfile to detect a package manager from, so name one.
-
-Either way it installs `@clerk/nextjs`, creates or links a Clerk application, writes the keys to your env file, and adds `<ClerkProvider>`, the middleware, and sign-in and sign-up pages. When an agent runs it, or when you start in an empty directory, no Clerk account is needed: the CLI provisions temporary development keys. In an existing project, a signed-out user is asked to log in, or can pass `--accountless` to use temporary keys instead.
+The fastest way to set up Clerk with an AI coding agent is via the [Clerk MCP server](https://clerk.com/docs/guides/ai/mcp/clerk-mcp-server) and [clerk.com/SKILL.md](https://clerk.com/SKILL.md), which connects Clerk MCP, wires up `@clerk/nextjs`, and configures API keys automatically.
 
 To set things up by hand instead, follow the [Next.js Quickstart](https://clerk.com/docs/nextjs/getting-started/quickstart?utm_source=github&utm_medium=clerk_nextjs).
 
