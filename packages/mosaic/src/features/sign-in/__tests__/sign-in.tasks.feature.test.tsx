@@ -642,6 +642,34 @@ describe('finishing a sign-in whose session has the two-step verification task',
     expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeInTheDocument();
   });
 
+  it('signs out from the reverification prompt, keeping the card up until the page changes', async () => {
+    visit('/sign-in');
+    const { user, navigate, fapi } = await renderSignIn({
+      ...withTasks(SETUP_MFA_TASK),
+      verification: { secrets: { password: PASSWORD } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+    await setupMfaHeading();
+    demandReverificationOnce('/v1/me/phone_numbers/:id');
+    holdNavigation(navigate);
+    await user.click(await screen.findByRole('button', { name: /SMS code/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'Phone' }), '5555550123');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
+    await screen.findByLabelText('Password');
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+
+    expect(fapi.client.sessions).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Verification code' })).toBeInTheDocument();
+  });
+
   it('goes on to the organization task in the card once Continue is chosen', async () => {
     const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
       ...SETUP_MFA_TASK,

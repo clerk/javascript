@@ -71,8 +71,10 @@ const taskSetupMfaHoldMachine = hold.createMachine({
   },
   states: {
     idle: { on: startActions },
-    // Clerk ends the task in the response that adds the method, before the action resolves.
+    // Clerk ends the task in the response that adds the method, before the action resolves. A sign-out from a
+    // reverification prompt takes the card over from the action waiting on it.
     enrolling: {
+      on: signOutFrom,
       invoke: hold.fromPromise(context => context.action(), {
         onDone: [
           {
@@ -640,7 +642,9 @@ export function useTaskSetupMfaController(
     signOut: {
       identifier: model.identifier,
       onSignOut: () => void signOut.run('signOut', model.onSignOut),
-      isDisabled: isBusy,
+      // The reverification prompt waits on the user rather than on Clerk, so the user can still leave it, as closing
+      // `ui`'s prompt allows.
+      isDisabled: isSignOutPending || (isBusy && !reverifying),
       errorMessage: signOut.error,
     },
   };
