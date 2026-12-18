@@ -1104,6 +1104,11 @@ export const koKR: LocalizationResource = {
   membershipRole__basicMember: '멤버',
   membershipRole__guestMember: '게스트',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

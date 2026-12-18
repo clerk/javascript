@@ -38,6 +38,23 @@ export const styles = stylex.create({
   scopeText: { gap: space['0.5'], display: 'flex', flexDirection: 'column' },
   scopeLabel: { gap: space['2'], alignItems: 'center', display: 'flex' },
   footer: { flexDirection: 'column' },
+  accountSwitcher: {
+    gap: space['3'],
+    paddingBlock: space['2'],
+    paddingInline: space['3'],
+    justifyContent: 'space-between',
+    textAlign: 'start',
+    height: 'auto',
+  },
+  accountSwitcherIdentity: { display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 },
+  accountSwitcherAction: {
+    gap: space['1'],
+    alignItems: 'center',
+    color: colorVars['--cl-color-foreground-secondary'],
+    display: 'flex',
+    flexShrink: 0,
+  },
+  accountSwitcherPopup: { maxWidth: 'var(--cl-anchor-width)', minWidth: 'var(--cl-anchor-width)' },
   inlineLink: { borderWidth: 0, fontSize: 'inherit', lineHeight: 'inherit', verticalAlign: 'baseline' },
   nowrap: { whiteSpace: 'nowrap' },
 });

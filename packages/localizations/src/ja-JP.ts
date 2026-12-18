@@ -1108,6 +1108,11 @@ export const jaJP: LocalizationResource = {
   membershipRole__basicMember: 'メンバー',
   membershipRole__guestMember: 'ゲスト',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

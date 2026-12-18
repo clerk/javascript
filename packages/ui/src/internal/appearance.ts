@@ -195,6 +195,8 @@ export type ElementsConfig = {
   listGroupItemLabel: WithOptions;
   listGroupItemCheckbox: WithOptions;
 
+  oauthConsentAccountSwitcher: WithOptions;
+  oauthConsentAccountSwitcherButton: WithOptions;
   oauthConsentClientIdentity: WithOptions;
 
   header: WithOptions;

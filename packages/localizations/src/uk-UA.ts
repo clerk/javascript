@@ -1102,6 +1102,11 @@ export const ukUA: LocalizationResource = {
   membershipRole__basicMember: 'Член',
   membershipRole__guestMember: 'Гість',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

@@ -1110,6 +1110,11 @@ export const taIN: LocalizationResource = {
   membershipRole__basicMember: 'உறுப்பினர்',
   membershipRole__guestMember: 'விருந்தினர்',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

@@ -1551,6 +1551,11 @@ export type __internal_LocalizationResource = {
     action__createOrganization: LocalizationValue;
   };
   oauthConsent: {
+    accountSwitcher: {
+      subtitle: LocalizationValue<'applicationName'>;
+      action__switchAccount: LocalizationValue;
+      action__addAccount: LocalizationValue;
+    };
     subtitle: LocalizationValue<'applicationName' | 'identifier'>;
     scopeList: {
       privateMetadata: LocalizationValue<'applicationName'>;

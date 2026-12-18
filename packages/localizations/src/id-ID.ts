@@ -1102,6 +1102,11 @@ export const idID: LocalizationResource = {
   membershipRole__basicMember: 'Anggota',
   membershipRole__guestMember: 'Tamu',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

@@ -17,6 +17,7 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
+import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import type { MosaicLocalization } from '../../../localization';
 import type { OAuthConsentProps } from '../oauth-consent';
@@ -125,7 +126,7 @@ describe('OAuthConsent', () => {
       expect(screen.getByText(/Only continue if you trust/)).toHaveTextContent(
         'Only continue if you trust Linear (example.com).',
       );
-      expect(screen.getByText('Signed in as alice@example.com')).toBeVisible();
+      expect(screen.getByRole('button', { name: /Switch account/ })).toHaveTextContent('alice@example.com');
       expect(scopeLabels()).toEqual(['Your profile', 'Your email address']);
     });
 
@@ -165,7 +166,7 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent(signedIn({ client: fapiClient([fapiSession({ id: 'sess_1', user: bob })]) }));
 
       await ready();
-      expect(screen.getByText('Signed in as +15555550100')).toBeVisible();
+      expect(screen.getByRole('button', { name: /Switch account/ })).toHaveTextContent('+15555550100');
     });
 
     it('falls back to the scope name when the scope has no description', async () => {
@@ -830,6 +831,118 @@ describe('OAuthConsent', () => {
       await ready();
       expect(screen.queryByText(/registered itself/)).toBeNull();
       expect(screen.queryByText(/Details published by/)).toBeNull();
+    });
+  });
+
+  describe('switching accounts', () => {
+    const bob = fapiUser({
+      id: 'user_2',
+      first_name: 'Bob',
+      last_name: 'Jones',
+      email_addresses: [fapiEmailAddress({ id: 'idn_bob', email_address: 'bob@example.com' })],
+    });
+    const twoAccounts = (overrides: FakeFapiSeed = {}) =>
+      signedIn({
+        client: fapiClient([fapiSession({ id: 'sess_1', user: alice }), fapiSession({ id: 'sess_2', user: bob })]),
+        ...overrides,
+      });
+    const switcher = () => screen.getByRole('button', { name: /Switch account/ });
+    const sessionInForm = () =>
+      new URL(document.querySelector('form')?.action ?? '').searchParams.get('_clerk_session_id');
+
+    it('names the active account and lists the other signed-in accounts', async () => {
+      visitOAuthConsent();
+      const { user } = await renderOAuthConsent(twoAccounts());
+
+      await ready();
+      expect(switcher()).toHaveTextContent('Signed in as');
+      expect(switcher()).toHaveTextContent('alice@example.com');
+      const menu = await openMenu(user, switcher());
+      expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
+      expect(within(menu).getByRole('menuitem', { name: 'bob@example.com' })).toBeVisible();
+      expect(within(menu).getByRole('menuitem', { name: 'Add account' })).toBeVisible();
+    });
+
+    it('keeps the consent card up while the account switches, then asks on behalf of the new account', async () => {
+      visitOAuthConsent();
+      const { user, fapi } = await renderOAuthConsent(twoAccounts());
+
+      await ready();
+      const touch = holdRequests('post', '/v1/client/sessions/sess_2/touch');
+      const menu = await openMenu(user, switcher());
+      await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+
+      await waitFor(() => expect(switcher()).toHaveAttribute('aria-busy', 'true'));
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Deny' })).toBeDisabled();
+      const consentInfo = holdRequests('get', CONSENT_PATH);
+      touch.release();
+      await waitFor(() => expect(consentInfo.requests).toHaveLength(1));
+      await ready();
+      expect(screen.getByRole('status')).toHaveTextContent('Consent information loaded');
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
+      expect(sessionInForm()).toBe('sess_1');
+
+      consentInfo.release();
+      await waitFor(() => expect(switcher()).toHaveTextContent('bob@example.com'));
+      expect(sessionInForm()).toBe('sess_2');
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
+      expect(fapi.client.last_active_session_id).toBe('sess_2');
+      const submits = captureSubmits();
+      await user.click(screen.getByRole('button', { name: 'Allow' }));
+      expect(new URL(submits[0]?.action ?? '').searchParams.get('_clerk_session_id')).toBe('sess_2');
+    });
+
+    it('stays on the account and says so when the switch fails', async () => {
+      visitOAuthConsent();
+      const { user } = await renderOAuthConsent(twoAccounts());
+
+      await ready();
+      const touch = holdRequests('post', '/v1/client/sessions/sess_2/touch');
+      const menu = await openMenu(user, switcher());
+      await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+      await waitFor(() => expect(switcher()).toHaveAttribute('aria-busy', 'true'));
+      touch.fail('session_not_found', 'Session not found.');
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Session not found.'));
+      expect(switcher()).toHaveTextContent('alice@example.com');
+      expect(sessionInForm()).toBe('sess_1');
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
+    });
+
+    it('sends the user to sign in to another account and back to this request', async () => {
+      visitOAuthConsent();
+      const { user, navigate } = await renderOAuthConsent(twoAccounts());
+
+      await ready();
+      const menu = await openMenu(user, switcher());
+      await user.click(within(menu).getByRole('menuitem', { name: 'Add account' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      const target = String(navigate.mock.calls[0]?.[0]);
+      expect(target).toContain('sign-in');
+      expect(decodeURIComponent(target)).toContain(window.location.href);
+    });
+
+    it('offers only another sign-in when this is the one account signed in', async () => {
+      visitOAuthConsent();
+      const { user } = await renderOAuthConsent();
+
+      await ready();
+      const menu = await openMenu(user, switcher());
+      expect(within(menu).getAllByRole('menuitem')).toHaveLength(1);
+      expect(within(menu).getByRole('menuitem', { name: 'Add account' })).toBeVisible();
+    });
+
+    it('only names the account in a single-session app', async () => {
+      visitOAuthConsent();
+      await renderOAuthConsent(
+        signedIn({ environment: fapiEnvironment({ auth_config: { single_session_mode: true } }) }),
+      );
+
+      await ready();
+      expect(screen.getByText('Signed in as alice@example.com')).toBeVisible();
+      expect(screen.queryByRole('button', { name: /Switch account/ })).toBeNull();
     });
   });
 

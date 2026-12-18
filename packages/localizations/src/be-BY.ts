@@ -1103,6 +1103,11 @@ export const beBY: LocalizationResource = {
   membershipRole__basicMember: 'Удзельнік',
   membershipRole__guestMember: 'Госць',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

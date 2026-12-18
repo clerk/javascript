@@ -1106,6 +1106,11 @@ export const csCZ: LocalizationResource = {
   membershipRole__basicMember: 'Člen',
   membershipRole__guestMember: 'Host',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

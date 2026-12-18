@@ -1101,6 +1101,11 @@ export const trTR: LocalizationResource = {
   membershipRole__basicMember: 'Üye',
   membershipRole__guestMember: 'Misafir',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

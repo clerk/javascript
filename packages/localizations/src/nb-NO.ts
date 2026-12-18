@@ -1110,6 +1110,11 @@ export const nbNO: LocalizationResource = {
   membershipRole__basicMember: 'Medlem',
   membershipRole__guestMember: 'Gjest',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

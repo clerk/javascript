@@ -2,7 +2,7 @@ import { getRedirectDisplay } from '@clerk/shared/internal/clerk-js/oauthConsent
 import { useClerk, useOAuthConsent, useUser } from '@clerk/shared/react';
 import { useEffect, useState } from 'react';
 
-import { useEnvironment, useOAuthConsentContext, withCoreUserGuard } from '@/ui/contexts';
+import { useEnvironment, useOAuthConsentContext } from '@/ui/contexts';
 import {
   Box,
   Button,
@@ -16,30 +16,41 @@ import {
 } from '@/ui/customizables';
 import { ApplicationLogo } from '@/ui/elements/ApplicationLogo';
 import { Card } from '@/ui/elements/Card';
-import { withCardStateProvider } from '@/ui/elements/contexts';
+import { useCardState, withCardStateProvider } from '@/ui/elements/contexts';
 import { Header } from '@/ui/elements/Header';
 import { LoadingCardContainer } from '@/ui/elements/LoadingCard';
 import { Modal } from '@/ui/elements/Modal';
 import { Alert, Textarea } from '@/ui/primitives';
 import { Route, Switch } from '@/ui/router';
 
+import { AccountSwitcher } from './AccountSwitcher';
 import { getClientIdentityNotice } from './clientIdentity';
 import { InlineAction } from './InlineAction';
 import { getKnownOAuthClient } from './knownClients';
 import { ListGroup, ListGroupCheckboxItem, ListGroupContent, ListGroupHeader, ListGroupHeaderTitle } from './ListGroup';
 import { LogoGroup, LogoGroupIcon, LogoGroupItem, LogoGroupItemContainer, LogoGroupSeparator } from './LogoGroup';
 import { OrgSelect } from './OrgSelect';
-import { getForwardedParams, getOAuthConsentFromSearch, getRedirectUriFromSearch } from './utils';
+import { getAccountIdentifier, getForwardedParams, getOAuthConsentFromSearch, getRedirectUriFromSearch } from './utils';
 
 const OFFLINE_ACCESS_SCOPE = 'offline_access';
 const PRIVATE_METADATA_SCOPE = 'private_metadata';
 const USER_ORG_READ_SCOPE = 'user:org:read';
 
+function useLastDefined<T>(value: T | undefined): T | undefined {
+  const [lastDefined, setLastDefined] = useState(value);
+  if (value !== undefined && value !== lastDefined) {
+    setLastDefined(value);
+  }
+  return value ?? lastDefined;
+}
+
 function _OAuthConsent() {
   const ctx = useOAuthConsentContext();
   const clerk = useClerk();
-  const { user } = useUser();
+  const card = useCardState();
+  const user = useLastDefined(useUser().user);
   const {
+    authConfig: { singleSessionMode },
     displayConfig: { applicationName, logoImageUrl },
     organizationSettings,
   } = useEnvironment();
@@ -59,18 +70,25 @@ function _OAuthConsent() {
   useEffect(() => {
     setUncheckedScopes([]);
     setSelectedOrgs(null);
-  }, [oauthClientId, scope]);
+  }, [oauthClientId, scope, user?.id]);
 
   // Public path: fetch via hook. Disabled on the accounts portal path
   // (which already has all data via context) to avoid a wasted FAPI request.
   const redirectUri = ctx.redirectUrl ?? getRedirectUriFromSearch();
-  const { data, isLoading, error } = useOAuthConsent({
+  const consent = useOAuthConsent({
     oauthClientId,
     scope,
     redirectUri: redirectUri || undefined,
     // TODO: Remove this once account portal is refactored to use this component
     enabled: !hasContextCallbacks,
   });
+  const { isLoading, error } = consent;
+  const data = useLastDefined(consent.data);
+  const [loadedForUserId, setLoadedForUserId] = useState(user?.id);
+  if (!consent.isFetching && loadedForUserId !== user?.id) {
+    setLoadedForUserId(user?.id);
+  }
+  const isSwitchingAccount = card.isLoading || (!hasContextCallbacks && loadedForUserId !== user?.id);
 
   // Hook returns camelCase `requiresConsent`; the render logic uses snake_case.
   const mappedHookScopes = data?.scopes?.map(s => ({
@@ -132,6 +150,10 @@ function _OAuthConsent() {
     oauthApplicationName || applicationName,
   );
 
+  if (!user) {
+    return null;
+  }
+
   // Error states only apply to the public flow.
   if (!hasContextCallbacks) {
     const errorMessage = !oauthClientId
@@ -153,7 +175,7 @@ function _OAuthConsent() {
       );
     }
 
-    if (isLoading) {
+    if (isLoading && !data) {
       return (
         <Card.Root>
           <Card.Content>
@@ -184,7 +206,7 @@ function _OAuthConsent() {
     }
   };
 
-  const primaryIdentifier = user?.primaryEmailAddress?.emailAddress || user?.primaryPhoneNumber?.phoneNumber;
+  const canSwitchAccount = !singleSessionMode && !hasContextCallbacks;
 
   const displayedScopes = scopes.map(item => ({
     ...item,
@@ -204,6 +226,7 @@ function _OAuthConsent() {
       >
         <Card.Root>
           <Card.Content>
+            <Card.Alert>{card.error}</Card.Alert>
             <Header.Root>
               {/* both have avatars */}
               {oauthApplicationLogoUrl && logoImageUrl && (
@@ -285,10 +308,14 @@ function _OAuthConsent() {
               )}
               <Header.Title localizationKey={oauthApplicationName} />
               <Header.Subtitle
-                localizationKey={localizationKeys('oauthConsent.subtitle', {
-                  applicationName,
-                  identifier: primaryIdentifier || '',
-                })}
+                localizationKey={
+                  canSwitchAccount
+                    ? localizationKeys('oauthConsent.accountSwitcher.subtitle', { applicationName })
+                    : localizationKeys('oauthConsent.subtitle', {
+                        applicationName,
+                        identifier: getAccountIdentifier(user),
+                      })
+                }
               />
             </Header.Root>
             {orgSelectionEnabled && orgOptions.length > 0 && maxOrganizations > 1 && (
@@ -390,13 +417,14 @@ function _OAuthConsent() {
                 value='false'
                 colorScheme='secondary'
                 variant='outline'
+                isDisabled={isSwitchingAccount}
                 localizationKey={localizationKeys('oauthConsent.action__deny')}
               />
               <Button
                 type='submit'
                 name='consented'
                 value='true'
-                isDisabled={isMissingOrgSelection}
+                isDisabled={isMissingOrgSelection || isSwitchingAccount}
                 localizationKey={localizationKeys('oauthConsent.action__allow')}
               />
               <Text
@@ -414,7 +442,7 @@ function _OAuthConsent() {
               </Text>
             </Grid>
           </Card.Content>
-          <Card.Footer />
+          <Card.Footer>{canSwitchAccount && <AccountSwitcher user={user} />}</Card.Footer>
         </Card.Root>
         {!hasContextCallbacks &&
           forwardedParams.map(([key, value]) => (
@@ -492,7 +520,7 @@ function RedirectUriModal({ onOpen, onClose, isOpen, redirectUri, oauthApplicati
   );
 }
 
-const AuthenticatedRoutes = withCoreUserGuard(withCardStateProvider(_OAuthConsent));
+const AuthenticatedRoutes = withCardStateProvider(_OAuthConsent);
 
 const OAuthConsentInternal = () => {
   return (

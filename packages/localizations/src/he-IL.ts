@@ -1100,6 +1100,11 @@ export const heIL: LocalizationResource = {
   membershipRole__basicMember: 'חבר',
   membershipRole__guestMember: 'אורח',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: 'אישור',
     action__deny: 'דחייה',
     clientIdentity: {

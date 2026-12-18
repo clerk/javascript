@@ -1105,6 +1105,11 @@ export const ruRU: LocalizationResource = {
   membershipRole__basicMember: 'Участник',
   membershipRole__guestMember: 'Гость',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

@@ -67,6 +67,8 @@ export const APPEARANCE_KEYS = containsAllElementsConfigKeys([
   'listGroupItemLabel',
   'listGroupItemCheckbox',
 
+  'oauthConsentAccountSwitcher',
+  'oauthConsentAccountSwitcherButton',
   'oauthConsentClientIdentity',
 
   'header',

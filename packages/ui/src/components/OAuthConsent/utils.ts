@@ -1,3 +1,6 @@
+import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
+import type { UserResource } from '@clerk/shared/types';
+
 const canReadLocation = () => typeof window !== 'undefined' && !!window.location;
 
 export function getRedirectUriFromSearch(): string {
@@ -22,4 +25,8 @@ export function getForwardedParams(): Array<[string, string]> {
     return [];
   }
   return Array.from(new URLSearchParams(window.location.search).entries());
+}
+
+export function getAccountIdentifier(user: UserResource | null | undefined): string {
+  return user?.primaryEmailAddress?.emailAddress || user?.primaryPhoneNumber?.phoneNumber || getIdentifier({ ...user });
 }

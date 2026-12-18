@@ -1,7 +1,8 @@
+import { ClerkAPIResponseError } from '@clerk/shared/error';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindCreateFixtures } from '@/test/create-fixtures';
-import { render, waitFor } from '@/test/utils';
+import { act, render, waitFor } from '@/test/utils';
 
 import { OptionsProvider } from '../../../contexts';
 import { OAuthConsent } from '../OAuthConsent';
@@ -64,6 +65,7 @@ describe('OAuthConsent', () => {
       writable: true,
       value: {
         ...originalLocation,
+        origin: 'https://app.example',
         search: '?client_id=client_test&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback',
         href: 'https://app.example/?client_id=client_test&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback',
       },
@@ -1233,6 +1235,236 @@ describe('OAuthConsent', () => {
       await waitFor(() => expect(getByText('Clerk CLI')).toBeVisible());
       expect(queryByText(/registered itself/)).toBeNull();
       expect(queryByText(/Details published by/)).toBeNull();
+    });
+  });
+
+  describe('account switcher', () => {
+    const withTwoAccounts = createFixtures.config(f => {
+      f.withMultiSessionMode();
+      f.withUser({ id: 'user_1', first_name: 'Jane', last_name: 'Doe', email_addresses: ['jane@example.com'] });
+      f.withUser({ id: 'user_2', first_name: 'John', last_name: 'Roe', email_addresses: ['john@example.com'] });
+    });
+
+    const renderSwitcher = async (config = withTwoAccounts, contextProps = {}, listeners = new Set<() => void>()) => {
+      const { wrapper, fixtures, props } = await createFixtures(config);
+      fixtures.clerk.addListener.mockImplementation((listener: any) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      });
+      props.setProps({ componentName: 'OAuthConsent', ...contextProps } as any);
+      mockOAuthApplication(fixtures.clerk, {
+        getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfo),
+        buildConsentActionUrl: vi.fn(
+          () => `https://clerk.example/v1/me/oauth/consent/client_test?_clerk_session_id=${fixtures.clerk.session?.id}`,
+        ),
+      });
+      const view = render(<OAuthConsent />, { wrapper });
+      await view.findByRole('button', { name: 'Allow' });
+      return { ...view, fixtures };
+    };
+
+    it('shows the current account and lists only the other accounts', async () => {
+      const { findByRole, getByRole, getByText, getAllByRole, userEvent } = await renderSwitcher();
+
+      expect(getByText(/wants to access your .+ account/)).toBeVisible();
+      expect(getByText('jane@example.com')).toBeVisible();
+
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      expect(await findByRole('menuitem', { name: /john@example\.com/ })).toBeVisible();
+      expect(getAllByRole('menuitem')).toHaveLength(2);
+      expect(getByRole('menuitem', { name: 'Add account' })).toBeVisible();
+    });
+
+    it('shows the account in the subtitle without a switcher when the instance allows a single session', async () => {
+      const { getByText, queryByRole } = await renderSwitcher(
+        createFixtures.config(f => {
+          f.withUser({ email_addresses: ['jane@example.com'] });
+        }),
+      );
+
+      expect(getByText(/on behalf of jane@example\.com/)).toBeVisible();
+      expect(queryByRole('button', { name: /Switch account/ })).toBeNull();
+    });
+
+    it('is hidden when the parent handles Allow and Deny', async () => {
+      const { queryByRole } = await renderSwitcher(withTwoAccounts, {
+        scopes: [],
+        oAuthApplicationName: 'Clerk CLI',
+        redirectUrl: 'https://app.example/callback',
+        onAllow: vi.fn(),
+        onDeny: vi.fn(),
+      });
+
+      expect(queryByRole('button', { name: /Switch account/ })).toBeNull();
+    });
+
+    it('activates the selected session and blocks Allow and Deny until the switch settles', async () => {
+      const { findByRole, getByRole, fixtures, userEvent } = await renderSwitcher();
+      let finishSwitch: () => void = () => {};
+      fixtures.clerk.setActive.mockReturnValueOnce(
+        new Promise<void>(resolve => {
+          finishSwitch = resolve;
+        }),
+      );
+
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      await userEvent.click(await findByRole('menuitem', { name: /john@example\.com/ }));
+
+      expect(fixtures.clerk.setActive).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: expect.objectContaining({ user: expect.objectContaining({ id: 'user_2' }) }),
+        }),
+      );
+      expect(getByRole('button', { name: 'Allow' })).toBeDisabled();
+      expect(getByRole('button', { name: 'Deny' })).toBeDisabled();
+
+      finishSwitch();
+      await waitFor(() => expect(getByRole('button', { name: 'Allow' })).toBeEnabled());
+      expect(getByRole('button', { name: 'Deny' })).toBeEnabled();
+    });
+
+    it('submits as the new account and drops the choices of the previous one', async () => {
+      const listeners = new Set<() => void>();
+      const { baseElement, findByRole, findByText, getByRole, fixtures, userEvent } = await renderSwitcher(
+        withTwoAccounts,
+        {},
+        listeners,
+      );
+      const [firstSession, secondSession] = fixtures.clerk.client.signedInSessions;
+      const formAction = () => baseElement.querySelector('form')?.getAttribute('action');
+      expect(formAction()).toContain(`_clerk_session_id=${firstSession.id}`);
+
+      fixtures.clerk.setActive.mockImplementationOnce(() => {
+        const clerk = fixtures.clerk as any;
+        clerk.session = secondSession;
+        clerk.user = secondSession.user;
+        clerk.__internal_lastEmittedResources = {
+          ...clerk.__internal_lastEmittedResources,
+          session: secondSession,
+          user: secondSession.user,
+        };
+        listeners.forEach(listener => listener());
+        return Promise.resolve();
+      });
+
+      await userEvent.click(getByRole('checkbox', { name: 'Access your email address' }));
+      expect(getByRole('checkbox', { name: 'Access your email address' })).not.toBeChecked();
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      await userEvent.click(await findByRole('menuitem', { name: /john@example\.com/ }));
+
+      expect(await findByText('john@example.com')).toBeVisible();
+      expect(await findByRole('checkbox', { name: 'Access your email address' })).toBeChecked();
+      expect(formAction()).toContain(`_clerk_session_id=${secondSession.id}`);
+    });
+
+    it('keeps the consent card in place while the new account loads', async () => {
+      const listeners = new Set<() => void>();
+      const { findByRole, findByText, getByRole, getByText, queryByText, fixtures, userEvent } = await renderSwitcher(
+        withTwoAccounts,
+        {},
+        listeners,
+      );
+      const clerk = fixtures.clerk as any;
+      const [, secondSession] = fixtures.clerk.client.signedInSessions;
+      const emit = (session: any) => {
+        clerk.session = session;
+        clerk.user = session?.user;
+        clerk.__internal_lastEmittedResources = {
+          ...clerk.__internal_lastEmittedResources,
+          session,
+          user: session?.user,
+        };
+        act(() => listeners.forEach(listener => listener()));
+      };
+      let finishSwitch: () => void = () => {};
+      let finishLoading: (info: typeof fakeConsentInfo) => void = () => {};
+      fixtures.clerk.setActive.mockReturnValueOnce(
+        new Promise<void>(resolve => {
+          finishSwitch = resolve;
+        }),
+      );
+
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      await userEvent.click(await findByRole('menuitem', { name: /john@example\.com/ }));
+
+      emit(undefined);
+      expect(getByText('Clerk CLI')).toBeVisible();
+      expect(getByText('jane@example.com')).toBeVisible();
+      expect(getByRole('button', { name: 'Allow' })).toBeDisabled();
+
+      clerk.oauthApplication.getConsentInfo.mockReturnValueOnce(
+        new Promise(resolve => {
+          finishLoading = resolve;
+        }),
+      );
+      emit(secondSession);
+      await act(async () => finishSwitch());
+
+      expect(await findByText('john@example.com')).toBeVisible();
+      expect(queryByText('jane@example.com')).toBeNull();
+      expect(getByText('Clerk CLI')).toBeVisible();
+      expect(getByRole('button', { name: 'Allow' })).toBeDisabled();
+      expect(getByRole('button', { name: 'Deny' })).toBeDisabled();
+
+      await act(async () => finishLoading(fakeConsentInfo));
+      await waitFor(() => expect(getByRole('button', { name: 'Allow' })).toBeEnabled());
+      expect(getByRole('button', { name: 'Deny' })).toBeEnabled();
+    });
+
+    it('shows an error and keeps the current account when the switch fails', async () => {
+      const { findByRole, findByText, getByRole, getByText, fixtures, userEvent } = await renderSwitcher();
+      fixtures.clerk.setActive.mockRejectedValueOnce(
+        new ClerkAPIResponseError('Error', {
+          data: [{ code: 'session_error', message: 'Switch failed', long_message: 'We could not switch accounts.' }],
+          status: 422,
+        }),
+      );
+
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      await userEvent.click(await findByRole('menuitem', { name: /john@example\.com/ }));
+
+      expect(await findByText('We could not switch accounts.')).toBeVisible();
+      expect(getByText('jane@example.com')).toBeVisible();
+      expect(getByRole('button', { name: 'Allow' })).toBeEnabled();
+    });
+
+    it('sends the user to sign in when they add an account', async () => {
+      const { findByRole, getByRole, fixtures, userEvent } = await renderSwitcher();
+      const windowNavigate = vi.fn();
+      (fixtures.clerk as any).__internal_windowNavigate = windowNavigate;
+
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      await userEvent.click(await findByRole('menuitem', { name: 'Add account' }));
+
+      expect(windowNavigate).toHaveBeenCalledWith(fixtures.clerk.buildSignInUrl(), undefined);
+      const redirectUrl = new URLSearchParams(windowNavigate.mock.calls[0][0].split('?')[1]).get('redirect_url');
+      expect(redirectUrl).toBe(window.location.href);
+    });
+
+    it('sends the user to the pending task of the selected account and back to the consent screen', async () => {
+      const { findByRole, getByRole, fixtures, userEvent } = await renderSwitcher(
+        createFixtures.config(f => {
+          f.withMultiSessionMode();
+          f.withUser({ id: 'user_1', first_name: 'Jane', last_name: 'Doe', email_addresses: ['jane@example.com'] });
+          f.withUser({
+            id: 'user_2',
+            first_name: 'John',
+            last_name: 'Roe',
+            email_addresses: ['john@example.com'],
+            tasks: [{ key: 'choose-organization' }],
+          });
+        }),
+      );
+      fixtures.clerk.setActive.mockImplementationOnce(async ({ session, navigate }: any) => {
+        await navigate({ session, decorateUrl: (url: string) => url });
+      });
+
+      await userEvent.click(getByRole('button', { name: /Switch account/ }));
+      await userEvent.click(await findByRole('menuitem', { name: /john@example\.com/ }));
+
+      const [taskUrl] = fixtures.router.navigate.mock.calls[0];
+      expect(taskUrl).toContain('/tasks/choose-organization');
+      expect(new URLSearchParams(taskUrl.split('?')[1]).get('redirect_url')).toBe(window.location.href);
     });
   });
 });

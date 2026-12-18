@@ -1108,6 +1108,11 @@ export const caES: LocalizationResource = {
   membershipRole__basicMember: 'Membre',
   membershipRole__guestMember: 'Convidat',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

@@ -1109,6 +1109,11 @@ export const itIT: LocalizationResource = {
   membershipRole__basicMember: 'Utente',
   membershipRole__guestMember: 'Ospite',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

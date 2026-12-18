@@ -1110,6 +1110,11 @@ export const msMY: LocalizationResource = {
   membershipRole__basicMember: 'Ahli',
   membershipRole__guestMember: 'Tetamu',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

@@ -1104,6 +1104,11 @@ export const elGR: LocalizationResource = {
   membershipRole__basicMember: 'Μέλος',
   membershipRole__guestMember: 'Επισκέπτης',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {

@@ -12,20 +12,25 @@ import { EmptyState } from '../../components/empty-state';
 import { Field } from '../../components/field';
 import { Icon } from '../../components/icon';
 import { Input } from '../../components/input';
+import { Menu } from '../../components/menu';
 import { Radio } from '../../components/radio';
 import { Reveal } from '../../components/reveal';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Select } from '../../components/select';
+import { Spinner } from '../../components/spinner';
 import { RowAvatar } from '../../components/switcher/switcher-avatar';
 import { Text } from '../../components/text';
 import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
 import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
+import { ChevronUpDown } from '../../icons/glyphs/chevron-up-down';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
+import { Plus } from '../../icons/glyphs/plus';
 import { fill, plural, rich, useLocale } from '../../localization';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { truncationStyles } from '../../styles/typography.styles';
 import { initials } from '../../utils/initials';
 import { knownOAuthClientLogo } from './known-clients';
 import { styles } from './oauth-consent.styles';
@@ -114,6 +119,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
     props.organizationSelection.multiple === true &&
     props.organizations.length > 0 &&
     postedOrganizationIds.length === 0;
+  const isBusy = props.pendingAction !== undefined || props.isSwitchingAccount;
   const openRedirectUrl = () => props.onRedirectUrlOpenChange(true);
   const domain = (
     <RedirectDomainButton
@@ -136,6 +142,12 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
           })}
         </Card.Description>
       </Card.Header>
+      <Card.Banner
+        role='alert'
+        color='negative'
+      >
+        {props.switchAccountError}
+      </Card.Banner>
       <Card.Content
         render={
           <Form
@@ -157,7 +169,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
             messages={m}
             organizations={props.organizations}
             selection={props.organizationSelection}
-            disabled={props.pendingAction !== undefined}
+            disabled={isBusy}
           />
         ) : null}
         {props.scopes.length > 0 ? (
@@ -181,7 +193,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
                   <ScopeOption
                     item={item}
                     selection={props.scopeSelection}
-                    disabled={props.pendingAction !== undefined}
+                    disabled={isBusy}
                     requiredLabel={m.required}
                   />
                 </li>
@@ -215,7 +227,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
           form={props.formId}
           name='consented'
           value='false'
-          disabled={props.pendingAction === 'allow'}
+          disabled={props.pendingAction === 'allow' || props.isSwitchingAccount}
           isPending={props.pendingAction === 'deny'}
           pendingLabel={m.denying}
           onClick={props.onDeny}
@@ -228,7 +240,12 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
           form={props.formId}
           name='consented'
           value='true'
-          disabled={props.pendingAction === 'deny' || exceedsOrganizationLimit || missingOrganization}
+          disabled={
+            props.pendingAction === 'deny' ||
+            props.isSwitchingAccount ||
+            exceedsOrganizationLimit ||
+            missingOrganization
+          }
           isPending={props.pendingAction === 'allow'}
           pendingLabel={m.allowing}
           onClick={props.onAllow}
@@ -243,7 +260,14 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
           })}
           {props.hasOfflineAccess ? ` ${m.offlineAccessNotice}` : null}
         </Text>
-        <Text>{fill(m.signedInAs, { identifier: props.identifier })}</Text>
+        {props.onSwitchAccount || props.onAddAccount ? (
+          <AccountSwitcher
+            {...props}
+            disabled={isBusy}
+          />
+        ) : (
+          <Text>{fill(m.signedInAs, { identifier: props.identifier })}</Text>
+        )}
       </Card.Footer>
       <RedirectUrlDialog
         messages={m}
@@ -253,6 +277,113 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
         onOpenChange={props.onRedirectUrlOpenChange}
       />
     </>
+  );
+}
+
+function AccountSwitcher({
+  messages: { accountSwitcher: m },
+  identifier,
+  accountName,
+  accountImageUrl,
+  otherAccounts,
+  isSwitchingAccount,
+  onSwitchAccount,
+  onAddAccount,
+  disabled,
+}: Pick<
+  OAuthConsentViewProps,
+  | 'messages'
+  | 'identifier'
+  | 'accountName'
+  | 'accountImageUrl'
+  | 'otherAccounts'
+  | 'isSwitchingAccount'
+  | 'onSwitchAccount'
+  | 'onAddAccount'
+> & { disabled: boolean }) {
+  return (
+    <Menu.Root placement='bottom'>
+      <Menu.Trigger
+        aria-busy={isSwitchingAccount || undefined}
+        render={
+          <Button
+            color='neutral'
+            variant='ghost'
+            fullWidth
+            disabled={disabled}
+            focusableWhenDisabled
+          />
+        }
+        xstyle={styles.accountSwitcher}
+      >
+        <RowAvatar
+          name={accountName}
+          imageUrl={accountImageUrl}
+          shape='circle'
+          size='sm'
+        />
+        <span {...stylex.props(styles.accountSwitcherIdentity)}>
+          <Text
+            render={<span />}
+            size='xs'
+            color='foreground-secondary'
+          >
+            {m.signedInAs}
+          </Text>
+          <Text
+            render={<span />}
+            size='sm'
+            color='foreground'
+            xstyle={truncationStyles.singleLine}
+          >
+            {identifier || accountName}
+          </Text>
+        </span>
+        <span {...stylex.props(styles.accountSwitcherAction)}>
+          {m.switchAccount}
+          {isSwitchingAccount ? (
+            <Spinner
+              size='sm'
+              label={m.switching}
+            />
+          ) : (
+            <Icon glyph={ChevronUpDown} />
+          )}
+        </span>
+      </Menu.Trigger>
+      <Menu.Popup xstyle={styles.accountSwitcherPopup}>
+        {onSwitchAccount
+          ? otherAccounts.map(account => (
+              <Menu.Item
+                key={account.sessionId}
+                label={account.identifier}
+                onClick={() => onSwitchAccount(account.sessionId)}
+              >
+                <Menu.Media>
+                  <RowAvatar
+                    name={account.name}
+                    imageUrl={account.imageUrl}
+                    shape='circle'
+                    size='fit'
+                  />
+                </Menu.Media>
+                <Menu.Label>{account.identifier}</Menu.Label>
+              </Menu.Item>
+            ))
+          : null}
+        {onAddAccount ? (
+          <Menu.Item
+            label={m.addAccount}
+            onClick={onAddAccount}
+          >
+            <Menu.Media>
+              <Icon glyph={Plus} />
+            </Menu.Media>
+            <Menu.Label>{m.addAccount}</Menu.Label>
+          </Menu.Item>
+        ) : null}
+      </Menu.Popup>
+    </Menu.Root>
   );
 }
 

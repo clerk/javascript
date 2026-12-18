@@ -1109,6 +1109,11 @@ export const roRO: LocalizationResource = {
   membershipRole__basicMember: 'Membru',
   membershipRole__guestMember: 'Invitat',
   oauthConsent: {
+    accountSwitcher: {
+      action__addAccount: undefined,
+      action__switchAccount: undefined,
+      subtitle: undefined,
+    },
     action__allow: undefined,
     action__deny: undefined,
     clientIdentity: {
