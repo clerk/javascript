@@ -320,7 +320,7 @@ const Content = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fu
         stylex.props(
           reset.base,
           slots.content.base,
-          fixedHeight && [...scrollAreaViewport(), slots.content.scroll],
+          fixedHeight && [...scrollAreaViewport('stable'), slots.content.scroll],
           xstyle,
         ),
         rest,

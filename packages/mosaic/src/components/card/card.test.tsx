@@ -1372,4 +1372,47 @@ describe('Card surface', () => {
 
     expect(Array.from(screen.getByTestId('dialog-card').classList)).toEqual(expect.arrayContaining(surfaceAtom()));
   });
+
+  it('reserves a stable scrollbar gutter on Card.Content inside fixed-height dialogs only', () => {
+    const gutterProbe = stylex.create({
+      stable: { scrollbarGutter: 'stable' },
+    });
+    const stableGutterAtom = stylex
+      .props(gutterProbe.stable)
+      .className!.split(' ')
+      .filter(name => !name.includes('__'));
+
+    render(
+      <>
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup height={400}>
+            <Card.Root data-testid='fixed-card'>
+              <Card.Header>
+                <Card.Title>Fixed</Card.Title>
+              </Card.Header>
+              <Card.Content data-testid='fixed-content'>Body</Card.Content>
+            </Card.Root>
+          </Dialog.Popup>
+        </Dialog.Root>
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup>
+            <Card.Root>
+              <Card.Header>
+                <Card.Title>Auto</Card.Title>
+              </Card.Header>
+              <Card.Content data-testid='auto-content'>Body</Card.Content>
+            </Card.Root>
+          </Dialog.Popup>
+        </Dialog.Root>
+      </>,
+    );
+
+    expect(Array.from(screen.getByTestId('fixed-content').classList)).toEqual(expect.arrayContaining(stableGutterAtom));
+    expect(Array.from(screen.getByTestId('fixed-card').classList)).not.toEqual(
+      expect.arrayContaining(stableGutterAtom),
+    );
+    expect(Array.from(screen.getByTestId('auto-content').classList)).not.toEqual(
+      expect.arrayContaining(stableGutterAtom),
+    );
+  });
 });
