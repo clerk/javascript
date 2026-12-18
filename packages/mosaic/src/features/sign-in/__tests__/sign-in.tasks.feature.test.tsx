@@ -682,6 +682,41 @@ describe('finishing a sign-in whose session has the two-step verification task',
     expect(screen.getByRole('textbox', { name: 'Verification code' })).toBeInTheDocument();
   });
 
+  it('keeps Sign out disabled while the verification is checked and the verified action runs', async () => {
+    visit('/sign-in');
+    const { user, fapi } = await renderSignIn({
+      ...withTasks(SETUP_MFA_TASK),
+      verification: { secrets: { password: PASSWORD } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+    await setupMfaHeading();
+    demandReverificationOnce('/v1/me/phone_numbers/:id');
+    await user.click(await screen.findByRole('button', { name: /SMS code/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'Phone' }), '5555550123');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
+    const password = await screen.findByLabelText('Password');
+    const attempt = holdRequests('post', '/v1/client/sessions/:id/verify/attempt_first_factor');
+    const retry = holdRequests('post', '/v1/me/phone_numbers/:id');
+    const signOut = screen.getByRole('button', { name: 'Sign out' });
+    expect(signOut).not.toHaveAttribute('aria-disabled', 'true');
+
+    await user.type(password, `${PASSWORD}{Enter}`);
+    await waitFor(() => expect(attempt.requests).toHaveLength(1));
+    expect(signOut).toHaveAttribute('aria-disabled', 'true');
+    attempt.release();
+
+    await waitFor(() => expect(retry.requests).toHaveLength(1));
+    expect(signOut).toHaveAttribute('aria-disabled', 'true');
+    await user.click(signOut);
+    retry.release();
+
+    expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeInTheDocument();
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
   it('goes on to the organization task in the card once Continue is chosen', async () => {
     const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
       ...SETUP_MFA_TASK,

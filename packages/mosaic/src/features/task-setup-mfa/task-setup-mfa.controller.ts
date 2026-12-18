@@ -12,6 +12,7 @@ import { useWindowUrl } from '../../routing/window-location';
 import { downloadBackupCodes } from '../../utils/backup-codes';
 import { toLocalizableError } from '../../utils/errors';
 import { CODE_RESEND_SECONDS } from '../../utils/verification';
+import { waitsOnUser } from '../reverification';
 import type { SmsEnrollmentResult } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.types';
 import type {
   AuthenticatorSetup,
@@ -646,9 +647,9 @@ export function useTaskSetupMfaController(
     signOut: {
       identifier: model.identifier,
       onSignOut: () => void signOut.run('signOut', model.onSignOut),
-      // The reverification prompt waits on the user rather than on Clerk, so the user can still leave it, as closing
-      // `ui`'s prompt allows.
-      isDisabled: isSignOutPending || (isBusy && !reverifying),
+      // While the reverification prompt waits on the user rather than on Clerk, the user can still leave it, as closing
+      // `ui`'s prompt allows. Once verified, the action runs again and would add the method after a sign-out.
+      isDisabled: isSignOutPending || (isBusy && !waitsOnUser(reverification)),
       errorMessage: signOut.error,
     },
   };
