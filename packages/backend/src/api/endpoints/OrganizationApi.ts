@@ -40,6 +40,9 @@ export type GetOrganizationListParams = ClerkPaginationRequest<{
 
 /**
  * A filter that matches Organizations by their public or private metadata.
+ *
+ * Pass this filter to the
+ * [`searchOrganizations()`](https://clerk.com/docs/reference/backend/organization/search-organizations) method.
  */
 export type OrganizationSearchMetadataFilter = {
   /** The metadata to match against. */
