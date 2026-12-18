@@ -523,6 +523,41 @@ describe('TaskResetPassword', () => {
       expect(fapi.client.sessions).toHaveLength(0);
     });
 
+    it('locks the form while signing out', async () => {
+      const { fapi } = await renderTask();
+      const signOut = holdRequests('post', '/v1/client/sessions');
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(signOut.requests).toHaveLength(1));
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByLabelText('New password')).toHaveAttribute('readonly');
+      expect(fapi.passwordUpdates).toHaveLength(0);
+      signOut.release();
+    });
+
+    it('signs out from the verification prompt, keeping the card up until the page changes', async () => {
+      const { fapi, navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await screen.findByPlaceholderText('Enter your password');
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+      await act(() => Promise.resolve());
+
+      expect(fapi.client.sessions).toHaveLength(0);
+      expect(fapi.passwordUpdates).toHaveLength(0);
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByText('Signed in as alice@example.com')).toBeInTheDocument();
+    });
+
     it('names a user without an email address by their username', async () => {
       await renderTask({ sessions: [pendingSession(fapiUser({ id: 'user_1', username: 'alice' }))] });
 

@@ -61,7 +61,9 @@ const taskResetPasswordHoldMachine = createMachine({
   },
   states: {
     idle: { on: startActions },
+    // A sign-out from a reverification prompt takes the card over from the reset waiting on it.
     resetting: {
+      on: { SIGN_OUT: startActions.SIGN_OUT },
       invoke: fromPromise(context => context.action(), { onDone: { target: 'succeeded' }, onError: release }),
     },
     succeeded: { on: startActions },
@@ -226,6 +228,8 @@ export function useTaskResetPasswordController(
 
   const succeeded = snapshot.value === 'succeeded';
   const isPending = form.isSubmitting || succeeded;
+  const isSignOutPending = signOut.isPending || isSigningOut;
+  const reverifying = form.isSubmitting && model.reverification.visible;
 
   const password = form.values.newPassword;
   const strength = useDebouncedAsync(password, value => model.validatePassword(value), {
@@ -237,18 +241,21 @@ export function useTaskResetPasswordController(
     : strength.data;
 
   return {
-    step: (form.isSubmitting && model.reverification.visible) || snapshot.context.verified ? 'verify' : 'reset',
+    step: reverifying || snapshot.context.verified ? 'verify' : 'reset',
     renderBranding: model.renderBranding,
     applicationLogo: model.applicationLogo,
     identifier: model.identifier,
     form,
     isPending,
-    onSubmit: succeeded ? event => event.preventDefault() : form.handleSubmit,
+    isDisabled: isSignOutPending,
+    onSubmit: succeeded || isSignOutPending ? event => event.preventDefault() : form.handleSubmit,
     passwordFeedback,
     reverification: model.reverification,
     signOut: {
       onSignOut: () => void signOut.run('signOut', model.onSignOut),
-      isDisabled: isPending || signOut.isPending || isSigningOut,
+      // The reverification prompt waits on the user rather than on Clerk, so the user can still leave it, as closing
+      // `ui`'s prompt allows.
+      isDisabled: isSignOutPending || (isPending && !reverifying),
       errorMessage: signOut.error,
     },
   };
