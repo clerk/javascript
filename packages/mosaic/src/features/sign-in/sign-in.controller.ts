@@ -606,6 +606,7 @@ export function useSignInController(
     signInArrival({
       session: liveModel.session,
       isSingleSession: liveModel.isSingleSession,
+      forwardsSignedInVisitor: liveModel.forwardsSignedInVisitor,
       route,
       status: liveModel.result.status,
       isReturnRefused: liveModel.ssoCallback.isRefused,
