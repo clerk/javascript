@@ -34,6 +34,7 @@ export type OrganizationListModel =
       onSelectOrganization: (organizationId: string | null) => Promise<unknown>;
       onAcceptInvitation: (invitationId: string) => Promise<unknown>;
       onAcceptSuggestion: (suggestionId: string) => Promise<unknown>;
+      onSignOut?: () => Promise<unknown>;
     });
 
 const UNAVAILABLE_ORGANIZATION_CODES = ['organization_not_found_or_unauthorized', 'not_a_member_in_organization'];

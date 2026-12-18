@@ -26,6 +26,9 @@ export type AuthSessionPhase<TaskKey extends string = string> =
 
 export type AuthFinalizeStatus = 'idle' | 'running' | 'failed' | 'succeeded';
 
+/** The task screen the card embeds: still loading, ready to show, or running an action the visitor started on it, such as signing out. */
+export type AuthTaskStatus = 'loading' | 'ready' | 'busy';
+
 export type AuthSessionOverride<TaskKey extends string = string> =
   | { type: 'none' }
   | { type: 'hold' }
@@ -42,6 +45,6 @@ export interface AuthSessionOverrideFacts<TaskKey extends string = string> {
   isShowingResult: boolean;
   finalizeStatus: AuthFinalizeStatus;
   isSingleSession: boolean;
-  isTaskLoaded: boolean;
+  task: AuthTaskStatus;
   isSignedOutOnly: boolean;
 }

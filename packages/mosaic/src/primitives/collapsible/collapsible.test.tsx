@@ -22,6 +22,21 @@ function renderCollapsible(props: Partial<React.ComponentProps<typeof Collapsibl
 
 describe('Collapsible', () => {
   describe('open/close', () => {
+    it('keeps focus on the trigger while Enter and Space toggle the panel', async () => {
+      const user = userEvent.setup();
+      renderCollapsible();
+      const trigger = screen.getByRole('button', { name: 'Toggle' });
+      await user.tab();
+      await user.keyboard('{Enter}');
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(trigger).toHaveAttribute('aria-controls', screen.getByRole('region', { name: 'Toggle' }).id);
+
+      await user.keyboard(' ');
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('opens panel on trigger click', async () => {
       const user = userEvent.setup();
       renderCollapsible();

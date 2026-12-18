@@ -65,6 +65,7 @@ function AutocompleteInner(props: AutocompleteProps) {
 
   const [selectedValue, setSelectedValue] = useControllableState<string | undefined>(props.value, props.defaultValue);
 
+  const [activeId, setActiveId] = useState<string>();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [inlineMode, setInlineMode] = useState(false);
@@ -203,6 +204,7 @@ function AutocompleteInner(props: AutocompleteProps) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeId,
       selectedIndex,
       elementsRef,
       labelsRef,
@@ -226,6 +228,7 @@ function AutocompleteInner(props: AutocompleteProps) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeId,
       selectedIndex,
       handleSelect,
       handleInputChange,
@@ -242,6 +245,7 @@ function AutocompleteInner(props: AutocompleteProps) {
       valuesByIndexRef,
       registerSelectedIndex,
       registerItem,
+      setActiveId,
     }),
     [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
   );

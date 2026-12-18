@@ -737,6 +737,22 @@ describe('SignInStart', () => {
       screen.getByDisplayValue(/691 1111111/i);
     });
 
+    it.each(['+306911111111', '6911111111'])(
+      'shows an empty email field on the first click with %s prefilled',
+      async phoneNumber => {
+        const { wrapper, props } = await createFixtures(f => {
+          f.withEmailAddress();
+          f.withPhoneNumber();
+        });
+        props.setProps({ initialValues: { phoneNumber } });
+
+        render(<SignInStart />, { wrapper });
+        fireEvent.click(screen.getByText(/use email/i));
+
+        expect(screen.getByRole('textbox', { name: /email address/i })).toHaveValue('');
+      },
+    );
+
     it('prefills the username field with the correct initial value', async () => {
       const { wrapper, props } = await createFixtures(f => {
         f.withUsername();

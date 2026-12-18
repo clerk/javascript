@@ -39,6 +39,9 @@ export function SignInView(props: SignInViewProps) {
           factorTwoMethods,
           factorTwoHelp,
           resetPassword,
+          taskChooseOrganization,
+          taskResetPassword,
+          taskSetupMfa,
         }) => (
           <>
             <Flow.Step ids={['start']}>{start}</Flow.Step>
@@ -74,6 +77,9 @@ export function SignInView(props: SignInViewProps) {
             <Flow.Step ids={['resetPasswordSuccess']}>
               <SignInResetPasswordSuccessView />
             </Flow.Step>
+            <Flow.Step ids={['taskChooseOrganization']}>{taskChooseOrganization}</Flow.Step>
+            <Flow.Step ids={['taskResetPassword']}>{taskResetPassword}</Flow.Step>
+            <Flow.Step ids={['taskSetupMfa']}>{taskSetupMfa}</Flow.Step>
             <Flow.Step ids={['loading']}>
               <AuthLoading messages={{ loading: m.loading }} />
             </Flow.Step>

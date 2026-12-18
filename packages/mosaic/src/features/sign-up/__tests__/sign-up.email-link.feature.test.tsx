@@ -513,6 +513,29 @@ describe('SignUp', () => {
       expect(new URL(window.location.href).searchParams.get('redirect_url')).toBe('/after');
     });
 
+    it('keeps the organization task up, pending, while its action runs after the link created the session', async () => {
+      openLink('verified', newSession.id);
+      const { user } = await renderSignUp(
+        {
+          environment: byLink(),
+          client: fapiClient([
+            signedInSession,
+            { ...newSession, status: 'pending', tasks: [{ key: 'choose-organization' }] },
+          ]),
+        },
+        PATH_ROUTING,
+      );
+      await screen.findByRole('heading', { name: 'Create organization' });
+      const signOut = holdRequests('post', '/v1/client/sessions/:id/remove');
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(signOut.requests).toHaveLength(1));
+
+      expect(screen.getByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      signOut.release();
+    });
+
     it('activates the session the link created when a virtual sign-up mounts after Clerk has loaded', async () => {
       visitWithQuery(
         `/app?redirect_url=%2Fafter&__clerk_status=verified&__clerk_created_session=${newSession.id}&l.sign-up=verify`,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useListItem } from '@floating-ui/react';
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
 import { useRequiredContext } from '../utils/context';
@@ -40,11 +40,19 @@ interface ComboboxItemBodyProps extends ComboboxItemProps {
 const ComboboxItemBody = React.memo(function ComboboxItemBody(bodyProps: ComboboxItemBodyProps) {
   const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, ...props } = bodyProps;
   const { render, value, label, disabled, ...otherProps } = props;
-  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, refs } =
+  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, setActiveId, refs } =
     useRequiredContext(ComboboxItemsContext, 'Combobox.Root');
 
   const id = useId();
   const displayLabel = label ?? value;
+
+  useLayoutEffect(() => {
+    if (!isActive) {
+      return;
+    }
+    setActiveId(id);
+    return () => setActiveId(undefined);
+  }, [id, isActive, setActiveId]);
 
   useEffect(() => {
     const map = valuesByIndexRef.current;

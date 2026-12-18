@@ -1,8 +1,9 @@
+import { DEBOUNCE_MS } from '@clerk/shared/internal/clerk-js/constants';
 import type { SessionJSON, UserJSON } from '@clerk/shared/types';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import {
@@ -21,7 +22,7 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { renderWithClerk } from '../../../__tests__/feature/render';
+import { holdBeforeSetActive, renderWithClerk } from '../../../__tests__/feature/render';
 import { TaskResetPassword } from '../task-reset-password';
 
 type TaskKey = 'reset-password' | 'setup-mfa' | 'choose-organization';
@@ -332,7 +333,7 @@ describe('TaskResetPassword', () => {
       expect(fapi.passwordUpdates).toHaveLength(0);
     });
 
-    it('shows the fallback while signing out after the new password was saved but the session could not continue', async () => {
+    it('keeps the card up, pending, while signing out after the new password was saved but the session could not continue', async () => {
       serveFapi({ client: fapiClient([pendingSession()]) });
       const { navigate } = await renderWithClerk(
         <TaskResetPassword
@@ -350,9 +351,10 @@ describe('TaskResetPassword', () => {
       navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
       await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
-      expect(await screen.findByText('Loading…')).toBeVisible();
-      expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
       await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
+      expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.queryByText('Loading…')).toBeNull();
     });
     it('continues on a retry without changing the password again when only the session could not continue', async () => {
       const { fapi, navigate } = await renderTask();
@@ -515,9 +517,114 @@ describe('TaskResetPassword', () => {
       await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull());
+      await act(() => Promise.resolve());
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
       expect(navigate.mock.calls).toEqual([['/']]);
       expect(fapi.client.sessions).toHaveLength(0);
+    });
+
+    it('locks the form while signing out', async () => {
+      const { fapi } = await renderTask();
+      const signOut = holdRequests('post', '/v1/client/sessions');
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(signOut.requests).toHaveLength(1));
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByLabelText('New password')).toHaveAttribute('readonly');
+      expect(fapi.passwordUpdates).toHaveLength(0);
+      signOut.release();
+    });
+
+    it('asks for no password while signing out with the form empty', async () => {
+      await renderTask();
+      const signOut = holdRequests('post', '/v1/client/sessions');
+      const newPassword = await screen.findByLabelText('New password');
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+      await user.click(newPassword);
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(signOut.requests).toHaveLength(1));
+      await act(() => vi.advanceTimersByTimeAsync(DEBOUNCE_MS));
+
+      expect(screen.queryByText(/must contain/)).toBeNull();
+      signOut.release();
+    });
+
+    it('signs out from the verification prompt, keeping the card up until the page changes', async () => {
+      const { fapi, navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await screen.findByPlaceholderText('Enter your password');
+
+      navigate.mockImplementation(() => new Promise(() => {}));
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+      await act(() => Promise.resolve());
+
+      expect(fapi.client.sessions).toHaveLength(0);
+      expect(fapi.passwordUpdates).toHaveLength(0);
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByText('Signed in as alice@example.com')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reset password' })).not.toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('closes the verification prompt as soon as Sign out is chosen', async () => {
+      const { navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await screen.findByPlaceholderText('Enter your password');
+      const beforeSetActive = holdBeforeSetActive();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      await waitFor(() => expect(screen.queryByPlaceholderText('Enter your password')).toBeNull());
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      beforeSetActive.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    });
+
+    it('keeps Sign out disabled while the verification is checked and the verified reset runs', async () => {
+      const { fapi, navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      const verify = await screen.findByPlaceholderText('Enter your password');
+      const attempt = holdRequests('post', '/v1/client/sessions/:id/verify/attempt_first_factor');
+      const retry = holdRequests('post', '/v1/me/change_password');
+      const signOut = screen.getByRole('button', { name: 'Sign out' });
+      expect(signOut).not.toHaveAttribute('aria-disabled', 'true');
+
+      await user.type(verify, 'hunter2{Enter}');
+      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      expect(signOut).toHaveAttribute('aria-disabled', 'true');
+      attempt.release();
+
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      expect(signOut).toHaveAttribute('aria-disabled', 'true');
+      await user.click(signOut);
+      retry.release();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(fapi.client.sessions).toHaveLength(1);
     });
 
     it('names a user without an email address by their username', async () => {
@@ -579,7 +686,8 @@ describe('TaskResetPassword', () => {
       await user.click(await screen.findByRole('button', { name: 'Sign out' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-single-sign-out'));
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull());
+      await act(() => Promise.resolve());
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
       expect(navigate.mock.calls).toEqual([['/after-single-sign-out']]);
       expect(fapi.client.sessions.map(session => session.id)).toEqual(['sess_2']);
     });

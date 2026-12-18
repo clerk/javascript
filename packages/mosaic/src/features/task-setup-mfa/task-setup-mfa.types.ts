@@ -40,7 +40,7 @@ export type TaskSetupMfaModel =
       createAuthenticator?: () => Promise<AuthenticatorSetup>;
       verifyAuthenticator?: (code: string) => Promise<MfaEnrollmentResult>;
       onComplete: () => Promise<void>;
-      onSignOut: () => Promise<void>;
+      onSignOut: () => Promise<unknown>;
       createPhoneReverification: ReverificationController;
       enrollSmsReverification: ReverificationController;
       authenticatorReverification: ReverificationController;

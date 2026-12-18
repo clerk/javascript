@@ -15,6 +15,7 @@ export const AutocompleteInput = React.forwardRef<HTMLInputElement, Autocomplete
       open,
       inputValue,
       activeIndex,
+      activeId,
       refs,
       getReferenceProps,
       handleInputChange,
@@ -43,6 +44,7 @@ export const AutocompleteInput = React.forwardRef<HTMLInputElement, Autocomplete
           }
         },
       }),
+      'aria-activedescendant': open ? activeId : undefined,
     };
 
     return useRender({
