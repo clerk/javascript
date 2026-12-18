@@ -12,3 +12,4 @@ export type {
 } from './reverification.types';
 export type { UseReverificationWithStateResult } from './use-reverification-with-state';
 export { useReverificationWithState } from './use-reverification-with-state';
+export { waitsOnUser } from './reverification.controller';

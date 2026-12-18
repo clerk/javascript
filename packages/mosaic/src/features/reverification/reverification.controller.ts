@@ -36,6 +36,11 @@ export type ReverificationController = ReverificationControllerState & {
   visible: boolean;
 };
 
+/** Whether the prompt is up and waits on the user, rather than on Clerk to check it or to run the verified action. */
+export function waitsOnUser(controller: ReverificationController): boolean {
+  return controller.visible && !('isPending' in controller && controller.isPending);
+}
+
 type Overlay = Extract<ReverificationStep, 'method-picker' | 'help'>;
 
 export type ReverificationDeps = Pick<ReverificationActiveModel, 'start' | 'prepare' | 'attempt' | 'finish'>;

@@ -580,6 +580,34 @@ describe('TaskResetPassword', () => {
       expect(screen.getByRole('button', { name: 'Reset password' })).not.toHaveAttribute('aria-busy', 'true');
     });
 
+    it('keeps Sign out disabled while the verification is checked and the verified reset runs', async () => {
+      const { fapi, navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      const verify = await screen.findByPlaceholderText('Enter your password');
+      const attempt = holdRequests('post', '/v1/client/sessions/:id/verify/attempt_first_factor');
+      const retry = holdRequests('post', '/v1/me/change_password');
+      const signOut = screen.getByRole('button', { name: 'Sign out' });
+      expect(signOut).not.toHaveAttribute('aria-disabled', 'true');
+
+      await user.type(verify, 'hunter2{Enter}');
+      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      expect(signOut).toHaveAttribute('aria-disabled', 'true');
+      attempt.release();
+
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      expect(signOut).toHaveAttribute('aria-disabled', 'true');
+      await user.click(signOut);
+      retry.release();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(fapi.client.sessions).toHaveLength(1);
+    });
+
     it('names a user without an email address by their username', async () => {
       await renderTask({ sessions: [pendingSession(fapiUser({ id: 'user_1', username: 'alice' }))] });
 

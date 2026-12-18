@@ -10,6 +10,7 @@ import { setup } from '../../machine/setup';
 import { useMachine } from '../../machine/use-machine';
 import type { HostUrl } from '../../routing/window-location';
 import { useWindowUrl } from '../../routing/window-location';
+import { waitsOnUser } from '../reverification';
 import type { TaskResetPasswordModel, TaskResetPasswordValues } from './task-reset-password.types';
 import type { TaskResetPasswordViewProps } from './task-reset-password.view';
 
@@ -278,9 +279,9 @@ export function useTaskResetPasswordController(
     reverification: model.reverification,
     signOut: {
       onSignOut: () => void signOut.run('signOut', model.onSignOut),
-      // The reverification prompt waits on the user rather than on Clerk, so the user can still leave it, as closing
-      // `ui`'s prompt allows.
-      isDisabled: isSignOutPending || (isPending && !reverifying),
+      // While the reverification prompt waits on the user rather than on Clerk, the user can still leave it, as closing
+      // `ui`'s prompt allows. Once verified, the reset runs again and would change the password after a sign-out.
+      isDisabled: isSignOutPending || (isPending && !waitsOnUser(model.reverification)),
       errorMessage: signOut.error,
     },
   };
