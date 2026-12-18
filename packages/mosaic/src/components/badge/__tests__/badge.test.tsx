@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { query } from '../../../__tests__/testing';
 import { Badge } from '../badge';
 import { BadgeContext } from '../badge.context';
 
@@ -96,13 +97,12 @@ describe('Mosaic Badge', () => {
       <Badge
         ref={ref}
         id='status'
-        data-testid='badge'
         aria-label='Status'
       >
         Active
       </Badge>,
     );
-    const badge = screen.getByTestId('badge');
+    const badge = query.labeled('Status');
     expect(ref.current).toBe(badge);
     expect(badge).toHaveAttribute('id', 'status');
     expect(badge).toHaveAttribute('aria-label', 'Status');

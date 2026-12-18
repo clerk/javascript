@@ -13,6 +13,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { query } from '../../../__tests__/testing';
 import type { InviteMembersButtonProps } from '../invite-members-button';
 import { InviteMembersButton } from '../invite-members-button';
 
@@ -80,14 +81,14 @@ describe('InviteMembersButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
     serve();
     const client = holdRequests('get', '/v1/client');
-    const rendering = renderWithClerk(tree({ fallback: <output data-testid='fallback'>Loading</output> }));
+    const rendering = renderWithClerk(tree({ fallback: <output>Loading</output> }));
 
     await waitFor(() => expect(client.requests).toHaveLength(1));
-    expect(screen.getByTestId('fallback')).toBeInTheDocument();
+    expect(query.text('Loading')).toBeInTheDocument();
 
     client.release();
     await rendering;
-    expect(screen.queryByTestId('fallback')).toBeNull();
+    expect(query.text.maybe('Loading')).toBeNull();
     expect(await screen.findByRole('button', { name: 'Invite members' })).toBeVisible();
   });
 
@@ -187,14 +188,14 @@ describe('InviteMembersButton', () => {
     serve();
     await renderWithClerk(
       tree({
-        render: <span data-testid='trigger' />,
+        render: <span />,
         nativeButton: false,
         className: 'mine',
         children: 'Add teammates',
       }),
     );
 
-    const trigger = await screen.findByTestId('trigger');
+    const trigger = await query.button.wait('Add teammates');
     expect(trigger).toHaveAccessibleName('Add teammates');
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');

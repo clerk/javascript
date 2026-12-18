@@ -3,6 +3,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { nextFrame, sleep } from '../../__tests__/testing';
 import { MosaicProvider } from '../../mosaic-provider';
 import { Profile } from '../profile';
 import { Panel } from './index';
@@ -108,7 +109,7 @@ describe('Panel in a profile, in a real browser', () => {
     const first = footer.getBoundingClientRect();
     const sizes: string[] = [];
     for (let frame = 0; frame < 20; frame++) {
-      await new Promise(resolve => requestAnimationFrame(resolve));
+      await nextFrame();
       const box = footer.getBoundingClientRect();
       sizes.push(`${Math.round(box.width)}x${Math.round(box.height)}@${Math.round(box.left)}`);
     }
@@ -136,7 +137,7 @@ describe('Panel steps in a profile, in a real browser', () => {
         elevation={elevation}
       />,
     );
-    await new Promise(resolve => requestAnimationFrame(resolve));
+    await sleep();
     const title = screen.getByRole('heading', { name: 'Security' });
     expect(lastRow.checkVisibility({ opacityProperty: true })).toBe(false);
     expect(title.checkVisibility({ opacityProperty: true })).toBe(true);
@@ -204,7 +205,7 @@ describe('Panel steps with a transition the caller adds, in a real browser', () 
     const { rerender } = render(<Security step='policy' />);
     const leaving = screen.getByRole('heading', { name: 'Policy' }).closest('.cl-panel-step');
     rerender(<Security step='page' />);
-    await new Promise(resolve => requestAnimationFrame(resolve));
+    await sleep();
 
     expect(leaving?.isConnected).toBe(true);
     expect(leaving?.hasAttribute('data-ending-style')).toBe(true);

@@ -1,9 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { axe } from '../../test-utils/axe';
+import { expectAccessible, query, render, type } from '../../../__tests__/testing';
 import { Otp, type OtpProps } from '../index';
 
 afterEach(() => cleanup());
@@ -35,7 +34,7 @@ function Slots() {
 }
 
 function input(): HTMLInputElement {
-  const element = screen.getByRole('textbox', { name: 'Verification code' });
+  const element = query.textbox('Verification code');
   if (!(element instanceof HTMLInputElement)) {
     throw new Error('The code field is not an input');
   }
@@ -47,16 +46,16 @@ function slots(): HTMLElement[] {
 }
 
 describe('Otp', () => {
-  it('renders one labelled textbox and a hidden slot per character', () => {
-    render(<Harness />);
+  it('renders one labelled textbox and a hidden slot per character', async () => {
+    await render(<Harness />);
     expect(input()).toHaveAttribute('autocomplete', 'one-time-code');
     expect(input()).toHaveAttribute('maxlength', '4');
     expect(slots()).toHaveLength(4);
     slots().forEach(slot => expect(slot).toHaveAttribute('aria-hidden', 'true'));
   });
 
-  it('shows the default value in the slots and marks the root', () => {
-    render(<Harness defaultValue='12' />);
+  it('shows the default value in the slots and marks the root', async () => {
+    await render(<Harness defaultValue='12' />);
     expect(slots().map(slot => slot.textContent)).toEqual(['1', '2', '', '']);
     expect(slots()[0]).toHaveAttribute('data-filled');
     expect(slots()[2]).not.toHaveAttribute('data-filled');
@@ -64,36 +63,36 @@ describe('Otp', () => {
     expect(screen.getByTestId('root')).not.toHaveAttribute('data-empty');
   });
 
-  it('marks a full code complete', () => {
-    render(<Harness defaultValue='1234' />);
+  it('marks a full code complete', async () => {
+    await render(<Harness defaultValue='1234' />);
     expect(screen.getByTestId('root')).toHaveAttribute('data-complete');
   });
 
-  it('renders the owner’s value when controlled', () => {
-    const { rerender } = render(<Harness value='12' />);
-    rerender(<Harness value='123' />);
+  it('renders the owner’s value when controlled', async () => {
+    const { rerender } = await render(<Harness value='12' />);
+    await rerender(<Harness value='123' />);
     expect(slots().map(slot => slot.textContent)).toEqual(['1', '2', '3', '']);
     expect(input().value).toBe('123');
   });
 
-  it('drops characters the pattern does not accept from the value', () => {
-    render(<Harness defaultValue='1a2b' />);
+  it('drops characters the pattern does not accept from the value', async () => {
+    await render(<Harness defaultValue='1a2b' />);
     expect(input().value).toBe('12');
   });
 
-  it('masks filled slots and the input', () => {
-    render(
+  it('masks filled slots and the input', async () => {
+    await render(
       <Harness
         defaultValue='12'
         mask
       />,
     );
     expect(slots()[0]).toHaveTextContent('•');
-    expect(screen.getByLabelText('Verification code')).toHaveAttribute('type', 'password');
+    expect(query.labeled('Verification code')).toHaveAttribute('type', 'password');
   });
 
-  it('submits the code under its name', () => {
-    render(
+  it('submits the code under its name', async () => {
+    await render(
       <form data-testid='form'>
         <Harness
           name='code'
@@ -108,8 +107,8 @@ describe('Otp', () => {
     expect(new FormData(form).get('code')).toBe('1234');
   });
 
-  it('disables the input and leaves it out of the form when disabled', () => {
-    render(
+  it('disables the input and leaves it out of the form when disabled', async () => {
+    await render(
       <Harness
         name='code'
         disabled
@@ -120,11 +119,11 @@ describe('Otp', () => {
     expect(screen.getByTestId('root')).toHaveAttribute('data-disabled');
   });
 
-  it('forwards refs to the root, input and slots', () => {
+  it('forwards refs to the root, input and slots', async () => {
     const root = createRef<HTMLDivElement>();
     const field = createRef<HTMLInputElement>();
     const slot = createRef<HTMLDivElement>();
-    render(
+    await render(
       <Otp.Root
         ref={root}
         maxLength={2}
@@ -144,8 +143,8 @@ describe('Otp', () => {
     expect(slot.current).toBeInstanceOf(HTMLDivElement);
   });
 
-  it('renders a slot through the render prop', () => {
-    render(
+  it('renders a slot through the render prop', async () => {
+    await render(
       <Otp.Root maxLength={1}>
         <Otp.Input aria-label='Verification code' />
         <Otp.Slot
@@ -157,30 +156,30 @@ describe('Otp', () => {
     expect(screen.getByTestId('custom').tagName).toBe('SPAN');
   });
 
-  it('throws when a part is used outside the root', () => {
-    expect(() => render(<Otp.Input />)).toThrow('Must be rendered inside <Otp.Root>.');
+  it('throws when a part is used outside the root', async () => {
+    await expect(render(<Otp.Input />)).rejects.toThrow('Must be rendered inside <Otp.Root>.');
   });
 
   it('has no axe violations at rest', async () => {
-    const { container } = render(<Harness defaultValue='12' />);
-    expect(await axe(container)).toHaveNoViolations();
+    const { container } = await render(<Harness defaultValue='12' />);
+    await expectAccessible(container);
   });
 
   it('has no axe violations while typing', async () => {
-    const { container } = render(<Harness />);
-    await userEvent.type(input(), '12');
+    const { container } = await render(<Harness />);
+    await type('12', input());
     expect(input()).toHaveFocus();
     expect(input()).toHaveValue('12');
-    expect(await axe(container)).toHaveNoViolations();
+    await expectAccessible(container);
   });
 
   it('has no axe violations when disabled', async () => {
-    const { container } = render(
+    const { container } = await render(
       <Harness
         defaultValue='12'
         disabled
       />,
     );
-    expect(await axe(container)).toHaveNoViolations();
+    await expectAccessible(container);
   });
 });

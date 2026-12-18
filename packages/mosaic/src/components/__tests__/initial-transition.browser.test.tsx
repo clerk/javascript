@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { sleep } from '../../__tests__/testing';
 import { Card } from '../card';
 import { Field } from '../field';
 import { Section } from '../section';
@@ -36,8 +37,7 @@ describe.each(cases)('$name motion', ({ property, renderMessage }) => {
         ),
     ).toEqual([]);
 
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await sleep();
 
     expect(message.getAnimations({ subtree: true })).toHaveLength(0);
   });
@@ -45,13 +45,12 @@ describe.each(cases)('$name motion', ({ property, renderMessage }) => {
   it('animates a message that arrives after mount', async () => {
     const { rerender } = render(renderMessage(''));
 
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await sleep();
     rerender(renderMessage('Something went wrong.'));
     const message = screen.getByRole('alert');
     expect(message.getBoundingClientRect().height).toBe(0);
 
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await sleep();
 
     expect(
       message
@@ -72,7 +71,7 @@ it('animates field feedback opening, resizing, closing, and reopening', async ()
   const { rerender } = render(renderMessage(''));
   const message = screen.getByRole('status');
   expect(message.getBoundingClientRect().height).toBe(0);
-  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  await sleep();
 
   rerender(renderMessage('Invalid email.'));
   await waitFor(() =>

@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { nextFrame, sleep } from '../../../__tests__/testing';
 import { OPEN_GRACE_PERIOD } from '../../../primitives/drawer/constants';
 import { Drawer } from '..';
 
@@ -81,7 +82,7 @@ describe('drawer with the on-screen keyboard in WebKit', () => {
       viewport.height = height - 84 - ((keyboardHeight - 84) * step) / 6;
       viewport.dispatchEvent(new Event('resize'));
       viewport.dispatchEvent(new Event('scroll'));
-      await new Promise(requestAnimationFrame);
+      await nextFrame();
       const rect = field.getBoundingClientRect();
       expect(rect.bottom).toBeLessThanOrEqual(band().bottom);
       expect(rect.top).toBeGreaterThanOrEqual(band().top);
@@ -273,8 +274,7 @@ function pointer(target: Element, type: 'pointerdown' | 'pointermove' | 'pointer
 }
 
 async function settle() {
-  await new Promise(requestAnimationFrame);
-  await new Promise(requestAnimationFrame);
+  await sleep();
   await Promise.all(document.getAnimations().map(animation => animation.finished));
 }
 

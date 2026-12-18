@@ -1,8 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { click, render, type } from '../../../__tests__/testing';
 import { useFormattedInput } from '../use-formatted-input';
 
 function groupThousands(raw: string): string {
@@ -31,8 +31,7 @@ function FormattedInput(props: { initial: string; format: (raw: string) => strin
 }
 
 async function editAt(initial: string, caret: number, keys: string, format = groupThousands, accept?: RegExp) {
-  const user = userEvent.setup();
-  render(
+  await render(
     <FormattedInput
       initial={initial}
       format={format}
@@ -40,9 +39,9 @@ async function editAt(initial: string, caret: number, keys: string, format = gro
     />,
   );
   const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Amount' });
-  await user.click(input);
+  await click(input);
   input.setSelectionRange(caret, caret);
-  await user.keyboard(keys);
+  await type(keys);
   return input;
 }
 
@@ -66,14 +65,14 @@ describe('useFormattedInput', () => {
   });
 
   it('steps back over a separator on backspace', async () => {
-    const input = await editAt('1,234', 2, '{Backspace}');
+    const input = await editAt('1,234', 2, '\b');
 
     expect(input).toHaveValue('1,234');
     expect(input.selectionStart).toBe(1);
   });
 
   it('steps forward over a separator on delete', async () => {
-    const input = await editAt('1,234', 1, '{Delete}');
+    const input = await editAt('1,234', 1, '\x7f');
 
     expect(input).toHaveValue('1,234');
     expect(input.selectionStart).toBe(2);

@@ -3,6 +3,7 @@ import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { query } from '../../../__tests__/testing';
 import { PortalProvider } from '../../portal';
 import { Select, type SelectItem } from '../index';
 
@@ -78,7 +79,7 @@ describe('Select in a real browser', () => {
     const trigger = screen.getByRole('combobox');
     await userEvent.click(trigger);
 
-    const positioner = screen.getByTestId('select-positioner');
+    const positioner = query.listbox();
     const initialTriggerTop = top(trigger);
     const gap = top(positioner) - initialTriggerTop;
 
@@ -184,7 +185,7 @@ function AlignedSelect(props: { defaultValue: string; defaultOpen?: boolean }) {
       <Select.Trigger>
         <Select.Value placeholder='Pick...' />
       </Select.Trigger>
-      <Select.Positioner data-testid='select-positioner'>
+      <Select.Positioner>
         <Select.Popup
           data-testid='select-popup'
           style={{ display: 'flex', flexDirection: 'column' }}

@@ -1,9 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import type {} from '@vitest/browser-playwright';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 
+import { click, focus, press, query, render } from '../../../__tests__/testing';
 import { Table } from '../index';
 
 afterEach(() => cleanup());
@@ -52,7 +53,7 @@ function Requests({
   );
 }
 
-const names = () => screen.getAllByRole('rowheader').map(cell => cell.textContent);
+const names = () => query.rowheader.all().map(cell => cell.textContent);
 const preview = () => document.querySelector('[data-drag-preview]');
 
 function mouse(type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) {
@@ -75,13 +76,13 @@ async function pressHandle(handle: HTMLElement) {
 
 it('follows the pointer with the dragged row and cancels on Escape before release', async () => {
   const onAction = vi.fn();
-  render(<Requests onAction={onAction} />);
-  const handle = screen.getByRole('button', { name: 'Move Alpha' });
-  const source = screen.getByRole('row', { name: 'Alpha' });
-  const bravo = screen.getByRole('row', { name: 'Bravo' }).getBoundingClientRect();
-  const destination = screen.getByRole('row', { name: 'Charlie' });
+  await render(<Requests onAction={onAction} />);
+  const handle = query.button('Move Alpha');
+  const source = query.row('Alpha');
+  const bravo = query.row('Bravo').getBoundingClientRect();
+  const destination = query.row('Charlie');
   const charlie = destination.getBoundingClientRect();
-  const body = screen.getByRole('grid').querySelector('tbody');
+  const body = query.grid().querySelector('tbody');
   const height = source.getBoundingClientRect().height;
 
   const x = await pressHandle(handle);
@@ -100,7 +101,7 @@ it('follows the pointer with the dragged row and cancels on Escape before releas
     await expect.poll(() => preview()?.getBoundingClientRect().top).toBeGreaterThan(firstTop + charlie.height / 2);
     await expect.poll(() => destination.getAttribute('data-drop-position')).toBe('after');
     expect(body?.style.getPropertyValue('--cl-drop-offset')).not.toBe(slot);
-    await userEvent.keyboard('{Escape}');
+    await press.Escape();
     await expect.poll(preview).toBeNull();
   } finally {
     await mouse('mouseReleased', x, charlie.bottom - 4);
@@ -111,32 +112,32 @@ it('follows the pointer with the dragged row and cancels on Escape before releas
   expect(body?.style.getPropertyValue('--cl-drop-offset')).toBe('');
   expect(destination.hasAttribute('data-drop-position')).toBe(false);
   expect(source.hasAttribute('data-dragging')).toBe(false);
-  expect(document.activeElement).toBe(handle);
+  expect(handle).toHaveFocus();
   expect(onAction).not.toHaveBeenCalled();
 });
 
 it('gathers a split selection into a full-height gap before dropping', async () => {
   const initialItems = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
-  render(
+  await render(
     <Requests
       initialItems={initialItems}
       defaultSelection={['Alpha', 'Charlie']}
       onAction={vi.fn()}
     />,
   );
-  const table = screen.getByRole('grid');
+  const table = query.grid();
   table.style.borderSpacing = '0';
   const body = table.querySelector('tbody');
-  const alpha = screen.getByRole('row', { name: 'Alpha' });
-  const bravo = screen.getByRole('row', { name: 'Bravo' });
-  const charlie = screen.getByRole('row', { name: 'Charlie' });
-  const delta = screen.getByRole('row', { name: 'Delta' });
+  const alpha = query.row('Alpha');
+  const bravo = query.row('Bravo');
+  const charlie = query.row('Charlie');
+  const delta = query.row('Delta');
   alpha.style.height = '40px';
   const first = alpha.getBoundingClientRect();
   const gapHeight = first.height + charlie.getBoundingClientRect().height;
   const y = delta.getBoundingClientRect().top + 3;
 
-  const x = await pressHandle(screen.getByRole('button', { name: 'Move Charlie' }));
+  const x = await pressHandle(query.button('Move Charlie'));
   try {
     await mouse('mouseMoved', x, first.top + 4);
     await expect.poll(() => bravo.getAttribute('data-drop-position')).toBe('before');
@@ -160,13 +161,13 @@ it('gathers a split selection into a full-height gap before dropping', async () 
 
 it('lets a new touch pick up the same row immediately after a canceled drag', async () => {
   const onAction = vi.fn();
-  render(<Requests onAction={onAction} />);
-  const table = screen.getByRole('grid');
+  await render(<Requests onAction={onAction} />);
+  const table = query.grid();
   table.style.setProperty('--cl-layout-duration', '150ms');
-  const handle = screen.getByRole('button', { name: 'Move Alpha' });
+  const handle = query.button('Move Alpha');
   const { left, width, top, height } = handle.getBoundingClientRect();
   const x = left + width / 2;
-  const y = screen.getByRole('row', { name: 'Charlie' }).getBoundingClientRect().bottom - 4;
+  const y = query.row('Charlie').getBoundingClientRect().bottom - 4;
   const drag = async (end: 'touchCancel' | 'touchEnd') => {
     await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: top + height / 2 }] });
     try {
@@ -186,37 +187,41 @@ it('lets a new touch pick up the same row immediately after a canceled drag', as
 });
 
 it('previews the keyboard order without committing until drop', async () => {
-  render(<Requests onAction={vi.fn()} />);
-  const handle = screen.getByRole('button', { name: 'Move Alpha' });
+  await render(<Requests onAction={vi.fn()} />);
+  const handle = query.button('Move Alpha');
   const first = handle.getBoundingClientRect().top;
-  const last = screen.getByRole('button', { name: 'Move Charlie' }).getBoundingClientRect().top;
-  handle.focus();
-  await userEvent.keyboard('{Enter}{End}');
+  const last = query.button('Move Charlie').getBoundingClientRect().top;
+  await focus(handle);
+  await press.Enter();
+  await press.End();
   expect(handle.getBoundingClientRect().top).toBeCloseTo(last, 0);
   expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
-  await userEvent.keyboard('{Escape}');
+  await press.Escape();
   expect(handle.getBoundingClientRect().top).toBe(first);
-  expect(document.activeElement).toBe(handle);
-  await userEvent.keyboard('{Enter}{End}{Enter}');
+  expect(handle).toHaveFocus();
+  await press.Enter();
+  await press.End();
+  await press.Enter();
   expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
   expect(handle.getBoundingClientRect().top).toBe(last);
-  expect(document.activeElement).toBe(handle);
+  expect(handle).toHaveFocus();
 });
 
 it('animates a keyboard move and settles from the current position on an early drop', async () => {
-  render(<Requests onAction={vi.fn()} />);
-  const table = screen.getByRole('grid');
+  await render(<Requests onAction={vi.fn()} />);
+  const table = query.grid();
   const duration = 60_000;
   table.style.setProperty('--cl-layout-duration', `${duration}ms`);
   table.style.setProperty('--cl-layout-easing', 'linear');
-  const alpha = screen.getByRole('row', { name: 'Alpha' });
-  const bravo = screen.getByRole('row', { name: 'Bravo' });
+  const alpha = query.row('Alpha');
+  const bravo = query.row('Bravo');
   const first = alpha.getBoundingClientRect().top;
   const second = bravo.getBoundingClientRect().top;
   const quarter = (second - first) / 4;
-  screen.getByRole('button', { name: 'Move Alpha' }).focus();
+  await focus(query.button('Move Alpha'));
 
-  await userEvent.keyboard('{Enter}{ArrowDown}');
+  await press.Enter();
+  await press.ArrowDown();
   for (const animation of table.getAnimations({ subtree: true })) {
     animation.pause();
     animation.currentTime = duration / 4;
@@ -224,7 +229,7 @@ it('animates a keyboard move and settles from the current position on an early d
   expect(alpha.getBoundingClientRect().top).toBeCloseTo(first + quarter, 0);
   expect(bravo.getBoundingClientRect().top).toBeCloseTo(second - quarter, 0);
 
-  await userEvent.keyboard('{Enter}');
+  await press.Enter();
   expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
   expect(alpha.getBoundingClientRect().top).toBeCloseTo(first + quarter, 0);
   expect(bravo.getBoundingClientRect().top).toBeCloseTo(second - quarter, 0);
@@ -239,7 +244,7 @@ it('animates a keyboard move and settles from the current position on an early d
 it('scrolls to both edges and reveals the focused row after dropping a group over the header', async () => {
   const selection = ['Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel'];
   const initialItems = ['Alpha', 'Bravo', ...selection];
-  render(
+  await render(
     <div
       data-testid='viewport'
       style={{ height: 110, overflow: 'auto' }}
@@ -251,10 +256,10 @@ it('scrolls to both edges and reveals the focused row after dropping a group ove
       />
     </div>,
   );
-  const handle = screen.getByRole('button', { name: 'Move Alpha' });
+  const handle = query.button('Move Alpha');
   const viewport = screen.getByTestId('viewport');
   const { top, bottom } = viewport.getBoundingClientRect();
-  const hotel = screen.getByRole('row', { name: 'Hotel' });
+  const hotel = query.row('Hotel');
   hotel.style.height = '45px';
   expect(hotel.getBoundingClientRect().top).toBeGreaterThan(bottom);
 
@@ -269,10 +274,10 @@ it('scrolls to both edges and reveals the focused row after dropping a group ove
   await expect.poll(preview).toBeNull();
   expect(names()).toEqual([...initialItems.slice(1), 'Alpha']);
 
-  const header = screen.getByRole('columnheader', { name: 'Move' });
-  const first = screen.getByRole('row', { name: 'Bravo' });
+  const header = query.columnheader('Move');
+  const first = query.row('Bravo');
   expect(header.getBoundingClientRect().bottom).toBeLessThan(top);
-  const groupHandle = screen.getByRole('button', { name: 'Move Hotel' });
+  const groupHandle = query.button('Move Hotel');
   const returnX = await pressHandle(groupHandle);
   const y = top + 6;
   try {
@@ -286,16 +291,16 @@ it('scrolls to both edges and reveals the focused row after dropping a group ove
   }
 
   await expect.poll(names).toEqual([...selection, 'Bravo', 'Alpha']);
-  expect(document.activeElement).toBe(groupHandle);
+  expect(groupHandle).toHaveFocus();
   expect(hotel.getBoundingClientRect().top).toBeGreaterThanOrEqual(top);
   expect(hotel.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
 });
 
 it('drops above or below the midpoint of a row and consumes the click after a drag', async () => {
   const onAction = vi.fn();
-  render(<Requests onAction={onAction} />);
-  const handle = screen.getByRole('button', { name: 'Move Alpha' });
-  const destination = screen.getByRole('rowheader', { name: 'Charlie' });
+  await render(<Requests onAction={onAction} />);
+  const handle = query.button('Move Alpha');
+  const destination = query.rowheader('Charlie');
   const { height } = destination.getBoundingClientRect();
 
   await userEvent.dragAndDrop(handle, destination, { targetPosition: { x: 5, y: 3 } });
@@ -303,16 +308,16 @@ it('drops above or below the midpoint of a row and consumes the click after a dr
   await userEvent.dragAndDrop(handle, destination, { targetPosition: { x: 5, y: height - 3 } });
   expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
   expect(onAction).not.toHaveBeenCalled();
-  expect(document.activeElement).toBe(handle);
-  expect(screen.getByRole('button', { name: 'Move Alpha' })).toBe(handle);
+  expect(handle).toHaveFocus();
+  expect(query.button('Move Alpha')).toBe(handle);
 });
 
 it('drops at a precise position with two clicks without triggering the destination row', async () => {
   const onAction = vi.fn();
-  render(<Requests onAction={onAction} />);
+  await render(<Requests onAction={onAction} />);
 
-  await userEvent.click(screen.getByRole('button', { name: 'Move Alpha' }));
-  await userEvent.click(screen.getByRole('rowheader', { name: 'Charlie' }), { position: { x: 5, y: 3 } });
+  await click(query.button('Move Alpha'));
+  await userEvent.click(query.rowheader('Charlie'), { position: { x: 5, y: 3 } });
 
   expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
   expect(onAction).not.toHaveBeenCalled();
@@ -320,19 +325,19 @@ it('drops at a precise position with two clicks without triggering the destinati
 
 it('allows dragging and clicking next to disabled rows at the ends without activating them', async () => {
   const onAction = vi.fn();
-  render(
+  await render(
     <Requests
       disabled={['Alpha', 'Charlie']}
       onAction={onAction}
     />,
   );
-  const handle = screen.getByRole('button', { name: 'Move Bravo' });
-  const alpha = screen.getByRole('rowheader', { name: 'Alpha' });
-  const charlie = screen.getByRole('rowheader', { name: 'Charlie' });
+  const handle = query.button('Move Bravo');
+  const alpha = query.rowheader('Alpha');
+  const charlie = query.rowheader('Charlie');
 
   await userEvent.dragAndDrop(handle, alpha, { targetPosition: { x: 5, y: 3 } });
   expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
-  await userEvent.click(handle);
+  await click(handle);
   const { left, bottom } = charlie.getBoundingClientRect();
   await mouse('mousePressed', left + 5, bottom - 3);
   await mouse('mouseReleased', left + 5, bottom - 3);
@@ -342,15 +347,15 @@ it('allows dragging and clicking next to disabled rows at the ends without activ
 
 it('cancels a drag that ends outside its collection', async () => {
   const onAction = vi.fn();
-  render(
+  await render(
     <>
       <Requests onAction={onAction} />
       <button type='button'>Outside</button>
     </>,
   );
 
-  await userEvent.dragAndDrop(screen.getByRole('button', { name: 'Move Alpha' }), screen.getByText('Outside'));
+  await userEvent.dragAndDrop(query.button('Move Alpha'), query.button('Outside'));
   expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
-  expect(screen.getByRole('status').textContent).toMatch(/cancel/i);
+  expect(query.status().textContent).toMatch(/cancel/i);
   expect(onAction).not.toHaveBeenCalled();
 });

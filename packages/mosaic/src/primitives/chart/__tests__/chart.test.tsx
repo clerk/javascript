@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render as renderComponent, screen } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { dispatch, query } from '../../../__tests__/testing';
 import { axe } from '../../test-utils/axe';
 import type { RenderProps } from '../../utils';
 import { type BarSelection, Chart } from '..';
@@ -47,7 +48,7 @@ describe('composing parts', () => {
     ['Chart.Bars', <Chart.Bars key='bars' />],
   ])('throws when %s is used outside Chart.Root', (part, element) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderComponent(element)).toThrow('Must be rendered inside <Chart.Root>.');
+    expect(() => render(element)).toThrow('Must be rendered inside <Chart.Root>.');
   });
 
   it.each([
@@ -111,13 +112,13 @@ describe('composing parts', () => {
     const root = chartRoot(container);
     expect(root.tagName).toBe('SECTION');
     expect(root).toHaveAttribute('data-chart-interaction-mode', 'visual-only');
-    expect(root).toContainElement(screen.getByRole('img', { name: 'Growth' }));
+    expect(root).toContainElement(query.img('Growth'));
   });
 
   it('exposes the bars as the one labelled chart image', () => {
     renderChart();
 
-    expect(screen.getAllByRole('img').map(image => image.getAttribute('aria-label'))).toEqual(['Growth']);
+    expect(query.img.all().map(image => image.getAttribute('aria-label'))).toEqual(['Growth']);
   });
 
   it('is interactive with Chart.Selection and categories', () => {
@@ -129,7 +130,7 @@ describe('composing parts', () => {
     );
 
     expect(chartRoot(container)).toHaveAttribute('data-chart-interaction-mode', 'interactive');
-    expect(screen.getByRole('group')).toBeInTheDocument();
+    expect(query.group()).toBeInTheDocument();
 
     rerender(
       <StackedChart data={[]}>
@@ -138,15 +139,22 @@ describe('composing parts', () => {
       </StackedChart>,
     );
     expect(chartRoot(container)).toHaveAttribute('data-chart-interaction-mode', 'visual-only');
-    expect(screen.queryByRole('group')).toBeNull();
+    expect(query.group.maybe()).toBeNull();
   });
 });
 
 const twoSided = [{ period: 'Jan', gained: 12, lost: -4 }];
 
-function press(target: Element, ...keys: string[]) {
-  fireEvent.focus(target);
-  keys.forEach(key => fireEvent.keyDown(target, { key }));
+async function focusChart(target: HTMLElement) {
+  await dispatch.focusIn(target);
+  await dispatch.focus(target);
+}
+
+async function pressKeys(target: HTMLElement, ...keys: string[]) {
+  await focusChart(target);
+  for (const key of keys) {
+    await dispatch.keyDown(target, { key });
+  }
 }
 
 describe('choosing a period', () => {
@@ -155,7 +163,7 @@ describe('choosing a period', () => {
       period: String(period),
       value: period + 1,
     }));
-    const { container, queryByRole, rerenderChart } = renderChart({
+    const { container, rerenderChart } = renderChart({
       data,
       projection: { datumIndex: 2199, value: 2300 },
     });
@@ -163,17 +171,17 @@ describe('choosing a period', () => {
 
     expect(mode()).toBe('interactive');
     rerenderChart({ selectionPart: false });
-    expect(queryByRole('group', { name: 'Growth' })).toBeNull();
+    expect(query.group.maybe('Growth')).toBeNull();
     expect(mode()).toBe('visual-only');
   });
 });
 
 describe('choosing a period with the keyboard', () => {
   it('is a focusable group, not a button or an image', () => {
-    const { getByRole } = renderChart({ data: quarter });
-    const group = getByRole('group', { name: 'Growth' });
+    renderChart({ data: quarter });
+    const group = query.group('Growth');
     expect(group).toHaveAttribute('tabindex', '0');
-    expect(getByRole('img', { name: 'Growth' })).not.toContainElement(group);
+    expect(query.img('Growth')).not.toContainElement(group);
   });
 
   it.each([
@@ -187,9 +195,9 @@ describe('choosing a period with the keyboard', () => {
       selection: { category: 'Mar' },
     },
     { keys: ['End', 'Escape'], selection: null },
-  ])('selects $selection after $keys', ({ keys, selection }) => {
+  ])('selects $selection after $keys', async ({ keys, selection }) => {
     const { interaction, active } = renderChart({ data: quarter });
-    press(interaction, ...keys);
+    await pressKeys(interaction, ...keys);
     if (selection) {
       expect(active()).toMatchObject(selection);
     } else {
@@ -200,12 +208,12 @@ describe('choosing a period with the keyboard', () => {
   it.each([
     { keys: ['ArrowDown'], section: 'negative' },
     { keys: ['ArrowDown', 'ArrowUp'], section: 'positive' },
-  ])('selects the $section section after $keys', ({ keys, section }) => {
+  ])('selects the $section section after $keys', async ({ keys, section }) => {
     const { interaction, active } = renderChart({
       ...growthChart,
       data: twoSided,
     });
-    press(interaction, ...keys);
+    await pressKeys(interaction, ...keys);
     expect(active()).toMatchObject({ datumIndex: 0, section });
   });
 
@@ -257,56 +265,56 @@ describe('choosing a period with the keyboard', () => {
       keys: ['ArrowRight'],
       announcement: 'Feb, No values for this period',
     },
-  ])('announces $name', ({ props, keys, announcement }) => {
-    const { interaction, getByRole } = renderChart<ChartRow>(props);
-    press(interaction, ...keys);
-    expect(getByRole('status').textContent).toBe(announcement);
+  ])('announces $name', async ({ props, keys, announcement }) => {
+    const { interaction } = renderChart<ChartRow>(props);
+    await pressKeys(interaction, ...keys);
+    expect(query.status().textContent).toBe(announcement);
   });
 
   it.each([
     { keys: [], announcement: 'Jan, positive values, Gained 12' },
     { keys: ['ArrowDown'], announcement: 'Jan, negative values, Lost -4' },
-  ])('announces the section and its nonzero values after $keys on a stacked chart', ({ keys, announcement }) => {
-    const { interaction, getByRole } = renderChart({ ...growthChart, series: gainedAndLost, data: twoSided });
-    press(interaction, ...keys);
-    expect(getByRole('status').textContent).toBe(announcement);
+  ])('announces the section and its nonzero values after $keys on a stacked chart', async ({ keys, announcement }) => {
+    const { interaction } = renderChart({ ...growthChart, series: gainedAndLost, data: twoSided });
+    await pressKeys(interaction, ...keys);
+    expect(query.status().textContent).toBe(announcement);
   });
 
   const french = { negativeValues: 'valeurs négatives', noValues: 'Aucune valeur pour cette période' };
 
-  it('announces a section in the language of `messages`', () => {
-    const { interaction, getByRole } = renderChart({
+  it('announces a section in the language of `messages`', async () => {
+    const { interaction } = renderChart({
       ...growthChart,
       series: gainedAndLost,
       data: twoSided,
       messages: french,
     });
-    press(interaction, 'ArrowDown');
-    expect(getByRole('status').textContent).toBe('Jan, valeurs négatives, Lost -4');
+    await pressKeys(interaction, 'ArrowDown');
+    expect(query.status().textContent).toBe('Jan, valeurs négatives, Lost -4');
   });
 
-  it('announces a period with no values in the language of `messages`', () => {
-    const { interaction, getByRole } = renderChart({
+  it('announces a period with no values in the language of `messages`', async () => {
+    const { interaction } = renderChart({
       data: [
         { period: 'Jan', value: 10 },
         { period: 'Feb', value: 0 },
       ],
       messages: french,
     });
-    press(interaction, 'ArrowRight');
-    expect(getByRole('status').textContent).toBe('Feb, Aucune valeur pour cette période');
+    await pressKeys(interaction, 'ArrowRight');
+    expect(query.status().textContent).toBe('Feb, Aucune valeur pour cette période');
   });
 
-  it('keeps the cursor on a period with no values', () => {
+  it('keeps the cursor on a period with no values', async () => {
     const { interaction, getByTestId } = renderChart({
       data: [
         { period: 'Jan', value: 10 },
         { period: 'Feb', value: 0 },
       ],
     });
-    press(interaction);
+    await focusChart(interaction);
     const start = getByTestId('cursor').style.left;
-    press(interaction, 'ArrowRight');
+    await pressKeys(interaction, 'ArrowRight');
     expect(getByTestId('cursor').style.left).not.toBe(start);
   });
 
@@ -359,12 +367,12 @@ describe('activating a period', () => {
       keys: ['ArrowRight'],
       click: true,
     },
-  ])('opens the selected period with $name', ({ props, keys, click }) => {
+  ])('opens the selected period with $name', async ({ props, keys, click }) => {
     const onActivate = vi.fn();
     const { interaction } = renderChart({ ...props, onActivate });
-    press(interaction, ...keys);
+    await pressKeys(interaction, ...keys);
     if (click) {
-      fireEvent.click(interaction, { detail: 0 });
+      await dispatch.click(interaction, { detail: 0 });
     }
     expect(onActivate).toHaveBeenLastCalledWith(
       expect.objectContaining({ datumIndex: 1 }),
@@ -372,30 +380,30 @@ describe('activating a period', () => {
     );
   });
 
-  it('reselects a dismissed period on Enter before opening it', () => {
+  it('reselects a dismissed period on Enter before opening it', async () => {
     const onActivate = vi.fn();
     const { interaction, active } = renderChart({ data: quarter, onActivate });
-    press(interaction, 'End', 'Escape', 'Enter');
+    await pressKeys(interaction, 'End', 'Escape', 'Enter');
     expect(onActivate).not.toHaveBeenCalled();
     expect(active()).toMatchObject({ category: 'Mar' });
 
-    fireEvent.keyDown(interaction, { key: 'Enter' });
+    await dispatch.keyDown(interaction, { key: 'Enter' });
     expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'Mar' }), expect.anything());
   });
 
-  it('selects and activates a projection-only period with the keyboard', () => {
+  it('selects and activates a projection-only period with the keyboard', async () => {
     const datum = { period: 'Mar', gained: 0, lost: 0 };
     const onActivate = vi.fn();
-    const { interaction, getByRole, active } = renderChart({
+    const { interaction, active } = renderChart({
       ...growthChart,
       data: [datum],
       onActivate,
       projection: { datumIndex: 0, value: 20 },
     });
 
-    fireEvent.focus(interaction);
-    expect(getByRole('status')).toHaveTextContent('Mar, Projected 20');
-    fireEvent.keyDown(interaction, { key: 'Enter' });
+    await focusChart(interaction);
+    expect(query.status()).toHaveTextContent('Mar, Projected 20');
+    await dispatch.keyDown(interaction, { key: 'Enter' });
     expect(active()).toMatchObject({ category: 'Mar', section: 'positive' });
     expect(onActivate).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ datum, datumIndex: 0, section: 'positive' }),
@@ -417,19 +425,19 @@ describe('activating a period', () => {
       name: 'zero-height',
       projection: { datumIndex: 0, value: -10 },
     },
-  ])('does not activate zero values with an $name projection', ({ projection }) => {
+  ])('does not activate zero values with an $name projection', async ({ projection }) => {
     const onSelectionChange = vi.fn();
     const onActivate = vi.fn();
-    const { interaction, getByRole } = renderChart({
+    const { interaction } = renderChart({
       data: [{ period: 'Jan', value: 0 }],
       projection,
       onSelectionChange,
       onActivate,
     });
 
-    fireEvent.focus(interaction);
-    expect(getByRole('status')).toHaveTextContent('No values for this period');
-    fireEvent.keyDown(interaction, { key: 'Enter' });
+    await focusChart(interaction);
+    expect(query.status()).toHaveTextContent('No values for this period');
+    await dispatch.keyDown(interaction, { key: 'Enter' });
 
     expect(onSelectionChange).not.toHaveBeenCalledWith(expect.anything());
     expect(onActivate).not.toHaveBeenCalled();
@@ -437,26 +445,26 @@ describe('activating a period', () => {
 });
 
 describe('keeping the selection when data changes', () => {
-  it('keeps the selected period when the data is reordered', () => {
+  it('keeps the selected period when the data is reordered', async () => {
     const onActivate = vi.fn();
     const data = quarter.slice(0, 2);
-    const { rerenderChart, getByRole, active } = renderChart({
+    const { rerenderChart, active } = renderChart({
       data,
       onActivate,
     });
-    fireEvent.focus(getByRole('button'));
+    await focusChart(query.button());
     const refreshed = { period: 'Jan', value: 99 };
     rerenderChart({ data: [data[1], refreshed] });
     expect(active()).toMatchObject({ category: 'Jan', datumIndex: 1 });
-    expect(getByRole('status')).toHaveTextContent('Jan, value 99');
-    fireEvent.keyDown(getByRole('button'), { key: 'Enter' });
+    expect(query.status()).toHaveTextContent('Jan, value 99');
+    await dispatch.keyDown(query.button(), { key: 'Enter' });
     expect(onActivate).toHaveBeenLastCalledWith(
       expect.objectContaining({ datum: refreshed, datumIndex: 1 }),
       expect.anything(),
     );
   });
 
-  it('keeps a consumer that stores the selection in sync as its data changes', () => {
+  it('keeps a consumer that stores the selection in sync as its data changes', async () => {
     function Consumer({ value }: { value: number }) {
       const data = [{ period: 'Jan', value }];
       const [active, setActive] = useState<BarSelection | null>(null);
@@ -473,9 +481,9 @@ describe('keeping the selection when data changes', () => {
         </>
       );
     }
-    const { getByRole, rerender } = render(<Consumer value={10} />);
-    const selectedValue = () => getByRole('status', { name: 'Selected value' });
-    fireEvent.focus(getByRole('group', { name: 'Growth' }));
+    const { rerender } = render(<Consumer value={10} />);
+    const selectedValue = () => query.status('Selected value');
+    await focusChart(query.group('Growth'));
     expect(selectedValue()).toHaveTextContent('10');
     rerender(<Consumer value={25} />);
     expect(selectedValue()).toHaveTextContent('25');
@@ -483,15 +491,15 @@ describe('keeping the selection when data changes', () => {
 
   it.each(['Enter', ' ', 'ArrowDown'])(
     'moves the keyboard selection to a remaining period after data shrinks for %s',
-    key => {
+    async key => {
       const onActivate = vi.fn();
       const { interaction, rerenderChart, active } = renderChart({
         data: quarter,
         onActivate,
       });
-      press(interaction, 'End');
+      await pressKeys(interaction, 'End');
       rerenderChart({ data: quarter.slice(0, 1) });
-      fireEvent.keyDown(interaction, { key });
+      await dispatch.keyDown(interaction, { key });
       expect(active()).toMatchObject({ datumIndex: 0, category: 'Jan' });
       if (key !== 'ArrowDown') {
         expect(onActivate).toHaveBeenLastCalledWith(
@@ -502,46 +510,46 @@ describe('keeping the selection when data changes', () => {
     },
   );
 
-  it('clears the keyboard announcement when its selected section disappears', () => {
-    const { getByRole, rerenderChart, active } = renderChart({
+  it('clears the keyboard announcement when its selected section disappears', async () => {
+    const { rerenderChart, active } = renderChart({
       ...growthChart,
       data: [{ period: 'Jan', gained: 10, lost: -10 }],
     });
-    const control = getByRole('group');
-    press(control, 'ArrowDown');
-    expect(getByRole('status')).toHaveTextContent('Jan, negative values, lost -10');
+    const control = query.group();
+    await pressKeys(control, 'ArrowDown');
+    expect(query.status()).toHaveTextContent('Jan, negative values, lost -10');
     rerenderChart({ data: [{ period: 'Jan', gained: 10, lost: 0 }] });
     expect(active()).toBeNull();
-    expect(getByRole('status')).toBeEmptyDOMElement();
-    fireEvent.keyDown(control, { key: 'ArrowDown' });
-    expect(getByRole('status').textContent).toBe('Jan, gained 10');
+    expect(query.status()).toBeEmptyDOMElement();
+    await dispatch.keyDown(control, { key: 'ArrowDown' });
+    expect(query.status().textContent).toBe('Jan, gained 10');
   });
 });
 
 describe('reading the selected period as data changes', () => {
-  it('clears a removed period and announces the next selected one', () => {
-    const { interaction, getByRole, rerenderChart } = renderChart({
+  it('clears a removed period and announces the next selected one', async () => {
+    const { interaction, rerenderChart } = renderChart({
       data: [{ period: 'Jan', value: 10 }],
     });
-    fireEvent.focus(interaction);
-    expect(getByRole('status')).toHaveTextContent('Jan, value 10');
+    await focusChart(interaction);
+    expect(query.status()).toHaveTextContent('Jan, value 10');
 
     rerenderChart({ data: [{ period: 'Feb', value: 25 }] });
-    expect(getByRole('status')).toBeEmptyDOMElement();
+    expect(query.status()).toBeEmptyDOMElement();
 
-    fireEvent.keyDown(interaction, { key: 'Home' });
-    expect(getByRole('status')).toHaveTextContent('Feb, value 25');
+    await dispatch.keyDown(interaction, { key: 'Home' });
+    expect(query.status()).toHaveTextContent('Feb, value 25');
   });
 });
 
 describe('controlling the selection', () => {
   const selectedTick = () => document.querySelector('text[data-active]')?.textContent ?? null;
 
-  it('reports each keyboard move to onSelectionChange', () => {
+  it('reports each keyboard move to onSelectionChange', async () => {
     const onSelectionChange = vi.fn();
     const { interaction } = renderChart({ data: quarter, onSelectionChange });
 
-    press(interaction, 'ArrowRight', 'ArrowRight', 'Escape');
+    await pressKeys(interaction, 'ArrowRight', 'ArrowRight', 'Escape');
 
     expect(onSelectionChange.mock.calls).toEqual([
       [{ category: 'Jan', section: 'positive' }],
@@ -551,7 +559,7 @@ describe('controlling the selection', () => {
     ]);
   });
 
-  it('shows the controlled selection and keeps it until the value changes', () => {
+  it('shows the controlled selection and keeps it until the value changes', async () => {
     const onSelectionChange = vi.fn();
     const { interaction, getByTestId, queryByTestId, rerenderChart, active } = renderChart({
       data: quarter,
@@ -561,7 +569,7 @@ describe('controlling the selection', () => {
     expect(selectedTick()).toBe('Feb');
     expect(getByTestId('cursor')).toBeInTheDocument();
 
-    fireEvent.keyDown(interaction, { key: 'ArrowRight' });
+    await dispatch.keyDown(interaction, { key: 'ArrowRight' });
     expect(onSelectionChange).toHaveBeenLastCalledWith({ category: 'Mar', section: 'positive' });
     expect(active()).toMatchObject({ category: 'Feb', datumIndex: 1 });
 
@@ -570,7 +578,7 @@ describe('controlling the selection', () => {
     expect(queryByTestId('cursor')).toBeNull();
   });
 
-  it('reselects a dismissed period on Enter when the consumer holds the selection', () => {
+  it('reselects a dismissed period on Enter when the consumer holds the selection', async () => {
     const onActivate = vi.fn();
     function Consumer() {
       const [selection, setSelection] = useState<BarSelection | null>(null);
@@ -585,19 +593,19 @@ describe('controlling the selection', () => {
       );
     }
     render(<Consumer />);
-    const interaction = screen.getByRole('button', { name: 'Growth' });
+    const interaction = query.button('Growth');
 
-    press(interaction, 'End', 'Escape', 'Enter');
+    await pressKeys(interaction, 'End', 'Escape', 'Enter');
     expect(onActivate).not.toHaveBeenCalled();
     expect(selectedTick()).toBe('Mar');
 
-    fireEvent.keyDown(interaction, { key: 'Enter' });
+    await dispatch.keyDown(interaction, { key: 'Enter' });
     expect(onActivate).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'Mar' }), expect.anything());
   });
 });
 
 describe('rendering from the chart object', () => {
-  it('selects with the keyboard on a surface that spreads the interaction props', () => {
+  it('selects with the keyboard on a surface that spreads the interaction props', async () => {
     function CustomChart() {
       const chart = Chart.useBarChart({ ...chartFixture, data: quarter, onSelectionChange: () => {} });
       const { rootRef } = chart;
@@ -616,14 +624,14 @@ describe('rendering from the chart object', () => {
       );
     }
     render(<CustomChart />);
-    const surface = screen.getByRole('group', { name: 'Growth' });
+    const surface = query.group('Growth');
 
-    press(surface, 'End');
+    await pressKeys(surface, 'End');
 
-    expect(screen.getByRole('status', { name: 'Selected period' })).toHaveTextContent('Mar');
+    expect(query.status('Selected period')).toHaveTextContent('Mar');
   });
 
-  it('runs handlers passed to getInteractionProps after its own', () => {
+  it('runs handlers passed to getInteractionProps after its own', async () => {
     const onKeyDown = vi.fn();
     function CustomChart() {
       const chart = Chart.useBarChart({ ...chartFixture, data: quarter, onSelectionChange: () => {} });
@@ -640,15 +648,15 @@ describe('rendering from the chart object', () => {
     }
     render(<CustomChart />);
 
-    press(screen.getByRole('group', { name: 'Growth' }), 'End');
+    await pressKeys(query.group('Growth'), 'End');
 
-    expect(screen.getByRole('status', { name: 'Selected period' })).toHaveTextContent('Mar');
+    expect(query.status('Selected period')).toHaveTextContent('Mar');
     expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: 'End' }));
   });
 });
 
 describe('starting and disabling the selection', () => {
-  it('starts from `defaultSelection` and then holds the selection itself', () => {
+  it('starts from `defaultSelection` and then holds the selection itself', async () => {
     const onSelectionChange = vi.fn();
     const { interaction, active } = renderChart({
       data: quarter,
@@ -658,18 +666,18 @@ describe('starting and disabling the selection', () => {
     expect(active()).toMatchObject({ category: 'Feb' });
     expect(onSelectionChange).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(interaction, { key: 'End' });
+    await dispatch.keyDown(interaction, { key: 'End' });
     expect(active()).toMatchObject({ category: 'Mar' });
   });
 
-  it('ignores the pointer and keyboard and leaves the tab order while `disabled`', () => {
+  it('ignores the pointer and keyboard and leaves the tab order while `disabled`', async () => {
     const onActivate = vi.fn();
     const { interaction, active } = renderChart({ data: quarter, onActivate, disabled: true });
     expect(interaction).not.toHaveAttribute('tabindex');
     expect(interaction).toHaveAttribute('aria-disabled', 'true');
 
-    press(interaction, 'End', 'Enter');
-    fireEvent.click(interaction, { detail: 0 });
+    await pressKeys(interaction, 'End', 'Enter');
+    await dispatch.click(interaction, { detail: 0 });
 
     expect(active()).toBeNull();
     expect(onActivate).not.toHaveBeenCalled();

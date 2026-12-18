@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { dispatch, query } from '../../../__tests__/testing';
 import { axe } from '../../test-utils/axe';
 import { Chart, type UseLineChartOptions } from '..';
 import { render, setupChart } from './fixtures';
@@ -63,11 +64,14 @@ function TestLineChart(props: Omit<UseLineChartOptions<Row>, 'series' | 'index'>
 
 const userPath = () => document.querySelector("path[data-series='users']")?.getAttribute('d') ?? '';
 const dots = () => screen.queryAllByTestId(/^users /).map(dot => dot.getAttribute('data-testid')?.slice(6));
-const surface = () => screen.getByRole('group', { name: 'Growth' });
+const surface = () => query.group('Growth');
 
-function focusAndPress(...keys: string[]) {
-  fireEvent.focus(surface());
-  keys.forEach(key => fireEvent.keyDown(surface(), { key }));
+async function focusAndPress(...keys: string[]) {
+  await dispatch.focusIn(surface());
+  await dispatch.focus(surface());
+  for (const key of keys) {
+    await dispatch.keyDown(surface(), { key });
+  }
 }
 
 describe('drawing a line', () => {
@@ -105,20 +109,20 @@ describe('drawing a line', () => {
 });
 
 describe('selecting on a line chart', () => {
-  it('marks the selected value on each line that has one', () => {
+  it('marks the selected value on each line that has one', async () => {
     render(<TestLineChart data={months(10, 20, 30)} />);
-    focusAndPress('ArrowRight');
+    await focusAndPress('ArrowRight');
     expect(dots()).toEqual(['Feb']);
     expect(screen.getByTestId('users Feb')).toHaveAttribute('data-active');
   });
 
-  it('marks a selected line end once', () => {
+  it('marks a selected line end once', async () => {
     render(<TestLineChart data={months(10, 20, null)} />);
-    focusAndPress('ArrowRight');
+    await focusAndPress('ArrowRight');
     expect(dots()).toEqual(['Feb']);
   });
 
-  it('announces each series with a value, and leaves out the rest', () => {
+  it('announces each series with a value, and leaves out the rest', async () => {
     render(
       <TestLineChart
         data={[
@@ -127,13 +131,13 @@ describe('selecting on a line chart', () => {
         ]}
       />,
     );
-    focusAndPress();
-    expect(screen.getByRole('status')).toHaveTextContent('Jan, Users 0, Goal 50');
-    focusAndPress('ArrowRight');
-    expect(screen.getByRole('status')).toHaveTextContent(/^Feb, Goal 60$/);
+    await focusAndPress();
+    expect(query.status()).toHaveTextContent('Jan, Users 0, Goal 50');
+    await focusAndPress('ArrowRight');
+    expect(query.status()).toHaveTextContent(/^Feb, Goal 60$/);
   });
 
-  it('selects nothing where no series has a value', () => {
+  it('selects nothing where no series has a value', async () => {
     const onSelectionChange = vi.fn();
     render(
       <TestLineChart
@@ -141,33 +145,34 @@ describe('selecting on a line chart', () => {
         onSelectionChange={onSelectionChange}
       />,
     );
-    focusAndPress('ArrowRight');
-    expect(screen.getByRole('status')).toHaveTextContent('No values for this period');
+    await focusAndPress('ArrowRight');
+    expect(query.status()).toHaveTextContent('No values for this period');
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
   });
 
-  it('names each missing period and keeps the cursor on it', () => {
+  it('names each missing period and keeps the cursor on it', async () => {
     render(<TestLineChart data={months(10, null, null, 30)} />);
-    focusAndPress('ArrowRight');
-    expect(screen.getByRole('status').textContent).toBe('Feb, No values for this period');
+    await focusAndPress('ArrowRight');
+    expect(query.status().textContent).toBe('Feb, No values for this period');
     expect(screen.getByTestId('cursor')).toHaveStyle({ left: '200px' });
-    expect(screen.getByText('Feb')).toHaveAttribute('data-active');
+    expect(query.text('Feb')).toHaveAttribute('data-active');
 
-    fireEvent.keyDown(surface(), { key: 'ArrowRight' });
-    expect(screen.getByRole('status').textContent).toBe('Mar, No values for this period');
+    await dispatch.keyDown(surface(), { key: 'ArrowRight' });
+    expect(query.status().textContent).toBe('Mar, No values for this period');
     expect(screen.getByTestId('cursor')).toHaveStyle({ left: '400px' });
   });
 
-  it.each(['Escape', 'blur'])('removes the cursor from a missing period on %s', leave => {
+  it.each(['Escape', 'blur'])('removes the cursor from a missing period on %s', async leave => {
     render(<TestLineChart data={months(10, null, 30)} />);
-    focusAndPress('ArrowRight');
+    await focusAndPress('ArrowRight');
     if (leave === 'blur') {
-      fireEvent.blur(surface());
+      await dispatch.focusOut(surface());
+      await dispatch.blur(surface());
     } else {
-      fireEvent.keyDown(surface(), { key: leave });
+      await dispatch.keyDown(surface(), { key: leave });
     }
     expect(screen.queryByTestId('cursor')).not.toBeInTheDocument();
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(query.status().textContent).toBe('');
   });
 });
 
