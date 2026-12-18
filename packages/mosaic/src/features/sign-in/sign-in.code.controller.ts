@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import type { UseFormResult } from '../../components/form';
 import { useForm } from '../../components/form';
 import { useResendSeconds } from '../../hooks/use-resend-seconds';
@@ -84,12 +86,18 @@ export function useSignInCodeController({
   onNext,
 }: SignInCodeOptions): SignInCodeController {
   const errorText = useErrorText();
-  const [snapshot, sendEvent] = useMachine(codeMachine, { context: { needsCode, send } });
+  const lastSend = useRef<Promise<void>>(undefined);
+  const [snapshot, sendEvent] = useMachine(codeMachine, {
+    context: { needsCode, send: () => (lastSend.current = send()) },
+  });
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
   const form = useForm<SignInCodeValues, SignInResult>({
     initialValues: { code: '' },
-    onSubmit: ({ code: value }) => {
+    onSubmit: async ({ code: value }) => {
       onSubmit();
+      // Clerk refuses a code before its send returns, so a code typed while it runs waits, Continue pending. A send that
+      // failed sent no code to check, so its error shows instead.
+      await lastSend.current;
       return verify(value);
     },
     onSuccess: onNext,

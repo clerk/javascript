@@ -358,6 +358,35 @@ describe('SignUp', () => {
       expect(fapi.signUp.preparations).toEqual(['email_code']);
     });
 
+    it('checks a code typed while the code is being sent once the send returns, keeping Continue pending', async () => {
+      const { user, navigate } = await renderSignUp();
+      const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
+      await submitStart(user);
+      await waitFor(() => expect(hold.requests).toHaveLength(1));
+
+      await user.click(await screen.findByRole('textbox', { name: 'Verification code' }));
+      await user.keyboard(VERIFICATION_CODE);
+
+      expect(continueButton()).toHaveAttribute('aria-busy', 'true');
+      hold.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(screen.queryByText(/send a verification code before/)).toBeNull();
+    });
+
+    it('shows why the code was not sent, without checking a code typed while it was being sent', async () => {
+      const { user } = await renderSignUp();
+      const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
+      await submitStart(user);
+      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      await user.click(await screen.findByRole('textbox', { name: 'Verification code' }));
+      await user.keyboard(VERIFICATION_CODE);
+
+      hold.fail('form_param_invalid', 'The email code could not be sent.');
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The email code could not be sent.'));
+      expect(screen.queryByText(/send a verification code before/)).toBeNull();
+    });
+
     it('shows why the code could not be sent and keeps the code screen', async () => {
       const { user } = await renderSignUp();
       const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');

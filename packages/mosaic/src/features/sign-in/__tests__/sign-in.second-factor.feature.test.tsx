@@ -219,6 +219,25 @@ describe('signing in with a password and an SMS code', () => {
     expect(screen.getByRole('heading', { name: 'Check your phone' })).toBeInTheDocument();
   });
 
+  it('checks a code typed while the code is being sent once the send returns', async () => {
+    const { user, navigate } = await renderSignIn({
+      signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['phone_code'] } } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+    const send = holdRequests('post', SECOND_FACTOR_SEND, {}, { once: true });
+    await submitPassword(user);
+    await phoneCodeHeading();
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+
+    await enterSecondFactorCode(user);
+
+    expect(continueButton()).toHaveAttribute('aria-busy', 'true');
+    send.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(screen.queryByText(/send a verification code before/)).toBeNull();
+  });
+
   it('keeps Back locked and the code field open while the code is being sent', async () => {
     const { user } = await renderSignIn({
       signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['phone_code'] } } },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { useResendSeconds } from '../../../hooks/use-resend-seconds';
@@ -84,7 +84,10 @@ export function useSignUpVerifyController({
   const [value, setValue] = useState('');
   const actions = usePendingAction<'code'>();
   const errorText = useErrorText();
-  const [snapshot, send] = useMachine(codeMachine, { context: { sendCode } });
+  const lastSend = useRef<Promise<void>>(undefined);
+  const [snapshot, send] = useMachine(codeMachine, {
+    context: { sendCode: options => (lastSend.current = sendCode(options)) },
+  });
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
 
   useEffect(() => {
@@ -93,8 +96,18 @@ export function useSignUpVerifyController({
 
   const isSwitchingToSms = snapshot.value === 'sendingSms';
   const isPending = actions.isPending || isFlowPending || isSwitchingToSms;
+  // Clerk refuses a code before its send returns, so a code typed while it runs waits, Continue pending. A send that
+  // failed sent no code to check, and its error already shows above the form.
   const submit = (submitted: string) =>
-    void actions.run('code', async () => onNext(await verification.verify(submitted)));
+    void actions.run('code', async () => {
+      const sendFailed = await lastSend.current?.then(
+        () => false,
+        () => true,
+      );
+      if (!sendFailed) {
+        onNext(await verification.verify(submitted));
+      }
+    });
 
   return {
     value,
