@@ -49,11 +49,13 @@ export type BrowserDeviceProofAttachment =
 export type BrowserDeviceBindingOptions = {
   frontendApi: string;
   isEnabled: () => boolean;
+  isEnrollmentEnabled?: () => boolean;
   now?: () => number;
   navigate?: (url: URL, options?: { replace?: boolean }) => void;
   onEnrolled?: () => void;
   applyClient?: (data: ClientJSON) => void;
   getClient?: () => ClientResource | null | undefined;
+  getHomeUrl?: () => string | undefined;
   deadline?: () => number;
   callbackHref?: string | null;
 };
@@ -136,6 +138,7 @@ export class BrowserDeviceBindingSigner {
   #existingKeyPromise: Promise<BrowserDeviceKeyRecord | null> | null = null;
   nativeObserved = false;
   pending: Promise<void> | null = null;
+  handoffNavigating = false;
   onClientUpdate: (client: ClientResource | null | undefined) => void = () => {};
   readonly #frontendApi: string;
   readonly now: () => number;
@@ -239,6 +242,8 @@ export function attachBrowserDeviceBinding(
     let currentClient: ClientResource | null | undefined;
     const getClient = options.getClient ?? (() => currentClient);
     const isActive = () => isEnabled() && !signer.nativeObserved;
+    const isEnforced = () =>
+      (options.isEnrollmentEnabled ? options.isEnrollmentEnabled() : isEnabled()) && !signer.nativeObserved;
     const runEnrollment = (fn: (controller: BrowserDeviceEnrollmentController) => Promise<void>) =>
       (enrollmentPromise ??= import('./browserDeviceEnrollment').then(m =>
         m.createBrowserDeviceEnrollmentController(fapiClient, signer, {
@@ -250,12 +255,12 @@ export function attachBrowserDeviceBinding(
         .then(c => (isActive() ? fn(c) : undefined))
         .catch(() => {});
 
-    const enabled = isEnabled();
+    const enabled = isEnforced();
     const stripped = enabled ? captureDeviceBindingCallback(true) : null;
     const cleanupFailed = stripped === '';
     const callbackHref = !enabled || cleanupFailed ? null : (stripped ?? options.callbackHref ?? null);
     if (cleanupFailed) {
-      guardDeviceBindingReferrer(fapiClient, () => isEnabled() && captureDeviceBindingCallback(false));
+      guardDeviceBindingReferrer(fapiClient, () => isEnforced() && captureDeviceBindingCallback(false));
     }
     const ticketKeyCheck =
       callbackHref &&
@@ -282,7 +287,7 @@ export function attachBrowserDeviceBinding(
         if (pendingCb) {
           pendingCb = false;
           void (ticketKeyCheck ?? Promise.resolve(true)).then(ok => {
-            if (ok && isActive() && getClient()?.deviceBinding) {
+            if (ok && isEnforced() && getClient()?.deviceBinding) {
               void runEnrollment(c => c.start(callbackHref));
             }
           });
@@ -291,7 +296,7 @@ export function attachBrowserDeviceBinding(
       }
       if (
         client.signedInSessions.length &&
-        (binding.key === 'unknown' || (binding.key === 'none' && options.applyClient))
+        ((binding.key === 'unknown' && isEnforced()) || (binding.key === 'none' && options.applyClient))
       ) {
         const pending = runEnrollment(c => c.onClientUpdate(client));
         if (binding.key === 'none') {

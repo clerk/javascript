@@ -3408,6 +3408,9 @@ export class Clerk implements ClerkInterface {
     );
   };
 
+  #isBrowserDeviceBindingEnforced = (): boolean =>
+    this.#isBrowserDeviceBindingEnabled() && this.environment?.webDeviceBinding === 'enforce';
+
   #syncBrowserDeviceBinding = (): void => {
     const callbackHref = this.#pendingDeviceBindingCallback;
     this.#pendingDeviceBindingCallback = null;
@@ -3417,12 +3420,14 @@ export class Clerk implements ClerkInterface {
     this.#browserDeviceSigner = attachBrowserDeviceBinding(this.#fapiClient, {
       frontendApi: this.frontendApi,
       isEnabled: this.#isBrowserDeviceBindingEnabled,
+      isEnrollmentEnabled: this.#isBrowserDeviceBindingEnforced,
       navigate: (url, opts) =>
         opts?.replace && url.protocol === 'https:'
           ? window.location.replace(url.href)
           : windowNavigate(url, { allowedProtocols: ['https:'] }),
       applyClient: data => this.updateClient(Client.getOrCreateInstance().fromJSON(data)),
       getClient: () => this.client,
+      getHomeUrl: () => this.environment?.displayConfig?.homeUrl,
       deadline: () => this.#classificationDeadline,
       callbackHref,
     });
@@ -3815,6 +3820,9 @@ export class Clerk implements ClerkInterface {
         }
 
         await this.#browserDeviceSigner?.pending;
+        if (this.#browserDeviceSigner?.handoffNavigating) {
+          return;
+        }
 
         this.#authService?.setClientUatCookieForDevelopmentInstances();
 
