@@ -1057,6 +1057,20 @@ describe('SignUp', () => {
       expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
     });
+
+    it('shows start, usable, once signed out of the task when the sign-out lands on this page', async () => {
+      const { user } = await renderSignUp(
+        { environment: mfaSignUpEnvironment(), signUp: { sessionTasks: [{ key: 'setup-mfa' }] } },
+        {},
+        { afterSignOutUrl: window.location.href },
+      );
+      await signUpToTask(user);
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Continue' })).not.toHaveAttribute('aria-disabled', 'true');
+    });
   });
 
   describe('arriving signed in', () => {

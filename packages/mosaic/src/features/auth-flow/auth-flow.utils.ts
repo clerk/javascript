@@ -70,8 +70,7 @@ function activeSessionOverride({
 }
 
 // The card shows the task the session names. An action on a task, such as signing out, can drop that session while it
-// runs, so once the session names no task a busy task still holds the card. A task that hands off to the next one in the
-// card holds until the page changes, and the next task's route is that change.
+// runs, so once the session names no task a busy task still holds the card.
 export function hostedTaskStatus<TaskKey extends string>(
   session: AuthSessionPhase<TaskKey>,
   statuses: Record<TaskKey, AuthTaskStatus>,
