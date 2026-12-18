@@ -5,11 +5,17 @@ import { useProtect } from '@/ui/common/Gate';
 import { FullHeightLoader } from '@/ui/elements/FullHeightLoader';
 import { ProfileSection } from '@/ui/elements/Section';
 import { common } from '@/ui/styledSystem';
-import { getBillingPeriodLabel, getDiscountDescription, toNegativeAmount } from '@/ui/utils/billing';
+import {
+  applyAccountCredit,
+  getBillingPeriodLabel,
+  getDiscountDescription,
+  toNegativeAmount,
+} from '@/ui/utils/billing';
 import { getSeatLimitAndIncludedSeatsLocalizationKey } from '@/ui/utils/billingPlanSeats';
 import { isManageableSubscriptionItem } from '@/ui/utils/billingSubscription';
 
 import {
+  useCreditBalance,
   useEnvironment,
   usePlansContext,
   useSubscriberTypeContext,
@@ -204,10 +210,16 @@ function SubscriptionOverviewRow({
   localizationRoot: ReturnType<typeof useSubscriberTypeLocalizationRoot>;
 }) {
   const { $ } = useLocalizations();
+  const { data: creditBalance } = useCreditBalance();
 
   if (!nextPayment.totals) {
     return null;
   }
+
+  const payerCreditAlreadyApplied = (nextPayment.totals.credits?.payer?.appliedAmount?.amount ?? 0) > 0;
+  const grandTotal = payerCreditAlreadyApplied
+    ? nextPayment.totals.grandTotal
+    : applyAccountCredit(nextPayment.totals.grandTotal, creditBalance?.balance);
 
   return (
     <Tr
@@ -232,7 +244,7 @@ function SubscriptionOverviewRow({
               color: t.colors.$colorForeground,
             })}
           >
-            {$(nextPayment.totals.grandTotal)}
+            {$(grandTotal)}
           </Text>
           <Text
             variant='subtitle'

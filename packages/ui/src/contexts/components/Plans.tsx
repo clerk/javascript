@@ -138,13 +138,22 @@ export const usePlansContext = () => {
 
   const { revalidate: revalidatePaymentMethods } = usePaymentMethods();
 
+  const { revalidate: revalidateCreditBalance } = useCreditBalance();
+
   const revalidateAll = useCallback(() => {
     // Revalidate the plans and subscriptions
     void revalidateSubscriptions();
     void revalidatePlans();
     void revalidateStatements();
     void revalidatePaymentMethods();
-  }, [revalidateSubscriptions, revalidatePlans, revalidateStatements, revalidatePaymentMethods]);
+    void revalidateCreditBalance();
+  }, [
+    revalidateSubscriptions,
+    revalidatePlans,
+    revalidateStatements,
+    revalidatePaymentMethods,
+    revalidateCreditBalance,
+  ]);
 
   // should the default plan be shown as active
   const isDefaultPlanImplicitlyActiveOrUpcoming = useMemo(() => {

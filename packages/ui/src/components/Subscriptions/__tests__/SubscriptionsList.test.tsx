@@ -449,4 +449,100 @@ describe('SubscriptionsList', () => {
       expect(queryByText('Starts Feb 1, 2021')).toBeVisible();
     });
   });
+
+  it('shows the overview total after account credits are applied', async () => {
+    const { wrapper, fixtures } = await createFixtures(f => {
+      f.withUser({ email_addresses: ['test@clerk.com'] });
+      f.withBilling();
+    });
+
+    fixtures.clerk.billing.getPlans.mockRejectedValue(null);
+    fixtures.clerk.billing.getStatements.mockRejectedValue(null);
+    fixtures.clerk.user.getPaymentMethods.mockRejectedValue(null);
+
+    fixtures.clerk.billing.getCreditBalance.mockResolvedValue({
+      balance: {
+        amount: 161,
+        amountFormatted: '1.61',
+        currency: 'USD',
+        currencySymbol: '$',
+      },
+    });
+
+    fixtures.clerk.billing.getSubscription.mockResolvedValue({
+      id: 'sub_top',
+      status: 'active',
+      activeAt: new Date('2021-01-01'),
+      createdAt: new Date('2021-01-01'),
+      nextPayment: {
+        amount: {
+          amount: 699,
+          amountFormatted: '6.99',
+          currency: 'USD',
+          currencySymbol: '$',
+        },
+        date: new Date('2021-02-01'),
+        totals: {
+          subtotal: { amount: 699, amountFormatted: '6.99', currency: 'USD', currencySymbol: '$' },
+          baseFee: { amount: 699, amountFormatted: '6.99', currency: 'USD', currencySymbol: '$' },
+          taxTotal: { amount: 0, amountFormatted: '0.00', currency: 'USD', currencySymbol: '$' },
+          grandTotal: { amount: 699, amountFormatted: '6.99', currency: 'USD', currencySymbol: '$' },
+          totalDueAfterFreeTrial: null,
+          credit: null,
+          credits: null,
+          discounts: null,
+          pastDue: null,
+        },
+      },
+      pastDueAt: null,
+      updatedAt: null,
+      subscriptionItems: [
+        {
+          id: 'sub_active',
+          plan: {
+            id: 'plan_active',
+            name: 'Pro Plan',
+            fee: { amount: 2000, amountFormatted: '20.00', currencySymbol: '$', currency: 'USD' },
+            annualFee: { amount: 20000, amountFormatted: '200.00', currencySymbol: '$', currency: 'USD' },
+            annualMonthlyFee: { amount: 1667, amountFormatted: '16.67', currencySymbol: '$', currency: 'USD' },
+            description: 'Pro Plan Description',
+            isDefault: false,
+            isRecurring: true,
+            hasBaseFee: true,
+            forPayerType: 'user' as BillingPayerResourceType,
+            publiclyVisible: true,
+            slug: 'pro-plan',
+            avatarUrl: '',
+            features: [],
+            freeTrialDays: null,
+            freeTrialEnabled: false,
+            pathRoot: '',
+            reload: vi.fn(),
+          },
+          createdAt: new Date('2021-01-01'),
+          periodStart: new Date('2021-01-01'),
+          periodEnd: new Date('2021-02-01'),
+          canceledAt: null,
+          planPeriod: 'month' as const,
+          status: 'active' as const,
+          isFreeTrial: false,
+          pastDueAt: null,
+          cancel: vi.fn(),
+          pathRoot: '',
+          reload: vi.fn(),
+        },
+      ],
+      pathRoot: '',
+      reload: vi.fn(),
+    });
+
+    const { getByText, queryByText } = render(<SubscriptionsList {...props} />, { wrapper });
+
+    await waitFor(() => {
+      expect(getByText('Pro Plan')).toBeVisible();
+      expect(getByText('Overview')).toBeVisible();
+      expect(getByText('$5.38')).toBeVisible();
+      expect(queryByText('$6.99')).toBeNull();
+    });
+  });
 });
