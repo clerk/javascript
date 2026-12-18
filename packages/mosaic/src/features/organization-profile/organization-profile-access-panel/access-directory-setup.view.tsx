@@ -1,19 +1,17 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { Button } from '../../../components/button';
 import { Field } from '../../../components/field';
 import { Flow } from '../../../components/flow';
 import { Input } from '../../../components/input';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
-import { directoryProviderLabel } from './access-connection-setup.utils';
 import {
   AttributesTable,
   DirectoryCredentialsFields,
   DirectoryProviderStep,
   DirectoryProvisioningTestCard,
   DirectoryRoleMappingSection,
-  ProviderSummaryCard,
+  ProviderInstructionsCard,
   SavedStep,
   SetupModalShell,
   StepHeading,
@@ -27,23 +25,43 @@ function directoryInstructionsFor(
   m: {
     oktaDirectoryStepOne: string;
     oktaDirectoryStepTwo: string;
+    oktaDirectoryStepThree: string;
+    oktaDirectoryStepFour: string;
     entraDirectoryStepOne: string;
     entraDirectoryStepTwo: string;
+    entraDirectoryStepThree: string;
+    entraDirectoryStepFour: string;
     googleDirectoryStepOne: string;
     googleDirectoryStepTwo: string;
+    googleDirectoryStepThree: string;
+    googleDirectoryStepFour: string;
+    googleDirectoryStepFive: string;
     customDirectoryStepOne: string;
     customDirectoryStepTwo: string;
+    customDirectoryStepThree: string;
+    customDirectoryStepFour: string;
   },
 ): readonly string[] {
   switch (provider) {
     case 'okta':
-      return [m.oktaDirectoryStepOne, m.oktaDirectoryStepTwo];
+      return [m.oktaDirectoryStepOne, m.oktaDirectoryStepTwo, m.oktaDirectoryStepThree, m.oktaDirectoryStepFour];
     case 'entra':
-      return [m.entraDirectoryStepOne, m.entraDirectoryStepTwo];
+      return [m.entraDirectoryStepOne, m.entraDirectoryStepTwo, m.entraDirectoryStepThree, m.entraDirectoryStepFour];
     case 'google':
-      return [m.googleDirectoryStepOne, m.googleDirectoryStepTwo];
+      return [
+        m.googleDirectoryStepOne,
+        m.googleDirectoryStepTwo,
+        m.googleDirectoryStepThree,
+        m.googleDirectoryStepFour,
+        m.googleDirectoryStepFive,
+      ];
     case 'custom':
-      return [m.customDirectoryStepOne, m.customDirectoryStepTwo];
+      return [
+        m.customDirectoryStepOne,
+        m.customDirectoryStepTwo,
+        m.customDirectoryStepThree,
+        m.customDirectoryStepFour,
+      ];
   }
 }
 
@@ -58,24 +76,9 @@ function DirectoryConfigureStep({ controller }: { controller: DirectorySetupCont
         title={m.configureDirectory}
         description={isGoogle ? m.googleInstructions : m.directoryInstructions}
       />
-      <ProviderSummaryCard
+      <ProviderInstructionsCard
         provider={form.values.provider}
-        label={directoryProviderLabel(form.values.provider, m.providers)}
         instructions={directoryInstructionsFor(form.values.provider, m)}
-        action={
-          configured === null ? (
-            <Button
-              type='button'
-              size='md'
-              variant='outline'
-              color='neutral'
-              disabled={pending}
-              onClick={controller.onBack}
-            >
-              {m.change}
-            </Button>
-          ) : null
-        }
       />
       <DirectoryCredentialsFields
         nameField={

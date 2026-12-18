@@ -202,19 +202,14 @@ export function ProviderSummaryCard({
   provider,
   label,
   action,
-  instructions,
 }: {
   provider: string;
   label: string;
   action?: ReactNode;
-  instructions?: readonly string[];
 }) {
-  const m = useMessages('organizationProfile').access.setup;
-  const [open, setOpen] = useState(false);
-
   return (
-    <Section.Body xstyle={styles.providerCardBody}>
-      <Section.Row xstyle={styles.providerCardRow}>
+    <Section.Body>
+      <Section.Row>
         <Section.Item>
           <IconFrame
             filled
@@ -229,41 +224,61 @@ export function ProviderSummaryCard({
           {action ? <Section.Actions>{action}</Section.Actions> : null}
         </Section.Item>
       </Section.Row>
-      {instructions && instructions.length > 0 ? (
-        <>
-          <Button
-            type='button'
+    </Section.Body>
+  );
+}
+
+export function ProviderInstructionsCard({
+  provider,
+  instructions,
+}: {
+  provider: string;
+  instructions: readonly string[];
+}) {
+  const m = useMessages('organizationProfile').access.setup;
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Section.Body xstyle={styles.providerCardBody}>
+      <Button
+        type='button'
+        variant='ghost'
+        color='neutral'
+        aria-expanded={open}
+        xstyle={styles.instructionsTrigger}
+        onClick={() => setOpen(current => !current)}
+      >
+        <span {...stylex.props(styles.instructionsHeader)}>
+          <IconFrame
+            filled
             size='sm'
-            variant='ghost'
-            color='neutral'
-            aria-expanded={open}
-            xstyle={styles.instructionsTrigger}
-            onClick={() => setOpen(current => !current)}
+            xstyle={styles.providerIconFrame}
           >
-            <span>{m.viewInstructions}</span>
-            <Icon
-              glyph={ChevronDown}
-              xstyle={[styles.instructionsChevron, open && styles.instructionsChevronOpen]}
-            />
-          </Button>
-          <Reveal open={open}>
-            <div {...stylex.props(styles.instructionsBody)}>
-              <ol
-                {...stylex.props(
-                  typographyStyles.base,
-                  typographySizes.xs,
-                  colors['foreground-secondary'],
-                  styles.instructionsList,
-                )}
-              >
-                {instructions.map(step => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-            </div>
-          </Reveal>
-        </>
-      ) : null}
+            <AccessProviderIcon provider={provider} />
+          </IconFrame>
+          <span>{m.viewInstructions}</span>
+        </span>
+        <Icon
+          glyph={ChevronDown}
+          xstyle={[styles.instructionsChevron, open && styles.instructionsChevronOpen]}
+        />
+      </Button>
+      <Reveal open={open}>
+        <div {...stylex.props(styles.instructionsBody)}>
+          <ol
+            {...stylex.props(
+              typographyStyles.base,
+              typographySizes.sm,
+              colors['foreground-secondary'],
+              styles.instructionsList,
+            )}
+          >
+            {instructions.map(step => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      </Reveal>
     </Section.Body>
   );
 }

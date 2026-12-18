@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useState } from 'react';
 
 import { Badge } from '../../../components/badge';
+import { Banner } from '../../../components/banner';
 import { Button, SubmitButton } from '../../../components/button';
 import { CopyButton } from '../../../components/copy-button';
 import { EmptyState } from '../../../components/empty-state';
@@ -22,12 +23,10 @@ import { Textarea } from '../../../components/textarea';
 import { ArrowRight } from '../../../icons/glyphs/arrow-right';
 import { Globe } from '../../../icons/glyphs/globe';
 import { Grip } from '../../../icons/glyphs/grip';
-import { InformationCircle } from '../../../icons/glyphs/information-circle';
 import { Users } from '../../../icons/glyphs/users';
 import { fill, useMessages } from '../../../localization';
 import { FileUpload } from '../../../primitives/file-upload';
 import type { MosaicStyleProps } from '../../../props';
-import { iconAlign } from '../../../styles/icon-align.styles';
 import { rtl } from '../../../styles/rtl.styles';
 import { colors, tabularNumbersStyle } from '../../../styles/typography.styles';
 import { connectionAttributes } from './access-connection-setup.utils';
@@ -525,13 +524,14 @@ export function DirectoryCredentialsFields({
                 </SubmitButton>
               </div>
               {showTokenNotice ? (
-                <div {...stylex.props(styles.tokenNotice)}>
-                  <Icon
-                    glyph={InformationCircle}
-                    xstyle={iconAlign.text}
-                  />
-                  <span>{m.tokenNotice}</span>
-                </div>
+                <Banner.Root
+                  color='neutral'
+                  xstyle={styles.tokenNotice}
+                >
+                  <Banner.Content>
+                    <Banner.Label>{m.tokenNotice}</Banner.Label>
+                  </Banner.Content>
+                </Banner.Root>
               ) : null}
             </div>
           ),

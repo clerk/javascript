@@ -205,20 +205,30 @@ export const organizationProfileAccessPanelMessages = {
     directoryInstructions: 'Add these credentials to your identity provider',
     googleInstructions:
       'Upload a Google Workspace service account JSON key and enter the admin email to impersonate when syncing.',
-    change: 'Change',
     viewInstructions: 'View instructions',
-    oktaDirectoryStepOne:
-      'In Okta, open your application and enable SCIM provisioning under Provisioning → Integration.',
-    oktaDirectoryStepTwo: 'Paste the SCIM endpoint URL and bearer token below, then test and save the API credentials.',
+    oktaDirectoryStepOne: 'In the Okta Admin Console, open the application used for your SSO connection.',
+    oktaDirectoryStepTwo: 'Open the Provisioning tab and select the Integration setting.',
+    oktaDirectoryStepThree: 'Paste the SCIM endpoint URL and bearer token found below.',
+    oktaDirectoryStepFour: 'For provisioning actions, enable pushing of New Users, Profile Updates, and Groups.',
     entraDirectoryStepOne:
-      'In Microsoft Entra, open Provisioning for your enterprise application and select Automatic.',
+      'In the Microsoft Entra admin center, open Enterprise applications and select the application used for your SSO connection.',
     entraDirectoryStepTwo:
-      'Paste the SCIM endpoint URL as the Tenant URL and the bearer token as the Secret Token, then save.',
+      'Under Connectivity, paste the SCIM endpoint URL as the Tenant URL and the bearer token as the Secret Token, then select Test Connection.',
+    entraDirectoryStepThree: 'Select Provisioning and set the provisioning mode to Automatic.',
+    entraDirectoryStepFour: 'Assign the users and groups to provision, then turn provisioning On.',
     googleDirectoryStepOne:
-      'Create a Google Cloud service account with domain-wide delegation and download its JSON key.',
-    googleDirectoryStepTwo: 'Enter the Google Workspace admin email to impersonate and upload the service account key.',
-    customDirectoryStepOne: 'Open SCIM 2.0 provisioning settings in your identity provider.',
-    customDirectoryStepTwo: 'Paste the SCIM endpoint URL and bearer token below to authorize provisioning requests.',
+      'In the Google Cloud console, create a project and a service account, then create a JSON key for it and download the file.',
+    googleDirectoryStepTwo: 'Enable the Admin SDK API for that project.',
+    googleDirectoryStepThree:
+      'In the Google Admin console, open Security, then API controls, then Domain-wide delegation, and add the service account using its client ID.',
+    googleDirectoryStepFour:
+      'Grant it the read-only directory scopes: https://www.googleapis.com/auth/admin.directory.user.readonly and https://www.googleapis.com/auth/admin.directory.group.readonly.',
+    googleDirectoryStepFive:
+      'Upload the JSON key below and enter the email of a Google Workspace admin to read the directory as.',
+    customDirectoryStepOne: 'Create a SCIM 2.0 provisioning integration in your identity provider.',
+    customDirectoryStepTwo: 'Paste the SCIM endpoint URL as the base URL for the integration.',
+    customDirectoryStepThree: 'Configure the integration to authenticate with the bearer token below.',
+    customDirectoryStepFour: 'Enable provisioning for user create, update, and deactivate events.',
     testProvisioningTitle: 'Test provisioning',
     testProvisioningDescription: 'Assign or push a test user from {provider} to verify provisioning reaches Clerk',
     waitingForUsers: 'Waiting for users',

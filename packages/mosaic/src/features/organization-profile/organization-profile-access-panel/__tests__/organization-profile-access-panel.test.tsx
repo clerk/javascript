@@ -559,6 +559,14 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     expect(within(dialog).getByText('Configure')).toBeInTheDocument();
     expect(within(dialog).getByText('2 of 4')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
+    const instructionsButton = within(dialog).getByRole('button', { name: 'View instructions' });
+    expect(instructionsButton).toHaveAttribute('aria-expanded', 'false');
+    await user.click(instructionsButton);
+    expect(instructionsButton).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(dialog).getByText('In the Okta Admin Console, open the application used for your SSO connection.'),
+    ).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
     expect(
       within(dialog).getByText('This token is only shown once, generate a new token if you lose it.'),
