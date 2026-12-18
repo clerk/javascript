@@ -435,7 +435,7 @@ describe('OrganizationProfileAccessPanel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     const ssoTable = screen.getByRole('table', { name: 'SSO' });
-    expect(await within(ssoTable).findByText('Okta workforce')).toBeInTheDocument();
+    expect(await within(ssoTable).findByText('Okta Workforce')).toBeInTheDocument();
     expect(within(ssoTable).getByText('Active')).toBeInTheDocument();
   });
 
@@ -521,7 +521,7 @@ describe('OrganizationProfileAccessPanel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     const directoryTable = screen.getByRole('table', { name: 'Directory Sync' });
-    expect(await within(directoryTable).findByText('Okta workforce')).toBeInTheDocument();
+    expect(await within(directoryTable).findByText('Okta Workforce')).toBeInTheDocument();
     expect(within(directoryTable).getByText('Active')).toBeInTheDocument();
   });
 

@@ -298,7 +298,7 @@ describe('Mosaic Radio', () => {
         >
           <Card
             value='okta'
-            label='Okta workforce'
+            label='Okta Workforce'
             description='Sign in with Okta.'
             disabled={oktaDisabled}
           />
@@ -312,7 +312,7 @@ describe('Mosaic Radio', () => {
 
     it('names the radio from its label and describes it with its description', () => {
       render(<Picker />);
-      const radio = screen.getByRole('radio', { name: 'Okta workforce' });
+      const radio = screen.getByRole('radio', { name: 'Okta Workforce' });
       expect(radio).toHaveAccessibleDescription('Sign in with Okta.');
     });
 
@@ -323,17 +323,17 @@ describe('Mosaic Radio', () => {
       await userEvent.click(screen.getByText('Sign in with Okta.'));
 
       expect(onValueChange).toHaveBeenCalledWith('okta');
-      expect(screen.getByRole('radio', { name: 'Okta workforce' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'Okta Workforce' })).toBeChecked();
     });
 
     it('reflects whether it is checked for theming', async () => {
       render(<Picker defaultValue='google' />);
-      const okta = screen.getByText('Okta workforce').closest('.cl-radio-card');
+      const okta = screen.getByText('Okta Workforce').closest('.cl-radio-card');
       const google = screen.getByText('Google Workspace').closest('.cl-radio-card');
       expect(okta).not.toHaveAttribute('data-checked');
       expect(google).toHaveAttribute('data-checked');
 
-      await userEvent.click(screen.getByText('Okta workforce'));
+      await userEvent.click(screen.getByText('Okta Workforce'));
 
       expect(okta).toHaveAttribute('data-checked');
       expect(google).not.toHaveAttribute('data-checked');
@@ -347,11 +347,11 @@ describe('Mosaic Radio', () => {
           onValueChange={onValueChange}
         />,
       );
-      const radio = screen.getByRole('radio', { name: 'Okta workforce' });
+      const radio = screen.getByRole('radio', { name: 'Okta Workforce' });
       expect(radio).toBeDisabled();
-      expect(screen.getByText('Okta workforce').closest('.cl-radio-card')).toHaveAttribute('data-disabled');
+      expect(screen.getByText('Okta Workforce').closest('.cl-radio-card')).toHaveAttribute('data-disabled');
 
-      await userEvent.click(screen.getByText('Okta workforce'));
+      await userEvent.click(screen.getByText('Okta Workforce'));
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
@@ -370,7 +370,7 @@ describe('Mosaic Radio', () => {
         <Radio.Group aria-label='Identity provider'>
           <Radio.Section label='SAML'>
             <Radio.Item
-              aria-label='Okta workforce'
+              aria-label='Okta Workforce'
               value='okta'
             />
           </Radio.Section>
@@ -384,7 +384,7 @@ describe('Mosaic Radio', () => {
       );
       const saml = screen.getByRole('group', { name: 'SAML' });
       const oidc = screen.getByRole('group', { name: 'OpenID Connect (OIDC)' });
-      const okta = within(saml).getByRole('radio', { name: 'Okta workforce' });
+      const okta = within(saml).getByRole('radio', { name: 'Okta Workforce' });
       const oidcRadio = within(oidc).getByRole('radio', { name: 'OIDC Provider' });
       expect(okta.getAttribute('name')).toBeTruthy();
       expect(oidcRadio).toHaveAttribute('name', okta.getAttribute('name') ?? '');
@@ -398,7 +398,7 @@ describe('Mosaic Radio', () => {
             layout='grid'
           >
             <Radio.Item
-              aria-label='Okta workforce'
+              aria-label='Okta Workforce'
               value='okta'
             />
           </Radio.Section>

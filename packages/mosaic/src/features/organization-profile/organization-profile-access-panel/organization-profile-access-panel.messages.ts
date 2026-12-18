@@ -102,7 +102,7 @@ export const organizationProfileAccessPanelMessages = {
     saml: 'SAML',
     oidc: 'OpenID Connect (OIDC)',
     providers: {
-      samlOkta: 'Okta workforce',
+      samlOkta: 'Okta Workforce',
       samlMicrosoft: 'Microsoft Entra (formerly AD)',
       samlGoogle: 'Google Workspace',
       samlCustom: 'Custom SAML Provider',

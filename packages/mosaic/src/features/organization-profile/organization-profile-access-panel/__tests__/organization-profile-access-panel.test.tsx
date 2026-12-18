@@ -351,14 +351,14 @@ describe('OrganizationProfileAccessPanelView', () => {
     const onCreate = vi.fn().mockResolvedValue({
       id: 'ent_new_1',
       provider: 'saml_okta',
-      name: 'Okta workforce',
+      name: 'Okta Workforce',
       acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_new_1',
       spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_new_1',
     });
     const onSaveMetadata = vi.fn().mockResolvedValue({
       id: 'ent_new_1',
       provider: 'saml_okta',
-      name: 'Okta workforce',
+      name: 'Okta Workforce',
       acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_new_1',
       spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_new_1',
     });
@@ -434,7 +434,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(within(dialog).getByText('3 of 7')).toBeInTheDocument();
     expect(onCreate).toHaveBeenCalledWith({
       provider: 'saml_okta',
-      name: 'Okta workforce',
+      name: 'Okta Workforce',
     });
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
@@ -499,7 +499,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     const onConfigure = vi.fn().mockResolvedValue({
       id: 'dir_new_1',
       provider: 'okta',
-      name: 'Okta workforce',
+      name: 'Okta Workforce',
       endpointUrl: 'https://scim.clerk.example.com/v2/dir_new_1',
       apiKey: 'scim_secret_123',
     });
@@ -1451,7 +1451,7 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     const comboboxes = screen.getAllByRole('combobox', { name: /Connections/ });
     expect(comboboxes).toHaveLength(1);
-    expect(comboboxes[0]).toHaveTextContent('Okta workforce');
+    expect(comboboxes[0]).toHaveTextContent('Okta Workforce');
     expect(screen.queryByText('Select a connection')).not.toBeInTheDocument();
   });
 
@@ -1544,7 +1544,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     await within(dialog).findByDisplayValue('scim_secret_123');
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
-    expect(screen.getByRole('combobox', { name: /^Directory/ })).toHaveTextContent('Okta workforce');
+    expect(screen.getByRole('combobox', { name: /^Directory/ })).toHaveTextContent('Okta Workforce');
     expect(screen.queryByText('Select a directory')).not.toBeInTheDocument();
 
     const fallbackGroup = screen.getByRole('radiogroup', { name: 'Users not in directory' });
@@ -1733,7 +1733,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     const createdConnection = {
       id: 'ent_sso_new',
       provider: 'saml_okta' as const,
-      name: 'Okta workforce',
+      name: 'Okta Workforce',
       acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_sso_new',
       spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_sso_new',
     };
