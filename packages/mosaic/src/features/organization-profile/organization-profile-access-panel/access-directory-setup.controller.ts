@@ -21,13 +21,14 @@ export type DirectorySetupState =
   | 'provider'
   | 'configure'
   | 'configuring'
-  | 'attributes'
   | 'test'
   | 'testing'
   | 'roles'
   | 'saving'
   | 'saved'
   | 'done';
+
+const DIRECTORY_TEST_POLL_INTERVAL_MS = 5_000;
 
 interface DirectorySetupContext {
   direction: FlowDirection;
@@ -103,8 +104,8 @@ const directorySetupMachine = createMachine({
           },
           {
             guard: (ctx, e) => e.valid && ctx.configured !== null,
-            target: 'attributes',
-            actions: assign(() => ({ direction: 1, saveError: undefined })),
+            target: 'testing',
+            actions: assign(() => ({ direction: 1, saveError: undefined, testError: undefined })),
           },
         ],
       },
@@ -114,11 +115,12 @@ const directorySetupMachine = createMachine({
         onDone: [
           {
             guard: ctx => ctx.getValues().provider === 'google',
-            target: 'attributes',
+            target: 'testing',
             actions: assign<DoneInvokeEvent<DirectoryCreatedConnection>>((_, e) => ({
               configured: e.output,
               token: e.output.apiKey,
               saveError: undefined,
+              testError: undefined,
             })),
           },
           {
@@ -136,22 +138,16 @@ const directorySetupMachine = createMachine({
         },
       }),
     },
-    attributes: {
+    test: {
+      after: {
+        [DIRECTORY_TEST_POLL_INTERVAL_MS]: {
+          guard: ctx => ctx.configured !== null && ctx.run?.status !== 'success' && !ctx.testError,
+          target: 'testing',
+        },
+      },
       on: {
         BACK: {
           target: 'configure',
-          actions: assign(() => ({ direction: -1, saveError: undefined })),
-        },
-        SUBMIT: {
-          target: 'test',
-          actions: assign(() => ({ direction: 1, testError: undefined })),
-        },
-      },
-    },
-    test: {
-      on: {
-        BACK: {
-          target: 'attributes',
           actions: assign(() => ({ direction: -1, saveError: undefined, testError: undefined })),
         },
         REFRESH_TEST: {
@@ -174,6 +170,12 @@ const directorySetupMachine = createMachine({
       },
     },
     testing: {
+      on: {
+        BACK: {
+          target: 'configure',
+          actions: assign(() => ({ direction: -1, saveError: undefined, testError: undefined })),
+        },
+      },
       invoke: fromPromise(
         ctx => {
           if (!ctx.configured) {
@@ -251,21 +253,19 @@ const directorySetupMachine = createMachine({
   },
 });
 
-const PENDING_STATES: ReadonlySet<DirectorySetupState> = new Set(['configuring', 'testing', 'saving']);
+const PENDING_STATES: ReadonlySet<DirectorySetupState> = new Set(['configuring', 'saving']);
 
 function stepProgressFor(state: DirectorySetupState, includeRoles: boolean): { stepIndex: number; stepTotal: number } {
-  const stepTotal = includeRoles ? 5 : 4;
+  const stepTotal = includeRoles ? 4 : 3;
   switch (state) {
     case 'provider':
       return { stepIndex: 1, stepTotal };
     case 'configure':
     case 'configuring':
       return { stepIndex: 2, stepTotal };
-    case 'attributes':
-      return { stepIndex: 3, stepTotal };
     case 'test':
     case 'testing':
-      return { stepIndex: 4, stepTotal };
+      return { stepIndex: 3, stepTotal };
     case 'roles':
     case 'saving':
     case 'saved':
@@ -419,7 +419,7 @@ export function useDirectorySetupController({
     canBack: actor.can(backEvent),
     canContinue: !pending && actor.can(submitEvent),
     canGenerateToken: !pending && actor.can(configureEvent),
-    submitLabel: state === 'roles' ? m.save : m.continue,
+    submitLabel: m.continue,
     error: (saveError ? errorText(saveError, m.saveError) : undefined) ?? rotateAction.error,
     testError: testError ? errorText(testError, m.testError) : undefined,
     selectProvider,

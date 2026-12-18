@@ -7,7 +7,7 @@ import type {
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { fapiUrl, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import type { FakeDirectorySyncRecord } from '../../../../__tests__/feature/fake-fapi/organization-access';
@@ -431,7 +431,7 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     expect(await within(dialog).findByText('SSO connection saved')).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     const ssoTable = screen.getByRole('table', { name: 'SSO' });
@@ -508,16 +508,14 @@ describe('OrganizationProfileAccessPanel', () => {
     }
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
     expect(await within(dialog).findByText('grace@acme.com')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     expect(within(dialog).getByText('Role mapping')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(dialog).findByText('Directory Sync saved')).toBeInTheDocument();
-
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(await within(dialog).findByText('Directory Sync connection saved')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     const directoryTable = screen.getByRole('table', { name: 'Directory Sync' });
@@ -644,7 +642,7 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
 
     expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/dir_scim_1')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Generate new token' }));
+    await user.click(screen.getByRole('button', { name: 'Generate token' }));
     expect(await screen.findByDisplayValue('scim_rotated_1')).toBeInTheDocument();
 
     await user.click(screen.getByRole('switch', { name: 'Sync roles' }));
@@ -736,12 +734,17 @@ describe('OrganizationProfileAccessPanel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
-    await user.click(screen.getByRole('button', { name: 'Verify' }));
-    const ownershipDialog = await screen.findByRole('dialog');
-    expect(await within(ownershipDialog).findByDisplayValue('_clerk-ownership.sso-domain.com')).toBeInTheDocument();
-    await user.click(within(ownershipDialog).getByRole('button', { name: 'Verify' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(await screen.findByText('Ownership verified')).toBeInTheDocument();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await user.click(screen.getByRole('button', { name: 'Verify' }));
+      const ownershipDialog = await screen.findByRole('dialog');
+      expect(await within(ownershipDialog).findByText('_clerk-ownership.sso-domain.com')).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(await screen.findByText('Ownership verified')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
 
     await user.click(screen.getByRole('combobox', { name: /Connections/ }));
     await user.click(await screen.findByRole('option', { name: 'Okta Workforce' }));

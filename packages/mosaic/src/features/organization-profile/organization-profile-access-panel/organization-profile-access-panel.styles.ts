@@ -1,6 +1,15 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, fontWeightVars, radiusVars, space, typeScaleVars } from '../../../tokens.stylex';
+import {
+  colorVars,
+  durationVars,
+  easingVars,
+  fontFamilyVars,
+  fontWeightVars,
+  radiusVars,
+  space,
+  typeScaleVars,
+} from '../../../tokens.stylex';
 
 export const styles = stylex.create({
   stepStack: {
@@ -206,13 +215,95 @@ export const styles = stylex.create({
     fontWeight: fontWeightVars['--cl-font-medium'],
   },
   dnsRow: {
-    gap: space['3'],
+    gap: space['4'],
     alignItems: 'center',
     display: 'flex',
   },
+  dnsRows: {
+    gap: space['2'],
+    display: 'flex',
+    flexDirection: 'column',
+  },
   dnsLabel: {
     flexShrink: 0,
-    minWidth: '5.5rem',
+    fontWeight: fontWeightVars['--cl-font-medium'],
+    minWidth: '4.5rem',
+  },
+  ownershipStatusRow: {
+    gap: space['2'],
+    alignItems: 'center',
+    display: 'flex',
+    flexWrap: 'wrap',
+  },
+  ownershipDomainName: {
+    fontWeight: fontWeightVars['--cl-font-medium'],
+  },
+  providerIconFrame: {
+    height: space['9'],
+    width: space['9'],
+  },
+  providerCardBody: {
+    overflow: 'hidden',
+    paddingInline: 0,
+  },
+  providerCardRow: {
+    paddingInline: space['4'],
+  },
+  instructionsTrigger: {
+    borderInlineWidth: 0,
+    borderRadius: 0,
+    paddingBlock: space['2'],
+    paddingInline: space['4'],
+    borderBlockEndWidth: 0,
+    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: '1px',
+    color: colorVars['--cl-color-foreground-secondary'],
+    fontSize: typeScaleVars['--cl-text-xs-size'],
+    justifyContent: 'space-between',
+    lineHeight: typeScaleVars['--cl-text-xs-leading'],
+    width: '100%',
+  },
+  instructionsChevron: {
+    transitionDuration: durationVars['--cl-duration-fast'],
+    transitionProperty: {
+      default: 'transform',
+      '@media (prefers-reduced-motion: reduce)': 'none',
+    },
+    transitionTimingFunction: easingVars['--cl-ease-default'],
+  },
+  instructionsChevronOpen: {
+    transform: 'rotate(180deg)',
+  },
+  instructionsBody: {
+    paddingInline: space['4'],
+    paddingBlockEnd: space['3'],
+  },
+  tokenNotice: {
+    gap: space['1.5'],
+    alignItems: 'flex-start',
+    color: colorVars['--cl-color-foreground-secondary'],
+    display: 'flex',
+    fontSize: typeScaleVars['--cl-text-xs-size'],
+    lineHeight: typeScaleVars['--cl-text-xs-leading'],
+    marginBlockStart: space['2'],
+  },
+  monoText: {
+    fontFamily: fontFamilyVars['--cl-font-family-mono'],
+  },
+  provisioningWaiting: {
+    gap: space['2'],
+    paddingBlock: space['4'],
+    alignItems: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+  },
+  provisioningMeta: {
+    gap: space['3'],
+    alignItems: 'center',
+    display: 'flex',
+    flexShrink: 0,
   },
   disabledTooltipTrigger: {
     cursor: 'not-allowed',

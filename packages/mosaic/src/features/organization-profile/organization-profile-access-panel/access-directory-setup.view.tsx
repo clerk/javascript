@@ -1,22 +1,51 @@
 import * as stylex from '@stylexjs/stylex';
 
+import { Button } from '../../../components/button';
 import { Field } from '../../../components/field';
 import { Flow } from '../../../components/flow';
 import { Input } from '../../../components/input';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
+import { directoryProviderLabel } from './access-connection-setup.utils';
 import {
   AttributesTable,
-  ConnectionTestPanel,
   DirectoryCredentialsFields,
   DirectoryProviderStep,
+  DirectoryProvisioningTestCard,
   DirectoryRoleMappingSection,
+  ProviderSummaryCard,
   SavedStep,
   SetupModalShell,
   StepHeading,
 } from './access-connection-setup.view';
 import type { DirectorySetupController } from './access-directory-setup.controller';
 import { styles } from './organization-profile-access-panel.styles';
+import type { DirectorySyncProvider } from './organization-profile-access-panel.types';
+
+function directoryInstructionsFor(
+  provider: DirectorySyncProvider,
+  m: {
+    oktaDirectoryStepOne: string;
+    oktaDirectoryStepTwo: string;
+    entraDirectoryStepOne: string;
+    entraDirectoryStepTwo: string;
+    googleDirectoryStepOne: string;
+    googleDirectoryStepTwo: string;
+    customDirectoryStepOne: string;
+    customDirectoryStepTwo: string;
+  },
+): readonly string[] {
+  switch (provider) {
+    case 'okta':
+      return [m.oktaDirectoryStepOne, m.oktaDirectoryStepTwo];
+    case 'entra':
+      return [m.entraDirectoryStepOne, m.entraDirectoryStepTwo];
+    case 'google':
+      return [m.googleDirectoryStepOne, m.googleDirectoryStepTwo];
+    case 'custom':
+      return [m.customDirectoryStepOne, m.customDirectoryStepTwo];
+  }
+}
 
 function DirectoryConfigureStep({ controller }: { controller: DirectorySetupController }) {
   const m = useMessages('organizationProfile').access.setup;
@@ -29,11 +58,32 @@ function DirectoryConfigureStep({ controller }: { controller: DirectorySetupCont
         title={m.configureDirectory}
         description={isGoogle ? m.googleInstructions : m.directoryInstructions}
       />
-      <Field.Root disabled={pending || configured !== null}>
-        <Field.Label>{m.name}</Field.Label>
-        <Input {...form.register('name')} />
-      </Field.Root>
+      <ProviderSummaryCard
+        provider={form.values.provider}
+        label={directoryProviderLabel(form.values.provider, m.providers)}
+        instructions={directoryInstructionsFor(form.values.provider, m)}
+        action={
+          configured === null ? (
+            <Button
+              type='button'
+              size='md'
+              variant='outline'
+              color='neutral'
+              disabled={pending}
+              onClick={controller.onBack}
+            >
+              {m.change}
+            </Button>
+          ) : null
+        }
+      />
       <DirectoryCredentialsFields
+        nameField={
+          <Field.Root disabled={pending || configured !== null}>
+            <Field.Label>{m.name}</Field.Label>
+            <Input {...form.register('name')} />
+          </Field.Root>
+        }
         form={{
           id: form.id,
           values: form.values,
@@ -47,6 +97,7 @@ function DirectoryConfigureStep({ controller }: { controller: DirectorySetupCont
         isSaving={controller.isSaving}
         isRotating={controller.isRotating}
         canGenerateToken={controller.canGenerateToken}
+        showTokenNotice
         onGenerateToken={controller.onGenerateToken}
         onRotateToken={controller.onRotateToken}
       />
@@ -97,7 +148,7 @@ export function AccessDirectorySetupView({ controller }: { controller: Directory
               <Flow.Step ids={['configure', 'configuring']}>
                 <DirectoryConfigureStep controller={c} />
               </Flow.Step>
-              <Flow.Step ids={['attributes']}>
+              <Flow.Step ids={['test', 'testing']}>
                 <div {...stylex.props(styles.stepStack)}>
                   <StepHeading
                     title={m.directoryAttributesTitle}
@@ -107,19 +158,14 @@ export function AccessDirectorySetupView({ controller }: { controller: Directory
                     kind='directory'
                     provider={c.form.values.provider}
                   />
+                  <DirectoryProvisioningTestCard
+                    provider={c.form.values.provider}
+                    run={c.run}
+                    error={c.testError}
+                    isRefreshing={c.isRefreshing}
+                    onRefresh={c.onRefreshTest}
+                  />
                 </div>
-              </Flow.Step>
-              <Flow.Step ids={['test', 'testing']}>
-                <ConnectionTestPanel
-                  kind='directory'
-                  provider={c.form.values.provider}
-                  runs={c.run ? [c.run] : []}
-                  selectedRunId={c.run?.id ?? null}
-                  onRefresh={c.onRefreshTest}
-                  isRefreshing={c.isRefreshing}
-                  pending={c.pending}
-                  error={c.testError}
-                />
               </Flow.Step>
               <Flow.Step ids={['roles', 'saving']}>
                 <DirectoryRoleMappingSection

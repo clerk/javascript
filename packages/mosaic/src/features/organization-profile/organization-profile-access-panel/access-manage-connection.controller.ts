@@ -136,7 +136,6 @@ export function useManageDirectoryController({
   const [rotatedToken, setRotatedToken] = useState<string | null>(null);
 
   const rotateAction = usePendingAction<'rotate' | 'credentials'>({ errorFallback: m.saveError });
-  const testAction = usePendingAction<'refresh'>({ errorFallback: m.testError });
   const deleteConfirm = useConfirmController({
     onConfirm: async () => {
       await model.onDelete();
@@ -235,20 +234,13 @@ export function useManageDirectoryController({
     });
   };
 
-  const onRefreshTest = () => {
-    void testAction.run('refresh', async () => {
-      await model.onTest();
-    });
-  };
-
-  const pending = form.isSubmitting || rotateAction.isPending || testAction.isPending || deleteConfirm.isPending;
+  const pending = form.isSubmitting || rotateAction.isPending || deleteConfirm.isPending;
 
   return {
     snapshot,
     form,
     token: rotatedToken ?? snapshot.directory.apiKey,
     credentialsConfigured: snapshot.credentialsConfigured,
-    run: snapshot.testRun,
     groups: snapshot.groups,
     roles: model.roles,
     defaultRoleName: snapshot.defaultRoleName ?? model.defaultRoleName,
@@ -256,15 +248,12 @@ export function useManageDirectoryController({
     deleteConfirm,
     pending,
     isRotating: rotateAction.isPending,
-    isRefreshing: testAction.isPending,
     canUpdateCredentials,
     error: form.error ?? rotateAction.error,
-    testError: testAction.error,
     setGroupRole,
     moveGroupRole,
     onRotateToken,
     onUpdateCredentials,
-    onRefreshTest,
   };
 }
 

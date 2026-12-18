@@ -750,6 +750,8 @@ function useStoryAccessPanelState({
         email: 'ada@acme-corp.com',
         firstName: 'Ada',
         lastName: 'Lovelace',
+        userActive: true,
+        userProvisionedAt: Date.UTC(2026, 2, 16, 17, 10),
         groups: sampleDirectoryGroups,
         roleMappings: existingMappings,
       };

@@ -125,6 +125,8 @@ export interface ConnectionTestRun {
   email?: string;
   firstName?: string;
   lastName?: string;
+  userActive?: boolean;
+  userProvisionedAt?: number | null;
   groups?: Array<{ id: string; name: string }>;
   roleMappings?: DirectoryGroupRoleMapping[];
 }

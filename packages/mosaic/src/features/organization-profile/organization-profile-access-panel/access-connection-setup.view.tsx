@@ -9,26 +9,36 @@ import { Card } from '../../../components/card';
 import { Dialog } from '../../../components/dialog';
 import { EmptyState } from '../../../components/empty-state';
 import { Flow } from '../../../components/flow';
+import { Heading } from '../../../components/heading';
 import { Icon, IconFrame } from '../../../components/icon';
 import { Link } from '../../../components/link';
 import { Radio } from '../../../components/radio';
+import { Reveal } from '../../../components/reveal';
 import { Section } from '../../../components/section';
 import { Select } from '../../../components/select';
 import { Separator } from '../../../components/separator';
 import { Span } from '../../../components/span';
+import { Spinner } from '../../../components/spinner';
 import { Stepper } from '../../../components/stepper';
 import { Table } from '../../../components/table';
 import { Text } from '../../../components/text';
 import { Checkmark } from '../../../icons/glyphs/checkmark';
+import { ChevronDown } from '../../../icons/glyphs/chevron-down';
 import { Clipboard } from '../../../icons/glyphs/clipboard';
 import { RotateLeftRight } from '../../../icons/glyphs/rotate-left-right';
 import { ShieldCheck } from '../../../icons/glyphs/shield-check';
-import { rich, useLocale, useMessages } from '../../../localization';
-import { colors, sizes as typographySizes, styles as typographyStyles } from '../../../styles/typography.styles';
+import { fill, rich, useLocale, useMessages } from '../../../localization';
+import {
+  colors,
+  sizes as typographySizes,
+  styles as typographyStyles,
+  tabularNumbersStyle,
+} from '../../../styles/typography.styles';
 import { AccessProviderIcon } from './access-connection-name.view';
 import {
   connectionAttributes,
   directoryProviderLabel,
+  formatProvisionedTimestamp,
   formatRunTimestamp,
   ssoProviderLabel,
 } from './access-connection-setup.utils';
@@ -145,7 +155,7 @@ export function SetupModalShell({
                   fullWidth={false}
                   onClick={onDone}
                 >
-                  {m.continue}
+                  {m.done}
                 </Button>
               ) : (
                 <SubmitButton
@@ -169,13 +179,216 @@ export function StepHeading({ title, description }: { title: string; description
   const focus = Flow.useFlowAutoFocus<HTMLHeadingElement>();
   return (
     <div {...stylex.props(styles.stepHeading)}>
-      <Section.Title
+      <Heading
         ref={focus}
+        size='sm'
         tabIndex={-1}
       >
         {title}
-      </Section.Title>
-      {description ? <Section.Description>{description}</Section.Description> : null}
+      </Heading>
+      {description ? (
+        <Text
+          size='xs'
+          color='foreground-secondary'
+        >
+          {description}
+        </Text>
+      ) : null}
+    </div>
+  );
+}
+
+export function ProviderSummaryCard({
+  provider,
+  label,
+  action,
+  instructions,
+}: {
+  provider: string;
+  label: string;
+  action?: ReactNode;
+  instructions?: readonly string[];
+}) {
+  const m = useMessages('organizationProfile').access.setup;
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Section.Body xstyle={styles.providerCardBody}>
+      <Section.Row xstyle={styles.providerCardRow}>
+        <Section.Item>
+          <IconFrame
+            filled
+            size='sm'
+            xstyle={styles.providerIconFrame}
+          >
+            <AccessProviderIcon provider={provider} />
+          </IconFrame>
+          <Section.Content>
+            <Section.Label>{label}</Section.Label>
+          </Section.Content>
+          {action ? <Section.Actions>{action}</Section.Actions> : null}
+        </Section.Item>
+      </Section.Row>
+      {instructions && instructions.length > 0 ? (
+        <>
+          <Button
+            type='button'
+            size='sm'
+            variant='ghost'
+            color='neutral'
+            aria-expanded={open}
+            xstyle={styles.instructionsTrigger}
+            onClick={() => setOpen(current => !current)}
+          >
+            <span>{m.viewInstructions}</span>
+            <Icon
+              glyph={ChevronDown}
+              xstyle={[styles.instructionsChevron, open && styles.instructionsChevronOpen]}
+            />
+          </Button>
+          <Reveal open={open}>
+            <div {...stylex.props(styles.instructionsBody)}>
+              <ol
+                {...stylex.props(
+                  typographyStyles.base,
+                  typographySizes.xs,
+                  colors['foreground-secondary'],
+                  styles.instructionsList,
+                )}
+              >
+                {instructions.map(step => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </div>
+          </Reveal>
+        </>
+      ) : null}
+    </Section.Body>
+  );
+}
+
+function ProvisioningRunStatus({
+  run,
+  error,
+  isRefreshing,
+  onRefresh,
+}: {
+  run: ConnectionTestRun | null;
+  error?: string;
+  isRefreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const access = useMessages('organizationProfile').access;
+  const m = access.setup;
+  const locale = useLocale();
+
+  if (error || run?.status === 'failed') {
+    return (
+      <Banner.Root
+        color='negative'
+        role='alert'
+      >
+        <Banner.Content>
+          <Banner.Label>{error ?? run?.errorMessage ?? m.testError}</Banner.Label>
+        </Banner.Content>
+        <Banner.Actions>
+          <SubmitButton
+            type='button'
+            size='sm'
+            variant='outline'
+            color='neutral'
+            isPending={isRefreshing}
+            onClick={onRefresh}
+          >
+            {access.retry}
+          </SubmitButton>
+        </Banner.Actions>
+      </Banner.Root>
+    );
+  }
+
+  if (run?.status === 'success') {
+    const fullName = [run.firstName, run.lastName].filter(Boolean).join(' ');
+    const timestamp = formatProvisionedTimestamp(run.userProvisionedAt ?? run.createdAt, locale);
+    const active = run.userActive !== false;
+
+    return (
+      <Section.Body>
+        <Section.Row>
+          <Section.Item>
+            <Section.Content>
+              <Section.Label>{run.email ?? fullName}</Section.Label>
+              {run.email && fullName ? <Section.Description>{fullName}</Section.Description> : null}
+            </Section.Content>
+            <div {...stylex.props(styles.provisioningMeta)}>
+              {timestamp ? (
+                <Text
+                  render={<span />}
+                  size='sm'
+                  color='foreground-secondary'
+                  xstyle={tabularNumbersStyle.enabled}
+                >
+                  {timestamp}
+                </Text>
+              ) : null}
+              <Badge color={active ? 'positive' : 'neutral'}>{active ? access.active : access.inactive}</Badge>
+            </div>
+          </Section.Item>
+        </Section.Row>
+      </Section.Body>
+    );
+  }
+
+  return (
+    <Section.Body>
+      <div
+        role='status'
+        {...stylex.props(styles.provisioningWaiting)}
+      >
+        <Spinner
+          size='sm'
+          label={m.waitingForUsers}
+        />
+        <Text
+          size='xs'
+          color='foreground-secondary'
+        >
+          {m.waitingForUsers}
+        </Text>
+      </div>
+    </Section.Body>
+  );
+}
+
+export function DirectoryProvisioningTestCard({
+  provider,
+  run,
+  error,
+  isRefreshing,
+  onRefresh,
+}: {
+  provider: DirectorySyncProvider;
+  run: ConnectionTestRun | null;
+  error?: string;
+  isRefreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const m = useMessages('organizationProfile').access.setup;
+  const providerName = directoryProviderLabel(provider, m.providers);
+
+  return (
+    <div {...stylex.props(styles.stepStack)}>
+      <StepHeading
+        title={m.testProvisioningTitle}
+        description={fill(m.testProvisioningDescription, { provider: providerName })}
+      />
+      <ProvisioningRunStatus
+        run={run}
+        error={error}
+        isRefreshing={isRefreshing}
+        onRefresh={onRefresh}
+      />
     </div>
   );
 }
@@ -415,7 +628,7 @@ function TestRunResultDetail({
             itemToStringValue={item => item.name}
           >
             {item => {
-              const received = run[item.field];
+              const received = item.field === 'username' ? undefined : run[item.field];
               const isMissingRequired = item.field === 'email' && !received && missingEmail;
               return (
                 <Table.Row key={item.name}>
@@ -443,6 +656,7 @@ function TestRunResultDetail({
 export function ConnectionTestPanel({
   kind,
   provider,
+  headerVariant = 'step',
   testUrl,
   runs,
   selectedRunId,
@@ -456,6 +670,7 @@ export function ConnectionTestPanel({
 }: {
   kind: 'sso' | 'directory';
   provider: string;
+  headerVariant?: 'step' | 'section';
   testUrl?: string;
   runs: ConnectionTestRun[];
   selectedRunId: string | null;
@@ -470,6 +685,7 @@ export function ConnectionTestPanel({
   const m = useMessages('organizationProfile').access.setup;
   const locale = useLocale();
   const selectedRun = runs.find(run => run.id === selectedRunId) ?? runs[0] ?? null;
+  const description = kind === 'sso' ? m.testDescription : m.directoryTestDescription;
   const runItems = runs.map(run => {
     const badge = testRunBadge(run.status, m);
     const timestamp = formatRunTimestamp(run.createdAt, locale);
@@ -479,12 +695,8 @@ export function ConnectionTestPanel({
     };
   });
 
-  return (
-    <div {...stylex.props(styles.stepStack)}>
-      <StepHeading
-        title={m.testTitle}
-        description={kind === 'sso' ? m.testDescription : m.directoryTestDescription}
-      />
+  const body = (
+    <>
       {kind === 'sso' ? (
         <div {...stylex.props(styles.row)}>
           {!testUrl && onStartTest ? (
@@ -522,7 +734,7 @@ export function ConnectionTestPanel({
       ) : null}
       <Separator />
       <div {...stylex.props(styles.rowBetween)}>
-        <Section.Title>{m.yourTestResults}</Section.Title>
+        <Heading size='sm'>{m.yourTestResults}</Heading>
         <SubmitButton
           type='button'
           size='sm'
@@ -594,6 +806,30 @@ export function ConnectionTestPanel({
           provider={provider}
         />
       )}
+    </>
+  );
+
+  if (headerVariant === 'section') {
+    return (
+      <Section.Group>
+        <Section.Header>
+          <Section.Content>
+            <Section.Title>{m.testTitle}</Section.Title>
+            <Section.Description>{description}</Section.Description>
+          </Section.Content>
+        </Section.Header>
+        <div {...stylex.props(styles.stepStack)}>{body}</div>
+      </Section.Group>
+    );
+  }
+
+  return (
+    <div {...stylex.props(styles.stepStack)}>
+      <StepHeading
+        title={m.testTitle}
+        description={description}
+      />
+      {body}
     </div>
   );
 }

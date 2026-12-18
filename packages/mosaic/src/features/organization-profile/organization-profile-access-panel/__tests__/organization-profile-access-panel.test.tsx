@@ -490,7 +490,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(await within(dialog).findByText('SSO connection saved')).toBeInTheDocument();
     expect(onEnable).toHaveBeenCalledWith('ent_new_1');
 
-    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -510,6 +510,8 @@ describe('OrganizationProfileAccessPanelView', () => {
       email: 'ada@acme.com',
       firstName: 'Ada',
       lastName: 'Lovelace',
+      userActive: true,
+      userProvisionedAt: Date.UTC(2026, 2, 16, 17, 10),
       groups: [
         { id: 'grp_leads', name: 'Engineering Leads' },
         { id: 'grp_eng', name: 'Engineering' },
@@ -552,31 +554,30 @@ describe('OrganizationProfileAccessPanelView', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('New Directory Sync connection')).toBeInTheDocument();
-    expect(within(dialog).getByText('1 of 5')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 of 4')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
-    expect(within(dialog).getByText('Configure Directory Sync')).toBeInTheDocument();
-    expect(within(dialog).getByText('2 of 5')).toBeInTheDocument();
+    expect(within(dialog).getByText('Configure')).toBeInTheDocument();
+    expect(within(dialog).getByText('2 of 4')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(
+      within(dialog).getByText('This token is only shown once, generate a new token if you lose it.'),
+    ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Generate token' }));
     expect(await within(dialog).findByDisplayValue('scim_secret_123')).toBeInTheDocument();
     expect(onConfigure).toHaveBeenCalledTimes(1);
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
-    expect(within(dialog).getByText('Verify attribute mapping')).toBeInTheDocument();
-    expect(within(dialog).getByText('3 of 5')).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
-    expect(within(dialog).getByText('Test your connection')).toBeInTheDocument();
-    expect(within(dialog).getByText('4 of 5')).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
+    expect(within(dialog).getByText('Map attributes')).toBeInTheDocument();
+    expect(within(dialog).getByText('Test provisioning')).toBeInTheDocument();
+    expect(within(dialog).getByText('3 of 4')).toBeInTheDocument();
     expect(await within(dialog).findByText('ada@acme.com')).toBeInTheDocument();
+    expect(within(dialog).getByText('Ada Lovelace')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
     expect(within(dialog).getByText('Role mapping')).toBeInTheDocument();
-    expect(within(dialog).getByText('5 of 5')).toBeInTheDocument();
+    expect(within(dialog).getByText('4 of 4')).toBeInTheDocument();
 
     const roleTable = within(dialog).getByRole('table', { name: 'Role mapping' });
     expect(within(roleTable).getByText('Engineering Leads')).toBeInTheDocument();
@@ -589,8 +590,8 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.keyboard('{ArrowDown}');
 
     await user.click(within(dialog).getByRole('switch', { name: 'Sync roles' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(dialog).findByText('Directory Sync saved')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(await within(dialog).findByText('Directory Sync connection saved')).toBeInTheDocument();
     expect(onSave).toHaveBeenCalledWith(
       'dir_new_1',
       expect.objectContaining({
@@ -602,7 +603,7 @@ describe('OrganizationProfileAccessPanelView', () => {
       }),
     );
 
-    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -703,6 +704,8 @@ describe('OrganizationProfileAccessPanelView', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Refresh results' }));
     await screen.findByText('Passed');
+    expect(screen.getByRole('combobox', { name: /Test runs/ })).toBeInTheDocument();
+    expect(screen.getByText('ada@acme.com')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Delete connection' }));
     const confirmDialog = screen.getByRole('alertdialog');
@@ -787,9 +790,15 @@ describe('OrganizationProfileAccessPanelView', () => {
     await user.click(screen.getByRole('button', { name: 'Manage Engineering directory' }));
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
 
-    expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/dir_scim_1')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Manage Directory Sync connection' })).toBeInTheDocument();
+    expect(screen.getByDisplayValue('https://scim.clerk.example.com/v2/dir_scim_1')).toBeInTheDocument();
+    expect(screen.queryByText('Test provisioning')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete connection' })).toBeInTheDocument();
+    expect(
+      screen.queryByText('This token is only shown once, generate a new token if you lose it.'),
+    ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Generate new token' }));
+    await user.click(screen.getByRole('button', { name: 'Generate token' }));
     expect(await screen.findByDisplayValue('scim_rotated_999')).toBeInTheDocument();
     expect(onRotateToken).toHaveBeenCalledWith('dir_scim_1');
 
@@ -961,14 +970,20 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Activate policy' })).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: 'Verify' }));
-    const verifyDialog = await screen.findByRole('dialog');
-    expect(await within(verifyDialog).findByDisplayValue('_clerk-ownership.enterprise.io')).toBeInTheDocument();
-    expect(within(verifyDialog).getByDisplayValue('clerk-domain-verification=abc123')).toBeInTheDocument();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await user.click(screen.getByRole('button', { name: 'Verify' }));
+      const verifyDialog = await screen.findByRole('dialog');
+      expect(await within(verifyDialog).findByText('_clerk-ownership.enterprise.io')).toBeInTheDocument();
+      expect(within(verifyDialog).getByDisplayValue('clerk-domain-verification=abc123')).toBeInTheDocument();
+      expect(within(verifyDialog).queryByRole('button', { name: 'Verify' })).not.toBeInTheDocument();
 
-    await user.click(within(verifyDialog).getByRole('button', { name: 'Verify' }));
-    expect(onAttemptOwnershipVerification).toHaveBeenCalledWith('enterprise.io');
-    expect(await screen.findByText('Ownership verified')).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(onAttemptOwnershipVerification).toHaveBeenCalledWith('enterprise.io');
+      expect(await screen.findByText('Ownership verified')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
 
     await user.click(screen.getByRole('combobox', { name: /Connections/ }));
     await user.click(await screen.findByRole('option', { name: 'Okta Workforce' }));

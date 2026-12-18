@@ -83,19 +83,26 @@ export async function isServiceAccountFile(file: File): Promise<boolean> {
 }
 
 export function connectionAttributes(kind: 'sso' | 'directory', provider: string) {
-  const protocol = kind === 'directory' ? 'scim' : isOidcProvider(provider) ? 'oidc' : 'saml';
+  if (kind === 'directory') {
+    return [
+      { field: 'email' as const, name: 'emails[0].value', expression: '' },
+      { field: 'firstName' as const, name: 'name.givenName', expression: '' },
+      { field: 'lastName' as const, name: 'name.familyName', expression: '' },
+      { field: 'username' as const, name: 'userName', expression: '' },
+    ];
+  }
+
+  const protocol = isOidcProvider(provider) ? 'oidc' : 'saml';
   const rows = [
-    { field: 'email', scim: 'userName', oidc: 'email', saml: 'mail', expression: 'user.profile.email' },
+    { field: 'email', oidc: 'email', saml: 'mail', expression: 'user.profile.email' },
     {
       field: 'firstName',
-      scim: 'name.givenName',
       oidc: 'given_name',
       saml: 'firstName',
       expression: 'user.profile.firstName',
     },
     {
       field: 'lastName',
-      scim: 'name.familyName',
       oidc: 'family_name',
       saml: 'lastName',
       expression: 'user.profile.lastName',
@@ -222,6 +229,8 @@ export function toDirectoryTestRun({
       email: sampleUser?.identifier ?? undefined,
       firstName: sampleUser?.firstName ?? undefined,
       lastName: sampleUser?.lastName ?? undefined,
+      userActive: sampleUser?.active,
+      userProvisionedAt: sampleUser?.provisionedAt?.getTime() ?? null,
       groups: groupList,
       roleMappings,
     };
@@ -238,6 +247,8 @@ export function toDirectoryTestRun({
     email: sampleUser?.identifier ?? undefined,
     firstName: sampleUser?.firstName ?? undefined,
     lastName: sampleUser?.lastName ?? undefined,
+    userActive: sampleUser?.active,
+    userProvisionedAt: sampleUser?.provisionedAt?.getTime() ?? null,
     groups: groupList,
     roleMappings,
   };
@@ -254,6 +265,19 @@ export function formatRunTimestamp(timestamp: number | null, locale: string): st
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+  }).format(new Date(timestamp));
+}
+
+export function formatProvisionedTimestamp(timestamp: number | null, locale: string): string {
+  if (!timestamp) {
+    return '';
+  }
+  return new Intl.DateTimeFormat(locale, {
+    month: 'numeric',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   }).format(new Date(timestamp));
 }
 

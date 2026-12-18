@@ -1,23 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
 
 import { Confirmation } from '../../../blocks/confirmation';
 import { Banner } from '../../../components/banner';
 import { Button, SubmitButton } from '../../../components/button';
 import { EmptyState } from '../../../components/empty-state';
 import { Field } from '../../../components/field';
-import { HeadingLevelProvider } from '../../../components/heading';
 import { Input } from '../../../components/input';
 import { Panel } from '../../../components/panel';
 import { Section } from '../../../components/section';
-import { Separator } from '../../../components/separator';
 import { Spinner } from '../../../components/spinner';
 import { Switch } from '../../../components/switch';
 import { ExclamationCircle } from '../../../icons/glyphs/exclamation-circle';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
 import { themeProps } from '../../../props';
-import { AccessProviderIcon } from './access-connection-name.view';
 import { directoryProviderLabel, ssoProviderLabel } from './access-connection-setup.utils';
 import {
   AttributesTable,
@@ -25,29 +21,11 @@ import {
   CopyField,
   DirectoryCredentialsFields,
   DirectoryRoleMappingSection,
+  ProviderSummaryCard,
   SsoMetadataFields,
-  StepHeading,
 } from './access-connection-setup.view';
 import type { ManageDirectoryController, ManageSsoController } from './access-manage-connection.controller';
 import { styles } from './organization-profile-access-panel.styles';
-
-function ProviderSummaryCard({ provider, label, action }: { provider: string; label: string; action?: ReactNode }) {
-  return (
-    <Section.Body>
-      <Section.Row>
-        <Section.Item>
-          <Section.Media size='sm'>
-            <AccessProviderIcon provider={provider} />
-          </Section.Media>
-          <Section.Content>
-            <Section.Label>{label}</Section.Label>
-          </Section.Content>
-          {action ? <Section.Actions>{action}</Section.Actions> : null}
-        </Section.Item>
-      </Section.Row>
-    </Section.Body>
-  );
-}
 
 export interface AccessManageSsoViewProps {
   controller: ManageSsoController;
@@ -67,29 +45,60 @@ export function AccessManageSsoView({ controller, backLabel, onBack }: AccessMan
     >
       <Panel.Body>
         <Panel.Title>{m.manageSsoTitle}</Panel.Title>
-        <HeadingLevelProvider>
-          <Form
-            id={form.id}
-            onSubmit={form.handleSubmit}
-          >
-            <div {...stylex.props(styles.stepStack)}>
-              {controller.error ? (
-                <Banner.Root
-                  color='negative'
-                  role='alert'
-                >
-                  <Banner.Content>
-                    <Banner.Label>{controller.error}</Banner.Label>
-                  </Banner.Content>
-                </Banner.Root>
-              ) : null}
+        <Panel.Sections
+          render={
+            <Form
+              id={form.id}
+              onSubmit={form.handleSubmit}
+            />
+          }
+        >
+          {controller.error ? (
+            <Banner.Root
+              color='negative'
+              role='alert'
+            >
+              <Banner.Content>
+                <Banner.Label>{controller.error}</Banner.Label>
+              </Banner.Content>
+            </Banner.Root>
+          ) : null}
+          <Section.Root>
+            <Section.Group>
+              <Section.Header>
+                <Section.Content>
+                  <Section.Title>{access.status}</Section.Title>
+                </Section.Content>
+              </Section.Header>
+              <Section.Body>
+                <Section.Row>
+                  <Field.Root
+                    orientation='horizontal'
+                    disabled={pending}
+                  >
+                    <Switch
+                      aria-label={access.status}
+                      checked={form.values.active}
+                      onChange={event => form.setValue('active', event.target.checked)}
+                    />
+                    <Field.Label>{form.values.active ? access.active : access.inactive}</Field.Label>
+                  </Field.Root>
+                </Section.Row>
+              </Section.Body>
+            </Section.Group>
+            <Section.Group>
+              <Section.Header>
+                <Section.Content>
+                  <Section.Title>{m.connectionHeading}</Section.Title>
+                </Section.Content>
+              </Section.Header>
               <ProviderSummaryCard
                 provider={connection.provider}
                 label={ssoProviderLabel(connection.provider, m.providers)}
                 action={
                   <Button
                     type='button'
-                    size='sm'
+                    size='md'
                     variant='outline'
                     color='neutral'
                     disabled={pending}
@@ -99,105 +108,118 @@ export function AccessManageSsoView({ controller, backLabel, onBack }: AccessMan
                   </Button>
                 }
               />
-              <Field.Root
-                orientation='horizontal'
-                disabled={pending}
-              >
-                <Field.Label>{m.enabled}</Field.Label>
-                <Switch
-                  checked={form.values.active}
-                  onChange={event => form.setValue('active', event.target.checked)}
-                />
-              </Field.Root>
-              <Field.Root disabled={pending}>
-                <Field.Label>{m.name}</Field.Label>
-                <Input {...form.register('name')} />
-              </Field.Root>
-              {controller.editingSettings ? (
-                <div {...stylex.props(styles.stepStack)}>
-                  <SsoMetadataFields
-                    form={{
-                      id: form.id,
-                      values: form.values,
-                      register: name => form.register(name),
-                      onSelectMetadataFile: file => form.setValue('metadataFile', file),
-                    }}
-                    isOidc={isOidc}
-                    pending={pending}
-                    isEditing
-                    hasCertificate={connection.hasCertificate}
-                    onModeChange={controller.onModeChange}
-                  />
-                </div>
-              ) : null}
-              <Separator />
-              <div {...stylex.props(styles.stepStack)}>
-                <StepHeading title={m.connectHeading} />
+            </Section.Group>
+            <Section.Group>
+              <Section.Header>
+                <Section.Content>
+                  <Section.Title>{m.detailsHeading}</Section.Title>
+                </Section.Content>
+              </Section.Header>
+              <Section.Body>
+                <Section.Row>
+                  <Field.Root disabled={pending}>
+                    <Field.Label>{m.name}</Field.Label>
+                    <Input {...form.register('name')} />
+                  </Field.Root>
+                </Section.Row>
+                {controller.editingSettings ? (
+                  <Section.Row>
+                    <div {...stylex.props(styles.stepStack)}>
+                      <SsoMetadataFields
+                        form={{
+                          id: form.id,
+                          values: form.values,
+                          register: name => form.register(name),
+                          onSelectMetadataFile: file => form.setValue('metadataFile', file),
+                        }}
+                        isOidc={isOidc}
+                        pending={pending}
+                        isEditing
+                        hasCertificate={connection.hasCertificate}
+                        onModeChange={controller.onModeChange}
+                      />
+                    </div>
+                  </Section.Row>
+                ) : null}
                 {isOidc ? (
                   connection.redirectUri ? (
-                    <CopyField
-                      label={m.redirectUri}
-                      value={connection.redirectUri}
-                    />
+                    <Section.Row>
+                      <CopyField
+                        label={m.redirectUri}
+                        value={connection.redirectUri}
+                      />
+                    </Section.Row>
                   ) : null
                 ) : (
                   <>
                     {connection.acsUrl ? (
-                      <CopyField
-                        label={m.ssoUrl}
-                        value={connection.acsUrl}
-                      />
+                      <Section.Row>
+                        <CopyField
+                          label={m.acsUrl}
+                          value={connection.acsUrl}
+                        />
+                      </Section.Row>
                     ) : null}
                     {connection.spEntityId ? (
-                      <CopyField
-                        label={m.audienceUri}
-                        value={connection.spEntityId}
-                      />
+                      <Section.Row>
+                        <CopyField
+                          label={m.entityId}
+                          value={connection.spEntityId}
+                        />
+                      </Section.Row>
                     ) : null}
                   </>
                 )}
-              </div>
-              <Separator />
-              <ConnectionTestPanel
-                kind='sso'
-                provider={connection.provider}
-                testUrl={controller.testUrl}
-                runs={controller.runs}
-                selectedRunId={controller.selectedRunId}
-                onSelectRun={controller.setSelectedRunId}
-                onStartTest={controller.onStartTest}
-                isStartingTest={controller.isStartingTest}
-                onRefresh={controller.onRefreshTest}
-                isRefreshing={controller.isRefreshing}
-                pending={pending}
-                error={controller.testError}
+              </Section.Body>
+            </Section.Group>
+            <ConnectionTestPanel
+              kind='sso'
+              provider={connection.provider}
+              headerVariant='section'
+              testUrl={controller.testUrl}
+              runs={controller.runs}
+              selectedRunId={controller.selectedRunId}
+              onSelectRun={controller.setSelectedRunId}
+              onStartTest={controller.onStartTest}
+              isStartingTest={controller.isStartingTest}
+              onRefresh={controller.onRefreshTest}
+              isRefreshing={controller.isRefreshing}
+              pending={pending}
+              error={controller.testError}
+            />
+            <div {...stylex.props(styles.row)}>
+              <Confirmation
+                controller={controller.deleteConfirm}
+                trigger={
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    color='negative'
+                    disabled={pending}
+                  >
+                    {m.deleteConnection}
+                  </Button>
+                }
+                title={m.deleteSsoTitle}
+                description={m.deleteSsoDescription}
+                actionLabel={m.deleteConnection}
+                cancelLabel={m.cancel}
               />
-              <Separator />
-              <div {...stylex.props(styles.row)}>
-                <Confirmation
-                  controller={controller.deleteConfirm}
-                  trigger={
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      color='negative'
-                      disabled={pending}
-                    >
-                      {m.deleteConnection}
-                    </Button>
-                  }
-                  title={m.deleteSsoTitle}
-                  description={m.deleteSsoDescription}
-                  actionLabel={m.deleteConnection}
-                  cancelLabel={m.cancel}
-                />
-              </div>
             </div>
-          </Form>
-        </HeadingLevelProvider>
+          </Section.Root>
+        </Panel.Sections>
       </Panel.Body>
       <Panel.Footer>
+        <Button
+          type='button'
+          variant='outline'
+          color='neutral'
+          disabled={pending}
+          onClick={onBack}
+        >
+          {m.cancel}
+        </Button>
         <SubmitButton
           form={form.id}
           isPending={form.isSubmitting}
@@ -272,44 +294,74 @@ export function AccessManageDirectoryView({ controller, backLabel, onBack }: Acc
     >
       <Panel.Body>
         <Panel.Title>{m.manageDirectoryTitle}</Panel.Title>
-        <HeadingLevelProvider>
-          <Form
-            id={form.id}
-            onSubmit={form.handleSubmit}
-          >
-            <div {...stylex.props(styles.stepStack)}>
-              {controller.error ? (
-                <Banner.Root
-                  color='negative'
-                  role='alert'
-                >
-                  <Banner.Content>
-                    <Banner.Label>{controller.error}</Banner.Label>
-                  </Banner.Content>
-                </Banner.Root>
-              ) : null}
+        <Panel.Sections
+          render={
+            <Form
+              id={form.id}
+              onSubmit={form.handleSubmit}
+            />
+          }
+        >
+          {controller.error ? (
+            <Banner.Root
+              color='negative'
+              role='alert'
+            >
+              <Banner.Content>
+                <Banner.Label>{controller.error}</Banner.Label>
+              </Banner.Content>
+            </Banner.Root>
+          ) : null}
+          <Section.Root>
+            <Section.Group>
+              <Section.Header>
+                <Section.Content>
+                  <Section.Title>{access.status}</Section.Title>
+                </Section.Content>
+              </Section.Header>
+              <Section.Body>
+                <Section.Row>
+                  <Field.Root
+                    orientation='horizontal'
+                    disabled={pending}
+                  >
+                    <Switch
+                      aria-label={access.status}
+                      checked={form.values.enabled}
+                      onChange={event => form.setValue('enabled', event.target.checked)}
+                    />
+                    <Field.Label>{form.values.enabled ? access.active : access.inactive}</Field.Label>
+                  </Field.Root>
+                </Section.Row>
+              </Section.Body>
+            </Section.Group>
+            <Section.Group>
+              <Section.Header>
+                <Section.Content>
+                  <Section.Title>{m.connectionHeading}</Section.Title>
+                </Section.Content>
+              </Section.Header>
               <ProviderSummaryCard
                 provider={snapshot.directory.provider}
                 label={directoryProviderLabel(snapshot.directory.provider, m.providers)}
               />
-              <Field.Root
-                orientation='horizontal'
-                disabled={pending}
-              >
-                <Field.Label>{m.enabled}</Field.Label>
-                <Switch
-                  checked={form.values.enabled}
-                  onChange={event => form.setValue('enabled', event.target.checked)}
-                />
-              </Field.Root>
-              <Field.Root>
-                <Field.Label>{m.name}</Field.Label>
-                <Input
-                  readOnly
-                  value={snapshot.directory.name}
-                />
-              </Field.Root>
+            </Section.Group>
+            <Section.Group>
+              <Section.Header>
+                <Section.Content>
+                  <Section.Title>{m.detailsHeading}</Section.Title>
+                </Section.Content>
+              </Section.Header>
               <DirectoryCredentialsFields
+                nameField={
+                  <Field.Root>
+                    <Field.Label>{m.name}</Field.Label>
+                    <Input
+                      readOnly
+                      value={snapshot.directory.name}
+                    />
+                  </Field.Root>
+                }
                 form={{
                   id: form.id,
                   values: form.values,
@@ -323,75 +375,71 @@ export function AccessManageDirectoryView({ controller, backLabel, onBack }: Acc
                 isSaving={false}
                 isRotating={controller.isRotating}
                 isEditing
+                showTokenNotice={false}
                 credentialsConfigured={controller.credentialsConfigured}
                 onRotateToken={controller.onRotateToken}
                 onUpdateCredentials={controller.onUpdateCredentials}
                 canUpdateCredentials={controller.canUpdateCredentials}
               />
-              <Separator />
-              <div {...stylex.props(styles.stepStack)}>
-                <StepHeading
-                  title={m.directoryAttributesTitle}
-                  description={m.directoryAttributesDescription}
-                />
-                <AttributesTable
-                  kind='directory'
-                  provider={snapshot.directory.provider}
-                />
-              </div>
-              <Separator />
-              <ConnectionTestPanel
+            </Section.Group>
+            <Section.Group>
+              <Section.Header>
+                <Section.Content>
+                  <Section.Title>{m.directoryAttributesTitle}</Section.Title>
+                </Section.Content>
+              </Section.Header>
+              <AttributesTable
                 kind='directory'
                 provider={snapshot.directory.provider}
-                runs={controller.run ? [controller.run] : []}
-                selectedRunId={controller.run?.id ?? null}
-                onRefresh={controller.onRefreshTest}
-                isRefreshing={controller.isRefreshing}
-                pending={pending}
-                error={controller.testError}
               />
-              {controller.canManageRoles ? (
-                <>
-                  <Separator />
-                  <DirectoryRoleMappingSection
-                    groups={controller.groups}
-                    roles={controller.roles}
-                    defaultRoleName={controller.defaultRoleName}
-                    roleMappings={form.values.roleMappings}
-                    syncGroups={form.values.syncGroups}
+            </Section.Group>
+            {controller.canManageRoles ? (
+              <DirectoryRoleMappingSection
+                groups={controller.groups}
+                roles={controller.roles}
+                defaultRoleName={controller.defaultRoleName}
+                roleMappings={form.values.roleMappings}
+                syncGroups={form.values.syncGroups}
+                disabled={pending}
+                headerVariant='section'
+                onToggleSync={checked => form.setValue('syncGroups', checked)}
+                onSetGroupRole={controller.setGroupRole}
+                onMoveGroupRole={controller.moveGroupRole}
+              />
+            ) : null}
+            <div {...stylex.props(styles.row)}>
+              <Confirmation
+                controller={controller.deleteConfirm}
+                trigger={
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    color='negative'
                     disabled={pending}
-                    onToggleSync={checked => form.setValue('syncGroups', checked)}
-                    onSetGroupRole={controller.setGroupRole}
-                    onMoveGroupRole={controller.moveGroupRole}
-                  />
-                </>
-              ) : null}
-              <Separator />
-              <div {...stylex.props(styles.row)}>
-                <Confirmation
-                  controller={controller.deleteConfirm}
-                  trigger={
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      color='negative'
-                      disabled={pending}
-                    >
-                      {m.deleteConnection}
-                    </Button>
-                  }
-                  title={m.deleteDirectoryTitle}
-                  description={m.deleteDirectoryDescription}
-                  actionLabel={m.deleteConnection}
-                  cancelLabel={m.cancel}
-                />
-              </div>
+                  >
+                    {m.deleteConnection}
+                  </Button>
+                }
+                title={m.deleteDirectoryTitle}
+                description={m.deleteDirectoryDescription}
+                actionLabel={m.deleteConnection}
+                cancelLabel={m.cancel}
+              />
             </div>
-          </Form>
-        </HeadingLevelProvider>
+          </Section.Root>
+        </Panel.Sections>
       </Panel.Body>
       <Panel.Footer>
+        <Button
+          type='button'
+          variant='outline'
+          color='neutral'
+          disabled={pending}
+          onClick={onBack}
+        >
+          {m.cancel}
+        </Button>
         <SubmitButton
           form={form.id}
           isPending={form.isSubmitting}

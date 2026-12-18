@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useState } from 'react';
 
 import { Badge } from '../../../components/badge';
-import { Banner } from '../../../components/banner';
 import { Button, SubmitButton } from '../../../components/button';
 import { CopyButton } from '../../../components/copy-button';
 import { EmptyState } from '../../../components/empty-state';
@@ -13,18 +12,22 @@ import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { InputGroup } from '../../../components/input-group';
 import { PasswordInput } from '../../../components/password-input';
+import { Section } from '../../../components/section';
 import { SegmentedControl } from '../../../components/segmented-control';
 import { Select } from '../../../components/select';
+import { Span } from '../../../components/span';
 import { Switch } from '../../../components/switch';
 import { Table } from '../../../components/table';
 import { Textarea } from '../../../components/textarea';
 import { ArrowRight } from '../../../icons/glyphs/arrow-right';
 import { Globe } from '../../../icons/glyphs/globe';
 import { Grip } from '../../../icons/glyphs/grip';
+import { InformationCircle } from '../../../icons/glyphs/information-circle';
 import { Users } from '../../../icons/glyphs/users';
 import { fill, useMessages } from '../../../localization';
 import { FileUpload } from '../../../primitives/file-upload';
 import type { MosaicStyleProps } from '../../../props';
+import { iconAlign } from '../../../styles/icon-align.styles';
 import { rtl } from '../../../styles/rtl.styles';
 import { colors, tabularNumbersStyle } from '../../../styles/typography.styles';
 import { connectionAttributes } from './access-connection-setup.utils';
@@ -115,11 +118,35 @@ export function AttributesTable({ kind, provider }: { kind: 'sso' | 'directory';
   const m = useMessages('organizationProfile').access.setup;
   const rows = connectionAttributes(kind, provider);
 
+  if (kind === 'directory') {
+    return (
+      <Table.Root aria-label={m.directoryAttributesTitle}>
+        <Table.Header>
+          <Table.Column>{m.clerkAttribute}</Table.Column>
+          <Table.Column>{m.scimAttribute}</Table.Column>
+        </Table.Header>
+        <Table.Body
+          items={rows}
+          itemToStringValue={item => item.name}
+        >
+          {item => (
+            <Table.Row key={item.name}>
+              <Table.Cell>{m[item.field]}</Table.Cell>
+              <Table.Cell>
+                <Span xstyle={styles.monoText}>{item.name}</Span>
+              </Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table.Root>
+    );
+  }
+
   return (
     <Table.Root aria-label={m.attributeStatements}>
       <Table.Header>
-        <Table.Column>{kind === 'sso' ? m.attributeName : m.fromIdp}</Table.Column>
-        <Table.Column>{kind === 'sso' ? m.attributeRole : m.mapsTo}</Table.Column>
+        <Table.Column>{m.attributeName}</Table.Column>
+        <Table.Column>{m.attributeRole}</Table.Column>
       </Table.Header>
       <Table.Body
         items={rows}
@@ -130,15 +157,13 @@ export function AttributesTable({ kind, provider }: { kind: 'sso' | 'directory';
             <Table.Cell>
               <span {...stylex.props(styles.row)}>
                 {item.name}
-                {kind === 'sso' ? (
-                  <Badge color={item.field === 'email' ? 'warning' : 'neutral'}>
-                    {item.field === 'email' ? m.required : m.optional}
-                  </Badge>
-                ) : null}
+                <Badge color={item.field === 'email' ? 'warning' : 'neutral'}>
+                  {item.field === 'email' ? m.required : m.optional}
+                </Badge>
               </span>
             </Table.Cell>
             <Table.Cell>
-              {kind === 'sso' && provider === 'saml_okta' ? (
+              {provider === 'saml_okta' ? (
                 <InputGroup.Root>
                   <InputGroup.Input
                     aria-label={item.name}
@@ -339,6 +364,7 @@ export function SsoMetadataFields({
 }
 
 export function DirectoryCredentialsFields({
+  nameField,
   form,
   configured,
   token,
@@ -347,12 +373,14 @@ export function DirectoryCredentialsFields({
   isRotating,
   canGenerateToken = false,
   isEditing = false,
+  showTokenNotice = false,
   credentialsConfigured = null,
   onGenerateToken,
   onRotateToken,
   onUpdateCredentials,
   canUpdateCredentials = false,
 }: {
+  nameField?: ReactNode;
   form: DirectoryFieldsForm;
   configured: DirectoryCreatedConnection | null;
   token: string | null;
@@ -361,6 +389,7 @@ export function DirectoryCredentialsFields({
   isRotating: boolean;
   canGenerateToken?: boolean;
   isEditing?: boolean;
+  showTokenNotice?: boolean;
   credentialsConfigured?: boolean | null;
   onGenerateToken?: () => void;
   onRotateToken: () => void;
@@ -372,99 +401,93 @@ export function DirectoryCredentialsFields({
   if (form.values.provider === 'google') {
     const locked = pending || (!isEditing && configured !== null);
     return (
-      <>
-        {isEditing && credentialsConfigured ? (
-          <div {...stylex.props(styles.row)}>
-            <Badge color='positive'>{m.credentialsConfigured}</Badge>
-          </div>
-        ) : null}
-        <Field.Root disabled={locked}>
-          <Field.Label>{m.subjectEmail}</Field.Label>
-          <Input
-            type='email'
-            {...form.register('subjectEmail')}
+      <Section.Body>
+        {nameField ? <Section.Row>{nameField}</Section.Row> : null}
+        <Section.Row>
+          {isEditing && credentialsConfigured ? (
+            <div {...stylex.props(styles.row)}>
+              <Badge color='positive'>{m.credentialsConfigured}</Badge>
+            </div>
+          ) : null}
+          <Field.Root disabled={locked}>
+            <Field.Label>{m.subjectEmail}</Field.Label>
+            <Input
+              type='email'
+              {...form.register('subjectEmail')}
+            />
+          </Field.Root>
+        </Section.Row>
+        <Section.Row>
+          <FileField
+            id={`${form.id}-service-account`}
+            label={m.serviceAccount}
+            accept='.json,application/json'
+            file={form.values.serviceAccountFile}
+            disabled={locked}
+            feedback={form.fields.serviceAccountFile.feedback}
+            onSelect={form.onSelectServiceAccountFile}
           />
-        </Field.Root>
-        <FileField
-          id={`${form.id}-service-account`}
-          label={m.serviceAccount}
-          accept='.json,application/json'
-          file={form.values.serviceAccountFile}
-          disabled={locked}
-          feedback={form.fields.serviceAccountFile.feedback}
-          onSelect={form.onSelectServiceAccountFile}
-        />
-        {isEditing && onUpdateCredentials ? (
-          <div {...stylex.props(styles.row)}>
-            <SubmitButton
-              type='button'
-              size='sm'
-              variant='outline'
-              color='neutral'
-              isPending={isRotating}
-              disabled={pending || !canUpdateCredentials}
-              onClick={onUpdateCredentials}
-            >
-              {m.updateCredentials}
-            </SubmitButton>
-          </div>
-        ) : null}
-      </>
-    );
-  }
-
-  if (!configured) {
-    return (
-      <div {...stylex.props(styles.row)}>
-        <SubmitButton
-          type='button'
-          size='sm'
-          variant='outline'
-          color='neutral'
-          isPending={isSaving}
-          disabled={!canGenerateToken}
-          onClick={onGenerateToken}
-        >
-          {m.generateToken}
-        </SubmitButton>
-      </div>
+          {isEditing && onUpdateCredentials ? (
+            <div {...stylex.props(styles.row)}>
+              <SubmitButton
+                type='button'
+                size='sm'
+                variant='outline'
+                color='neutral'
+                isPending={isRotating}
+                disabled={pending || !canUpdateCredentials}
+                onClick={onUpdateCredentials}
+              >
+                {m.updateCredentials}
+              </SubmitButton>
+            </div>
+          ) : null}
+        </Section.Row>
+      </Section.Body>
     );
   }
 
   return (
-    <>
-      <CopyField
-        label={m.scimEndpoint}
-        value={configured.endpointUrl}
-      />
-      <div {...stylex.props(styles.tokenRow)}>
+    <Section.Body>
+      {nameField ? <Section.Row>{nameField}</Section.Row> : null}
+      <Section.Row>
         <CopyField
-          label={m.bearerToken}
-          value={token ?? ''}
-          xstyle={styles.grow}
+          label={m.scimEndpoint}
+          value={configured?.endpointUrl ?? ''}
         />
-        {!token || isEditing ? (
-          <SubmitButton
-            type='button'
-            size='md'
-            variant='outline'
-            color='neutral'
-            isPending={isRotating}
-            disabled={pending}
-            onClick={onRotateToken}
-          >
-            {m.generateNewToken}
-          </SubmitButton>
-        ) : null}
-      </div>
-      {token ? (
-        <Banner.Root color='neutral'>
-          <Banner.Content>
-            <Banner.Label>{m.tokenNotice}</Banner.Label>
-          </Banner.Content>
-        </Banner.Root>
-      ) : null}
-    </>
+      </Section.Row>
+      <Section.Row>
+        <div>
+          <div {...stylex.props(styles.tokenRow)}>
+            <CopyField
+              label={m.bearerToken}
+              value={token ?? ''}
+              xstyle={styles.grow}
+            />
+            <SubmitButton
+              type='button'
+              size='md'
+              variant='outline'
+              color='neutral'
+              isPending={configured ? isRotating : isSaving}
+              disabled={configured ? pending : !canGenerateToken}
+              onClick={configured ? onRotateToken : onGenerateToken}
+            >
+              {m.generateToken}
+            </SubmitButton>
+          </div>
+          {showTokenNotice ? (
+            <div {...stylex.props(styles.tokenNotice)}>
+              <Icon
+                glyph={InformationCircle}
+                xstyle={iconAlign.text}
+              />
+              <span>{m.tokenNotice}</span>
+            </div>
+          ) : null}
+        </div>
+      </Section.Row>
+    </Section.Body>
   );
 }
 
@@ -766,6 +789,7 @@ export function DirectoryRoleMappingSection({
   roleMappings,
   syncGroups,
   disabled,
+  headerVariant = 'step',
   onToggleSync,
   onSetGroupRole,
   onMoveGroupRole,
@@ -776,11 +800,57 @@ export function DirectoryRoleMappingSection({
   roleMappings: DirectoryGroupRoleMapping[];
   syncGroups: boolean;
   disabled: boolean;
+  headerVariant?: 'step' | 'section';
   onToggleSync: (checked: boolean) => void;
   onSetGroupRole: (groupId: string, roleKey: string) => void;
   onMoveGroupRole: (from: number, to: number) => void;
 }) {
   const m = useMessages('organizationProfile').access.setup;
+  const syncToggle = (
+    <Field.Root
+      orientation='horizontal'
+      disabled={disabled}
+      xstyle={styles.rolesToggle}
+    >
+      <Field.Label>{m.syncRoles}</Field.Label>
+      <Switch
+        checked={syncGroups}
+        onChange={event => onToggleSync(event.target.checked)}
+      />
+    </Field.Root>
+  );
+  const body =
+    groups.length === 0 ? (
+      <EmptyState.Root>
+        <EmptyState.Icon glyph={Users} />
+        <EmptyState.Label>{m.noGroupsTitle}</EmptyState.Label>
+        <EmptyState.Description>{m.noGroupsDescription}</EmptyState.Description>
+      </EmptyState.Root>
+    ) : (
+      <DirectoryRoleMappingTable
+        groups={groups}
+        roles={roles}
+        defaultRoleName={defaultRoleName}
+        roleMappings={roleMappings}
+        disabled={disabled}
+        onSetGroupRole={onSetGroupRole}
+        onMoveGroupRole={onMoveGroupRole}
+      />
+    );
+
+  if (headerVariant === 'section') {
+    return (
+      <Section.Group>
+        <Section.Header>
+          <Section.Content>
+            <Section.Title>{m.rolesTitle}</Section.Title>
+          </Section.Content>
+          <Section.Actions>{syncToggle}</Section.Actions>
+        </Section.Header>
+        {body}
+      </Section.Group>
+    );
+  }
 
   return (
     <div {...stylex.props(styles.stepStack)}>
@@ -789,35 +859,9 @@ export function DirectoryRoleMappingSection({
           title={m.rolesTitle}
           description={m.rolesDescription}
         />
-        <Field.Root
-          orientation='horizontal'
-          disabled={disabled}
-          xstyle={styles.rolesToggle}
-        >
-          <Field.Label>{m.syncRoles}</Field.Label>
-          <Switch
-            checked={syncGroups}
-            onChange={event => onToggleSync(event.target.checked)}
-          />
-        </Field.Root>
+        {syncToggle}
       </div>
-      {groups.length === 0 ? (
-        <EmptyState.Root>
-          <EmptyState.Icon glyph={Users} />
-          <EmptyState.Label>{m.noGroupsTitle}</EmptyState.Label>
-          <EmptyState.Description>{m.noGroupsDescription}</EmptyState.Description>
-        </EmptyState.Root>
-      ) : (
-        <DirectoryRoleMappingTable
-          groups={groups}
-          roles={roles}
-          defaultRoleName={defaultRoleName}
-          roleMappings={roleMappings}
-          disabled={disabled}
-          onSetGroupRole={onSetGroupRole}
-          onMoveGroupRole={onMoveGroupRole}
-        />
-      )}
+      {body}
     </div>
   );
 }

@@ -6,17 +6,18 @@ import { useMachine } from '../../../machine/use-machine';
 import { toLocalizableError } from '../../../utils/errors';
 import type { OrganizationAccessDomainOwnership } from './organization-profile-access-panel.types';
 
+const OWNERSHIP_POLL_INTERVAL_MS = 10_000;
+
 interface OwnershipVerificationContext {
   domain: string | null;
   challenge: OrganizationAccessDomainOwnership | null;
   error?: ErrorDescription;
-  notVerifiedYet: boolean;
   onPrepare: (domain: string) => Promise<OrganizationAccessDomainOwnership>;
   onAttempt: (domain: string) => Promise<OrganizationAccessDomainOwnership>;
   onVerified: (domain: string) => void;
 }
 
-type OwnershipVerificationEvent = { type: 'OPEN'; domain: string } | { type: 'ATTEMPT' } | { type: 'CLOSE' };
+type OwnershipVerificationEvent = { type: 'OPEN'; domain: string } | { type: 'CLOSE' };
 
 const { createMachine, assign, fromPromise } = setup<OwnershipVerificationContext, OwnershipVerificationEvent>();
 
@@ -24,7 +25,6 @@ const resetContext = assign(() => ({
   domain: null,
   challenge: null,
   error: undefined,
-  notVerifiedYet: false,
 }));
 
 const ownershipVerificationMachine = createMachine({
@@ -33,7 +33,6 @@ const ownershipVerificationMachine = createMachine({
   context: {
     domain: null,
     challenge: null,
-    notVerifiedYet: false,
     onPrepare: () => Promise.reject(new Error('onPrepare not initialized')),
     onAttempt: () => Promise.reject(new Error('onAttempt not initialized')),
     onVerified: () => undefined,
@@ -47,7 +46,6 @@ const ownershipVerificationMachine = createMachine({
             domain: e.domain,
             challenge: null,
             error: undefined,
-            notVerifiedYet: false,
           })),
         },
       },
@@ -79,7 +77,6 @@ const ownershipVerificationMachine = createMachine({
               actions: assign<DoneInvokeEvent<OrganizationAccessDomainOwnership>>((_, e) => ({
                 challenge: e.output,
                 error: undefined,
-                notVerifiedYet: false,
               })),
             },
           ],
@@ -87,19 +84,20 @@ const ownershipVerificationMachine = createMachine({
             target: 'challenge',
             actions: assign((_, e) => ({
               error: toLocalizableError(e.error),
-              notVerifiedYet: false,
             })),
           },
         },
       ),
     },
     challenge: {
-      on: {
-        ATTEMPT: {
+      after: {
+        [OWNERSHIP_POLL_INTERVAL_MS]: {
           guard: ctx => Boolean(ctx.domain && ctx.challenge && !ctx.challenge.ownershipVerified),
           target: 'attempting',
-          actions: assign(() => ({ error: undefined, notVerifiedYet: false })),
+          actions: assign(() => ({ error: undefined })),
         },
+      },
+      on: {
         CLOSE: {
           target: 'closed',
           actions: resetContext,
@@ -107,6 +105,12 @@ const ownershipVerificationMachine = createMachine({
       },
     },
     attempting: {
+      on: {
+        CLOSE: {
+          target: 'closed',
+          actions: resetContext,
+        },
+      },
       invoke: fromPromise(
         ctx => {
           if (!ctx.domain) {
@@ -133,7 +137,6 @@ const ownershipVerificationMachine = createMachine({
               actions: assign<DoneInvokeEvent<OrganizationAccessDomainOwnership>>((_, e) => ({
                 challenge: e.output,
                 error: undefined,
-                notVerifiedYet: true,
               })),
             },
           ],
@@ -141,7 +144,6 @@ const ownershipVerificationMachine = createMachine({
             target: 'challenge',
             actions: assign((_, e) => ({
               error: toLocalizableError(e.error),
-              notVerifiedYet: false,
             })),
           },
         },
@@ -173,7 +175,7 @@ export function useOwnershipVerificationController({
   });
 
   const state = snapshot.value;
-  const { domain, challenge, error, notVerifiedYet } = snapshot.context;
+  const { domain, challenge, error } = snapshot.context;
   const isLoading = state === 'preparing';
   const isAttempting = state === 'attempting';
   const isPending = isLoading || isAttempting;
@@ -186,11 +188,9 @@ export function useOwnershipVerificationController({
     isAttempting,
     isPending,
     canClose: actor.can({ type: 'CLOSE' }),
-    canAttempt: actor.can({ type: 'ATTEMPT' }),
-    error: notVerifiedYet ? m.ownershipNotVerifiedYet : error ? errorText(error, m.verifyError) : undefined,
+    error: error ? errorText(error, m.verifyError) : undefined,
     onOpen: (nextDomain: string) => send({ type: 'OPEN', domain: nextDomain }),
     onClose: () => send({ type: 'CLOSE' }),
-    onAttempt: () => send({ type: 'ATTEMPT' }),
   };
 }
 
