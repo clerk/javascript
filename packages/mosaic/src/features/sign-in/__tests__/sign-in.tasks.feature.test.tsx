@@ -16,7 +16,7 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { renderWithClerk } from '../../../__tests__/feature/render';
+import { holdBeforeSetActive, renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn } from '../sign-in';
 import {
   AUTHENTICATOR_ENABLED,
@@ -680,6 +680,54 @@ describe('finishing a sign-in whose session has the two-step verification task',
     expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByLabelText('Password')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Verification code' })).toBeInTheDocument();
+  });
+
+  it('closes the verification prompt as soon as Sign out is chosen', async () => {
+    visit('/sign-in');
+    const { user, navigate } = await renderSignIn({
+      ...withTasks(SETUP_MFA_TASK),
+      verification: { secrets: { password: PASSWORD } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+    await setupMfaHeading();
+    demandReverificationOnce('/v1/me/totp');
+    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    await screen.findByLabelText('Password');
+    const removal = holdRequests('post', '/v1/client/sessions');
+    const beforeSetActive = holdBeforeSetActive();
+    holdNavigation(navigate);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull());
+    beforeSetActive.release();
+    await waitFor(() => expect(removal.requests).toHaveLength(1));
+
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expectHeldTask('Set up two-step verification');
+    removal.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+  });
+
+  it('keeps the backup codes up while signing out when the session already names the next task', async () => {
+    const { user, navigate } = await signInToTask('/sign-in', {}, undefined, [
+      ...SETUP_MFA_TASK,
+      ...CHOOSE_ORGANIZATION_TASK,
+    ]);
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    const beforeSetActive = holdBeforeSetActive();
+    holdNavigation(navigate);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(continueToApp()).toHaveAttribute('aria-disabled', 'true'));
+    await act(tick);
+
+    expectHeldTask(AUTHENTICATOR_ENABLED);
+    beforeSetActive.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expectHeldTask(AUTHENTICATOR_ENABLED);
   });
 
   it('keeps Sign out disabled while the verification is checked and the verified action runs', async () => {

@@ -12,7 +12,8 @@ import { useWindowUrl } from '../../routing/window-location';
 import { downloadBackupCodes } from '../../utils/backup-codes';
 import { toLocalizableError } from '../../utils/errors';
 import { CODE_RESEND_SECONDS } from '../../utils/verification';
-import { waitsOnUser } from '../reverification';
+import type { ReverificationController } from '../reverification';
+import { CLOSED_REVERIFICATION, waitsOnUser } from '../reverification';
 import type { SmsEnrollmentResult } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.types';
 import type {
   AuthenticatorSetup,
@@ -118,7 +119,7 @@ export interface TaskSetupMfaHold {
   isBusy: boolean;
   /** A sign-out runs, or has run and the page has not changed yet. */
   isSigningOut: boolean;
-  /** Adding a method or Continue runs, or the backup codes wait for Continue, so the card keeps the task Clerk has ended. */
+  /** Adding a method, Continue or a sign-out runs, or the backup codes wait for Continue, so the card keeps the task Clerk has ended. */
   keepsTask: boolean;
 }
 
@@ -129,7 +130,8 @@ export interface TaskSetupMfaHold {
  * settles on the page it started on. A failed action before a method is added drops that model, so a later wait shows
  * the caller's `fallback` again.
  *
- * The reverification controllers stay live, because the action is what opens and closes them.
+ * The reverification controllers stay live, because the action is what opens and closes them, until a sign-out
+ * closes them.
  */
 export function useTaskSetupMfaHold(liveModel: TaskSetupMfaModel): TaskSetupMfaHold {
   const [snapshot, send] = useMachine(taskSetupMfaHoldMachine);
@@ -142,7 +144,8 @@ export function useTaskSetupMfaHold(liveModel: TaskSetupMfaModel): TaskSetupMfaH
     }
   }, [leftPage, send]);
   const isSigningOut = snapshot.value === 'signingOut' || (snapshot.value === 'signedOut' && !leftPage);
-  const keepsTask = snapshot.value === 'enrolling' || snapshot.value === 'enrolled' || snapshot.value === 'completing';
+  const keepsTask =
+    snapshot.value === 'enrolling' || snapshot.value === 'enrolled' || snapshot.value === 'completing' || isSigningOut;
   const isBusy =
     snapshot.value === 'enrolling' ||
     snapshot.value === 'completing' ||
@@ -168,6 +171,7 @@ export function useTaskSetupMfaHold(liveModel: TaskSetupMfaModel): TaskSetupMfaH
     });
   const smsEnrolled = (result: SmsEnrollmentResult) => result.status === 'complete';
   const live = liveModel.status === 'ready' ? liveModel : model;
+  const prompt = (controller: ReverificationController) => (isSigningOut ? CLOSED_REVERIFICATION : controller);
 
   return {
     isBusy,
@@ -175,9 +179,9 @@ export function useTaskSetupMfaHold(liveModel: TaskSetupMfaModel): TaskSetupMfaH
     keepsTask,
     model: {
       ...model,
-      createPhoneReverification: live.createPhoneReverification,
-      enrollSmsReverification: live.enrollSmsReverification,
-      authenticatorReverification: live.authenticatorReverification,
+      createPhoneReverification: prompt(live.createPhoneReverification),
+      enrollSmsReverification: prompt(live.enrollSmsReverification),
+      authenticatorReverification: prompt(live.authenticatorReverification),
       enrollPhoneNumber: enroll(model.enrollPhoneNumber, smsEnrolled),
       enrollSms: enroll(model.enrollSms, smsEnrolled),
       verifyAuthenticator: enroll(model.verifyAuthenticator, () => true),
