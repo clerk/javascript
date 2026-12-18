@@ -6,6 +6,7 @@ import type {
   ClerkAPIErrorJSON,
   ClerkResourceJSON,
   ClerkResourceReloadParams,
+  ClientJSON,
   ClientResource,
   DeletedObjectJSON,
 } from '@clerk/shared/types';
@@ -16,7 +17,7 @@ import { clerkMissingFapiClientInResources } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient, FapiRequestInit, FapiResponse, FapiResponseJSON, HTTPMethod } from '../fapiClient';
 import { FraudProtection } from '../fraudProtection';
-import { type Clerk, getClientResourceFromPayload } from './internal';
+import { type Clerk, Client, getClientResourceFromPayload } from './internal';
 
 export type BaseFetchOptions = ClerkResourceReloadParams & {
   forceUpdateClient?: boolean;
@@ -66,8 +67,26 @@ function assertProductionKeysOnDev(statusCode: number, payloadErrors?: ClerkAPIE
   }
 }
 
+function isCurrentSessionRequest(path: string): boolean {
+  const sessionId = BaseResource.clerk?.session?.id;
+  if (!sessionId) {
+    return false;
+  }
+  const match = /^\/client\/sessions\/([^/]+)(?:\/|$)/.exec(path);
+  if (!match) {
+    return false;
+  }
+  try {
+    return decodeURIComponent(match[1]) === sessionId;
+  } catch {
+    return match[1] === sessionId;
+  }
+}
+
 export abstract class BaseResource {
   static clerk: Clerk;
+  private static handlingUnauthenticated = false;
+  private static missingSessionRefreshQueued = false;
   id?: string;
   pathRoot = '';
 
@@ -171,10 +190,51 @@ export abstract class BaseResource {
       // - dev_browser_unauthenticated: reset the dev browser token
       // - requires_captcha: ignored here, handled by the captcha challenge flow
       // - all other 401s: refresh client/session via handleUnauthenticated
+      // A 404 resource_not_found for the current session (for example after the
+      // user was deleted) also refreshes the client, so a session that no
+      // longer exists there ends instead of staying active locally.
+      const isSessionNotFound =
+        status === 404 && code === 'resource_not_found' && isCurrentSessionRequest(requestInit.path);
       if (status === 401 && code === 'dev_browser_unauthenticated') {
         await BaseResource.clerk.__internal_handleUnauthenticatedDevBrowser();
-      } else if (status === 401 && code !== 'requires_captcha') {
-        await BaseResource.clerk.handleUnauthenticated();
+      } else if ((status === 401 && code !== 'requires_captcha') || isSessionNotFound) {
+        if (BaseResource.handlingUnauthenticated) {
+          if (isSessionNotFound) {
+            BaseResource.missingSessionRefreshQueued = true;
+          }
+        } else {
+          BaseResource.handlingUnauthenticated = true;
+          let refreshError: unknown;
+          let hasRefreshError = false;
+          try {
+            let isMissingSessionRefresh = isSessionNotFound;
+            for (;;) {
+              BaseResource.missingSessionRefreshQueued = false;
+              try {
+                if (isMissingSessionRefresh) {
+                  await BaseResource.refreshClientForMissingSession();
+                } else {
+                  await BaseResource.clerk.handleUnauthenticated();
+                }
+              } catch (e) {
+                if (!isMissingSessionRefresh && !hasRefreshError) {
+                  refreshError = e;
+                  hasRefreshError = true;
+                }
+              }
+              if (!BaseResource.missingSessionRefreshQueued) {
+                break;
+              }
+              isMissingSessionRefresh = true;
+            }
+          } finally {
+            BaseResource.handlingUnauthenticated = false;
+            BaseResource.missingSessionRefreshQueued = false;
+          }
+          if (hasRefreshError) {
+            throw refreshError;
+          }
+        }
       }
 
       assertProductionKeysOnDev(status, errors);
@@ -194,6 +254,24 @@ export abstract class BaseResource {
     }
 
     return null;
+  }
+
+  private static async refreshClientForMissingSession(): Promise<void> {
+    const sessionId = BaseResource.clerk.session?.id;
+    if (!sessionId) {
+      return;
+    }
+    const revision = Client.getRevision();
+    const json = await BaseResource._fetch<ClientJSON>({ method: 'GET', path: '/client' }, { skipUpdateClient: true });
+    if (revision !== Client.getRevision() || BaseResource.clerk.session?.id !== sessionId) {
+      return;
+    }
+    const newClient = Client.getOrCreateInstance().fromJSON((json?.response || json) as ClientJSON | null);
+    BaseResource.clerk.updateClient(newClient);
+    if (!BaseResource.clerk.session) {
+      eventBus.emit(events.UserSignOut, null);
+      await BaseResource.clerk.setActive({ session: null });
+    }
   }
 
   protected static _updateClient<J>(responseJSON: FapiResponseJSON<J> | null): void {
