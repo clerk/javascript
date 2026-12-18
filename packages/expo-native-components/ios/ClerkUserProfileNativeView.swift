@@ -4,7 +4,9 @@ import UIKit
 public class ClerkUserProfileNativeView: ClerkUserProfileCustomPageHost {
   private var currentDismissible: Bool = true
   private var currentHostBackButton: Bool = false
+  private var currentLayout: String?
   private var didSendDismiss = false
+  private let hostModel = ClerkUserProfileHostModel()
 
   let onProfileEvent = EventDispatcher()
   let onHostBack = EventDispatcher()
@@ -23,6 +25,12 @@ public class ClerkUserProfileNativeView: ClerkUserProfileCustomPageHost {
     let newHostBackButton = hostBackButton ?? false
     guard newHostBackButton != currentHostBackButton else { return }
     currentHostBackButton = newHostBackButton
+    setNeedsHostedViewUpdate()
+  }
+
+  func setLayout(_ layout: String?) {
+    guard layout != currentLayout else { return }
+    currentLayout = layout
     setNeedsHostedViewUpdate()
   }
 
@@ -45,21 +53,28 @@ public class ClerkUserProfileNativeView: ClerkUserProfileCustomPageHost {
     sendDismissIfNeeded()
   }
 
-  override func makeHostedController() -> UIViewController? {
-    let hostBackAction: (() -> Void)? = currentHostBackButton
+  override var keepsHostedControllerWhileDetached: Bool { true }
+
+  override func updateHostedControllerInPlace() -> Bool {
+    applyProps()
+    return true
+  }
+
+  private func applyProps() {
+    hostModel.dismissible = currentDismissible
+    hostModel.hostBackAction = currentHostBackButton
       ? { [weak self] in self?.onHostBack([:]) }
       : nil
+    hostModel.customRows = customRows()
+    hostModel.layout = currentLayout
+  }
 
+  override func makeHostedController() -> UIViewController? {
+    applyProps()
     return ClerkNativeBridge.shared.makeUserProfileViewController(
-      dismissible: currentDismissible,
-      customRows: customRows(),
+      model: hostModel,
       customPageState: customPageState,
-      hostBackAction: hostBackAction,
-      onEvent: { [weak self] event, _ in
-        if event == .dismissed {
-          self?.sendDismissIfNeeded()
-        }
-      }
+      onDismiss: { [weak self] in self?.sendDismissIfNeeded() }
     )
   }
 }
@@ -81,6 +96,10 @@ public class ClerkUserProfileViewModule: Module {
 
       Prop("customPages") { (view: ClerkUserProfileNativeView, customPages: String?) in
         view.setCustomPages(customPages)
+      }
+
+      Prop("layout") { (view: ClerkUserProfileNativeView, layout: String?) in
+        view.setLayout(layout)
       }
 
       AsyncFunction("navigateCustomPage") {

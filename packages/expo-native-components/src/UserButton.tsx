@@ -71,7 +71,10 @@ export function UserButton({ userProfileProps }: UserButtonProps): JSX.Element |
     () => [...(customPages ?? []), ...(customDestinations ?? [])],
     [customDestinations, customPages],
   );
-  const { navigation, presentedPaths, onCustomPageEvent } = useUserProfileCustomPages(customRoutes, nativeViewRef);
+  const { navigation, presentedPaths, pageSizes, userGeneration, onCustomPageEvent } = useUserProfileCustomPages(
+    customRoutes,
+    nativeViewRef,
+  );
   const { width, height } = useWindowDimensions();
 
   if (!isNativeSupported || !CustomizableNativeClerkUserButtonView) {
@@ -88,6 +91,8 @@ export function UserButton({ userProfileProps }: UserButtonProps): JSX.Element |
       <UserProfileCustomPageHosts
         customRoutes={customRoutes}
         presentedPaths={presentedPaths}
+        pageSizes={pageSizes}
+        userGeneration={userGeneration}
         navigation={navigation}
         style={{ width, height }}
       />
