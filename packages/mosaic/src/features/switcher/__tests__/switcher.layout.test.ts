@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveSwitcherLayout } from '../switcher.layout';
+import { leadBadge, leadOrganization, leadSelection, leadUser, resolveSwitcherLayout } from '../switcher.layout';
 import type { SwitcherData, SwitcherMode, SwitcherModePriority } from '../switcher.types';
 
 const alice = { sessionId: 'sess_1', userId: 'user_1', name: 'Alice Smith', identifier: 'alice@example.com' };
@@ -144,5 +144,51 @@ describe('resolveSwitcherLayout, which sections render', () => {
 
   it('carries no organizations in user mode', () => {
     expect(resolve('user').showOrganizations).toBe(false);
+  });
+});
+
+describe('leadSelection, what the trigger names and the header leads with', () => {
+  const messages = { organizations: { notSelected: 'No organization selected' } };
+
+  function select(mode: SwitcherMode, data: Partial<SwitcherData> = {}, modePriority?: SwitcherModePriority) {
+    const session = { activeSession: alice, activeOrganization: foundry, ...data };
+    return leadSelection({ ...session, layout: resolve(mode, data, modePriority) }, messages);
+  }
+
+  it('leads with the organization, carrying the account, on a combined surface', () => {
+    const lead = select('combined');
+
+    expect(lead).toMatchObject({ kind: 'organization', name: 'Foundry', shape: 'square' });
+    expect(leadOrganization(lead)).toBe(foundry);
+    expect(leadUser(lead)).toBe(alice);
+    expect(leadBadge(lead)).toBeUndefined();
+  });
+
+  it('leads with the account, carrying its organization, where the account has priority', () => {
+    const lead = select('combined', {}, 'user');
+
+    expect(lead).toMatchObject({ kind: 'user', name: 'Alice Smith', shape: 'circle' });
+    expect(leadOrganization(lead)).toBe(foundry);
+    expect(leadBadge(lead)).toBe(foundry);
+    expect(leadUser(lead)).toBeUndefined();
+  });
+
+  it('carries no account behind the organization in organization mode', () => {
+    expect(leadUser(select('organization'))).toBeUndefined();
+  });
+
+  it('shows no organization where the account leads alone', () => {
+    const lead = select('user');
+
+    expect(lead).toMatchObject({ kind: 'user', name: 'Alice Smith' });
+    expect(leadOrganization(lead)).toBeUndefined();
+  });
+
+  it('names no selection where no organization is active and personal is hidden', () => {
+    expect(select('organization', { activeOrganization: null, hidePersonal: true })).toEqual({
+      kind: 'none',
+      name: 'No organization selected',
+      shape: 'square',
+    });
   });
 });

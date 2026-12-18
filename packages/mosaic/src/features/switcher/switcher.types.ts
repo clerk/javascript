@@ -21,13 +21,26 @@ type OrganizationSwitcherFallbackProps = Omit<SwitcherBaseProps, 'fallback'> & {
   fallback?: ReactNode;
 };
 
+type SwitcherPlanProps = {
+  /**
+   * The Plan shown as a badge beside the active row's name in the menu: the active Organization's, or
+   * the user's when none is active. `true` shows the Plan once Clerk provides one. A function supplies
+   * your own: it receives `{ kind, id }` and resolves to `{ id, label }`, or `null` for none. `label`
+   * is the text shown, and `id` is set on the badge as `data-badge-id`. `false` turns it off.
+   *
+   * @default true
+   */
+  plan?: SwitcherPlan;
+};
+
 type CombinedSwitcherProps = SwitcherBaseProps &
-  SwitcherModelOptions & {
+  SwitcherModelOptions &
+  SwitcherPlanProps & {
     /**
      * How the button shows the account when an Organization is active. `'full'` shows the
-     * Organization's logo with the account's avatar on it, at a larger size, and names the account and
-     * the Plan beneath the name. `'condensed'` shows the leading avatar alone, with the Plan as a badge
-     * beside the name. Applies only when `showTriggerLabel` is `true`.
+     * Organization's logo with the account's avatar on it, at a larger size, and names the account
+     * beneath the name. `'condensed'` shows the leading avatar and the name alone. Applies only when
+     * `showTriggerLabel` is `true`.
      *
      * @default 'full'
      */
@@ -45,7 +58,9 @@ type CombinedSwitcherProps = SwitcherBaseProps &
 
 export type UserButtonProps = SwitcherBaseProps & UserSwitcherModelOptions;
 
-export type OrganizationSwitcherProps = OrganizationSwitcherFallbackProps & OrganizationSwitcherModelOptions;
+export type OrganizationSwitcherProps = OrganizationSwitcherFallbackProps &
+  OrganizationSwitcherModelOptions &
+  SwitcherPlanProps;
 
 /**
  * What the menu lists, and the options that apply to it. A mode chosen at runtime takes only the props
@@ -62,10 +77,10 @@ export type SwitcherProps =
        */
       mode?: 'combined';
     } & CombinedSwitcherProps)
-  | ({ mode: 'user'; triggerVariant?: never; modePriority?: never } & UserButtonProps)
+  | ({ mode: 'user'; triggerVariant?: never; modePriority?: never; plan?: never } & UserButtonProps)
   | ({ mode: 'organization'; triggerVariant?: never; modePriority?: never } & OrganizationSwitcherProps)
   | ({ mode: SwitcherMode } & SwitcherBaseProps & {
-        [K in keyof SwitcherModelOptions | 'triggerVariant' | 'modePriority']?: never;
+        [K in keyof SwitcherModelOptions | 'triggerVariant' | 'modePriority' | 'plan']?: never;
       });
 
 type CreateOrganizationMode =
@@ -144,19 +159,6 @@ export interface SwitcherTriggerOptions {
    * @default true
    */
   showTriggerLabel?: boolean;
-  /**
-   * The active Organization's Plan, shown with the button's name: as a badge beside it on a condensed
-   * button, and as text beneath it on a full one. When set to `true`, shows the Plan once Clerk provides
-   * one. Pass a function to supply your own: it receives `{ kind, id }` for the Organization the button
-   * shows, including behind the account when `modePriority` is `'user'`, or for the user when it shows
-   * none. It resolves to `{ id, label }`, where `label` is the text shown and `id` lands on the badge as
-   * `data-badge-id`, or to `null` for none. Shows only when `showTriggerLabel` is `true`. While the
-   * function runs, the button keeps the last result for the same user or Organization, and shows
-   * nothing if there's none yet or the function fails. Set to `false` to turn it off.
-   *
-   * @default true
-   */
-  triggerBadge?: SwitcherTriggerBadge;
 }
 
 // ─── Data contract ──────────────────────────────────────────────────────────
@@ -349,8 +351,6 @@ export interface SwitcherMenuProps {
   menuItemOrder?: (SwitcherMenuItemId | (string & {}))[];
 }
 
-export type SwitcherTriggerBadgeOptions = { kind: 'user' | 'organization'; id: string };
+export type SwitcherPlanOptions = { kind: 'user' | 'organization'; id: string };
 
-export type SwitcherTriggerBadge =
-  | boolean
-  | ((options: SwitcherTriggerBadgeOptions) => Promise<{ id: string; label: string } | null>);
+export type SwitcherPlan = boolean | ((options: SwitcherPlanOptions) => Promise<{ id: string; label: string } | null>);

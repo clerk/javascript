@@ -120,19 +120,19 @@ export function CombinedSingleAccount(_args: Record<string, unknown>) {
 
 // ─── Beyond the frames ──────────────────────────────────────────────────────
 
-export function WithoutTriggerBadge(_args: Record<string, unknown>) {
+export function WithoutPlan(_args: Record<string, unknown>) {
   const prototype = usePrototype({ hidePersonal: true });
 
   return (
     <SwitcherView
       {...prototype}
       triggerVariant='full'
-      triggerBadge={false}
+      plan={false}
     />
   );
 }
 
-export function CustomTriggerBadge(_args: Record<string, unknown>) {
+export function CustomPlan(_args: Record<string, unknown>) {
   const prototype = usePrototype({ hidePersonal: true });
 
   return (
@@ -140,7 +140,7 @@ export function CustomTriggerBadge(_args: Record<string, unknown>) {
       {...prototype}
       mode='combined'
       triggerVariant='full'
-      triggerBadge={() => Promise.resolve({ id: 'enterprise', label: 'Enterprise plan' })}
+      plan={() => Promise.resolve({ id: 'enterprise', label: 'Enterprise plan' })}
     />
   );
 }

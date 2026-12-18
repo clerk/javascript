@@ -79,10 +79,9 @@ Exports are flat (not `Switcher.Trigger`) so each part declares its own `'use cl
 The avatar and name of whatever leads the popup. With an organization active in `combined`, the
 trigger leads with the organization, badged with the account.
 
-A full trigger has a second line beneath the organization's name: the account's name, then the plan.
-`triggerVariant='condensed'` makes the trigger smaller, drops the account's badge and name, and shows the
-plan as a badge beside the organization's name. It applies to
-`combined` only; the other modes are always condensed.
+A full trigger has a second line beneath the organization's name: the account's name.
+`triggerVariant='condensed'` makes the trigger smaller and drops the account's badge and name. It
+applies to `combined` only; the other modes are always condensed.
 
 <Story
   name='CombinedCondensedTrigger'
@@ -97,18 +96,21 @@ the trigger fully to match it; see [UserButton](/misc/user-button).
   storyModule={SwitcherStories}
 />
 
-`triggerBadge={false}` keeps the name and drops the plan. The plan is part of the label, so it needs both.
+## Plan
+
+The popup badges the active organization with its plan, beside its name in the list. Where no
+organization is active, the badge sits on the personal account's row. `plan={false}` drops it.
 
 <Story
-  name='WithoutTriggerBadge'
+  name='WithoutPlan'
   storyModule={SwitcherStories}
 />
 
-`triggerBadge` also supports supplying an async function to determine the plan the trigger shows. The function receives an object with `kind` and `id`, and returns an object with `id` and `label`, or `null` to hide the badge. The returned `label` is the plan's text. On a condensed trigger the returned `id` is set as the badge's `data-badge-id`, which can target specific plans with CSS.
+`plan` also supports supplying an async function to determine the plan. The function receives an object with `kind` and `id`, and returns an object with `id` and `label`, or `null` for no plan. The returned `label` is the plan's text. The returned `id` is set as the badge's `data-badge-id`, which can target specific plans with CSS.
 
 ```tsx
 <Switcher
-  triggerBadge={async ({ kind, id }) => {
+  plan={async ({ kind, id }) => {
     const plan = await (kind === "organization" ? getOrganizationPlan(id) : getUserPlan(id));
     if (plan) {
       return { id: plan.key, label: plan.name };
@@ -120,7 +122,7 @@ the trigger fully to match it; see [UserButton](/misc/user-button).
 ```
 
 <Story
-  name='CustomTriggerBadge'
+  name='CustomPlan'
   storyModule={SwitcherStories}
 />
 
@@ -161,6 +163,7 @@ What a mode leads with is named in the trigger and heads the popup — the two a
 ### Combined
 
 The active org heads it, with the account's avatar beside its name. The organizations sit under it,
+the active one badged with its plan,
 with **Add organization** at their foot, then **Settings** and **Invite members**. **Switch account** opens the signed-in
 accounts, with **Add account** and **Sign out of all accounts**, and **Sign out** at the foot signs
 out of the active account.
@@ -193,10 +196,10 @@ organization's. The header shows the account, with the organization's avatar bes
   storyModule={SwitcherStories}
 />
 
-The trigger's plan still belongs to the active organization: it follows the organization's name on the
-second line, and a `triggerBadge` function receives `kind: 'organization'` with the organization's `id`.
+The plan still belongs to the active organization: a `plan` function receives `kind: 'organization'`
+with the organization's `id`.
 
-A condensed trigger shows the account's avatar and name alone, with the plan as a badge beside the name.
+A condensed trigger shows the account's avatar and name alone.
 
 <Story
   name='CombinedUserPriorityCondensedTrigger'

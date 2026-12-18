@@ -11,6 +11,21 @@ export const styles = stylex.create({
     width: space['5'],
   },
 
+  rowLabel: {
+    gap: space['1.5'],
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+
+  rowLabelText: {
+    minWidth: 0,
+  },
+
+  rowBadge: {
+    flexShrink: 0,
+  },
+
   titleBadge: {
     '--_cl-media-radius': radiusVars['--cl-radius-sm'],
     // eslint-disable-next-line mosaic/use-style-tokens -- Initials must fit the compact title badge; the text scale has no equivalent size.

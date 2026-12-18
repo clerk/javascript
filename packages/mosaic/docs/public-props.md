@@ -19,7 +19,7 @@ Worked example: `showTriggerLabel` on `UserButton`.
 | What the consumer is deciding                  | Shape                       | Example                                     |
 | ---------------------------------------------- | --------------------------- | ------------------------------------------- |
 | Whether something appears                      | `show<Thing>`, boolean      | `showSearch`, `showTriggerLabel={false}`    |
-| How something is configured, or to turn it off | `<thing>`, `false` or value | `triggerBadge={false}`, `triggerBadge={fn}` |
+| How something is configured, or to turn it off | `<thing>`, `false` or value | `plan={false}`, `plan={fn}`                 |
 | Which layout to use, when they cannot combine  | Named union                 | `mode='user'`, `triggerVariant='condensed'` |
 | Something on a nested page or surface          | Inside `<thing>Props`       | `apiKeysProps={{ showDescription: true }}`  |
 
