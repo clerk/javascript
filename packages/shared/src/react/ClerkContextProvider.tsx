@@ -15,7 +15,7 @@ type ClerkContextProps = {
   initialState?: InitialState | Promise<InitialState>;
 };
 
-export function ClerkContextProvider(props: ClerkContextProps): JSX.Element | null {
+export function ClerkContextProvider(props: ClerkContextProps): React.JSX.Element | null {
   const clerk = props.clerk as LoadedClerk;
 
   assertClerkSingletonExists(clerk);
