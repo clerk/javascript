@@ -268,6 +268,56 @@ describe('signing in with an email code', () => {
     expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
   });
 
+  it('checks a code typed while the code is being sent once the send returns, keeping Continue pending', async () => {
+    const { user, navigate } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    const send = holdRequests('post', CODE_SEND, {}, { once: true });
+    await submitIdentifier(user);
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+
+    await user.click(codeField());
+    await user.keyboard(VERIFICATION_CODE);
+
+    expect(continueButton()).toHaveAttribute('aria-busy', 'true');
+    send.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(screen.queryByText(/send a verification code before/)).toBeNull();
+  });
+
+  it('shows why the code was not sent, without checking a code typed while it was being sent', async () => {
+    const { user } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    const send = holdRequests('post', CODE_SEND, {}, { once: true });
+    await submitIdentifier(user);
+    await waitFor(() => expect(send.requests).toHaveLength(1));
+    const attempt = holdRequests('post', CODE_ATTEMPT);
+    await user.click(codeField());
+    await user.keyboard(VERIFICATION_CODE);
+
+    send.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
+
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.');
+    expect(attempt.requests).toHaveLength(0);
+    attempt.release();
+  });
+
+  it('checks the code already sent after a Resend fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const { user, navigate } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+    await codeSent();
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    const resend = holdRequests('post', CODE_SEND, {}, { once: true });
+    await user.click(await screen.findByRole('button', { name: 'Resend' }));
+    await waitFor(() => expect(resend.requests).toHaveLength(1));
+    resend.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.'));
+
+    await enterCode(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+  });
+
   it('goes back to the email from the code screen', async () => {
     const { user } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
     await submitIdentifier(user);
