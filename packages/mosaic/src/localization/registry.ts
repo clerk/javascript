@@ -8,6 +8,7 @@ import { oauthConsentMessages } from '../features/oauth-consent/oauth-consent.me
 import { oauthDeviceVerificationMessages } from '../features/oauth-device-verification/oauth-device-verification.messages';
 import { organizationListMessages } from '../features/organization-list/organization-list.messages';
 import { organizationProfileMessages } from '../features/organization-profile/organization-profile.messages';
+import { organizationProfileAccessPanelMessages } from '../features/organization-profile/organization-profile-access-panel/organization-profile-access-panel.messages';
 import { organizationProfileDangerSectionMessages } from '../features/organization-profile/organization-profile-danger-section/organization-profile-danger-section.messages';
 import { invitationsTableTabMessages } from '../features/organization-profile/organization-profile-members-panel/invitations-table-tab.messages';
 import { membersTableTabMessages } from '../features/organization-profile/organization-profile-members-panel/members-table-tab.messages';
@@ -82,6 +83,7 @@ export const mosaicMessages = {
   },
   organizationProfile: {
     ...organizationProfileMessages,
+    access: organizationProfileAccessPanelMessages,
     profile: organizationProfileProfileSectionMessages,
     members: {
       list: membersTableTabMessages,

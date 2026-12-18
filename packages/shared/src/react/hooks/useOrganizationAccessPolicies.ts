@@ -1,5 +1,5 @@
 import type { ClerkAPIResponseError } from '../../error';
-import type { ClerkPaginationParams, OrganizationAccessPolicyResource } from '../../types';
+import type { GetOrganizationAccessPoliciesParams, OrganizationAccessPolicyResource } from '../../types';
 import { useAssertWrappedByClerkProvider, useClerkInstanceContext } from '../contexts';
 import { useClerkQueryClient } from '../query/use-clerk-query-client';
 import { useClerkQuery } from '../query/useQuery';
@@ -11,7 +11,9 @@ import { createCacheKeys } from './createCacheKeys';
 import { useClearQueriesOnSignOut } from './useClearQueriesOnSignOut';
 import { usePagesOrInfinite, useWithSafeValues } from './usePagesOrInfinite';
 
-export type UseOrganizationAccessPoliciesParams = PaginatedHookConfig<ClerkPaginationParams & { enabled?: boolean }>;
+export type UseOrganizationAccessPoliciesParams = PaginatedHookConfig<
+  GetOrganizationAccessPoliciesParams & { enabled?: boolean }
+>;
 
 export type UseOrganizationAccessPoliciesReturn<T extends UseOrganizationAccessPoliciesParams> = PaginatedResources<
   OrganizationAccessPolicyResource,
@@ -41,8 +43,9 @@ export function useOrganizationAccessPolicies<T extends UseOrganizationAccessPol
     infinite: false,
     keepPreviousData: false,
     enabled: true,
+    status: undefined,
   } as UseOrganizationAccessPoliciesParams);
-  const { initialPage, pageSize } = config;
+  const { initialPage, pageSize, status } = config;
 
   return usePagesOrInfinite({
     keepPreviousDataWithinScope: true,
@@ -55,8 +58,8 @@ export function useOrganizationAccessPolicies<T extends UseOrganizationAccessPol
     keys: createCacheKeys({
       stablePrefix: STABLE_KEYS.ORGANIZATION_ACCESS_POLICIES_KEY,
       authenticated: true,
-      tracked: { organizationId: organization?.id, userId: user?.id },
-      untracked: { args: { initialPage, pageSize } },
+      tracked: { organizationId: organization?.id, userId: user?.id, status },
+      untracked: { args: { initialPage, pageSize, status } },
     }),
   }) as UseOrganizationAccessPoliciesReturn<T>;
 }

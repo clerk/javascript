@@ -1,6 +1,6 @@
 import type { DeletedObjectResource } from './deletedObject';
 import type { ClerkResourceJSON, RoleJSON } from './json';
-import type { ClerkPaginatedResponse } from './pagination';
+import type { ClerkPaginatedResponse, ClerkPaginationParams } from './pagination';
 import type { ClerkResource } from './resource';
 import type { RoleResource } from './role';
 
@@ -13,10 +13,13 @@ export type DirectorySyncProvider = 'okta' | 'entra' | 'custom' | 'google';
 export interface DirectorySyncJSON extends ClerkResourceJSON {
   object: 'directory';
   name: string;
-  enterprise_connection_id: string;
+  enterprise_connection_id?: string | null;
+  sso_connection_id?: string | null;
+  organization_id?: string | null;
   endpoint_url: string;
   provider: DirectorySyncProvider;
   enabled: boolean;
+  paused?: boolean;
   group_role_mapping_enabled: boolean;
   attribute_mapping: Record<string, string>;
   /**
@@ -46,12 +49,14 @@ export interface DirectorySyncResource extends ClerkResource {
   organizationId: string;
   /** The ID of the enterprise connection the directory provisions through. */
   enterpriseConnectionId: string;
+  ssoConnectionId: string | null;
   /** The SCIM 2.0 endpoint URL the identity provider pushes to. */
   endpointUrl: string;
   /** The SCIM provider, derived from the linked enterprise connection. */
   provider: DirectorySyncProvider;
   /** Whether provisioning is active. */
   enabled: boolean;
+  paused: boolean;
   /** Whether directory groups are mapped to organization roles. */
   groupRoleMappingEnabled: boolean;
   /** The SCIM attribute paths mapped onto Clerk user attributes. */
@@ -170,6 +175,13 @@ export type UpdateDirectorySyncParams = {
 
 export type CreateDirectorySyncParams = {
   /** Optional display name; defaults to the enterprise connection's name. */
+  name?: string;
+};
+
+export type GetOrganizationDirectoriesParams = ClerkPaginationParams;
+
+export type CreateOrganizationDirectoryParams = {
+  provider: DirectorySyncProvider;
   name?: string;
 };
 

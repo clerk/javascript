@@ -4,9 +4,12 @@ import type {
   ClientJSON,
   EmailAddressJSON,
   EnterpriseConnectionJSON,
+  EnterpriseConnectionTestRunJSON,
   OAuthConsentInfoJSON,
   OAuthProvider,
+  OrganizationAccessPolicyJSON,
   OrganizationCreationDefaultsJSON,
+  OrganizationDomainJSON,
   OrganizationInvitationJSON,
   OrganizationJSON,
   OrganizationMembershipJSON,
@@ -32,6 +35,7 @@ import {
   type FakeOAuthDeviceState,
   oauthDeviceHandlers,
 } from './fake-fapi/oauth-device';
+import { type FakeDirectorySyncRecord, organizationAccessHandlers } from './fake-fapi/organization-access';
 import { organizationMemberHandlers } from './fake-fapi/organization-members';
 import {
   createSSOBypassState,
@@ -96,7 +100,11 @@ export interface FakeFapiState {
   verification: FakeVerificationState;
   passwordUpdates: URLSearchParams[];
   waitlistEntries: string[];
+  accessPolicies: OrganizationAccessPolicyJSON[];
+  organizationDomains: OrganizationDomainJSON[];
   enterpriseConnections: EnterpriseConnectionJSON[];
+  enterpriseTestRuns: Record<string, EnterpriseConnectionTestRunJSON[]>;
+  directories: Record<string, FakeDirectorySyncRecord>;
   enterpriseLinking: FakeEnterpriseLinking;
   ssoBypass: FakeSSOBypassState;
   mfa: FakeMfaState;
@@ -378,7 +386,11 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     apiKeys: [],
     passwordUpdates: [],
     waitlistEntries: [],
+    accessPolicies: [],
+    organizationDomains: [],
     enterpriseConnections: [],
+    enterpriseTestRuns: {},
+    directories: {},
     deviceTrackingEnabled: true,
     oauthConsentRequests: [],
     mfa: createMfaState(),
@@ -400,6 +412,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
   keyPrefix = state.environment.display_config.instance_environment_type === 'development' ? 'pk_test' : 'pk_live';
 
   worker.use(
+    ...organizationAccessHandlers(state, fapiUrl),
     ...organizationMemberHandlers(state, fapiUrl),
     ...verificationHandlers(state, fapiUrl),
     ...enterpriseHandlers(state, fapiUrl),

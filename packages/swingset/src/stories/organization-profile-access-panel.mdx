@@ -1,0 +1,65 @@
+import * as Stories from './organization-profile-access-panel.stories';
+
+# OrganizationProfileAccessPanel
+
+The organization profile’s Access panel owns the page title and tab navigation between **Policies** and **Connections**, displaying active and inactive access policies alongside enterprise SSO and Directory Sync connections.
+
+<Story
+  name='Default'
+  storyModule={Stories}
+  composition={[
+    { name: 'Panel', href: '/components/panel', layer: 'Components' },
+    { name: 'Tabs', href: '/components/tabs', layer: 'Components' },
+    { name: 'Section', href: '/components/section', layer: 'Components' },
+    { name: 'Table', href: '/components/table', layer: 'Components' },
+    { name: 'Pagination', href: '/components/pagination', layer: 'Components' },
+    { name: 'Menu', href: '/components/menu', layer: 'Components' },
+    { name: 'ActionMenu', href: '/components/action-menu', layer: 'Components' },
+    { name: 'Badge', href: '/components/badge', layer: 'Components' },
+    { name: 'Button', href: '/components/button', layer: 'Components' },
+    { name: 'EmptyState', href: '/components/empty-state', layer: 'Components' },
+    { name: 'Tooltip', href: '/components/tooltip', layer: 'Components' },
+  ]}
+/>
+
+## Paginated
+
+<Story
+  name='Paginated'
+  storyModule={Stories}
+/>
+
+## Connections tab
+
+<Story
+  name='ConnectionsTab'
+  storyModule={Stories}
+/>
+
+## Read-only
+
+<Story
+  name='ReadOnly'
+  storyModule={Stories}
+/>
+
+## Empty
+
+<Story
+  name='Empty'
+  storyModule={Stories}
+/>
+
+## Loading
+
+<Story
+  name='Loading'
+  storyModule={Stories}
+/>
+
+## Errors
+
+<Story
+  name='Errors'
+  storyModule={Stories}
+/>

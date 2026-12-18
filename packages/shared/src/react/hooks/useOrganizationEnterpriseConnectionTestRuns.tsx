@@ -42,6 +42,7 @@ export type UseOrganizationEnterpriseConnectionTestRunsParams = {
    * @default false
    */
   keepPreviousData?: boolean;
+  useSSOConnectionsRoute?: boolean;
 };
 
 /**
@@ -116,6 +117,7 @@ function useOrganizationEnterpriseConnectionTestRuns(
     pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
     enabled = true,
     keepPreviousData = false,
+    useSSOConnectionsRoute = false,
   } = params;
 
   const clerk = useClerkInstanceContext();
@@ -152,6 +154,9 @@ function useOrganizationEnterpriseConnectionTestRuns(
     queryFn: () => {
       if (!enterpriseConnectionId) {
         throw new Error('enterpriseConnectionId is required to fetch test runs');
+      }
+      if (useSSOConnectionsRoute && typeof organization?.getSSOConnectionTestRuns === 'function') {
+        return organization.getSSOConnectionTestRuns(enterpriseConnectionId, fetchParams);
       }
       return organization?.getEnterpriseConnectionTestRuns(enterpriseConnectionId, fetchParams);
     },

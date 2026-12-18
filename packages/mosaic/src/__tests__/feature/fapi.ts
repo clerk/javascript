@@ -15,6 +15,7 @@ import type {
   OAuthConsentInfoJSON,
   OAuthDeviceVerificationInfoJSON,
   OAuthProviders,
+  OrganizationAccessPolicyJSON,
   OrganizationJSON,
   OrganizationMembershipJSON,
   OrganizationSettingsJSON,
@@ -308,6 +309,22 @@ export function fapiEnterpriseConnection(
     sync_user_attributes: false,
     disable_additional_identifications: false,
     allow_organization_account_linking: true,
+    created_at: createdAt,
+    updated_at: createdAt,
+    ...overrides,
+  };
+}
+
+export function fapiAccessPolicy(
+  overrides: Partial<OrganizationAccessPolicyJSON> & Pick<OrganizationAccessPolicyJSON, 'id' | 'organization_id'>,
+): OrganizationAccessPolicyJSON {
+  return {
+    object: 'organization_access_policy',
+    default: false,
+    domains: [],
+    enrollment_mode: 'invitation_only',
+    status: null,
+    authentication: null,
     created_at: createdAt,
     updated_at: createdAt,
     ...overrides,

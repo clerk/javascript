@@ -1,8 +1,9 @@
 import type { ClerkResourceJSON } from './json';
+import type { ClerkPaginationParams } from './pagination';
 import type { ClerkResource } from './resource';
 
 export interface EnterpriseConnectionJSON extends ClerkResourceJSON {
-  object: 'enterprise_connection';
+  object: 'enterprise_connection' | 'sso_connection';
   name: string;
   active: boolean;
   provider: string;
@@ -212,6 +213,18 @@ export type UpdateOrganizationEnterpriseConnectionParams = {
   saml?: OrganizationEnterpriseConnectionSamlInput | null;
   oidc?: OrganizationEnterpriseConnectionOidcInput | null;
 };
+
+export type GetOrganizationSSOConnectionsParams = ClerkPaginationParams;
+
+export type CreateOrganizationSSOConnectionParams = Omit<
+  CreateOrganizationEnterpriseConnectionParams,
+  'domains' | 'organizationId'
+>;
+
+export type UpdateOrganizationSSOConnectionParams = Omit<
+  UpdateOrganizationEnterpriseConnectionParams,
+  'domains' | 'organizationId'
+>;
 
 /** @deprecated Use `UpdateOrganizationEnterpriseConnectionParams` instead. */
 export type UpdateMeEnterpriseConnectionParams = UpdateOrganizationEnterpriseConnectionParams;

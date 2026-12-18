@@ -370,4 +370,57 @@ describe('DirectorySync', () => {
       },
     });
   });
+
+  describe('directory-id routing', () => {
+    const standalonePath = `/organizations/${ORG_ID}/directories/scimdir_1`;
+    const standaloneJSON: DirectorySyncJSON = {
+      object: 'directory',
+      id: 'scimdir_1',
+      name: 'Standalone Okta',
+      organization_id: ORG_ID,
+      sso_connection_id: null,
+      endpoint_url: 'https://api.example.com/scim/v2',
+      provider: 'okta',
+      enabled: true,
+      paused: true,
+      group_role_mapping_enabled: false,
+      attribute_mapping: {},
+      created_at: 1700000000000,
+      updated_at: 1700000000000,
+    };
+
+    it('maps paused and ssoConnectionId and routes operations to /directories/:id', async () => {
+      const directory = new DirectorySync(standaloneJSON, ORG_ID, { routeByDirectoryId: true });
+      expect(directory.paused).toBe(true);
+      expect(directory.ssoConnectionId).toBeNull();
+      expect(directory.enterpriseConnectionId).toBe('');
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({ response: { ...standaloneJSON, enabled: false } })
+        .mockResolvedValueOnce({ response: { ...standaloneJSON, api_key: 'ak_rotated' } })
+        .mockResolvedValueOnce({ response: { object: 'directory', id: 'scimdir_1', deleted: true } });
+      BaseResource._fetch = fetchMock;
+
+      const updated = await directory.update({ enabled: false });
+      expect(fetchMock).toHaveBeenNthCalledWith(1, {
+        method: 'PATCH',
+        path: standalonePath,
+        body: { enabled: false },
+      });
+
+      const rotated = await updated.rotateToken();
+      expect(fetchMock).toHaveBeenNthCalledWith(2, {
+        method: 'POST',
+        path: `${standalonePath}/rotate_api_key`,
+      });
+      expect(rotated.apiKey).toBe('ak_rotated');
+
+      await rotated.delete();
+      expect(fetchMock).toHaveBeenNthCalledWith(3, {
+        method: 'DELETE',
+        path: standalonePath,
+      });
+    });
+  });
 });

@@ -1,4 +1,5 @@
 import type { ClerkResourceJSON } from './json';
+import type { ClerkPaginationParams } from './pagination';
 import type { ClerkResource } from './resource';
 
 export type WritableAccessPolicyEnrollmentMode = 'invitation_only' | 'invite_automatically' | 'request_access' | 'sso';
@@ -63,18 +64,23 @@ export interface OrganizationAccessPolicyAuthenticationParams {
   fallback?: AccessPolicyFallback;
 }
 
-export type CreateOrganizationAccessPolicyParams = { domains: string[] } & (
+export type CreateOrganizationAccessPolicyParams = {
+  domains: string[];
+  status?: AccessPolicyStatus;
+} & (
   | {
       enrollmentMode: Exclude<WritableAccessPolicyEnrollmentMode, 'sso'>;
       authentication?: never;
-      status?: never;
     }
   | {
       enrollmentMode: 'sso';
       authentication: OrganizationAccessPolicyAuthenticationParams;
-      status?: AccessPolicyStatus;
     }
 );
+
+export type GetOrganizationAccessPoliciesParams = ClerkPaginationParams<{
+  status?: AccessPolicyStatus;
+}>;
 
 export interface UpdateOrganizationAccessPolicyParams {
   domains?: string[];

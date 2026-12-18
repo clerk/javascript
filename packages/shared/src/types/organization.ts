@@ -1,10 +1,18 @@
 import type { BillingPayerMethods } from './billing';
 import type { DeletedObjectResource } from './deletedObject';
-import type { CreateDirectorySyncParams, DirectorySyncResource } from './directorySync';
+import type {
+  CreateDirectorySyncParams,
+  CreateOrganizationDirectoryParams,
+  DirectorySyncResource,
+  GetOrganizationDirectoriesParams,
+} from './directorySync';
 import type {
   CreateOrganizationEnterpriseConnectionParams,
+  CreateOrganizationSSOConnectionParams,
   EnterpriseConnectionResource,
+  GetOrganizationSSOConnectionsParams,
   UpdateOrganizationEnterpriseConnectionParams,
+  UpdateOrganizationSSOConnectionParams,
 } from './enterpriseConnection';
 import type {
   EnterpriseConnectionTestRunInitResource,
@@ -13,6 +21,7 @@ import type {
 } from './enterpriseConnectionTestRun';
 import type {
   CreateOrganizationAccessPolicyParams,
+  GetOrganizationAccessPoliciesParams,
   OrganizationAccessDomainOwnership,
   OrganizationAccessPolicyResource,
 } from './organizationAccessPolicy';
@@ -197,7 +206,7 @@ export interface OrganizationResource extends ClerkResource, BillingPayerMethods
   ) => Promise<OrganizationDomainResource>;
   /** @experimental */
   getAccessPolicies: (
-    params?: ClerkPaginationParams,
+    params?: GetOrganizationAccessPoliciesParams,
   ) => Promise<ClerkPaginatedResponse<OrganizationAccessPolicyResource>>;
 
   /** @experimental */
@@ -253,6 +262,23 @@ export interface OrganizationResource extends ClerkResource, BillingPayerMethods
     enterpriseConnectionId: string,
     params?: GetEnterpriseConnectionTestRunsParams,
   ) => Promise<ClerkPaginatedResponse<EnterpriseConnectionTestRunResource>>;
+  getSSOConnections: (
+    params?: GetOrganizationSSOConnectionsParams,
+  ) => Promise<ClerkPaginatedResponse<EnterpriseConnectionResource>>;
+  createSSOConnection: (params: CreateOrganizationSSOConnectionParams) => Promise<EnterpriseConnectionResource>;
+  updateSSOConnection: (
+    ssoConnectionId: string,
+    params: UpdateOrganizationSSOConnectionParams,
+  ) => Promise<EnterpriseConnectionResource>;
+  deleteSSOConnection: (ssoConnectionId: string) => Promise<DeletedObjectResource>;
+  createSSOConnectionTestRun: (ssoConnectionId: string) => Promise<EnterpriseConnectionTestRunInitResource>;
+  getSSOConnectionTestRuns: (
+    ssoConnectionId: string,
+    params?: GetEnterpriseConnectionTestRunsParams,
+  ) => Promise<ClerkPaginatedResponse<EnterpriseConnectionTestRunResource>>;
+  getDirectories: (params?: GetOrganizationDirectoriesParams) => Promise<ClerkPaginatedResponse<DirectorySyncResource>>;
+  getDirectory: (directoryId: string) => Promise<DirectorySyncResource>;
+  createDirectory: (params: CreateOrganizationDirectoryParams) => Promise<DirectorySyncResource>;
   /**
    * Gets the Directory Sync directory bound to the given enterprise connection.
    */

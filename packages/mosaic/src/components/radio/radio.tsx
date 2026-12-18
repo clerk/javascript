@@ -226,7 +226,7 @@ export interface RadioCardProps
  *
  * @example
  * <Radio.Card value='okta'>
- *   <Radio.Content><Radio.Label>Okta workforce</Radio.Label></Radio.Content>
+ *   <Radio.Content><Radio.Label>Okta Workforce</Radio.Label></Radio.Content>
  * </Radio.Card>
  */
 const RadioCard = React.forwardRef<HTMLLabelElement, RadioCardProps>(function MosaicRadioCard(

@@ -47,6 +47,13 @@ export type {
   UseOrganizationEnterpriseConnectionsParams,
   UseOrganizationEnterpriseConnectionsReturn,
 } from './useOrganizationEnterpriseConnections';
+export { useOrganizationSSOConnections as __internal_useOrganizationSSOConnections } from './useOrganizationSSOConnections';
+export type {
+  UseOrganizationSSOConnectionsParams,
+  UseOrganizationSSOConnectionsReturn,
+} from './useOrganizationSSOConnections';
+export { useOrganizationDirectories as __internal_useOrganizationDirectories } from './useOrganizationDirectories';
+export type { UseOrganizationDirectoriesParams, UseOrganizationDirectoriesReturn } from './useOrganizationDirectories';
 export { __internal_useOrganizationDomains } from './useOrganizationDomains';
 export type { UseOrganizationDomainsParams, UseOrganizationDomainsReturn } from './useOrganizationDomains';
 export { __internal_useOrganizationDirectorySync } from './useOrganizationDirectorySync';

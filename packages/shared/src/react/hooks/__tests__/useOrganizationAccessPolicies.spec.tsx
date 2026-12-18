@@ -55,4 +55,24 @@ describe('organization access policy queries', () => {
     await waitFor(() => expect(result.current.data).toEqual({ id: 'policy_1' }));
     expect(getAccessPolicy).toHaveBeenCalledWith({ policyId: 'policy_1' });
   });
+
+  it('forwards status to getAccessPolicies and keeps caches and previous data scoped by status', async () => {
+    const getAccessPolicies = vi.fn(({ status }: { status?: 'active' | 'draft' }) =>
+      Promise.resolve({ data: [{ id: `policy_${status ?? 'all'}` }], total_count: 1 }),
+    );
+    getOrganization.mockReturnValue({ id: 'org_first', getAccessPolicies });
+
+    const { result, rerender } = renderHook(
+      ({ status }: { status?: 'active' | 'draft' }) =>
+        useOrganizationAccessPolicies({ status, keepPreviousData: true }),
+      { initialProps: { status: 'active' as 'active' | 'draft' | undefined } },
+    );
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 'policy_active' }]));
+    expect(getAccessPolicies).toHaveBeenCalledWith({ initialPage: 1, pageSize: 10, status: 'active' });
+
+    rerender({ status: 'draft' });
+    expect(result.current.data).toEqual([]);
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 'policy_draft' }]));
+    expect(getAccessPolicies).toHaveBeenCalledWith({ initialPage: 1, pageSize: 10, status: 'draft' });
+  });
 });

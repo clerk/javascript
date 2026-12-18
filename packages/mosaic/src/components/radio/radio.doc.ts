@@ -89,7 +89,7 @@ export default {
 <Radio.Group name='provider' value={provider} onValueChange={setProvider}>
   <Radio.Card value='okta'>
     <Radio.Content>
-      <Radio.Label>Okta workforce</Radio.Label>
+      <Radio.Label>Okta Workforce</Radio.Label>
     </Radio.Content>
   </Radio.Card>
 </Radio.Group>

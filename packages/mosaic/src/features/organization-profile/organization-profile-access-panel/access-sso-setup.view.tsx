@@ -1,0 +1,244 @@
+import * as stylex from '@stylexjs/stylex';
+
+import { Banner } from '../../../components/banner';
+import { Field } from '../../../components/field';
+import { Flow } from '../../../components/flow';
+import { Input } from '../../../components/input';
+import { Section } from '../../../components/section';
+import { useMessages } from '../../../localization';
+import { Form } from '../../../primitives/form';
+import { colors, sizes as typographySizes, styles as typographyStyles } from '../../../styles/typography.styles';
+import {
+  AttributesTable,
+  ConnectionTestPanel,
+  CopyField,
+  SavedStep,
+  SetupModalShell,
+  SsoMetadataFields,
+  SsoProviderStep,
+  StepHeading,
+} from './access-connection-setup.view';
+import type { SsoSetupController } from './access-sso-setup.controller';
+import { styles } from './organization-profile-access-panel.styles';
+
+function SsoConfigureStep({ controller }: { controller: SsoSetupController }) {
+  const m = useMessages('organizationProfile').access.setup;
+  const { form, pending, configured } = controller;
+
+  return (
+    <div {...stylex.props(styles.stepStack)}>
+      <StepHeading
+        title={m.configureSso}
+        description={m.configureSsoDescription}
+      />
+      <Field.Root disabled={pending || configured !== null}>
+        <Field.Label>{m.name}</Field.Label>
+        <Input {...form.register('name')} />
+      </Field.Root>
+    </div>
+  );
+}
+
+function SsoSamlAppStep({ controller }: { controller: SsoSetupController }) {
+  const m = useMessages('organizationProfile').access.setup;
+  const { form, configured } = controller;
+  const isOkta = form.values.provider === 'saml_okta';
+
+  return (
+    <div {...stylex.props(styles.stepStack)}>
+      <StepHeading
+        title={m.createSamlApp}
+        description={isOkta ? m.oktaSamlInstructions : m.samlInstructions}
+      />
+      {configured?.acsUrl ? (
+        <CopyField
+          label={m.ssoUrl}
+          value={configured.acsUrl}
+        />
+      ) : null}
+      {configured?.spEntityId ? (
+        <CopyField
+          label={m.audienceUri}
+          value={configured.spEntityId}
+        />
+      ) : null}
+      {isOkta ? (
+        <div {...stylex.props(styles.stepHeading)}>
+          <Section.Title>{m.completeSamlIntegration}</Section.Title>
+          <ul
+            {...stylex.props(
+              typographyStyles.base,
+              typographySizes.sm,
+              colors['foreground-secondary'],
+              styles.instructionsList,
+              styles.instructionsBullets,
+            )}
+          >
+            <li>{m.oktaCompleteStepOne}</li>
+            <li>{m.oktaCompleteStepTwo}</li>
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SsoAttributesStep({ controller }: { controller: SsoSetupController }) {
+  const m = useMessages('organizationProfile').access.setup;
+  const isOkta = controller.form.values.provider === 'saml_okta';
+
+  return (
+    <div {...stylex.props(styles.stepStack)}>
+      <StepHeading
+        title={m.attributeStatements}
+        description={isOkta ? m.oktaAttributeDescription : m.attributeDescription}
+      />
+      <AttributesTable
+        kind='sso'
+        provider={controller.form.values.provider}
+      />
+    </div>
+  );
+}
+
+function SsoAssignmentStep({ controller }: { controller: SsoSetupController }) {
+  const m = useMessages('organizationProfile').access.setup;
+  const isOkta = controller.form.values.provider === 'saml_okta';
+
+  return (
+    <div {...stylex.props(styles.stepStack)}>
+      <StepHeading
+        title={m.assignTitle}
+        description={isOkta ? m.oktaAssignDescription : m.assignDescription}
+      />
+      <ol
+        {...stylex.props(
+          typographyStyles.base,
+          typographySizes.sm,
+          colors['foreground-secondary'],
+          styles.instructionsList,
+        )}
+      >
+        <li>{isOkta ? m.oktaAssignStepOne : m.assignStepOne}</li>
+        <li>{isOkta ? m.oktaAssignStepTwo : m.assignStepTwo}</li>
+      </ol>
+      <Banner.Root color='neutral'>
+        <Banner.Content>
+          <Banner.Label>{m.assignTip}</Banner.Label>
+        </Banner.Content>
+      </Banner.Root>
+    </div>
+  );
+}
+
+function SsoMetadataStep({ controller }: { controller: SsoSetupController }) {
+  const m = useMessages('organizationProfile').access.setup;
+  const { form, isOidc, pending, configured } = controller;
+  const isOkta = form.values.provider === 'saml_okta';
+
+  return (
+    <div {...stylex.props(styles.stepStack)}>
+      <StepHeading
+        title={isOidc ? m.configureOidc : isOkta ? m.oktaMetadataHeading : m.metadataHeading}
+        description={isOidc ? m.oidcInstructions : isOkta ? m.oktaMetadataInstructions : undefined}
+      />
+      {isOidc && configured?.redirectUri ? (
+        <CopyField
+          label={m.redirectUri}
+          value={configured.redirectUri}
+        />
+      ) : null}
+      <SsoMetadataFields
+        form={{
+          id: form.id,
+          values: form.values,
+          register: name => form.register(name),
+          onSelectMetadataFile: file => form.setValue('metadataFile', file),
+        }}
+        isOidc={isOidc}
+        pending={pending}
+        onModeChange={controller.selectMode}
+      />
+    </div>
+  );
+}
+
+export function AccessSsoSetupView({ controller }: { controller: SsoSetupController }) {
+  const m = useMessages('organizationProfile').access.setup;
+
+  return (
+    <SetupModalShell
+      open
+      title={m.newSsoTitle}
+      error={controller.error}
+      stepIndex={controller.stepIndex}
+      stepTotal={controller.stepTotal}
+      isSaved={controller.isSaved}
+      formId={controller.form.id}
+      pending={controller.pending}
+      isSaving={controller.isSaving}
+      canBack={controller.canBack}
+      canContinue={controller.canContinue}
+      submitLabel={m.continue}
+      onOpenChange={controller.onOpenChange}
+      onBack={controller.onBack}
+      onDone={controller.onDone}
+    >
+      <Form
+        id={controller.form.id}
+        onSubmit={controller.onSubmit}
+      >
+        <Flow.Root
+          value={controller.state}
+          animation='none'
+          direction={controller.direction}
+          state={controller}
+        >
+          {c => (
+            <>
+              <Flow.Step ids={['provider']}>
+                <SsoProviderStep
+                  value={c.form.values.provider}
+                  disabled={c.pending}
+                  onChange={c.selectProvider}
+                />
+              </Flow.Step>
+              <Flow.Step ids={['configure', 'creating']}>
+                <SsoConfigureStep controller={c} />
+              </Flow.Step>
+              <Flow.Step ids={['samlApp']}>
+                <SsoSamlAppStep controller={c} />
+              </Flow.Step>
+              <Flow.Step ids={['attributes']}>
+                <SsoAttributesStep controller={c} />
+              </Flow.Step>
+              <Flow.Step ids={['assignment']}>
+                <SsoAssignmentStep controller={c} />
+              </Flow.Step>
+              <Flow.Step ids={['metadata', 'saving', 'startingTest']}>
+                <SsoMetadataStep controller={c} />
+              </Flow.Step>
+              <Flow.Step ids={['test', 'testing', 'enabling']}>
+                <ConnectionTestPanel
+                  kind='sso'
+                  provider={c.form.values.provider}
+                  testUrl={c.testUrl}
+                  runs={c.runs}
+                  selectedRunId={c.selectedRunId}
+                  onSelectRun={c.onSelectRun}
+                  onRefresh={c.onRefreshTest}
+                  isRefreshing={c.isRefreshing}
+                  pending={c.pending}
+                  error={c.testError}
+                />
+              </Flow.Step>
+              <Flow.Step ids={['saved', 'done']}>
+                <SavedStep title={m.ssoSavedTitle} />
+              </Flow.Step>
+            </>
+          )}
+        </Flow.Root>
+      </Form>
+    </SetupModalShell>
+  );
+}
