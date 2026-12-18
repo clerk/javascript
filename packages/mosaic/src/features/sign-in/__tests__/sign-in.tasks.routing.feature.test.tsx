@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
-import type { SignInProps } from '../sign-in';
+import type { SignInProps } from '../sign-in.types';
 import {
   AUTHENTICATOR_ENABLED,
   CHOOSE_ORGANIZATION_TASK,

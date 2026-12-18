@@ -1,5 +1,5 @@
 export { SignIn } from './sign-in';
-export type { SignInProps } from './sign-in';
+export type { SignInProps } from './sign-in.types';
 export { SignInFactorOneCodeView } from './sign-in-factor-one/sign-in-factor-one-code';
 export { SignInFactorOneHelpView, SignInFactorOneNoMethodsView } from './sign-in-factor-one/sign-in-factor-one-help';
 export { SignInFactorOneMethodsView } from './sign-in-factor-one/sign-in-factor-one-methods';

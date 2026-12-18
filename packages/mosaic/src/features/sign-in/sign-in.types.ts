@@ -1,11 +1,12 @@
 import type { SignInNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
-import type { OAuthStrategy } from '@clerk/shared/types';
+import type { OAuthStrategy, SignInProps as ClerkSignInProps } from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthProvider } from '../../blocks/auth';
 import type { FlowDirection } from '../../components/flow';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
+import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { SignInFactorOneModel, SignInFactorTwoModel, SignInResetPasswordModel } from './sign-in.model';
 import type { SignInRoute } from './sign-in.routes';
 
@@ -364,4 +365,76 @@ export interface SignInViewProps {
   taskSetupMfa: ReactNode;
   applicationLogo?: ApplicationLogoProps;
   renderBranding: boolean;
+}
+
+export interface SignInProps {
+  /**
+   * Full URL or path to navigate to after the user signs in. Takes precedence over every other redirect
+   * setting, including `redirect_url` in the page URL, except a `sign_in_force_redirect_url` query parameter.
+   */
+  forceRedirectUrl?: ClerkSignInProps['forceRedirectUrl'];
+  /**
+   * Full URL or path to navigate to after the user signs in, when no other redirect setting or
+   * `redirect_url` in the page URL applies.
+   *
+   * @default '/'
+   */
+  fallbackRedirectUrl?: ClerkSignInProps['fallbackRedirectUrl'];
+  /**
+   * Full URL or path to navigate to when the sign-in turns into a sign-up, such as a social sign-in with no
+   * account yet. Takes precedence over every other sign-up redirect setting, except a
+   * `sign_up_force_redirect_url` query parameter in the page URL.
+   */
+  signUpForceRedirectUrl?: ClerkSignInProps['signUpForceRedirectUrl'];
+  /**
+   * Full URL or path to navigate to when the sign-in turns into a sign-up and no other redirect setting
+   * applies.
+   *
+   * @default '/'
+   */
+  signUpFallbackRedirectUrl?: ClerkSignInProps['signUpFallbackRedirectUrl'];
+  /**
+   * Full URL or path of your sign-up page. The **Sign up** link goes there, and so does a new user whose
+   * social sign-in still needs something from them. Defaults to the `signUpUrl` you pass to Clerk, then to
+   * the one set in your app's settings in the Clerk Dashboard.
+   */
+  signUpUrl?: ClerkSignInProps['signUpUrl'];
+  /**
+   * Full URL or path of your waitlist page. When sign-ups are limited to a waitlist, the **Join
+   * waitlist** link goes there. Defaults to the `waitlistUrl` you pass to Clerk, then to the one set in your
+   * app's settings in the Clerk Dashboard.
+   */
+  waitlistUrl?: ClerkSignInProps['waitlistUrl'];
+  /**
+   * The value of the OpenID Connect (OIDC) [`prompt` parameter](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest)
+   * to send when the user signs in with a social connection, such as `'login'` or `'consent'`.
+   */
+  oidcPrompt?: ClerkSignInProps['oidcPrompt'];
+  /**
+   * When set to `false`, a social sign-in with no account shows an error instead of creating one.
+   *
+   * @default true
+   */
+  transferable?: ClerkSignInProps['transferable'];
+  /**
+   * Data saved to the new user's `unsafeMetadata` when a social sign-in creates their account. The user can
+   * change it later, so don't trust it for anything sensitive.
+   */
+  unsafeMetadata?: ClerkSignInProps['unsafeMetadata'];
+  /**
+   * How the sign-in keeps track of the open screen. `virtual` keeps it in memory, so the URL doesn't
+   * change. `path` puts it in the URL's pathname, under `path`.
+   *
+   * @default 'virtual'
+   */
+  routing?: Extract<RoutingMode, 'virtual' | 'path'>;
+  /**
+   * The URL path the sign-in's screens sit under when `routing` is `'path'`, such as `/sign-in` for
+   * `/sign-in/factor-one`.
+   *
+   * @default '/sign-in'
+   */
+  path?: string;
+  /** Rendered while Clerk loads. */
+  fallback?: ReactNode;
 }

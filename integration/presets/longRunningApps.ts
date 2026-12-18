@@ -48,6 +48,7 @@ export const createLongRunningApps = () => {
      */
     { id: 'next.appRouterMosaic.withEmailCodes', config: next.appRouterMosaic, env: envs.withEmailCodes },
     { id: 'next.appRouterMosaic.withCustomRoles', config: next.appRouterMosaic, env: envs.withCustomRoles },
+    { id: 'next.appRouterMosaic.withSessionTasks', config: next.appRouterMosaic, env: envs.withSessionTasks },
     { id: 'next.appRouterMosaic.withLegalConsent', config: next.appRouterMosaic, env: envs.withLegalConsent },
 
     /**

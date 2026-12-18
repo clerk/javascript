@@ -10,7 +10,8 @@ import type { FakeSignInFirstFactor } from '../../../__tests__/feature/fake-fapi
 import { fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
-import { SignIn, type SignInProps } from '../sign-in';
+import { SignIn } from '../sign-in';
+import type { SignInProps } from '../sign-in.types';
 
 export const EMAIL = 'ada@example.com';
 export const PASSWORD = 'correct-horse-battery';

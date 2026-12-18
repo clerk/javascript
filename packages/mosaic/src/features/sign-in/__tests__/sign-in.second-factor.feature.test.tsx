@@ -5,7 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { type FakeFapiSeed, holdRequests } from '../../../__tests__/feature/fake-fapi';
 import { BACKUP_CODE, type FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiEnvironment } from '../../../__tests__/feature/fapi';
-import type { SignInProps } from '../sign-in';
+import type { SignInProps } from '../sign-in.types';
 import {
   ACTIVATION,
   backupCodeHeading,

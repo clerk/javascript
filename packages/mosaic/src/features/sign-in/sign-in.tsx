@@ -3,7 +3,6 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import { MosaicRoutingScope } from '../../routing/routing-scope';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
 import { hostedTaskStatus } from '../auth-flow/auth-flow.utils';
@@ -24,6 +23,7 @@ import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRoutes } from './sign-in.routes';
 import type { SignInProviderProps } from './sign-in.scope.model';
+import type { SignInProps } from './sign-in.types';
 import { isCodeMethod } from './sign-in.utils';
 import { SignInView } from './sign-in.view';
 import { SignInFactorOneCode } from './sign-in-factor-one/sign-in-factor-one-code';
@@ -34,27 +34,41 @@ import { SignInFactorTwoTotp } from './sign-in-factor-two/sign-in-factor-two-tot
 import { SignInResetPassword } from './sign-in-reset-password/sign-in-reset-password';
 import { SignInStart } from './sign-in-start/sign-in-start';
 
-type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
-
-export interface SignInProps extends SignInRedirectProps, SignInProviderProps {
-  /**
-   * Where the sign-in keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
-   * routing aren't supported yet.
-   *
-   * @default 'virtual'
-   */
-  routing?: SignInRouting;
-  /**
-   * The base the sign-in's pages are nested under.
-   *
-   * @default '/sign-in'
-   */
-  path?: string;
-  fallback?: ReactNode;
-}
+type SignInRouting = NonNullable<SignInProps['routing']>;
 
 type SignInRouter = RouterScope<typeof signInRoutes>;
 
+/**
+ * A card that signs a user in with an email address or username and then a password, an email code or an SMS code, or
+ * with a social connection. It also resets a forgotten password, asks for a second factor or checks a new device when
+ * the sign-in needs one, then takes the user through any task their new session needs, such as choosing an
+ * Organization. It renders `fallback` until Clerk loads.
+ *
+ * `@clerk/react/preview` exports this component as it is. `<SignIn />` from `@clerk/nextjs/preview` wraps it with
+ * Next.js path routing and documents that.
+ *
+ * It doesn't support everything the existing `<SignIn />` does yet. Keep the existing one if your app uses:
+ *
+ * - A phone number as an identifier.
+ * - Passkeys or email links, as a first or second factor.
+ * - Enterprise connections or Web3 wallets.
+ * - Invitation or sign-in token links, which carry `__clerk_ticket`.
+ * - Sign-in and sign-up in one flow. The existing `<SignIn />` does this when `signInUrl` is a path in your app and
+ *   `signUpUrl` isn't set, unless sign-up is restricted.
+ *
+ * A Protect challenge during sign-in shows in the existing Clerk UI's modal, so it needs that UI loaded.
+ *
+ * When a social sign-in creates an account and your app still needs something from the new user, such as legal consent
+ * or a username, they're sent to `signUpUrl` with that screen in its hash, such as `/sign-up#/continue`.
+ *
+ * @example
+ * `routing='virtual'` keeps the open screen in memory, so the URL does not change and the page needs no
+ * catch-all route.
+ *
+ * ```tsx
+ * <SignIn routing='virtual' />
+ * ```
+ */
 export function SignIn({ routing = 'virtual', ...props }: SignInProps): ReactElement {
   return (
     <RoutedSignIn
