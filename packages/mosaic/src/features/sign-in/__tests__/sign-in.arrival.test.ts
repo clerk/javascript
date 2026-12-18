@@ -65,7 +65,29 @@ describe('signInArrival', () => {
     ],
   ])('%s', (_name, session, isSingleSession, route, status, intent) => {
     expect(
-      signInArrival({ session: { type: session } as AuthSessionPhase<never>, isSingleSession, route, status }),
+      signInArrival({
+        session: { type: session } as AuthSessionPhase<never>,
+        isSingleSession,
+        forwardsSignedInVisitor: false,
+        route,
+        status,
+      }),
+    ).toEqual({ intent, sessionOnArrival: session });
+  });
+
+  it.each<[string, Session, 'visit' | 'leave']>([
+    ['leaves when signed in, in multi-session mode', 'active', 'leave'],
+    ['visits with no session', 'none', 'visit'],
+    ['visits while a session is activating', 'activating', 'visit'],
+  ])('forwarded to the OAuth consent screen, %s', (_name, session, intent) => {
+    expect(
+      signInArrival({
+        session: { type: session } as AuthSessionPhase<never>,
+        isSingleSession: false,
+        forwardsSignedInVisitor: true,
+        route: 'start',
+        status: 'identifier',
+      }),
     ).toEqual({ intent, sessionOnArrival: session });
   });
 });

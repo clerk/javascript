@@ -1,3 +1,4 @@
+import { OAUTH_CONSENT_FORWARD_PARAM } from '@clerk/shared/internal/clerk-js/constants';
 import {
   allStrategiesButtonsComparator,
   backupCodePrefFactorComparator,
@@ -134,6 +135,7 @@ export interface SignInReadyModel {
   result: SignInResult;
   session: AuthSessionPhase<never>;
   isSingleSession: boolean;
+  forwardsSignedInVisitor: boolean;
   app: { applicationName: string; applicationLogo?: ApplicationLogoProps; renderBranding: boolean };
   start: SignInStartModel;
   factorOne: SignInFactorOneModel;
@@ -319,6 +321,7 @@ export function useSignInModel({ redirects, routing }: SignInModelOptions): Sign
     result: scope.result,
     session: toSessionPhase(session),
     isSingleSession: environment.authConfig.singleSessionMode,
+    forwardsSignedInVisitor: router.getSearchParams().get(OAUTH_CONSENT_FORWARD_PARAM) === 'true',
     app: {
       applicationName: displayConfig.applicationName,
       applicationLogo: applicationLogo(displayConfig),

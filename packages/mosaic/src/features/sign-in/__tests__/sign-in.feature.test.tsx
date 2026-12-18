@@ -519,6 +519,25 @@ describe('arriving signed in', () => {
     expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
   });
 
+  it('leaves for the OAuth consent screen without showing the form when the URL forwards a signed-in visitor', async () => {
+    visit('/sign-in?oauth_consent_forward=true&redirect_url=%2Foauth-consent%3Fclient_id%3Dclient_1');
+
+    const { navigate } = await renderSignIn({ client: fapiClient([sessionOf('sess_existing', 'grace@example.com')]) });
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/oauth-consent?client_id=client_1'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
+  });
+
+  it('shows the form to a signed-out visitor the URL would forward', async () => {
+    visit('/sign-in?oauth_consent_forward=true&redirect_url=%2Foauth-consent%3Fclient_id%3Dclient_1');
+
+    const { navigate } = await renderSignIn();
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('shows the form to add an account in multi-session mode', async () => {
     const { navigate } = await renderSignIn({ client: fapiClient([sessionOf('sess_existing', 'grace@example.com')]) });
 
