@@ -21,6 +21,7 @@ import {
   passwordField,
   passwordHeading,
   renderSignIn,
+  screenOf,
   sessionOf,
   startHeading,
   submitIdentifier,
@@ -74,6 +75,17 @@ describe('signing in with an email address and a password', () => {
     await user.click(screen.getByRole('button', { name: 'Edit identifier' }));
 
     expect(await startHeading()).toBeInTheDocument();
+  });
+
+  it('keeps Continue pending on the card that leaves while the next one enters', async () => {
+    const { user } = await renderSignIn();
+    vi.spyOn(Element.prototype, 'getAnimations').mockReturnValue([new Animation()]);
+
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    const leaving = screenOf(screen.getByRole('heading', { name: 'Sign in to Acme', hidden: true }));
+    expect(leaving.getByRole('button', { name: 'Continue', hidden: true })).toHaveAttribute('aria-busy', 'true');
   });
 });
 

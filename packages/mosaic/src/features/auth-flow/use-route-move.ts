@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import type { WriteOptions } from '../../routing/location';
 
@@ -18,7 +19,9 @@ export function useRouteMove<Route extends string>(
 
   const moveTo = (target: Route, origin: 'provider' | undefined, options?: WriteOptions) => {
     if (route !== target) {
-      setDeparture({ from: route, origin });
+      // Virtual routing changes the route in this same update, and the leaving step keeps what it last drew while open, so
+      // the move is drawn first or that step leaves with its button idle.
+      flushSync(() => setDeparture({ from: route, origin }));
       go(target, undefined, options);
     }
   };
