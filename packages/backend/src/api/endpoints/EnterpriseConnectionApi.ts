@@ -259,7 +259,7 @@ export class EnterpriseConnectionAPI extends AbstractAPI {
   }
 
   /**
-   * Starts a test run for the given enterprise connection: a test sign-in against its Identity Provider (IdP).
+   * Creates a URL that starts a test sign-in against the given enterprise connection's identity provider (IdP).
    * @param enterpriseConnectionId - The ID of the enterprise connection to test.
    * @returns An object with a `url` property: a short-lived URL that starts the test sign-in when visited.
    *
