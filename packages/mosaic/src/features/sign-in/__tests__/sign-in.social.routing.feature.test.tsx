@@ -5,7 +5,8 @@ import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
 import type { FakeSignInOAuthAccount } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { SignIn, type SignInProps } from '../sign-in';
+import { SignIn } from '../sign-in';
+import type { SignInProps } from '../sign-in.types';
 import {
   ACTIVATION,
   EMAIL,

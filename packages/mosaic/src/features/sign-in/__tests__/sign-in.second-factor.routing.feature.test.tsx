@@ -6,7 +6,8 @@ import { holdRequests } from '../../../__tests__/feature/fake-fapi';
 import type { FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiClient } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { SignIn, type SignInProps } from '../sign-in';
+import { SignIn } from '../sign-in';
+import type { SignInProps } from '../sign-in.types';
 import {
   ACTIVATION,
   codeSent,

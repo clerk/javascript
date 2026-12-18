@@ -38,12 +38,11 @@ type SignUpRouter = RouterScope<typeof signUpRoutes>;
  * `@clerk/react/preview` exports this component as it is. `<SignUp />` from `@clerk/nextjs/preview` wraps it with
  * Next.js routing defaults and documents those.
  *
- * There is no `SignIn` here yet, so an app keeps the existing `<SignIn />`. When a new user picks a social provider on
- * `<SignIn />` or Google One Tap and your app still needs something from them, such as legal consent or a
- * username, they're sent to the sign-up URL with that screen in its hash, such as `/sign-up#/continue`. With
- * `routing='path'` this component opens on that screen. With `routing='virtual'` it reads no screen from the hash
- * yet, so they arrive on the start form instead. While the existing Clerk UI is loaded, a Protect challenge during
- * sign-up shows in its modal.
+ * When a new user picks a social provider on `<SignIn />` or Google One Tap and your app still needs something from
+ * them, such as legal consent or a username, they're sent to the sign-up URL with that screen in its hash, such as
+ * `/sign-up#/continue`. With `routing='path'` this component opens on that screen. With `routing='virtual'` it reads no
+ * screen from the hash yet, so they arrive on the start form instead. While the existing Clerk UI is loaded, a Protect
+ * challenge during sign-up shows in its modal.
  *
  * @example
  * `routing='virtual'` keeps the open screen in memory, so the URL does not change and the page needs no
