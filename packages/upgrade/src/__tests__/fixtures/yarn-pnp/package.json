@@ -1,0 +1,11 @@
+{
+  "name": "root",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "dependencies": {
+    "is-number": "^6.0.0"
+  },
+  "packageManager": "yarn@4.19.0"
+}

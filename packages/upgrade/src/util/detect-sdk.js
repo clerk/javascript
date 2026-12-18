@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import matter from 'gray-matter';
 import { readPackageSync } from 'read-pkg';
 import semverRegex from 'semver-regex';
 import { globSync } from 'tinyglobby';
@@ -58,15 +59,14 @@ export function resolveCatalogVersion(packageName, dir, catalogName) {
     const wsPath = path.join(current, 'pnpm-workspace.yaml');
     if (fs.existsSync(wsPath)) {
       try {
-        const content = fs.readFileSync(wsPath, 'utf8');
-        const section = catalogName ? getNamedCatalogSection(content, catalogName) : getDefaultCatalogSection(content);
-        if (section) {
-          const escapedName = packageName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const pattern = new RegExp(`^\\s*['"]?${escapedName}['"]?\\s*:\\s*['"]?([^'"\\s#]+)['"]?`, 'm');
-          const match = section.match(pattern);
-          if (match) {
-            return match[1];
-          }
+        const workspace = matter.engines.yaml.parse(fs.readFileSync(wsPath, 'utf8')) ?? {};
+        const catalog =
+          !catalogName || catalogName === 'default'
+            ? (workspace.catalog ?? workspace.catalogs?.default)
+            : workspace.catalogs?.[catalogName];
+        const version = catalog?.[packageName];
+        if (version != null) {
+          return String(version);
         }
       } catch {
         /* continue */
@@ -76,44 +76,6 @@ export function resolveCatalogVersion(packageName, dir, catalogName) {
   }
 
   return null;
-}
-
-function getDefaultCatalogSection(content) {
-  // Match `catalog:` (singular) but not `catalogs:`
-  const match = content.match(/^catalog:\s*$/m);
-  if (!match) {
-    return null;
-  }
-  const start = match.index + match[0].length;
-  // Extract indented lines until the next top-level key
-  const rest = content.slice(start);
-  const end = rest.search(/^\S/m);
-  return end === -1 ? rest : rest.slice(0, end);
-}
-
-function getNamedCatalogSection(content, catalogName) {
-  // Find the `catalogs:` (plural) section, then the named subsection
-  const catalogsMatch = content.match(/^catalogs:\s*$/m);
-  if (!catalogsMatch) {
-    return null;
-  }
-  const catalogsStart = catalogsMatch.index + catalogsMatch[0].length;
-  const catalogsRest = content.slice(catalogsStart);
-  // End of catalogs section is the next non-indented line
-  const catalogsEnd = catalogsRest.search(/^\S/m);
-  const catalogsBody = catalogsEnd === -1 ? catalogsRest : catalogsRest.slice(0, catalogsEnd);
-
-  // Find the named catalog subsection (2-space indented key)
-  const escapedCatalogName = catalogName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const nameMatch = catalogsBody.match(new RegExp(`^  ${escapedCatalogName}:\\s*$`, 'm'));
-  if (!nameMatch) {
-    return null;
-  }
-  const nameStart = nameMatch.index + nameMatch[0].length;
-  const nameRest = catalogsBody.slice(nameStart);
-  // End of this named section is the next line at 2-space indent level (sibling catalog) or less
-  const nameEnd = nameRest.search(/^ {2}\S/m);
-  return nameEnd === -1 ? nameRest : nameRest.slice(0, nameEnd);
 }
 
 export function getSdkVersion(sdk, dir) {

@@ -1,0 +1,8 @@
+{
+  "name": "web",
+  "private": true,
+  "dependencies": {
+    "is-number": "patch:is-number@npm%3A6.0.0#~/.yarn/patches/is-number-npm-6.0.0-30881e83e6.patch",
+    "is-odd": "^2.0.0"
+  }
+}

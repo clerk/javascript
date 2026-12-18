@@ -41,6 +41,7 @@
     "marked": "^11.2.0",
     "meow": "^11.0.0",
     "read-pkg": "^9.0.1",
+    "semver": "^7.8.5",
     "semver-regex": "^4.0.5",
     "tinyglobby": "^0.2.17"
   },

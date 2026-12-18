@@ -231,6 +231,17 @@ export function renderScanResults(results, docsUrl) {
   }
 }
 
+export function renderUpgradeBlockers(blockers, docsUrl) {
+  for (const { change, packageName, range, found } of blockers) {
+    console.log(chalk.bold(change.title));
+    console.log(chalk.gray(`Found ${packageName} ${found}. Supported: ${range}`));
+    if (docsUrl && change.docsAnchor) {
+      console.log(chalk.blue(`→ View in migration guide: ${docsUrl}#${change.docsAnchor}`));
+    }
+    console.log('');
+  }
+}
+
 export function renderComplete(sdk, docsUrl) {
   console.log(chalk.green.bold(`✅ Upgrade complete for @clerk/${sdk}`));
   console.log('');

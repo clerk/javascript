@@ -1,0 +1,14 @@
+{
+  "name": "root",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "resolutions": {
+    "is-number@npm:^4.0.0": "patch:is-number@npm%3A6.0.0#~/.yarn/patches/is-number-npm-6.0.0-30881e83e6.patch"
+  },
+  "dependencies": {
+    "is-number": "patch:is-number@npm%3A6.0.0#~/.yarn/patches/is-number-npm-6.0.0-30881e83e6.patch"
+  },
+  "packageManager": "yarn@4.19.0"
+}

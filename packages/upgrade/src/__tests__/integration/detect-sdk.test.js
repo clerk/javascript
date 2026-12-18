@@ -242,7 +242,7 @@ describe('resolveCatalogVersion', () => {
 
   it('resolves correct version when package exists in multiple named catalogs', () => {
     const peerVersion = resolveCatalogVersion('react', getFixturePath('nextjs-named-catalog'), 'peer-react');
-    expect(peerVersion).toBe('^18.0.0');
+    expect(peerVersion).toBe('^18.0.0 || ~19.0.3');
 
     const pinnedVersion = resolveCatalogVersion('react', getFixturePath('nextjs-named-catalog'), 'react');
     expect(pinnedVersion).toBe('18.3.1');
