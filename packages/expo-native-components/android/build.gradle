@@ -3,12 +3,9 @@ import groovy.json.JsonSlurper
 plugins {
   id 'com.android.library'
   id 'org.jetbrains.kotlin.android'
+  id 'expo-module-gradle-plugin'
   id 'org.jetbrains.kotlin.plugin.compose' version '2.1.20'
 }
-
-def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
-apply from: expoModulesCorePlugin
-applyKotlinExpoModulesCorePlugin()
 
 group = 'com.clerk.expo'
 version = '1.0.0'
