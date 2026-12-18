@@ -1,3 +1,4 @@
+import { DEBOUNCE_MS } from '@clerk/shared/internal/clerk-js/constants';
 import type { SessionJSON, UserJSON } from '@clerk/shared/types';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -538,6 +539,20 @@ describe('TaskResetPassword', () => {
       signOut.release();
     });
 
+    it('asks for no password while signing out with the form empty', async () => {
+      await renderTask();
+      const signOut = holdRequests('post', '/v1/client/sessions');
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByLabelText('New password'));
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(signOut.requests).toHaveLength(1));
+      await act(() => new Promise(resolve => setTimeout(resolve, DEBOUNCE_MS + 100)));
+
+      expect(screen.queryByText(/must contain/)).toBeNull();
+      signOut.release();
+    });
+
     it('signs out from the verification prompt, keeping the card up until the page changes', async () => {
       const { fapi, navigate } = await renderTask({
         environment: fapiEnvironment({ auth_config: { reverification: true } }),
@@ -548,6 +563,7 @@ describe('TaskResetPassword', () => {
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
       await screen.findByPlaceholderText('Enter your password');
 
+      navigate.mockImplementation(() => new Promise(() => {}));
       await user.click(screen.getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await act(() => Promise.resolve());
@@ -556,6 +572,7 @@ describe('TaskResetPassword', () => {
       expect(fapi.passwordUpdates).toHaveLength(0);
       expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
       expect(screen.getByText('Signed in as alice@example.com')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reset password' })).not.toHaveAttribute('aria-busy', 'true');
     });
 
     it('names a user without an email address by their username', async () => {

@@ -23,8 +23,13 @@ interface TaskResetPasswordHoldContext {
   frozenModel: TaskResetPasswordReadyModel | null;
   /** Resolves to the action the card already started, so the card stays the owner of its pending state and errors. */
   action: () => Promise<unknown>;
-  /** The page the action started on. A sign-out holds the card until the page is another. */
+  /**
+   * The page the action started on. A sign-out holds the card until the page is another, unless it resolves to `stay`,
+   * having landed on the page it started on.
+   */
   startedOn: HostUrl | undefined;
+  /** The session the action runs on. */
+  sessionId: string | undefined;
 }
 
 type TaskResetPasswordHoldEvent =
@@ -44,12 +49,14 @@ const startAction = assign<TaskResetPasswordStartEvent>((_, event) => ({
   frozenModel: event.frozenModel,
   action: event.action,
   startedOn: event.startedOn,
+  sessionId: event.frozenModel.sessionId,
 }));
 const startActions = {
   RESET: { target: 'resetting' as const, actions: startAction },
   SIGN_OUT: { target: 'signingOut' as const, actions: startAction },
 };
-const release = { target: 'idle' as const, actions: assign(() => ({ frozenModel: null })) };
+const thaw = assign(() => ({ frozenModel: null }));
+const release = { target: 'idle' as const, actions: thaw };
 
 const taskResetPasswordHoldMachine = createMachine({
   id: 'taskResetPasswordHold',
@@ -58,17 +65,27 @@ const taskResetPasswordHoldMachine = createMachine({
     frozenModel: null,
     action: () => Promise.resolve(),
     startedOn: undefined,
+    sessionId: undefined,
   },
   states: {
     idle: { on: startActions },
     // A sign-out from a reverification prompt takes the card over from the reset waiting on it.
     resetting: {
       on: { SIGN_OUT: startActions.SIGN_OUT },
-      invoke: fromPromise(context => context.action(), { onDone: { target: 'succeeded' }, onError: release }),
+      invoke: fromPromise(context => context.action(), {
+        onDone: { target: 'succeeded' },
+        onError: { target: 'failed', actions: thaw },
+      }),
     },
     succeeded: { on: startActions },
+    // The password can change and the session then fail to continue, which leaves the session without its task. A flow
+    // that hosts the task has no other card to show, so this one stays, usable, for a retry that only activates.
+    failed: { on: startActions },
     signingOut: {
-      invoke: fromPromise(context => context.action(), { onDone: { target: 'signedOut' }, onError: release }),
+      invoke: fromPromise(context => context.action(), {
+        onDone: [{ target: 'signedOut', guard: (_, event) => event.output !== 'stay' }, release],
+        onError: release,
+      }),
     },
     // A host router can settle the sign-out's navigation before the next page renders, so the card stays as the
     // click left it until the page is another. A host that keeps the card mounted gets it back, usable.
@@ -76,9 +93,13 @@ const taskResetPasswordHoldMachine = createMachine({
   },
 });
 
+function isTaskGone(model: TaskResetPasswordModel, sessionId: string | undefined): boolean {
+  return model.status === 'ready' && model.sessionId === sessionId && !model.isOnTask;
+}
+
 export interface TaskResetPasswordHold {
   model: TaskResetPasswordModel;
-  /** A reset or sign-out runs, or has dropped the session the card was drawn from, so the card shows that model. */
+  /** A reset or sign-out runs, or has dropped the session or the task the card was drawn from, so the card stays. */
   isHolding: boolean;
   /** A sign-out runs, or has run and the page has not changed yet. */
   isSigningOut: boolean;
@@ -88,7 +109,8 @@ export interface TaskResetPasswordHold {
  * Holds the card still across a reset or a sign-out. It answers with the model the action started from while the
  * action runs. After a reset succeeds it holds for as long as the live model is still `loading`, which is until the
  * page unloads when the reset ends in a full-page navigation, and after a sign-out succeeds it holds until the page
- * changes. A failed action drops that model, so a later wait shows the caller's `fallback` again.
+ * changes, or settles on the page it started on. A failed action drops that model, so a later wait shows the caller's
+ * `fallback` again. A reset that changed the password and then failed to activate still holds, on the live model.
  *
  * `reverification` stays live, because the reset is what opens and closes it.
  */
@@ -106,7 +128,8 @@ export function useTaskResetPasswordHold(liveModel: TaskResetPasswordModel): Tas
   const isHolding =
     snapshot.value === 'resetting' ||
     isSigningOut ||
-    (snapshot.value === 'succeeded' && liveModel.status === 'loading');
+    (snapshot.value === 'succeeded' && liveModel.status === 'loading') ||
+    (snapshot.value === 'failed' && isTaskGone(liveModel, snapshot.context.sessionId));
   const model = (isHolding ? snapshot.context.frozenModel : null) ?? liveModel;
 
   if (model.status !== 'ready') {
@@ -234,7 +257,8 @@ export function useTaskResetPasswordController(
   const password = form.values.newPassword;
   const strength = useDebouncedAsync(password, value => model.validatePassword(value), {
     delayMs: DEBOUNCE_MS,
-    enabled: password !== '' || form.fields.newPassword.touched,
+    // Clicking Sign out blurs an empty field, which is no reason to ask for a password.
+    enabled: password !== '' || (form.fields.newPassword.touched && !isSignOutPending),
   });
   const passwordFeedback: FieldFeedback | undefined = strength.isError
     ? { type: 'error', message: genericError }
@@ -246,7 +270,8 @@ export function useTaskResetPasswordController(
     applicationLogo: model.applicationLogo,
     identifier: model.identifier,
     form,
-    isPending,
+    // Signing out from the reverification prompt abandons the reset that waits on it.
+    isPending: isPending && !isSignOutPending,
     isDisabled: isSignOutPending,
     onSubmit: succeeded || isSignOutPending ? event => event.preventDefault() : form.handleSubmit,
     passwordFeedback,

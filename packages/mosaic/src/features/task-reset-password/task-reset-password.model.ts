@@ -16,6 +16,7 @@ import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save } from '../../utils/errors';
+import { signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import { passwordFormError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
@@ -143,11 +144,6 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
       );
     },
     reverification,
-    onSignOut: () => {
-      const otherSessions = (clerk.client?.signedInSessions ?? []).filter(item => item.id !== sessionId);
-      return otherSessions.length > 0
-        ? clerk.signOut({ sessionId, redirectUrl: clerk.buildAfterMultiSessionSingleSignOutUrl() })
-        : clerk.signOut({ redirectUrl: clerk.buildAfterSignOutUrl() });
-    },
+    onSignOut: () => signOutOfTask(clerk, sessionId),
   };
 }

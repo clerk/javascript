@@ -32,7 +32,7 @@ export type TaskResetPasswordModel =
       validatePassword: (password: string) => Promise<FieldFeedback | undefined>;
       resetPassword: (value: TaskResetPasswordValue) => Promise<void>;
       reverification: ReverificationController;
-      onSignOut: () => Promise<void>;
+      onSignOut: () => Promise<unknown>;
     };
 
 export interface TaskResetPasswordProps extends CardElevationProps {

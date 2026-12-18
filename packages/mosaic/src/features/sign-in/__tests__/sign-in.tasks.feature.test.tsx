@@ -127,12 +127,12 @@ describe('finishing a sign-in whose session has the organization task', () => {
   });
 
   it('keeps the task up, pending, after the sign-out navigation settles on the same page', async () => {
-    const { user, clerk } = await signInToTask('/sign-in');
+    const { user, navigate, clerk } = await signInToTask('/sign-in');
     await taskHeading();
-    const signOut = vi.spyOn(clerk, 'signOut');
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    await act(() => signOut.mock.results[0]?.value);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await waitFor(() => expect(clerk.session).toBeNull());
 
     expectHeldTask();
   });
@@ -434,12 +434,12 @@ describe('finishing a sign-in whose session has the password task', () => {
   });
 
   it('keeps the task up, pending, after the sign-out navigation settles on the same page', async () => {
-    const { user, clerk } = await signInToTask('/sign-in', {}, undefined, RESET_PASSWORD_TASK);
+    const { user, navigate, clerk } = await signInToTask('/sign-in', {}, undefined, RESET_PASSWORD_TASK);
     await resetTaskHeading();
-    const signOut = vi.spyOn(clerk, 'signOut');
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    await act(() => signOut.mock.results[0]?.value);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    await waitFor(() => expect(clerk.session).toBeNull());
 
     expectHeldTask('Reset your password');
   });
@@ -456,6 +456,71 @@ describe('finishing a sign-in whose session has the password task', () => {
 
     expect(await startHeading()).toBeInTheDocument();
     expect(continueButton()).not.toBeDisabled();
+  });
+
+  it('shows start, usable, once signed out when the sign-out lands on this page', async () => {
+    const { user } = await signInToTask('/sign-in', {}, { afterSignOutUrl: '/sign-in' }, RESET_PASSWORD_TASK);
+    await resetTaskHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(continueButton()).not.toBeDisabled();
+  });
+
+  it('finishes the password task after the organization task, and leaves', async () => {
+    const { user, navigate, container } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      [...CHOOSE_ORGANIZATION_TASK, ...RESET_PASSWORD_TASK],
+    );
+    await taskHeading();
+    await createOrganization(user);
+    await resetTaskHeading();
+
+    await setNewPassword(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it('keeps the task and its error when the session cannot continue, and a retry only activates', async () => {
+    const { user, navigate, fapi } = await signInToTask(
+      '/sign-in',
+      { fallbackRedirectUrl: '/welcome' },
+      undefined,
+      RESET_PASSWORD_TASK,
+    );
+    await resetTaskHeading();
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch', {}, { once: true });
+
+    await setNewPassword(user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    activation.fail('unexpected_failure', 'Session could not be activated.');
+
+    expect(await screen.findByText('Session could not be activated.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(navigate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Reset password' }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+    expect(fapi.passwordUpdates).toHaveLength(1);
+  });
+
+  it('starts over with empty passwords when another session with the task becomes active', async () => {
+    visit('/sign-in');
+    const session = (id: string) =>
+      fapiSession({ id, user: fapiUser({ id: `user_${id}` }), status: 'pending', tasks: RESET_PASSWORD_TASK });
+    const { user, clerk } = await renderSignIn({ client: fapiClient([session('sess_a'), session('sess_b')]) });
+    await resetTaskHeading();
+    const active = clerk.session?.id;
+    await user.type(await screen.findByLabelText('New password'), 'typed-for-the-first');
+
+    await act(() => clerk.setActive({ session: active === 'sess_a' ? 'sess_b' : 'sess_a' }));
+
+    await waitFor(() => expect(clerk.session?.id).not.toBe(active));
+    expect(await screen.findByLabelText('New password')).toHaveValue('');
   });
 
   // Sign-up's hand-off link, `#/tasks/reset-password?sign_in_force_redirect_url=…`, opens the task, but only path
