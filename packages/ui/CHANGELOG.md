@@ -1,5 +1,15 @@
 # @clerk/ui
 
+## 1.48.1
+
+### Patch Changes
+
+- Fix `<SignIn />` switching back to the phone number field on the first "Use email" click when `initialValues.phoneNumber` is set. The prefilled phone number no longer ends up in the email field. ([#11411](https://github.com/clerk/javascript/pull/11411)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`4114322`](https://github.com/clerk/javascript/commit/4114322767bf8e54c46ee2dc8bd9c3b4c1069c21)]:
+  - @clerk/shared@4.55.1
+  - @clerk/localizations@4.30.1
+
 ## 1.48.0
 
 ### Minor Changes

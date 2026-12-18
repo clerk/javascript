@@ -1,5 +1,73 @@
 # @clerk/mosaic
 
+## 0.25.0
+
+### Minor Changes
+
+- Export `SignIn` and its `SignInProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. ([#11416](https://github.com/clerk/javascript/pull/11416)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  It works with these settings:
+  - Identifiers: email address and username
+  - First factors: password, email code and SMS code
+  - Social connections, including custom ones
+  - Second factors: authenticator app, SMS code, email code and backup code
+  - Password reset by email code or SMS code, and the check for a new device
+  - Session tasks: choose an organization, reset password and set up two-step verification
+  - Sign-up modes: public, restricted and waitlist
+
+  Keep the existing `<SignIn />` if your app uses any of these, which the preview doesn't support yet:
+  - A phone number as an identifier
+  - Passkeys or email links, as a first or second factor
+  - Enterprise connections or Web3 wallets
+  - Invitation or sign-in token links, which carry `__clerk_ticket`
+  - Sign-in and sign-up in one flow. The existing `<SignIn />` does this when `signInUrl` is a path in your app and `signUpUrl` isn't set, unless sign-up is restricted.
+  - The Pages Router or a `basePath`, with Next.js
+
+  A Protect challenge during sign-in shows in the existing Clerk UI, so keep that UI loaded if you use Protect.
+
+  From `@clerk/nextjs/preview`, it uses path routing under the `path` you pass, so it needs a catch-all route there. Render it from that route's `layout.tsx`, with a `page.tsx` that renders nothing.
+
+  ```tsx
+  // app/sign-in/layout.tsx
+  'use client';
+
+  import { SignIn, UIProvider } from '@clerk/nextjs/preview';
+
+  export default function Layout() {
+    return (
+      <UIProvider>
+        <SignIn path='/sign-in' />
+      </UIProvider>
+    );
+  }
+
+  // app/sign-in/[[...sign-in]]/page.tsx
+  export default function Page() {
+    return null;
+  }
+  ```
+
+  From `@clerk/react/preview`, it keeps the open screen in memory by default, so the URL does not change. Pass `routing='path'` and `path` to keep the open screen in the URL's pathname.
+
+### Patch Changes
+
+- The code cards in `<SignUp />` and the sign-in flow wait for the code to be sent before checking a code typed while it sends, with Continue pending. Before, Clerk refused that code with "You need to send a verification code before attempting to verify." If the send fails, its error shows and the code isn't checked. ([#11409](https://github.com/clerk/javascript/pull/11409)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `<TaskResetPassword />` keeps its card on screen, with Sign out pending, until signing out takes the user to the next page. Before, the card emptied before the page changed. The form is disabled while signing out, and Sign out stays available while the card asks the user to verify their identity. ([#11400](https://github.com/clerk/javascript/pull/11400)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `<TaskChooseOrganization />` keeps its card on screen, with the clicked control pending, until choosing or creating an organization, or signing out, takes the user to the next page. Before, the card emptied before the page changed, and submitting the create form again while the page was leaving could create a second organization. ([#11393](https://github.com/clerk/javascript/pull/11393)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `<TaskSetupMFA />` keeps its card on screen, with the button pending, while Continue or Sign out takes the user to the next page. Before, Sign out emptied the card before the page changed. The card's other buttons are disabled while signing out. ([#11405](https://github.com/clerk/javascript/pull/11405)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `<SignUp />` shows the two-step verification task in its card when the new session needs it, as the existing `<SignUp />` does. Before, it sent the user to the sign-in page's task route. ([#11408](https://github.com/clerk/javascript/pull/11408)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Keep the last screen of Clerk's new UI components up, with its button pending, until the next page opens. Before, the card went blank while a slow page loaded. ([#11419](https://github.com/clerk/javascript/pull/11419)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Escape now returns focus to the submenu trigger. Combobox and Autocomplete now update or clear `aria-activedescendant` as results change. ([#11415](https://github.com/clerk/javascript/pull/11415)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`4114322`](https://github.com/clerk/javascript/commit/4114322767bf8e54c46ee2dc8bd9c3b4c1069c21)]:
+  - @clerk/shared@4.55.1
+
 ## 0.24.0
 
 ### Minor Changes
