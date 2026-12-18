@@ -1,5 +1,35 @@
 # @clerk/mosaic
 
+## 0.24.0
+
+### Minor Changes
+
+- **Breaking:** Avatars now fill `Combobox.Media`, `Entity.Media`, `Item.Media`, `Menu.Media`, `Radio.Media`, `Section.Media` and `Select.Media` by default. Explicit avatar props still win. ([#11373](https://github.com/clerk/javascript/pull/11373)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                                    | After                                                                     |
+  | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+  | `<Avatar.Root size="fit" />`                              | `<Avatar.Root />`                                                         |
+  | `<Avatar.Root />` using the default medium size           | `<Avatar.Root size="md" />`                                               |
+  | Defaults inherited from an outer `AvatarContext.Provider` | Set those props on the avatar or move the provider inside the media slot. |
+
+  Find affected slots with `git grep -nE '<(Combobox|Entity|Item|Menu|Radio|Section|Select)\.Media'`.
+
+- **Breaking:** `Card.Actions` now shows a divider by default on the outer card in a fixed-height dialog. To keep the previous appearance, set `showDivider={false}`. ([#11403](https://github.com/clerk/javascript/pull/11403)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before           | After                                |
+  | ---------------- | ------------------------------------ |
+  | `<Card.Actions>` | `<Card.Actions showDivider={false}>` |
+
+  Find affected cards with `git grep -n '<Card.Actions'` and check for a surrounding `Dialog.Popup` with a `height` prop.
+
+- Use `Chart.useZoom` to zoom line and bar charts horizontally, share a range across charts and control it from your own buttons or range picker. Add `Chart.Overview` to pan through the full series. ([#11390](https://github.com/clerk/javascript/pull/11390)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Use `<Card.Actions showDivider>` to draw a subtle, full-width line above the actions. The divider is hidden by default. ([#11396](https://github.com/clerk/javascript/pull/11396)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Select menus that open over the trigger now fade in and out without scaling, keeping the selected value in place. ([#11394](https://github.com/clerk/javascript/pull/11394)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
 ## 0.23.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # Change Log
 
+## 3.7.24
+
+### Patch Changes
+
+- Updated dependencies [[`f15c01e`](https://github.com/clerk/javascript/commit/f15c01e60dbdb91b6a26a8deb5c605ad9bf9758a), [`8522a9f`](https://github.com/clerk/javascript/commit/8522a9ff84f1180404a5e6b5b4df7edb6cb3d093), [`bab11cb`](https://github.com/clerk/javascript/commit/bab11cb21e41f10a40a6d5d3daf561e7c8f1be2a)]:
+  - @clerk/backend@3.41.0
+  - @clerk/react@6.22.4
+
 ## 3.7.23
 
 ### Patch Changes

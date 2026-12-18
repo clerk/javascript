@@ -1,5 +1,11 @@
 # @clerk/expo-passkeys
 
+## 2.2.18
+
+### Patch Changes
+
+- Fix an Android `NoSuchMethodError` crash in `createPasskey()` when using `@clerk/expo-passkeys` alongside `@clerk/expo-native-components`. Update the Android `androidx.credentials` dependency to `1.6.0`. ([#11359](https://github.com/clerk/javascript/pull/11359)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 2.2.17
 
 ### Patch Changes
