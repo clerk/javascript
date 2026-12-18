@@ -3,12 +3,22 @@ import { Flow } from '@clerk/mosaic/components/flow';
 import { SegmentedControl } from '@clerk/mosaic/components/segmented-control';
 import { OAuthConsentSkeleton } from '@clerk/mosaic/features/oauth-consent/oauth-consent.skeleton';
 import type { OAuthConsentOrganizationAccess } from '@clerk/mosaic/features/oauth-consent/oauth-consent.types';
-import { OAuthConsentError, OAuthConsentView } from '@clerk/mosaic/features/oauth-consent/oauth-consent.view';
+import {
+  OAuthConsentError,
+  OAuthConsentUnverifiedClientView,
+  OAuthConsentView,
+} from '@clerk/mosaic/features/oauth-consent/oauth-consent.view';
 import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
-import { dashboardLogomark, manyScopes, organizationScopes, useOAuthConsentFixture } from './fixtures/oauth-consent';
+import {
+  clerkLogomarkOnWhite,
+  dashboardLogomark,
+  manyScopes,
+  organizationScopes,
+  useOAuthConsentFixture,
+} from './fixtures/oauth-consent';
 
 export { default as __source } from './oauth-consent.stories?raw';
 
@@ -173,6 +183,64 @@ export function UnverifiedApp() {
     <Card.Root align='center'>
       <OAuthConsentView {...props} />
     </Card.Root>
+  );
+}
+
+const unverifiedSteps = ['check', 'consent'] as const;
+type UnverifiedStep = (typeof unverifiedSteps)[number];
+
+function isUnverifiedStep(value: unknown): value is UnverifiedStep {
+  return unverifiedSteps.some(step => step === value);
+}
+
+export function UnverifiedClientCheck() {
+  const props = useOAuthConsentFixture({
+    oauthApplicationName: 'Claude Code',
+    knownClient: 'claude',
+    clientIdentity: { registration: 'dynamic' },
+    applicationName: 'Clerk',
+    applicationLogomarkUrl: clerkLogomarkOnWhite,
+  });
+  const [step, setStep] = useState<UnverifiedStep>('check');
+  return (
+    <div style={{ display: 'grid', gap: 16, justifyItems: 'center' }}>
+      <SegmentedControl.Root
+        aria-label='Step'
+        value={step}
+        onValueChange={value => {
+          if (isUnverifiedStep(value)) {
+            setStep(value);
+          }
+        }}
+      >
+        <SegmentedControl.Item value='check'>Check</SegmentedControl.Item>
+        <SegmentedControl.Item value='consent'>Consent</SegmentedControl.Item>
+      </SegmentedControl.Root>
+      <Card.Root
+        align='center'
+        renderBranding
+      >
+        <Flow.Root
+          value={step}
+          direction={step === 'check' ? -1 : 1}
+          state={props}
+        >
+          {state => (
+            <>
+              <Flow.Step ids={['check']}>
+                <OAuthConsentUnverifiedClientView
+                  {...state}
+                  onConfirm={() => setStep('consent')}
+                />
+              </Flow.Step>
+              <Flow.Step ids={['consent']}>
+                <OAuthConsentView {...state} />
+              </Flow.Step>
+            </>
+          )}
+        </Flow.Root>
+      </Card.Root>
+    </div>
   );
 }
 

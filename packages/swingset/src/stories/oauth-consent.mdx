@@ -90,6 +90,12 @@ An application that registered itself through dynamic client registration chose 
 
 <Story name='UnverifiedApp' storyModule={Stories} />
 
+### Unverified client check
+
+Before consent, an application that registered itself asks the user to confirm they started the connection. Yes, continue moves on to the consent screen; No, cancel denies it.
+
+<Story name='UnverifiedClientCheck' storyModule={Stories} />
+
 ### Metadata document
 
 An application whose details come from a client metadata document names the host that published them.
