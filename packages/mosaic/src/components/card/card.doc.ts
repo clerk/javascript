@@ -89,7 +89,7 @@ export default {
         showDivider: {
           type: 'boolean',
           doc: 'Draws a full-width line above the actions and sets `data-divider`.',
-          default: 'false',
+          default: 'true on the outer card in a fixed-height dialog, false otherwise',
         },
         layout: {
           type: "'column' | 'row' | 'row-end'",
