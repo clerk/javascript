@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { tick } from '../../../__tests__/async';
 import {
   demandReverificationOnce,
   holdRequests,
@@ -704,10 +705,13 @@ describe('finishing a sign-in whose session has the two-step verification task',
     const memberships = holdRequests('get', '/v1/me/organization_memberships');
     await setUpAuthenticator(user);
     await waitFor(() => expect(memberships.requests.length).toBeGreaterThan(0));
-    const setActive = vi.spyOn(clerk, 'setActive');
+    const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
     await user.click(continueToApp());
-    await act(() => setActive.mock.results[0]?.value);
+    await waitFor(() => expect(touch.requests).toHaveLength(1));
+    touch.release();
+    await waitFor(() => expect(clerk.__internal_setActiveInProgress).toBeFalsy());
+    await act(tick);
 
     expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
     expect(continueToApp()).toHaveAttribute('aria-busy', 'true');
