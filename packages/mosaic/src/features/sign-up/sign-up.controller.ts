@@ -413,6 +413,11 @@ function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): 
   }
 }
 
+// An activation's screen is for its own hold. The task's action holds the task.
+function heldScreenFor({ activation }: ActivityContext, task: AuthTaskStatus): 'loading' | undefined {
+  return task === 'busy' ? undefined : activation?.frozenScreen;
+}
+
 function useUntilRouteChanges<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
   const [held, setHeld] = useState({ route, source: value, value });
   const isNewValue = held.source !== value;
@@ -684,7 +689,7 @@ export function useSignUpController(
     status: 'ready',
     screen: screenFor(correctedRoute, model, {
       isLoading: isLoading || entersEnterpriseSso,
-      heldScreen: isHolding ? activitySnapshot.context.activation?.frozenScreen : undefined,
+      heldScreen: isHolding ? heldScreenFor(activitySnapshot.context, task) : undefined,
       isBlocked: blockedDetails !== undefined,
       hasConnections: connections !== undefined,
       hasEmailLinkStatus: shownEmailLinkStatus !== undefined,
