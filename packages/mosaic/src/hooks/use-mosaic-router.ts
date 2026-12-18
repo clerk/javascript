@@ -19,7 +19,7 @@ export function useMosaicRouter(): MosaicRouter {
   const clerk = useClerk();
   return {
     // Older `@clerk/react` versions don't have the awaitable one, and their `navigate` returns nothing to wait for.
-    navigate: to => (clerk.__internal_awaitableNavigate ?? clerk.navigate)(to),
+    navigate: to => (clerk.__internal_awaitableNavigate ? clerk.__internal_awaitableNavigate(to) : clerk.navigate(to)),
     windowNavigate: to => {
       if (typeof clerk.__internal_windowNavigate === 'function') {
         clerk.__internal_windowNavigate(to);
