@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
 import { holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
@@ -378,13 +378,35 @@ describe('SignUp', () => {
       const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
       await submitStart(user);
       await waitFor(() => expect(hold.requests).toHaveLength(1));
+      const attempt = holdRequests('post', '/v1/client/sign_ups/:id/attempt_verification');
       await user.click(await screen.findByRole('textbox', { name: 'Verification code' }));
       await user.keyboard(VERIFICATION_CODE);
 
       hold.fail('form_param_invalid', 'The email code could not be sent.');
 
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The email code could not be sent.'));
-      expect(screen.queryByText(/send a verification code before/)).toBeNull();
+      await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy'));
+      expect(screen.getByRole('alert')).toHaveTextContent('The email code could not be sent.');
+      expect(attempt.requests).toHaveLength(0);
+      attempt.release();
+    });
+
+    it('checks the code already sent after a Resend fails', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => void vi.useRealTimers());
+      const { user, navigate } = await renderSignUp();
+      await submitStart(user);
+      await screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      const resend = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification', {}, { once: true });
+      await user.click(await screen.findByRole('button', { name: 'Resend' }));
+      await waitFor(() => expect(resend.requests).toHaveLength(1));
+      resend.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.'));
+
+      await user.click(screen.getByRole('textbox', { name: 'Verification code' }));
+      await user.keyboard(VERIFICATION_CODE);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
     });
 
     it('shows why the code could not be sent and keeps the code screen', async () => {

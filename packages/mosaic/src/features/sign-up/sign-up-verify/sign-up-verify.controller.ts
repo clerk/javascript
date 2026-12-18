@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { useResendSeconds } from '../../../hooks/use-resend-seconds';
@@ -9,6 +9,7 @@ import type { ErrorInvokeEvent } from '../../../machine/types';
 import { useMachine } from '../../../machine/use-machine';
 import { toLocalizableError } from '../../../utils/errors';
 import { CODE_RESEND_SECONDS, isResendUnlocked, resendUnlockTime } from '../../../utils/verification';
+import { usePendingSend } from '../../auth-flow/use-pending-send';
 import type { SignUpVerificationModel } from '../sign-up.model';
 import type { SignUpVerifyScreen } from '../sign-up.types';
 
@@ -79,14 +80,13 @@ export function useSignUpVerifyController({
   isPending: isFlowPending,
   globalErrorMessage,
 }: SignUpVerifyOptions) {
-  const { send: sendCode } = verification;
+  const { sendCode, waitForSend } = usePendingSend(verification.send);
   const [neededCodeOnArrival] = useState(verification.needsCode);
   const [value, setValue] = useState('');
   const actions = usePendingAction<'code'>();
   const errorText = useErrorText();
-  const lastSend = useRef<Promise<void>>(undefined);
   const [snapshot, send] = useMachine(codeMachine, {
-    context: { sendCode: options => (lastSend.current = sendCode(options)) },
+    context: { sendCode },
   });
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
 
@@ -96,15 +96,10 @@ export function useSignUpVerifyController({
 
   const isSwitchingToSms = snapshot.value === 'sendingSms';
   const isPending = actions.isPending || isFlowPending || isSwitchingToSms;
-  // Clerk refuses a code before its send returns, so a code typed while it runs waits, Continue pending. A send that
-  // failed sent no code to check, and its error already shows above the form.
+  // A code typed while the send runs waits for it, Continue pending. If the send fails, its error shows instead.
   const submit = (submitted: string) =>
     void actions.run('code', async () => {
-      const sendFailed = await lastSend.current?.then(
-        () => false,
-        () => true,
-      );
-      if (!sendFailed) {
+      if (await waitForSend()) {
         onNext(await verification.verify(submitted));
       }
     });
