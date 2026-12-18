@@ -573,6 +573,36 @@ describe('browserDeviceBinding', () => {
       expect((await signer.ensureKey(false)).status).toBe('ready');
     });
 
+    it('applies exponential storage backoff after key_storage_failed so persistent write errors are not retried on every request', async () => {
+      const failingIdb = installFakeIdb({ failWrite: new DOMException('Quota exceeded', 'QuotaExceededError') });
+      let nowMs = 30_000;
+      const openSpy = vi.spyOn(failingIdb.factory, 'open');
+      const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => nowMs });
+
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      const opensAfterFirst = openSpy.mock.calls.length;
+
+      // Within 5s cooldown: returns cached key_storage_failed without touching IndexedDB again
+      nowMs += 4_999;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterFirst);
+
+      // After 5s cooldown: retries once, fails again, and backs off to 10s
+      nowMs += 1;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      const opensAfterSecond = openSpy.mock.calls.length;
+      expect(opensAfterSecond).toBeGreaterThan(opensAfterFirst);
+
+      nowMs += 9_999;
+      expect(await signer.ensureKey()).toEqual({ status: 'cannot_prove', reason: 'key_storage_failed' });
+      expect(openSpy.mock.calls.length).toBe(opensAfterSecond);
+
+      // After 10s cooldown with storage healthy: recovers and resets backoff
+      nowMs += 1;
+      installFakeIdb();
+      expect((await signer.ensureKey()).status).toBe('ready');
+    });
+
     it('generates a non-extractable P-384 key and stores it under the shared R15 names and lock', async () => {
       const fixedNow = 1_797_292_800_123;
       const signer = new BrowserDeviceBindingSigner(FRONTEND_API, { now: () => fixedNow });

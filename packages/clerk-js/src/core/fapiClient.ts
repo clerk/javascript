@@ -8,7 +8,13 @@ import { camelToSnake } from '@clerk/shared/underscore';
 import { debugLogger } from '@/utils/debug';
 
 import { buildURL as buildUrlUtil, filterUndefinedValues } from '../utils';
-import { type InternalFetchHooks, internalFetchHooks, redactDeviceBindingSecrets } from './browserDeviceCallback';
+import {
+  type InternalFetchHooks,
+  internalFetchHooks,
+  isNonCookieDeviceRequest,
+  nonBrowserDevice401s,
+  redactDeviceBindingSecrets,
+} from './browserDeviceCallback';
 import { SUPPORTED_FAPI_VERSION } from './constants';
 import { clerkNetworkError } from './errors';
 
@@ -197,9 +203,14 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
     if (proof) {
       attemptProofs.add(proof);
     }
-    return sendGuard?.() === false
-      ? null
-      : { fetchAttempt, response: refusal ?? (await fetch(fetchAttempt.url, { ...fetchOpts, headers })) };
+    if (sendGuard?.() === false) {
+      return null;
+    }
+    const response = refusal ?? (await fetch(fetchAttempt.url, { ...fetchOpts, headers }));
+    if (response.status === 401 && isNonCookieDeviceRequest(fetchAttempt.url, headers)) {
+      nonBrowserDevice401s.add(response);
+    }
+    return { fetchAttempt, response };
   }
 
   function createAttemptFetcher(
@@ -510,6 +521,9 @@ export function createFapiClient(options: FapiClientOptions): FapiClient {
             throw e;
           });
     const fapiResponse: FapiResponse<T> = Object.assign(response, { payload: json ?? null });
+    if (response.status === 401 && isNonCookieDeviceRequest(url, requestInit.headers)) {
+      nonBrowserDevice401s.add(fapiResponse);
+    }
     if (!response.ok) {
       debugLogger.error('request failed', { method, path: requestInit.path, status: response.status }, 'fapiClient');
     }

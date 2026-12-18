@@ -21,7 +21,7 @@ import {
   TICKET_PARAM,
   tryCall,
 } from './browserDeviceCallback';
-import type { BrowserDeviceKeyRecord } from './browserDeviceKey';
+import { type BrowserDeviceKeyRecord, KEY_LIMIT_MS } from './browserDeviceKey';
 import type { FapiClient, FapiFetchAttempt, FapiRequestInit, FapiSendGuard } from './fapiClient';
 
 const DEVICE_BINDING_PATH_BASE = '/client/device_binding/';
@@ -41,6 +41,8 @@ const APPROVE_URL_RE = /^https:\/\/([^\s/?#@%\\]+)(\/[^\s?#\\]+)$/i;
 const INVALID_APPROVE_PATH_RE = /\/\/|%(?:2f|5c)|%(?![\da-f]{2})/i;
 const PHASES = /^(?:awaiting_(?:sponsor|approval)|redeeming|completed|failed)$/;
 const FAILED_STATE_TTL_MS = 120_000;
+const MAX_CONSECUTIVE_FAILURES = 3;
+const REDEEMING_STATE_TTL_MS = 30_000;
 const INTERNAL_RECOVERY = Symbol();
 
 export type BrowserDeviceDiscoveryResult =
@@ -86,6 +88,7 @@ export type BrowserDeviceEnrollmentTabState = {
   readonly hasHistoryState?: boolean;
   readonly historyState?: unknown;
   readonly phase: BrowserDeviceEnrollmentPhase;
+  readonly failures?: number;
   readonly createdAt: number;
   readonly expiresAt: number;
 };
@@ -375,6 +378,7 @@ export function createBrowserDeviceEnrollmentController(
   const discover = (p?: BrowserDeviceDiscoveryParams) =>
     discoverBrowserDeviceBinding(fapiClient, signer, { requireExistingKey: true, isEnabled, ...p });
   const attempted = new Map<string, number>();
+  const consecutiveFailures = new Map<string, number>();
   const classifiedClients = new Set<string>();
   const spentRetries = new WeakMap<FapiRequestInit, number>();
   const renewals = new Map<string | undefined, { readonly generation: number; readonly sessionId: string }>();
@@ -418,6 +422,7 @@ export function createBrowserDeviceEnrollmentController(
         hasHistoryState,
         historyState,
         phase,
+        failures,
         createdAt,
         expiresAt,
       } = JSON.parse(raw) as Record<string, unknown>;
@@ -427,7 +432,8 @@ export function createBrowserDeviceEnrollmentController(
         Number.isFinite(expiresAt) &&
         PHASES.test(phase as string) &&
         (handoff === undefined || handoff === true) &&
-        (hasHistoryState === undefined || typeof hasHistoryState === 'boolean')
+        (hasHistoryState === undefined || typeof hasHistoryState === 'boolean') &&
+        (failures === undefined || (typeof failures === 'number' && Number.isInteger(failures) && failures > 0))
         ? ({
             state,
             origin,
@@ -439,6 +445,7 @@ export function createBrowserDeviceEnrollmentController(
               ? { hasHistoryState: true, ...(historyState !== undefined ? { historyState } : {}) }
               : {}),
             phase,
+            ...(typeof failures === 'number' ? { failures } : {}),
             createdAt,
             expiresAt,
           } as BrowserDeviceEnrollmentTabState)
@@ -465,8 +472,12 @@ export function createBrowserDeviceEnrollmentController(
       ),
     );
 
-  const markFailed = (stored: BrowserDeviceEnrollmentTabState) =>
-    writeState({ ...stored, phase: 'failed', expiresAt: now() + FAILED_STATE_TTL_MS });
+  const markFailed = (stored: BrowserDeviceEnrollmentTabState) => {
+    const failures = (stored.failures ?? 0) + 1;
+    const expiresAt = now() + FAILED_STATE_TTL_MS * 2 ** Math.min(failures - 1, MAX_CONSECUTIVE_FAILURES - 1);
+    writeState({ ...stored, phase: 'failed', failures, expiresAt });
+    return { failures, expiresAt };
+  };
 
   const finishAndRestore = (
     stored: BrowserDeviceEnrollmentTabState,
@@ -477,7 +488,12 @@ export function createBrowserDeviceEnrollmentController(
       if (phase === 'failed') {
         markFailed(stored);
       } else {
-        writeState({ ...stored, phase });
+        const { failures: _, ...rest } = stored;
+        writeState({ ...rest, phase });
+        if (phase === 'completed') {
+          attempted.clear();
+          consecutiveFailures.clear();
+        }
       }
     }
     return Boolean(
@@ -597,6 +613,7 @@ export function createBrowserDeviceEnrollmentController(
     hist: { v: unknown },
     clientId?: string,
     handoff?: true,
+    failures?: number,
   ): BrowserDeviceEnrollmentTabState | null => {
     const ts = now();
     const tab: BrowserDeviceEnrollmentTabState = {
@@ -609,6 +626,7 @@ export function createBrowserDeviceEnrollmentController(
       hasHistoryState: true,
       ...(hist.v !== undefined ? { historyState: hist.v } : {}),
       phase,
+      ...(failures ? { failures } : {}),
       createdAt: ts,
       expiresAt: ts + 120_000,
     };
@@ -622,8 +640,9 @@ export function createBrowserDeviceEnrollmentController(
     errorParam: string | null,
     allowNullClient = false,
     handoff = false,
+    signal?: AbortSignal,
   ): Promise<boolean> {
-    if (!stateParam || !SAFE_TOKEN_RE.test(stateParam) || !isEnforced()) {
+    if (signal?.aborted || !stateParam || !SAFE_TOKEN_RE.test(stateParam) || !isEnforced()) {
       return false;
     }
     const currentUrl = getCurUrl();
@@ -631,11 +650,12 @@ export function createBrowserDeviceEnrollmentController(
     const clientId = getClient()?.id;
     const active = () => isEnforced() && getClient()?.id === clientId && getCurUrl()?.origin === currentUrl?.origin;
     const canRedeem = (s: BrowserDeviceEnrollmentTabState) =>
-      handoff
+      !signal?.aborted &&
+      (handoff
         ? active() && isTopLevel()
         : isEnforced() &&
           (allowNullClient || Boolean(getClient())) &&
-          (!isStoredClientMismatch(s) || (removeState(), false));
+          (!isStoredClientMismatch(s) || (removeState(), false)));
     if (!currentUrl || !stored || stored.state !== stateParam || !canRedeem(stored)) {
       return false;
     }
@@ -662,7 +682,11 @@ export function createBrowserDeviceEnrollmentController(
       finishAndRestore(stored, 'completed');
       return true;
     }
-    const redeeming: BrowserDeviceEnrollmentTabState = { ...stored, phase: 'redeeming' };
+    const redeeming: BrowserDeviceEnrollmentTabState = {
+      ...stored,
+      phase: 'redeeming',
+      expiresAt: Math.min(stored.expiresAt, now() + REDEEMING_STATE_TTL_MS),
+    };
     if (!writeState(redeeming)) {
       return false;
     }
@@ -673,7 +697,12 @@ export function createBrowserDeviceEnrollmentController(
         fapiClient,
         DEVICE_BINDING_KEYS_PATH,
         handoff ? { handoff_code: codeParam, [STATE_PARAM]: stateParam } : { code: codeParam },
-        handoff ? () => active() && isLiveState(redeeming) && now() <= stored.expiresAt : undefined,
+        handoff
+          ? () => !signal?.aborted && active() && isLiveState(redeeming) && now() <= redeeming.expiresAt
+          : signal
+            ? () => !signal.aborted
+            : undefined,
+        signal,
       );
       const data = response.ok && response.status === 200 ? unwrapFapiObject(response.payload) : null;
       enrolled =
@@ -836,9 +865,14 @@ export function createBrowserDeviceEnrollmentController(
         src[ERROR_PARAM] ?? null,
         allowNullClient,
         handoffCode !== null,
+        signal,
       );
     } finally {
       inFlight = false;
+      const live = readState();
+      if (!signer.handoffNavigating && live?.phase !== 'awaiting_sponsor' && live?.phase !== 'awaiting_approval') {
+        suppressAutoEnrollment = false;
+      }
     }
   }
 
@@ -853,6 +887,7 @@ export function createBrowserDeviceEnrollmentController(
       if (stored && !(stored.handoff && stored.phase === 'awaiting_approval' && now() <= stored.expiresAt)) {
         removeState();
       }
+      consecutiveFailures.clear();
       return;
     }
     if (!client.signedInSessions.length || inFlight) {
@@ -929,21 +964,46 @@ export function createBrowserDeviceEnrollmentController(
     }
     const stored = readState();
     const awaiting = stored?.phase === 'awaiting_sponsor' || stored?.phase === 'awaiting_approval';
-    const hasExpiry = awaiting || stored?.phase === 'failed';
-    if (
+    const interrupted = awaiting || stored?.phase === 'redeeming';
+    const exhausted = stored?.phase === 'failed' && (stored.failures ?? 0) >= MAX_CONSECUTIVE_FAILURES;
+    const hasExpiry = interrupted || (stored?.phase === 'failed' && !exhausted);
+    const sameTabContext = Boolean(
       stored &&
       !stored.handoff &&
-      (!hasExpiry || now() <= stored.expiresAt) &&
       stored.origin === currentUrl.origin &&
       stored.jkt === jkt &&
-      (!stored.clientId || !startClientId || stored.clientId === startClientId)
-    ) {
+      (!stored.clientId || !startClientId || stored.clientId === startClientId),
+    );
+    if (sameTabContext && stored && (!hasExpiry || now() <= stored.expiresAt)) {
       if (awaiting) {
-        markFailed(stored);
+        const { failures, expiresAt } = markFailed(stored);
+        consecutiveFailures.set(attemptKey, failures);
+        attempted.set(attemptKey, failures >= MAX_CONSECUTIVE_FAILURES ? Infinity : expiresAt);
       }
       return;
     }
-    if ((stored && !removeState()) || !t(() => sessionStorage) || !captureHistoryState()) {
+    const storedPriorFailures =
+      sameTabContext && stored
+        ? stored.phase === 'failed'
+          ? (stored.failures ?? 1)
+          : interrupted
+            ? (stored.failures ?? 0) + 1
+            : (stored.failures ?? 0)
+        : 0;
+    const priorFailures = Math.max(storedPriorFailures, consecutiveFailures.get(attemptKey) ?? 0);
+    if (priorFailures >= MAX_CONSECUTIVE_FAILURES) {
+      if (sameTabContext && stored) {
+        markFailed({ ...stored, failures: priorFailures - 1 });
+      }
+      consecutiveFailures.set(attemptKey, priorFailures);
+      attempted.set(attemptKey, Infinity);
+      return;
+    }
+    if (priorFailures > 0) {
+      consecutiveFailures.set(attemptKey, priorFailures);
+    }
+    const expectedPreState = sameTabContext && stored ? stored : null;
+    if ((!expectedPreState && stored && !removeState()) || !t(() => sessionStorage) || !captureHistoryState()) {
       return;
     }
 
@@ -952,6 +1012,7 @@ export function createBrowserDeviceEnrollmentController(
       let actionResult = precomputed;
       if (!actionResult) {
         const initial = await discover({ isEnabled: isEnforced });
+        const stateUnchanged = expectedPreState ? isLiveState(expectedPreState) : readState() === null;
         if (initial.result.action === 'unavailable') {
           holdOffNext(evidence, initial);
         }
@@ -960,8 +1021,16 @@ export function createBrowserDeviceEnrollmentController(
           !stillEligible() ||
           !initial.ok ||
           (initial.result.action !== 'approve' && initial.result.action !== 'sponsor') ||
-          readState() !== null
+          !stateUnchanged
         ) {
+          if (priorFailures > 0 && stateUnchanged && (!initial.ok || initial.result.action === 'unavailable')) {
+            const nextFailures = priorFailures + 1;
+            const expiresAt = expectedPreState
+              ? markFailed({ ...expectedPreState, failures: priorFailures }).expiresAt
+              : now() + FAILED_STATE_TTL_MS * 2 ** Math.min(nextFailures - 1, MAX_CONSECUTIVE_FAILURES - 1);
+            consecutiveFailures.set(attemptKey, nextFailures);
+            attempted.set(attemptKey, nextFailures >= MAX_CONSECUTIVE_FAILURES ? Infinity : expiresAt);
+          }
           return;
         }
         actionResult = initial.result;
@@ -987,14 +1056,17 @@ export function createBrowserDeviceEnrollmentController(
         jkt,
         liveHist,
         startClientId,
+        undefined,
+        priorFailures || undefined,
       );
       if (!tabState) {
         return;
       }
       attempted.set(attemptKey, tabState.expiresAt);
       const fail = () => {
-        attempted.set(attemptKey, now() + FAILED_STATE_TTL_MS);
-        markFailed(tabState);
+        const { failures, expiresAt } = markFailed(tabState);
+        consecutiveFailures.set(attemptKey, failures);
+        attempted.set(attemptKey, failures >= MAX_CONSECUTIVE_FAILURES ? Infinity : expiresAt);
       };
       if (actionResult.action === 'approve') {
         const { approveUrl } = actionResult;
@@ -1133,6 +1205,7 @@ export function createBrowserDeviceEnrollmentController(
     }
     options.setNonce?.();
     removeState();
+    consecutiveFailures.clear();
     clearRelink();
     void options.onReset?.().catch(() => {});
     if (!isClientGet) {
@@ -1146,10 +1219,24 @@ export function createBrowserDeviceEnrollmentController(
     sessionId: string | undefined,
     keyRefused: boolean,
     isClientGet: boolean,
+    parentSignal?: AbortSignal | null,
   ): Promise<ClientWork> {
     const callback = isClientGet && options.takeCodeCallback?.();
     if (callback) {
-      return (await start(callback, true)) ? 'renewed' : 'stopped';
+      const ac = new AbortController();
+      const onParentAbort = () => ac.abort();
+      if (parentSignal?.aborted) {
+        ac.abort();
+      } else {
+        parentSignal?.addEventListener('abort', onParentAbort, { once: true });
+      }
+      try {
+        return (await timeLimit(start(callback, true, ac.signal), KEY_LIMIT_MS, ac).catch(() => false))
+          ? 'renewed'
+          : 'stopped';
+      } finally {
+        parentSignal?.removeEventListener('abort', onParentAbort);
+      }
     }
     if (sessionId && !keyRefused) {
       const work = await renew(dispatch, sessionId);
@@ -1290,7 +1377,7 @@ export function createBrowserDeviceEnrollmentController(
       ? 'renewed'
       : await share(
           `${dispatch.clientId}:${sessionId}:${dispatch.sessionIds?.join(',') ?? ''}:${dispatch.key.publicJwk.x}`,
-          () => settleClient(dispatch, sessionId, keyRefused, isClientGet),
+          () => settleClient(dispatch, sessionId, keyRefused, isClientGet, request.signal),
         );
     if ((work === 'replaced' || work === 'session_replaced') && internal === undefined && getClient()) {
       const sessionReplaced = work === 'session_replaced';

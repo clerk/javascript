@@ -213,7 +213,7 @@ export class BrowserDeviceBindingSigner {
     }
     const unavailable = () => failCannotProve('storage_unavailable');
     if (this.#storageNow() < this.#storageRetryAt) {
-      return Promise.resolve(unavailable());
+      return Promise.resolve(s.status === 'cannot_prove' && s.reason === 'key_storage_failed' ? s : unavailable());
     }
     if (existingOnly) {
       return this.loadExistingKey().then(key => (key ? { status: 'ready', key } : unavailable()));
@@ -229,7 +229,7 @@ export class BrowserDeviceBindingSigner {
       .then(settled => {
         if (settled.status === 'ready') {
           this.#resetStorageBackoff();
-        } else if (settled.reason === 'storage_unavailable') {
+        } else if (settled.reason === 'storage_unavailable' || settled.reason === 'key_storage_failed') {
           this.#noteStorageFailure();
         }
         if (this.state === loading) {
@@ -328,7 +328,15 @@ export function attachBrowserDeviceBinding(
           setNonce: raw => setNonce(nonceKey, raw),
           isCurrent,
           isCallback: Boolean(callbackHref || cleanupFailed),
-          takeCodeCallback: () => (pendingCb && !ticketKeyCheck ? ((pendingCb = false), callbackHref) : null),
+          takeCodeCallback: () => {
+            if (!pendingCb || ticketKeyCheck) {
+              return null;
+            }
+            const href = callbackHref;
+            pendingCb = false;
+            callbackHref = null;
+            return href;
+          },
         }),
       )
       .catch(err => {
@@ -491,16 +499,19 @@ export function attachBrowserDeviceBinding(
         pendingCb = false;
         const href = callbackHref;
         const check = ticketKeyCheck;
-        const ac = check ? new AbortController() : undefined;
+        const ac = new AbortController();
         const p = (check ?? Promise.resolve(true)).then(ok =>
           ok && isEnforced() && getClient()?.deviceBinding
-            ? runController(c => c.start(href, false, ac?.signal), undefined)
+            ? runController(c => c.start(href, false, ac.signal), undefined)
             : undefined,
         );
         signer.pending = timeLimit(p, KEY_LIMIT_MS, ac)
           .finally(() => {
             if (check) {
               ticketKeyCheck = null;
+            }
+            if (!signer.handoffNavigating) {
+              callbackHref = null;
             }
           })
           .then(noop, noop);

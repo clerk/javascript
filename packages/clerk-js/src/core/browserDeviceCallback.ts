@@ -20,7 +20,18 @@ export const registerFetchRecovery = (
 ): InternalFetchHooks => Object.assign(hooks ?? internalFetchHooks.get(client) ?? {}, { sign, recover });
 
 export const browserDevice401s = new WeakSet<object>();
+export const nonBrowserDevice401s = new WeakSet<object>();
 export const isSignedOutError = (e: any): boolean => isUnauthenticatedError(e) && !browserDevice401s.has(e);
+export const isNonCookieDeviceRequest = (url?: URL, headers?: HeadersInit): boolean => {
+  if (url?.searchParams.get('_is_native') === '1') {
+    return true;
+  }
+  if (!headers) {
+    return false;
+  }
+  const h = headers instanceof Headers ? headers : new Headers(headers);
+  return h.has('authorization') || h.has('dpop');
+};
 
 export const tryCall = <T>(fn: () => T | undefined): T | null => {
   try {

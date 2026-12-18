@@ -51,7 +51,7 @@ function base64UrlDecode(str: string): Uint8Array | null {
   return new Uint8Array(Buffer.from(str.replace(/-/g, '+').replace(/_/g, '/') + pad, 'base64'));
 }
 
-// Mirrors workers/session-minter/src/web-device-binding.ts signDeviceBindingNonce (41 bytes -> 55 chars)
+// Stateless device-binding nonce generator (41 bytes -> 55 base64url chars)
 function signEdgeNonce(secret: string, unixSeconds: number): string {
   const bytes = new Uint8Array(41);
   bytes[0] = 0x01;
@@ -61,7 +61,7 @@ function signEdgeNonce(secret: string, unixSeconds: number): string {
   return base64UrlEncode(bytes);
 }
 
-// Mirrors workers/session-minter/src/web-device-binding.ts verifyDeviceBindingNonce (-10s <= age <= 120s)
+// Stateless device-binding nonce verification (-10s <= age <= 120s)
 function verifyEdgeNonce(nonce: string, secrets: string[], nowMs: number): { valid: boolean; ageSec?: number } {
   if (nonce.length !== 55) {
     return { valid: false };
@@ -2659,34 +2659,31 @@ describe('browserDeviceRecovery (BR-JS-4)', () => {
     it.each([
       ['native', 'enforce'],
       ['disabled', 'off'],
-    ] as const)(
-      'skips handleUnauthenticated on device_binding 401s even for a %s instance, while still handling non-binding 401s',
-      async (kind, mode) => {
-        const { clerk, calls, unauthenticated } = await loadClerk({
-          mode,
-          routes: {
-            [PASSKEYS]: credentialInvalid,
-            'POST /me/other': () => makeErrorResponse('authentication_invalid'),
-          },
+    ] as const)('leaves the 401 handling of a %s instance alone', async (kind, mode) => {
+      const { clerk, calls, unauthenticated } = await loadClerk({
+        mode,
+        routes: {
+          [PASSKEYS]: credentialInvalid,
+          'POST /me/other': () => makeErrorResponse('authentication_invalid'),
+        },
+      });
+      if (kind === 'native') {
+        clerk.__internal_onBeforeFetch(({ headers }) => {
+          headers.set('dpop', 'native_proof');
         });
-        if (kind === 'native') {
-          clerk.__internal_onBeforeFetch(({ headers }) => {
-            headers.set('dpop', 'native_proof');
-          });
-        }
-        const { BaseResource } = await import('../resources/Base');
-        await expect(
-          BaseResource._fetch({ method: 'POST', path: '/me/passkeys', body: {} as any }),
-        ).rejects.toMatchObject({ status: 401 });
-        expect(calls).toEqual([PASSKEYS]);
-        expect(unauthenticated).not.toHaveBeenCalled();
+      }
+      const { BaseResource } = await import('../resources/Base');
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/me/passkeys', body: {} as any }),
+      ).rejects.toMatchObject({ status: 401 });
+      expect(calls).toEqual([PASSKEYS]);
+      expect(unauthenticated).toHaveBeenCalledTimes(1);
 
-        await expect(BaseResource._fetch({ method: 'POST', path: '/me/other', body: {} as any })).rejects.toMatchObject(
-          { status: 401 },
-        );
-        expect(unauthenticated).toHaveBeenCalledTimes(1);
-      },
-    );
+      await expect(BaseResource._fetch({ method: 'POST', path: '/me/other', body: {} as any })).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(unauthenticated).toHaveBeenCalledTimes(2);
+    });
 
     it('auto-resets once on confirm_reset during Clerk.load so the app resolves signed-out without looping', async () => {
       let resetDone = false;

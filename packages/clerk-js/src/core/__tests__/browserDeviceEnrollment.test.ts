@@ -4752,4 +4752,796 @@ describe('browserDeviceEnrollment (BR-JS-3)', () => {
       }
     }
   });
+
+  it('recovers from an interrupted redeeming record once its bounded TTL expires (or when expiresAt is missing)', async () => {
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    let nowMs = 1_797_292_800_000;
+
+    globalThis.fetch = vi.fn(() => Promise.resolve(makeJsonResponse(APPROVE_ANSWER))) as unknown as typeof fetch;
+    setWindowUrl('https://admin.example.com/home');
+    const client = makeClient({
+      id: 'client_redeeming_ttl',
+      deviceBinding: { key: 'unknown', frontend_api_key: true },
+    });
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'redeeming_state_123456',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/home',
+        clientId: 'client_redeeming_ttl',
+        phase: 'redeeming',
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 30_000,
+      }),
+    );
+
+    const nav = vi.fn();
+    const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: nav,
+      getClient: () => client,
+    });
+
+    // Within bounded redeeming TTL: enrollment stays suppressed
+    await controller.onClientUpdate(client);
+    expect(nav).not.toHaveBeenCalled();
+
+    // Past redeeming TTL: recovers and initiates enrollment
+    nowMs += 31_000;
+    await controller.onClientUpdate(client);
+    expect(nav).toHaveBeenCalledTimes(1);
+
+    // Missing expiresAt on a redeeming record is treated as expired/invalid and recovers immediately
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'redeeming_missing_exp',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/home',
+        clientId: 'client_redeeming_missing',
+        phase: 'redeeming',
+        createdAt: nowMs - 1_000,
+      }),
+    );
+    const navMissing = vi.fn();
+    const clientMissing = makeClient({
+      id: 'client_redeeming_missing',
+      deviceBinding: { key: 'unknown', frontend_api_key: true },
+    });
+    const controllerMissing = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate: navMissing,
+      getClient: () => clientMissing,
+    });
+    await controllerMissing.onClientUpdate(clientMissing);
+    expect(navMissing).toHaveBeenCalledTimes(1);
+  });
+
+  it('backs off exponentially across consecutive enrollment failures, stops after 3 failures, and resets on success', async () => {
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    let nowMs = 1_797_292_800_000;
+
+    setWindowUrl('https://admin.example.com/home');
+    let ticketAttempts = 0;
+    globalThis.fetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      const params = new URLSearchParams(typeof init?.body === 'string' ? init.body : '');
+      if (params.has('__clerk_key_state')) {
+        ticketAttempts++;
+        return Promise.resolve(makeJsonResponse({ object: 'device_binding_discovery', action: 'unavailable' }));
+      }
+      return Promise.resolve(
+        makeJsonResponse({
+          object: 'device_binding_discovery',
+          action: 'sponsor',
+          sponsor_origin: 'https://app.example.com',
+        }),
+      );
+    }) as unknown as typeof fetch;
+
+    const client = makeClient({ id: 'client_backoff', deviceBinding: { key: 'unknown', frontend_api_key: false } });
+    const nav = vi.fn();
+    const makeController = () =>
+      createBrowserDeviceEnrollmentController(fapiClient, signer, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        now: () => nowMs,
+        navigate: nav,
+        getClient: () => client,
+      });
+
+    const controller = makeController();
+
+    // Failure 1 -> 120s backoff
+    await controller.onClientUpdate(client);
+    expect(ticketAttempts).toBe(1);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+      phase: 'failed',
+      failures: 1,
+      expiresAt: nowMs + 120_000,
+    });
+
+    // Still suppressed at +119s
+    nowMs += 119_000;
+    await controller.onClientUpdate(client);
+    expect(ticketAttempts).toBe(1);
+
+    // Failure 2 at +121s -> 240s backoff
+    nowMs += 2_000;
+    await controller.onClientUpdate(client);
+    expect(ticketAttempts).toBe(2);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+      phase: 'failed',
+      failures: 2,
+      expiresAt: nowMs + 240_000,
+    });
+
+    // Still suppressed at +239s
+    nowMs += 239_000;
+    await controller.onClientUpdate(client);
+    expect(ticketAttempts).toBe(2);
+
+    // Failure 3 at +241s -> stops auto-enrolling even after long waits and reloads
+    nowMs += 2_000;
+    await controller.onClientUpdate(client);
+    expect(ticketAttempts).toBe(3);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+      phase: 'failed',
+      failures: 3,
+    });
+
+    // Even 10 minutes later (both same controller and fresh controller after reload), no more attempts
+    nowMs += 600_000;
+    await controller.onClientUpdate(client);
+    await makeController().onClientUpdate(client);
+    expect(ticketAttempts).toBe(3);
+    expect(nav).not.toHaveBeenCalled();
+
+    // Successful enrollment resets consecutive failures
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'state_reset_after_ok',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/home',
+        clientId: 'client_backoff',
+        phase: 'awaiting_sponsor',
+        failures: 2,
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    setWindowUrl('https://admin.example.com/#__clerk_key_state=state_reset_after_ok&__clerk_key_code=valid_code_123');
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(
+        makeJsonResponse({
+          object: 'device_binding_key',
+          jkt,
+          origin: 'https://admin.example.com',
+          enrolled: true,
+        }),
+      ),
+    ) as unknown as typeof fetch;
+
+    const controllerSuccess = makeController();
+    await controllerSuccess.start();
+    const completedState = JSON.parse(fakeSessionStorage.getItem(storageKey)!);
+    expect(completedState.phase).toBe('completed');
+    expect(completedState.failures).toBeUndefined();
+  });
+
+  it('aborts a slow /keys redemption when Clerk.load times out so it never navigates after ready', async () => {
+    vi.useFakeTimers();
+    try {
+      Client.clearInstance();
+      (Environment as unknown as { instance: Environment | undefined }).instance = undefined;
+      const preFapi = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => undefined,
+      });
+      const preSigner = attachBrowserDeviceBinding(preFapi, { frontendApi: FRONTEND_API, isEnabled: () => true });
+      const preSettled = await preSigner.ensureKey();
+      if (preSettled.status !== 'ready') {
+        throw new Error('expected key');
+      }
+      const jkt = await computeBrowserDeviceKeyJkt(preSettled.key.publicJwk);
+      const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+      const nowMs = Date.now();
+      fakeSessionStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          state: 'slow_keys_state_1234',
+          origin: 'https://admin.example.com',
+          jkt,
+          returnUrl: 'https://admin.example.com/dashboard?from=return',
+          clientId: 'client_slow_keys',
+          phase: 'awaiting_sponsor',
+          createdAt: nowMs - 1_000,
+          expiresAt: nowMs + 60_000,
+        }),
+      );
+      const loc = setWindowUrl(
+        'https://admin.example.com/#__clerk_key_state=slow_keys_state_1234&__clerk_key_code=slow_keys_code_5678',
+      );
+      const replaceSpy = vi.fn();
+      Object.assign(loc.locationObj, { replace: replaceSpy });
+
+      const envPayload = {
+        object: 'environment',
+        id: 'env_slow_keys',
+        auth_config: { object: 'auth_config', single_session_mode: true },
+        display_config: {
+          object: 'display_config',
+          id: 'disp_slow_keys',
+          instance_environment_type: 'production',
+          application_name: 'Test',
+          home_url: 'https://admin.example.com',
+          sign_in_url: 'https://admin.example.com/sign-in',
+          sign_up_url: 'https://admin.example.com/sign-up',
+        },
+        user_settings: { object: 'user_settings', attributes: {}, social: {}, actions: {}, sign_in: {}, sign_up: {} },
+        organization_settings: { object: 'organization_settings', enabled: false },
+        web_device_binding: 'enforce',
+      };
+
+      let keysSignal: AbortSignal | null | undefined;
+      let resolveSlowKeys!: (resp: Response) => void;
+      const keysStarted = new Promise<void>(resolve => {
+        globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+          const url = toUrl(input);
+          if (url.pathname.endsWith('/environment')) {
+            return Promise.resolve(makeJsonResponse(envPayload));
+          }
+          if (url.pathname.endsWith('/client/device_binding/keys')) {
+            keysSignal = init?.signal;
+            resolve();
+            return new Promise<Response>(done => {
+              resolveSlowKeys = done;
+            });
+          }
+          return Promise.resolve(
+            makeJsonResponse({
+              response: {
+                object: 'client',
+                id: 'client_slow_keys',
+                sessions: [
+                  {
+                    object: 'session',
+                    id: 'sess_slow_keys',
+                    status: 'active',
+                    expire_at: nowMs + 60_000,
+                    abandon_at: nowMs + 120_000,
+                    last_active_at: nowMs,
+                    updated_at: nowMs,
+                    created_at: nowMs,
+                    user: { id: 'user_1' },
+                  },
+                ],
+                sign_in: null,
+                sign_up: null,
+                last_active_session_id: 'sess_slow_keys',
+                device_binding: { key: 'unknown', frontend_api_key: false },
+                created_at: nowMs,
+                updated_at: nowMs,
+              },
+            }),
+          );
+        }) as unknown as typeof fetch;
+      });
+
+      const clerk = new Clerk(PUBLISHABLE_KEY);
+      const loadPromise = clerk.load({ ui: {} });
+      await keysStarted;
+      expect(keysSignal?.aborted).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await loadPromise;
+      expect(clerk.status).toBe('ready');
+      expect(keysSignal?.aborted).toBe(true);
+
+      // Even if the slow /keys response resolves late, it must not call location.replace()
+      resolveSlowKeys(
+        makeJsonResponse({
+          object: 'device_binding_key',
+          jkt,
+          origin: 'https://admin.example.com',
+          enrolled: true,
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(replaceSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears callbackHref after callback completion so subsequent onClientUpdate classification/enrollment runs while cleanupFailed stays blocked', async () => {
+    setWindowUrl('https://app.example.com/#__clerk_key_ticket=orphan_ticket_done');
+    const navigate = vi.fn();
+    const applyClient = vi.fn();
+    const seenPaths: string[] = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      seenPaths.push(url.pathname);
+      if (url.pathname.endsWith('/client')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            response: {
+              object: 'client',
+              id: 'client_after_cb',
+              sessions: [{ id: 'sess_1', status: 'active' }],
+              device_binding: { key: 'enrolled', frontend_api_key: false },
+            },
+          }),
+        );
+      }
+      return Promise.resolve(makeJsonResponse(APPROVE_ANSWER));
+    }) as unknown as typeof fetch;
+
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => 'sess_1',
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate,
+      applyClient,
+    });
+
+    // First update finishes the orphan ticket callback (no key on this origin) and clears callbackHref
+    signer.onClientUpdate(
+      makeClient({ id: 'client_after_cb', deviceBinding: { key: 'unknown', frontend_api_key: false } }),
+    );
+    await signer.pending;
+    await flushMicrotasks();
+
+    // Subsequent onClientUpdate with key='none' must now classify instead of being permanently blocked
+    signer.onClientUpdate(
+      makeClient({ id: 'client_after_cb', deviceBinding: { key: 'none', frontend_api_key: false } }),
+    );
+    await signer.pending;
+    await vi.waitFor(() => expect(applyClient).toHaveBeenCalledTimes(1));
+    expect(seenPaths).toContain('/v1/client');
+
+    // When cleanupFailed is true, subsequent onClientUpdate remains blocked
+    const applyBlocked = vi.fn();
+    const navBlocked = vi.fn();
+    const signerBlocked = attachBrowserDeviceBinding(fapiClient, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navBlocked,
+      applyClient: applyBlocked,
+      cleanupFailed: true,
+    });
+    signerBlocked.onClientUpdate(
+      makeClient({ id: 'client_cleanup_failed', deviceBinding: { key: 'none', frontend_api_key: false } }),
+    );
+    await flushMicrotasks();
+    expect(applyBlocked).not.toHaveBeenCalled();
+    expect(navBlocked).not.toHaveBeenCalled();
+  });
+
+  it('aborts /keys redemption in settleClient when the parent /client request aborts or exceeds KEY_LIMIT_MS so late responses never navigate', async () => {
+    // Part 1: parent AbortSignal aborts while /keys is in flight during GET /client 401 recovery
+    const preFapi = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const preSigner = attachBrowserDeviceBinding(preFapi, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const preSettled = await preSigner.ensureKey();
+    if (preSettled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(preSettled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    const nowMs = Date.now();
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'settle_abort_state_1',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/dashboard?from=settle',
+        clientId: 'client_settle_abort',
+        phase: 'awaiting_sponsor',
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    setWindowUrl('https://admin.example.com/#__clerk_key_state=settle_abort_state_1&__clerk_key_code=settle_code_1');
+
+    let keysSignal: AbortSignal | null | undefined;
+    let resolveKeys!: (resp: Response) => void;
+    const keysStarted = new Promise<void>(resolve => {
+      globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = toUrl(input);
+        if (url.pathname.endsWith('/client/device_binding/keys')) {
+          keysSignal = init?.signal;
+          resolve();
+          return new Promise<Response>(done => {
+            resolveKeys = done;
+          });
+        }
+        return Promise.resolve(makeJsonResponse({ errors: [{ code: 'device_binding_credential_invalid' }] }, 401));
+      }) as unknown as typeof fetch;
+    });
+
+    const navAbort = vi.fn();
+    const fapiAbort = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    attachBrowserDeviceBinding(fapiAbort, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      navigate: navAbort,
+    });
+
+    const parentAc = new AbortController();
+    const reqPromise = fapiAbort
+      .request({ method: 'GET', path: '/client', signal: parentAc.signal }, { fetchMaxTries: 1 })
+      .catch(() => null);
+    await keysStarted;
+    expect(keysSignal?.aborted).toBe(false);
+
+    parentAc.abort();
+    expect(keysSignal?.aborted).toBe(true);
+
+    // Late resolution after parent abort must NOT navigate
+    resolveKeys(
+      makeJsonResponse({
+        object: 'device_binding_key',
+        jkt,
+        origin: 'https://admin.example.com',
+        enrolled: true,
+      }),
+    );
+    await reqPromise;
+    await flushMicrotasks();
+    expect(navAbort).not.toHaveBeenCalled();
+
+    // Part 2: KEY_LIMIT_MS (5s) timeout in settleClient when parent signal does not abort
+    vi.useFakeTimers();
+    try {
+      const tNow = Date.now();
+      fakeSessionStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          state: 'settle_timeout_state_2',
+          origin: 'https://admin.example.com',
+          jkt,
+          returnUrl: 'https://admin.example.com/dashboard?from=timeout',
+          clientId: 'client_settle_timeout',
+          phase: 'awaiting_sponsor',
+          createdAt: tNow - 1_000,
+          expiresAt: tNow + 60_000,
+        }),
+      );
+      setWindowUrl(
+        'https://admin.example.com/#__clerk_key_state=settle_timeout_state_2&__clerk_key_code=settle_code_2',
+      );
+
+      let timeoutKeysSignal: AbortSignal | null | undefined;
+      let resolveTimeoutKeys!: (resp: Response) => void;
+      const timeoutKeysStarted = new Promise<void>(resolve => {
+        globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+          const url = toUrl(input);
+          if (url.pathname.endsWith('/client/device_binding/keys')) {
+            timeoutKeysSignal = init?.signal;
+            resolve();
+            return new Promise<Response>(done => {
+              resolveTimeoutKeys = done;
+            });
+          }
+          return Promise.resolve(makeJsonResponse({ errors: [{ code: 'device_binding_credential_invalid' }] }, 401));
+        }) as unknown as typeof fetch;
+      });
+
+      const navTimeout = vi.fn();
+      const fapiTimeout = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => undefined,
+      });
+      attachBrowserDeviceBinding(fapiTimeout, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        navigate: navTimeout,
+      });
+
+      const timeoutReqPromise = fapiTimeout
+        .request({ method: 'GET', path: '/client' }, { fetchMaxTries: 1 })
+        .catch(() => null);
+      await timeoutKeysStarted;
+      expect(timeoutKeysSignal?.aborted).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await timeoutReqPromise;
+      expect(timeoutKeysSignal?.aborted).toBe(true);
+
+      resolveTimeoutKeys(
+        makeJsonResponse({
+          object: 'device_binding_key',
+          jkt,
+          origin: 'https://admin.example.com',
+          enrolled: true,
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(navTimeout).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('re-attempts enrollment on key=unknown in the same SPA session after a failed callback cooldown expires', async () => {
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    let nowMs = 1_797_292_800_000;
+
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'failed_cb_state_1234',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/settings',
+        clientId: 'client_cb_retry',
+        phase: 'awaiting_approval',
+        createdAt: nowMs - 1_000,
+        expiresAt: nowMs + 60_000,
+      }),
+    );
+    setWindowUrl(
+      'https://admin.example.com/settings?__clerk_key_state=failed_cb_state_1234&__clerk_key_error=unproven',
+    );
+
+    const navigate = vi.fn();
+    globalThis.fetch = vi.fn(() => Promise.resolve(makeJsonResponse(APPROVE_ANSWER))) as unknown as typeof fetch;
+    const client = makeClient({ id: 'client_cb_retry', deviceBinding: { key: 'unknown', frontend_api_key: true } });
+    const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+      getClient: () => client,
+    });
+
+    await controller.start();
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+      phase: 'failed',
+      failures: 1,
+      expiresAt: nowMs + 120_000,
+    });
+    expect(navigate).not.toHaveBeenCalled();
+
+    // Still suppressed during 120s cooldown
+    nowMs += 60_000;
+    await controller.onClientUpdate(client);
+    expect(navigate).not.toHaveBeenCalled();
+
+    // After 120s cooldown expires, same SPA controller re-attempts enrollment
+    nowMs += 61_000;
+    await controller.onClientUpdate(client);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+      phase: 'awaiting_approval',
+      failures: 1,
+    });
+  });
+
+  it.each(['awaiting_approval', 'redeeming'] as const)(
+    'exhausts the tab and stops further redirects after 3 expired %s attempts',
+    async interruptedPhase => {
+      const fapiClient = createFapiClient({
+        frontendApi: FRONTEND_API,
+        instanceType: 'production',
+        getSessionId: () => undefined,
+      });
+      const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+      const settled = await signer.ensureKey();
+      if (settled.status !== 'ready') {
+        throw new Error('expected key');
+      }
+      const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+      const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+      let nowMs = 1_797_292_800_000;
+
+      setWindowUrl('https://admin.example.com/home');
+      globalThis.fetch = vi.fn(() => Promise.resolve(makeJsonResponse(APPROVE_ANSWER))) as unknown as typeof fetch;
+      const client = makeClient({
+        id: `client_exhaust_${interruptedPhase}`,
+        deviceBinding: { key: 'unknown', frontend_api_key: true },
+      });
+      const navigate = vi.fn();
+
+      // Simulate 3 interrupted/expired attempts (failures: undefined -> 1 -> 2 -> 3 exhausted)
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        fakeSessionStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            state: `interrupted_state_${attempt}`,
+            origin: 'https://admin.example.com',
+            jkt,
+            returnUrl: 'https://admin.example.com/home',
+            clientId: client.id,
+            phase: interruptedPhase,
+            ...(attempt > 1 ? { failures: attempt - 1 } : {}),
+            createdAt: nowMs - 150_000,
+            expiresAt: nowMs - 1_000,
+          }),
+        );
+        signer.handoffNavigating = false;
+        const controller = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+          frontendApi: FRONTEND_API,
+          isEnabled: () => true,
+          now: () => nowMs,
+          navigate,
+          getClient: () => client,
+        });
+        await controller.onClientUpdate(client);
+      }
+
+      // Attempts 1 and 2 retried (carrying failures: 1 and 2); attempt 3 hit the cap (3) and stopped!
+      expect(navigate).toHaveBeenCalledTimes(2);
+      expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+        phase: 'failed',
+        failures: 3,
+      });
+
+      // Even much later in a fresh controller, it stays exhausted
+      nowMs += 600_000;
+      signer.handoffNavigating = false;
+      const controllerAfter = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+        frontendApi: FRONTEND_API,
+        isEnabled: () => true,
+        now: () => nowMs,
+        navigate,
+        getClient: () => client,
+      });
+      await controllerAfter.onClientUpdate(client);
+      expect(navigate).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('preserves and increments failure history when rediscovery fails with 503 instead of erasing storage first', async () => {
+    const fapiClient = createFapiClient({
+      frontendApi: FRONTEND_API,
+      instanceType: 'production',
+      getSessionId: () => undefined,
+    });
+    const signer = attachBrowserDeviceBinding(fapiClient, { frontendApi: FRONTEND_API, isEnabled: () => true });
+    const settled = await signer.ensureKey();
+    if (settled.status !== 'ready') {
+      throw new Error('expected key');
+    }
+    const jkt = await computeBrowserDeviceKeyJkt(settled.key.publicJwk);
+    const storageKey = `${DEVICE_BINDING_ENROLLMENT_STORAGE_PREFIX}${FRONTEND_API}`;
+    let nowMs = 1_797_292_800_000;
+
+    setWindowUrl('https://admin.example.com/home');
+    const client = makeClient({
+      id: 'client_rediscover_503',
+      deviceBinding: { key: 'unknown', frontend_api_key: true },
+    });
+    const navigate = vi.fn();
+
+    // Seed expired failed state with failures: 1
+    fakeSessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        state: 'expired_fail_503_state',
+        origin: 'https://admin.example.com',
+        jkt,
+        returnUrl: 'https://admin.example.com/home',
+        clientId: client.id,
+        phase: 'failed',
+        failures: 1,
+        createdAt: nowMs - 200_000,
+        expiresAt: nowMs - 1_000,
+      }),
+    );
+
+    // Discovery fails with 503 -> must preserve storage and record failures: 2 (240s backoff)
+    let discoverCalls = 0;
+    globalThis.fetch = vi.fn(() => {
+      discoverCalls++;
+      return Promise.resolve(makeJsonResponse({ errors: [{ code: 'internal_error' }] }, 503));
+    }) as unknown as typeof fetch;
+
+    const c1 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+      getClient: () => client,
+    });
+    await c1.onClientUpdate(client);
+    expect(discoverCalls).toBe(1);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+      phase: 'failed',
+      failures: 2,
+      expiresAt: nowMs + 240_000,
+    });
+
+    // After 240s, another 503 increments to failures: 3 and exhausts further retries
+    nowMs += 241_000;
+    const c2 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+      getClient: () => client,
+    });
+    await c2.onClientUpdate(client);
+    expect(discoverCalls).toBe(2);
+    expect(JSON.parse(fakeSessionStorage.getItem(storageKey)!)).toMatchObject({
+      phase: 'failed',
+      failures: 3,
+    });
+
+    // Even after 10 minutes with healthy discovery, exhausted tab does not call discover or navigate
+    nowMs += 600_000;
+    globalThis.fetch = vi.fn(() => {
+      discoverCalls++;
+      return Promise.resolve(makeJsonResponse(APPROVE_ANSWER));
+    }) as unknown as typeof fetch;
+    const c3 = createBrowserDeviceEnrollmentController(fapiClient, signer, {
+      frontendApi: FRONTEND_API,
+      isEnabled: () => true,
+      now: () => nowMs,
+      navigate,
+      getClient: () => client,
+    });
+    await c3.onClientUpdate(client);
+    expect(discoverCalls).toBe(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
 });

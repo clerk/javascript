@@ -12,7 +12,12 @@ import type {
 
 import { debugLogger } from '@/utils/debug';
 
-import { browserDevice401s } from '../browserDeviceCallback';
+import {
+  browserDevice401s,
+  isBrowserDeviceBindingRuntime,
+  isNonCookieDeviceRequest,
+  nonBrowserDevice401s,
+} from '../browserDeviceCallback';
 import { clerkMissingFapiClientInResources } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient, FapiRequestInit, FapiResponse, FapiResponseJSON, HTTPMethod } from '../fapiClient';
@@ -168,7 +173,14 @@ export abstract class BaseResource {
       const message = errors[0]?.long_message;
       const code = errors[0]?.code;
 
-      const isBrowserDevice401 = status === 401 && Boolean(code?.startsWith('device_binding_'));
+      const isBrowserDevice401 =
+        status === 401 &&
+        Boolean(code?.startsWith('device_binding_')) &&
+        Boolean(BaseResource.clerk?.isStandardBrowser) &&
+        isBrowserDeviceBindingRuntime() &&
+        !nonBrowserDevice401s.has(fapiResponse) &&
+        !isNonCookieDeviceRequest(fapiRequestInit.url, fapiRequestInit.headers) &&
+        BaseResource.clerk?.__internal_environment?.webDeviceBinding !== 'off';
 
       // Handle 401 errors based on the specific error code:
       // - dev_browser_unauthenticated: reset the dev browser token

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createUser } from '@/test/core-fixtures';
 
+import { browserDevice401s } from '../../browserDeviceCallback';
 import { eventBus, events } from '../../events';
 import { BaseResource, Client, Organization } from '../internal';
 
@@ -293,4 +294,94 @@ describe('BaseResource', () => {
       expect(handleSessionEnded).toHaveBeenCalledTimes(expectedCalls);
     },
   );
+
+  describe('device_binding 401 handling', () => {
+    const mock401Clerk = (overrides: {
+      isStandardBrowser: boolean;
+      webDeviceBinding?: 'off' | 'observe' | 'enforce';
+      code?: string;
+    }) => {
+      const handleUnauthenticated = vi.fn().mockResolvedValue(undefined);
+      BaseResource.clerk = {
+        isStandardBrowser: overrides.isStandardBrowser,
+        __internal_environment:
+          overrides.webDeviceBinding !== undefined ? { webDeviceBinding: overrides.webDeviceBinding } : undefined,
+        getFapiClient: () => ({
+          request: vi.fn().mockResolvedValue({
+            payload: {
+              errors: [{ code: overrides.code ?? 'device_binding_key_mismatch', message: 'Device key mismatch' }],
+            },
+            status: 401,
+            statusText: 'Unauthorized',
+            headers: new Headers(),
+          }),
+        }),
+        __internal_setCountry: vi.fn(),
+        handleUnauthenticated,
+        updateClient: vi.fn(),
+      } as any;
+      return handleUnauthenticated;
+    };
+
+    it('suppresses handleUnauthenticated for standard browser cookie-mode device_binding 401s', async () => {
+      const handleUnauthenticated = mock401Clerk({ isStandardBrowser: true, webDeviceBinding: 'enforce' });
+
+      await expect(BaseResource._fetch({ method: 'GET', path: '/client' })).rejects.toMatchObject({ status: 401 });
+      expect(handleUnauthenticated).not.toHaveBeenCalled();
+    });
+
+    it('calls handleUnauthenticated for non-standard-browser (native/Expo) device_binding 401s', async () => {
+      const handleUnauthenticated = mock401Clerk({ isStandardBrowser: false, webDeviceBinding: 'enforce' });
+
+      await expect(BaseResource._fetch({ method: 'GET', path: '/client' })).rejects.toMatchObject({ status: 401 });
+      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['Authorization bearer header', { headers: { Authorization: 'Bearer token_123' } }],
+      ['DPoP header', { headers: { dpop: 'native_proof' } }],
+      ['_is_native=1 query param', { url: new URL('https://clerk.example.com/v1/client?_is_native=1') }],
+    ])('calls handleUnauthenticated for %s even when isStandardBrowser is true', async (_label, extraInit) => {
+      const handleUnauthenticated = mock401Clerk({ isStandardBrowser: true, webDeviceBinding: 'enforce' });
+
+      await expect(BaseResource._fetch({ method: 'GET', path: '/client', ...extraInit })).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls handleUnauthenticated when webDeviceBinding is off', async () => {
+      const handleUnauthenticated = mock401Clerk({ isStandardBrowser: true, webDeviceBinding: 'off' });
+
+      await expect(BaseResource._fetch({ method: 'GET', path: '/client' })).rejects.toMatchObject({ status: 401 });
+      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls handleUnauthenticated when webDeviceBinding switches to off even if the response was marked in browserDevice401s', async () => {
+      const handleUnauthenticated = vi.fn().mockResolvedValue(undefined);
+      const response = {
+        payload: {
+          errors: [{ code: 'device_binding_key_mismatch', message: 'Device key mismatch' }],
+        },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: new Headers(),
+      };
+      browserDevice401s.add(response);
+
+      BaseResource.clerk = {
+        isStandardBrowser: true,
+        __internal_environment: { webDeviceBinding: 'off' },
+        getFapiClient: () => ({
+          request: vi.fn().mockResolvedValue(response),
+        }),
+        __internal_setCountry: vi.fn(),
+        handleUnauthenticated,
+        updateClient: vi.fn(),
+      } as any;
+
+      await expect(BaseResource._fetch({ method: 'GET', path: '/client' })).rejects.toMatchObject({ status: 401 });
+      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+    });
+  });
 });
