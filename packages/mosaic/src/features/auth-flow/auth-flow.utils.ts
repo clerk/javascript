@@ -1,6 +1,11 @@
 import { stringToFormattedPhoneString } from '@clerk/shared/phone';
 
-import type { AuthSessionOverride, AuthSessionOverrideFacts } from './auth-flow.types';
+import type {
+  AuthSessionOverride,
+  AuthSessionOverrideFacts,
+  AuthSessionPhase,
+  AuthTaskStatus,
+} from './auth-flow.types';
 
 export function formatPhoneIdentifier(identifier: string): string {
   if (!identifier || identifier.includes('*')) {
@@ -62,4 +67,17 @@ function activeSessionOverride({
     return { type: 'leave' };
   }
   return isSignedOutOnly ? { type: 'done' } : { type: 'none' };
+}
+
+// The card shows the task the session names. An action on a task, such as signing out, can drop that session while it
+// runs, so once the session names no task a busy task still holds the card. A task that hands off to the next one in the
+// card holds until the page changes, and the next task's route is that change.
+export function hostedTaskStatus<TaskKey extends string>(
+  session: AuthSessionPhase<TaskKey>,
+  statuses: Record<TaskKey, AuthTaskStatus>,
+): AuthTaskStatus {
+  if (session.type === 'task') {
+    return statuses[session.key];
+  }
+  return Object.values<AuthTaskStatus>(statuses).includes('busy') ? 'busy' : 'ready';
 }

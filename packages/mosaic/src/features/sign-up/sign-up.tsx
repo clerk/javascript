@@ -9,11 +9,13 @@ import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
 import { readWindowUrl } from '../../routing/window-location';
+import { hostedTaskStatus } from '../auth-flow/auth-flow.utils';
 import {
   TaskChooseOrganizationContent,
   taskChooseOrganizationStatus,
   useTaskChooseOrganizationFlow,
 } from '../task-choose-organization';
+import { TaskSetupMfaContent, taskSetupMfaStatus, useTaskSetupMfaFlow } from '../task-setup-mfa/task-setup-mfa';
 import { signUpArrivalQuery } from './sign-up.arrival';
 import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
@@ -30,7 +32,7 @@ type SignUpRouter = RouterScope<typeof signUpRoutes>;
 /**
  * A card that creates an account. It shows the fields, social and enterprise connections and wallets
  * set up in your app's settings in the Clerk Dashboard, asks the user to verify their email address or phone number, then
- * takes them through any task their new session needs, such as choosing an Organization. It renders
+ * takes them through any task their new session needs, such as choosing an Organization or setting up two-step verification. It renders
  * `fallback` until Clerk loads. An invitation link opens the form with the invitation applied.
  *
  * `@clerk/react/preview` exports this component as it is. `<SignUp />` from `@clerk/nextjs/preview` wraps it with
@@ -129,14 +131,22 @@ function SignUpContent({
 }
 
 function SignUpFlow({ model, router }: { model: SignUpReadyModel; router: SignUpRouter }): ReactElement | null {
-  const task = useTaskChooseOrganizationFlow({
+  const chooseOrganization = useTaskChooseOrganizationFlow({
     redirectUrlComplete: model.instance.afterSignUpUrl,
-    enabled: model.session.type === 'task',
+    hostsTask: model.hostsTask,
+    enabled: model.session.type === 'task' && model.session.key === 'choose-organization',
   });
-  const controller = useSignUpController(model, {
-    router,
-    task: taskChooseOrganizationStatus(task),
+  const mfaTask = useTaskSetupMfaFlow({
+    redirectUrlComplete: model.instance.afterSignUpUrl,
+    hostsTask: model.hostsTask,
   });
+  // As in sign-in: Clerk ends setup-mfa as soon as a method is added, before the user has seen the backup codes.
+  const session: SignUpReadyModel['session'] = mfaTask.keepsTask ? { type: 'task', key: 'setup-mfa' } : model.session;
+  const task = hostedTaskStatus(session, {
+    'choose-organization': taskChooseOrganizationStatus(chooseOrganization),
+    'setup-mfa': taskSetupMfaStatus(mfaTask),
+  });
+  const controller = useSignUpController({ ...model, session }, { router, task });
 
   if (controller.status === 'hidden') {
     return null;
@@ -177,7 +187,8 @@ function SignUpFlow({ model, router }: { model: SignUpReadyModel; router: SignUp
       applicationName={model.app.applicationName}
       applicationLogo={model.app.applicationLogo}
       renderBranding={model.app.renderBranding}
-      taskChooseOrganization={<TaskChooseOrganizationContent controller={task} />}
+      taskChooseOrganization={<TaskChooseOrganizationContent controller={chooseOrganization} />}
+      taskSetupMfa={<TaskSetupMfaContent flow={mfaTask} />}
     />
   );
 }

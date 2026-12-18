@@ -8,6 +8,7 @@ import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { MosaicProvider } from '../../../mosaic-provider';
 import type { RoutingMode } from '../../../routing/use-mosaic-location';
+import { AUTHENTICATOR_ENABLED, setUpAuthenticator, setupMfaHeading } from '../../sign-in/__tests__/sign-in.fixtures';
 import { SignUp, type SignUpProps } from '../sign-up';
 import {
   codeSent,
@@ -18,6 +19,7 @@ import {
   environment,
   lateHostRouter,
   legacyNextStepRoute,
+  mfaSignUpEnvironment,
   OTHER_EMAIL,
   PASSWORD,
   passwordField,
@@ -145,6 +147,28 @@ describe('going back after the email code', () => {
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     },
   );
+});
+
+describe('going back from the backup codes, in path routing', () => {
+  it('keeps the backup codes and their route, until Continue', async () => {
+    visitWithQuery('/sign-up');
+    const { user, navigate } = await renderSignUp(
+      { environment: mfaSignUpEnvironment(), signUp: { sessionTasks: [{ key: 'setup-mfa' }] } },
+      { routing: 'path', path: '/sign-up', fallbackRedirectUrl: '/welcome' },
+    );
+    await submitStart(user);
+    await enterCode(user);
+    await setupMfaHeading();
+    await setUpAuthenticator(user);
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-up/tasks/setup-mfa'));
+
+    act(() => window.history.back());
+
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-up/tasks/setup-mfa'));
+    expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+  });
 });
 
 describe('opening a route the sign-up does not allow', () => {

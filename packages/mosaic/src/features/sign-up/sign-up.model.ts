@@ -8,6 +8,7 @@ import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/r
 import type {
   OAuthStrategy,
   PhoneCodeChannel,
+  SessionTask,
   SignInFutureResource,
   SignUpFutureResource,
   SignUpInitialValues,
@@ -209,6 +210,8 @@ export interface SignUpReadyModel {
   status: 'ready';
   attempt: SignUpAttemptModel;
   session: AuthSessionPhase<SignUpTaskKey>;
+  /** Whether the card shows this session task on its own route, so a task finishing before it leaves it to the card. */
+  hostsTask: (task: SessionTask) => boolean;
   instance: SignUpInstanceModel;
   app: SignUpAppModel;
   navigation: SignUpNavigationModel;
@@ -331,6 +334,7 @@ export function useSignUpModel({
     status: 'ready',
     attempt: signUpAttempt(scope, step),
     session: sessionPhase(),
+    hostsTask: task => urls.taskInFlow(task) !== undefined,
     instance: {
       isSingleSession: environment.authConfig.singleSessionMode,
       signUpMode: userSettings.signUp.mode,

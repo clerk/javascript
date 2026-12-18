@@ -18,7 +18,6 @@ export const signInRoutes = {
 
 export type SignInRoute = RouteName<typeof signInRoutes>;
 
-// Sign-up names its one task in a type. Sign-in keys a table, so hosting another task is one row here.
 const TASK_ROUTES = {
   'choose-organization': 'taskChooseOrganization',
   'reset-password': 'taskResetPassword',

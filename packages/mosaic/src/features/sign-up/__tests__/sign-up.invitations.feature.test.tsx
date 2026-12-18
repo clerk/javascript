@@ -300,10 +300,10 @@ describe('leaving the page an invitation opened', () => {
     openInvitationLink('tkt_complete');
     const { navigate } = await renderSignUp({
       environment: environment({ attributes: { password: { enabled: false } } }),
-      signUp: { tickets: { tkt_complete: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'setup-mfa' }] },
+      signUp: { tickets: { tkt_complete: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'reset-password' }] },
     });
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/setup-mfa')));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/reset-password')));
     const [to] = navigate.mock.lastCall ?? [''];
     expect(to).toContain('/sign-in');
     expect(to).not.toContain('__clerk_');

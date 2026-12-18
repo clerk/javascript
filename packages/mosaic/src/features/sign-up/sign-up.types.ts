@@ -158,6 +158,7 @@ export interface SignUpViewProps {
   wallets?: SignUpWalletsScreen;
   protectCheck: ReactNode;
   taskChooseOrganization?: ReactNode;
+  taskSetupMfa?: ReactNode;
 }
 
 export interface SignUpProps extends CardElevationProps {

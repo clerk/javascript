@@ -6,7 +6,7 @@ import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
-import type { AuthTaskStatus } from '../auth-flow/auth-flow.types';
+import { hostedTaskStatus } from '../auth-flow/auth-flow.utils';
 import {
   TaskChooseOrganizationContent,
   taskChooseOrganizationStatus,
@@ -22,7 +22,6 @@ import { useSignInController } from './sign-in.controller';
 import type { SignInReadyModel } from './sign-in.model';
 import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
-import type { SignInTaskKey } from './sign-in.routes';
 import { signInRoutes } from './sign-in.routes';
 import type { SignInProviderProps } from './sign-in.scope.model';
 import { isCodeMethod } from './sign-in.utils';
@@ -225,16 +224,4 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
       renderBranding={app.renderBranding}
     />
   );
-}
-
-// The card shows the task the session names. An action on a task, such as signing out, can drop that session while it
-// runs, so once the session names no task a busy task still holds the card.
-function hostedTaskStatus(
-  session: SignInReadyModel['session'],
-  statuses: Record<SignInTaskKey, AuthTaskStatus>,
-): AuthTaskStatus {
-  if (session.type === 'task') {
-    return statuses[session.key];
-  }
-  return Object.values(statuses).includes('busy') ? 'busy' : 'ready';
 }

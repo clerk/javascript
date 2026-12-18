@@ -8,6 +8,7 @@ import { onTestFinished } from 'vitest';
 import { type FakeFapiSeed, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import type { RouterAdapter } from '../../../routing/router-adapter';
 import { SignUp, type SignUpProps } from '../sign-up';
@@ -23,6 +24,14 @@ export function environment({ attributes, ...overrides }: FapiEnvironmentOverrid
     attributes: { email_address: { required: true }, password: { required: true }, ...attributes },
     ...overrides,
   });
+}
+
+/** The sign-up instance with a second factor, which Clerk needs before it asks a new user to set one up. */
+export function mfaSignUpEnvironment() {
+  const mfa = mfaEnvironment();
+  mfa.user_settings.attributes.email_address.required = true;
+  mfa.user_settings.attributes.password.required = true;
+  return mfa;
 }
 
 export function web3Environment(
