@@ -32,7 +32,7 @@
     "format:check": "node ../../scripts/format-package.mjs --check"
   },
   "devDependencies": {
-    "expo": "~54.0.36"
+    "expo": "~54.0.38"
   },
   "peerDependencies": {
     "expo": "catalog:peer-expo"
