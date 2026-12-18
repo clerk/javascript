@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 
-import { click, focus, press, query, render } from '../../../__tests__/testing';
+import { click, focus, nativeInput, press, query, render } from '../../../__tests__/testing';
 import { Table } from '../index';
 
 afterEach(() => cleanup());
@@ -57,13 +57,15 @@ const names = () => query.rowheader.all().map(cell => cell.textContent);
 const preview = () => document.querySelector('[data-drag-preview]');
 
 function mouse(type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) {
-  return cdp().send('Input.dispatchMouseEvent', {
-    type,
-    x,
-    y,
-    button: 'left',
-    buttons: type === 'mouseReleased' ? 0 : 1,
-    clickCount: 1,
+  return nativeInput(async () => {
+    await cdp().send('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      button: 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+    });
   });
 }
 
@@ -169,12 +171,16 @@ it('lets a new touch pick up the same row immediately after a canceled drag', as
   const x = left + width / 2;
   const y = query.row('Charlie').getBoundingClientRect().bottom - 4;
   const drag = async (end: 'touchCancel' | 'touchEnd') => {
-    await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: top + height / 2 }] });
     try {
-      await cdp().send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
-      await expect.poll(() => preview()?.textContent).toContain('Alpha');
+      await nativeInput(async () => {
+        await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: top + height / 2 }] });
+        await cdp().send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      });
+      expect(preview()?.textContent).toContain('Alpha');
     } finally {
-      await cdp().send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
+      await nativeInput(async () => {
+        await cdp().send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
+      });
     }
   };
 
@@ -303,9 +309,9 @@ it('drops above or below the midpoint of a row and consumes the click after a dr
   const destination = query.rowheader('Charlie');
   const { height } = destination.getBoundingClientRect();
 
-  await userEvent.dragAndDrop(handle, destination, { targetPosition: { x: 5, y: 3 } });
+  await nativeInput(() => userEvent.dragAndDrop(handle, destination, { targetPosition: { x: 5, y: 3 } }));
   expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
-  await userEvent.dragAndDrop(handle, destination, { targetPosition: { x: 5, y: height - 3 } });
+  await nativeInput(() => userEvent.dragAndDrop(handle, destination, { targetPosition: { x: 5, y: height - 3 } }));
   expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
   expect(onAction).not.toHaveBeenCalled();
   expect(handle).toHaveFocus();
@@ -317,7 +323,7 @@ it('drops at a precise position with two clicks without triggering the destinati
   await render(<Requests onAction={onAction} />);
 
   await click(query.button('Move Alpha'));
-  await userEvent.click(query.rowheader('Charlie'), { position: { x: 5, y: 3 } });
+  await nativeInput(() => userEvent.click(query.rowheader('Charlie'), { position: { x: 5, y: 3 } }));
 
   expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
   expect(onAction).not.toHaveBeenCalled();
@@ -335,7 +341,7 @@ it('allows dragging and clicking next to disabled rows at the ends without activ
   const alpha = query.rowheader('Alpha');
   const charlie = query.rowheader('Charlie');
 
-  await userEvent.dragAndDrop(handle, alpha, { targetPosition: { x: 5, y: 3 } });
+  await nativeInput(() => userEvent.dragAndDrop(handle, alpha, { targetPosition: { x: 5, y: 3 } }));
   expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
   await click(handle);
   const { left, bottom } = charlie.getBoundingClientRect();
@@ -354,7 +360,7 @@ it('cancels a drag that ends outside its collection', async () => {
     </>,
   );
 
-  await userEvent.dragAndDrop(query.button('Move Alpha'), query.button('Outside'));
+  await nativeInput(() => userEvent.dragAndDrop(query.button('Move Alpha'), query.button('Outside')));
   expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
   expect(query.status().textContent).toMatch(/cancel/i);
   expect(onAction).not.toHaveBeenCalled();

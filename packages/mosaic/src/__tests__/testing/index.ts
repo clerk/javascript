@@ -7,6 +7,7 @@ export {
   hover,
   mouseDown,
   mouseUp,
+  nativeInput,
   paste,
   press,
   tap,
