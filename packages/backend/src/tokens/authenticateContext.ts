@@ -390,8 +390,11 @@ class AuthenticateContext implements AuthenticateContext {
       return false;
     }
     const tokenIssuer = data.payload.iss.replace(/https?:\/\//gi, '');
-    // Use original frontend API for token validation since tokens are issued by the actual Clerk API, not proxy
-    return this.originalFrontendApi === tokenIssuer;
+    // With a proxy, tokens are issued under the proxy URL, which parsePublishableKey stores in
+    // frontendApi. Accept that exact value alongside the publishable-key Frontend API, with no
+    // suffix or subdomain matching.
+    const frontendApiIssuer = this.frontendApi?.replace(/https?:\/\//gi, '');
+    return tokenIssuer === this.originalFrontendApi || (!!frontendApiIssuer && tokenIssuer === frontendApiIssuer);
   }
 
   private sessionExpired(jwt: Jwt | undefined): boolean {
