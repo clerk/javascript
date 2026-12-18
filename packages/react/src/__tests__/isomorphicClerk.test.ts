@@ -74,6 +74,27 @@ describe('isomorphicClerk', () => {
     expect(isomorphicClerk.__internal_moduleManager).toBe(mm);
   });
 
+  it('settles navigate with the navigation clerk-js started', async () => {
+    const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
+    let finishNavigation = () => {};
+    const navigation = new Promise<void>(resolve => {
+      finishNavigation = resolve;
+    });
+    const navigate = vi.fn(() => navigation);
+    (isomorphicClerk as any).clerkjs = { navigate };
+    vi.spyOn(isomorphicClerk, 'loaded', 'get').mockReturnValue(true);
+    const settled = vi.fn();
+
+    void Promise.resolve(isomorphicClerk.navigate('/dashboard')).then(settled);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(navigate).toHaveBeenCalledWith('/dashboard');
+    expect(settled).not.toHaveBeenCalled();
+    finishNavigation();
+    await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+  });
+
   it('exposes the inner clerk-js Protect challenge load timeout', () => {
     const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
 

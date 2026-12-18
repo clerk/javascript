@@ -1562,9 +1562,10 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
   navigate = (to: string) => {
     const callback = () => this.clerkjs?.navigate(to);
     if (this.clerkjs && this.loaded) {
-      void callback();
+      return callback();
     } else {
       this.premountMethodCalls.set('navigate', callback);
+      return;
     }
   };
 
