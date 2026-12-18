@@ -34,7 +34,7 @@ export type GetOrganizationListParams = ClerkPaginationRequest<{
   query?: string;
   /** Filters Organizations in a particular order. Prefix a value with `+` to sort in ascending order, or `-` to sort in descending order. Defaults to `-created_at`. */
   orderBy?: WithSign<'name' | 'created_at' | 'members_count'>;
-  /** Filters Organizations by ID. Accepts up to 100 Organization IDs. */
+  /** Filters Organizations by ID. Prepend `+` or `-` to an ID to include or exclude it. Accepts up to 100 Organization IDs. */
   organizationId?: string[];
 }>;
 
@@ -67,7 +67,7 @@ export type OrganizationSearchParams = Omit<GetOrganizationListParams, 'limit' |
   /** The `cursor.startingAfter` of the previous page. Omit it for the first page, and keep every other parameter the same across pages. */
   startingAfter?: string;
   /**
-   * Sorts Organizations by creation date. Use `+created_at` for ascending order or `-created_at` for descending order.
+   * Sorts Organizations by creation date. Use `created_at` or `+created_at` for ascending order, or `-created_at` for descending order.
    * @default '-created_at'
    */
   orderBy?: WithSign<'created_at'>;
@@ -386,9 +386,9 @@ export class OrganizationAPI extends AbstractAPI {
    * Retrieves a page of Organizations that match the specified filters.
    * By default, Organizations are sorted by creation date, newest first.
    *
-   * To retrieve the next page, pass `cursor.startingAfter` as `startingAfter`
+   * To get the next page, pass `cursor.startingAfter` as `startingAfter`
    * and keep all other parameters unchanged. Continue until
-   * `cursor.hasNextPage` is `false`. Only forward pagination is supported.
+   * `cursor.startingAfter` is `null`. Only forward pagination is supported.
    *
    * Results are eventually consistent. Recently created, updated, or deleted
    * Organizations may not be reflected immediately.
@@ -396,25 +396,6 @@ export class OrganizationAPI extends AbstractAPI {
    * @returns An object containing an array of [`Organization`](https://clerk.com/docs/reference/backend/types/backend-organization)
    * objects in `data` and pagination information in `cursor`. The response
    * does not include `totalCount`.
-   *
-   * @example
-   * ### Filter Organizations by metadata and paginate forward
-   *
-   * Retrieves Organizations whose `publicMetadata.plan` equals `'pro'` and fetches the next page when available.
-   *
-   * ```ts
-   * const { data, cursor } = await clerkClient.organizations.searchOrganizations({
-   *   metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
-   * });
-   *
-   * // Next page: keep the same filters and pass the cursor
-   * if (cursor.hasNextPage && cursor.startingAfter) {
-   *   await clerkClient.organizations.searchOrganizations({
-   *     metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
-   *     startingAfter: cursor.startingAfter,
-   *   });
-   * }
-   * ```
    */
   public async searchOrganizations(params?: OrganizationSearchParams): Promise<OrganizationSearchResponse> {
     const {
