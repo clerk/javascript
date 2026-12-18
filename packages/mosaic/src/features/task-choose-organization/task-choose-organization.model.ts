@@ -47,7 +47,7 @@ export function useTaskChooseOrganizationModel({
   const continueAfterTask = async (current: SessionResource, decorateUrl?: DecorateUrl): Promise<Landing> => {
     const task = current.currentTask;
     if (task && hostsTask?.(task)) {
-      return;
+      return 'stay';
     }
     if (task) {
       await router.navigate(
