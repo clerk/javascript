@@ -148,6 +148,10 @@ const router = createBrowserRouter([
         lazy: () => import('./preview-user-button').then(m => ({ Component: m.default })),
       },
       {
+        path: '/preview-sign-in',
+        lazy: () => import('./preview-sign-in').then(m => ({ Component: m.default })),
+      },
+      {
         path: '/preview-sign-up',
         lazy: () => import('./preview-sign-up').then(m => ({ Component: m.default })),
       },

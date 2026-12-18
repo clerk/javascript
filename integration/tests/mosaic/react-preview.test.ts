@@ -42,6 +42,23 @@ testAgainstRunningApps({ withPattern: ['react.vite.withEmailCodes'] })('@clerk/r
     expect(errors).toEqual([]);
   });
 
+  test('signs in with SignIn and leaves the URL alone', async ({ page, context }) => {
+    const u = await createTestUtils({ app, page, context });
+    await u.page.goToRelative('/preview-sign-in');
+
+    await page.getByRole('textbox', { name: /^Email address/ }).fill(fakeUser.email);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Enter your password' })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/preview-sign-in');
+    await page
+      .locator('input')
+      .and(page.getByLabel('Password', { exact: true }))
+      .fill(fakeUser.password);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+
+    await u.po.expect.toBeSignedIn();
+  });
+
   test('signs a new user up with SignUp and leaves the URL alone', async ({ page, context }) => {
     const u = await createTestUtils({ app, page, context });
     newUser = u.services.users.createFakeUser(test, { withEmail: true }) as FakeUserWithEmail;

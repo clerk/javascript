@@ -1,10 +1,12 @@
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { buildSignInUrls } from '@clerk/shared/internal/clerk-js/signInUrls';
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
-import type { DisplayConfigResource, LoadedClerk, SignInProps as ClerkSignInProps } from '@clerk/shared/types';
+import type { DisplayConfigResource, LoadedClerk } from '@clerk/shared/types';
+
+import type { SignInProps } from './sign-in.types';
 
 export type SignInRedirectProps = Pick<
-  ClerkSignInProps,
+  SignInProps,
   | 'forceRedirectUrl'
   | 'fallbackRedirectUrl'
   | 'signUpForceRedirectUrl'

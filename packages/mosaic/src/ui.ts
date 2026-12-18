@@ -33,6 +33,8 @@ export { OrganizationSwitcher } from './features/organization-switcher/organizat
 export type { ProfileProps } from './features/profile/profile.types';
 export { Profile } from './features/profile/profile';
 export type { MosaicProfile as ProfileOptions } from './features/profile-pages/profile-pages.types';
+export type { SignInProps } from './features/sign-in/sign-in.types';
+export { SignIn } from './features/sign-in/sign-in';
 export type { SignInButtonProps } from './features/sign-in-button/sign-in-button.types';
 export { SignInButton } from './features/sign-in-button/sign-in-button';
 export type { SignInWithMetamaskButtonProps } from './features/sign-in-with-metamask-button/sign-in-with-metamask-button.types';

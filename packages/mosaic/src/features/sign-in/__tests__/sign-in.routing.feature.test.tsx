@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, signInCodeFor } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { SignIn, type SignInProps } from '../sign-in';
+import { SignIn } from '../sign-in';
+import type { SignInProps } from '../sign-in.types';
 import {
   ACTIVATION,
   codeSent,
