@@ -635,6 +635,99 @@ describe('isomorphicClerk', () => {
     });
   });
 
+  describe('a preloaded Clerk instance', () => {
+    function createPreloadedClerk() {
+      const eventBus = createClerkEventBus();
+      eventBus.emit(clerkEvents.Status, 'ready');
+      const client = { id: 'client_xxx' };
+      const session = { id: 'sess_xxx', status: 'active' };
+      const user = { id: 'user_xxx' };
+      const organization = { id: 'org_xxx' };
+      const resources = { client, session, user, organization };
+      const clerkjs = {
+        loaded: true,
+        status: 'ready',
+        client,
+        session,
+        user,
+        organization,
+        __internal_lastEmittedResources: resources,
+        load: vi.fn().mockResolvedValue(undefined),
+        on: eventBus.on,
+        off: eventBus.off,
+        addListener: vi.fn(() => () => {}),
+      };
+      return { clerkjs, resources };
+    }
+
+    it('is loaded with its resources synchronously, without loading again', () => {
+      const { clerkjs, resources } = createPreloadedClerk();
+
+      const isomorphicClerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        Clerk: clerkjs as any,
+      });
+
+      expect(isomorphicClerk.loaded).toBe(true);
+      expect(isomorphicClerk.status).toBe('ready');
+      expect(isomorphicClerk.client).toBe(resources.client);
+      expect(isomorphicClerk.session).toBe(resources.session);
+      expect(isomorphicClerk.user).toBe(resources.user);
+      expect(isomorphicClerk.organization).toBe(resources.organization);
+      expect(isomorphicClerk.__internal_lastEmittedResources).toBe(resources);
+      expect(clerkjs.load).not.toHaveBeenCalled();
+
+      const listener = vi.fn();
+      isomorphicClerk.addListener(listener);
+      expect(clerkjs.addListener).toHaveBeenCalledWith(listener, undefined);
+    });
+
+    it('stays loading when the provided instance has not loaded yet', () => {
+      const { clerkjs } = createPreloadedClerk();
+      clerkjs.loaded = false;
+      clerkjs.status = 'loading';
+
+      const isomorphicClerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        Clerk: clerkjs as any,
+      });
+
+      expect(isomorphicClerk.loaded).toBe(false);
+      expect(isomorphicClerk.status).toBe('loading');
+      expect(isomorphicClerk.session).toBeUndefined();
+      expect(isomorphicClerk.__internal_lastEmittedResources).toBeUndefined();
+    });
+
+    it('does not synchronously wire a Clerk constructor', () => {
+      const { clerkjs } = createPreloadedClerk();
+      const mockClerkCtor = vi.fn().mockImplementation(function () {
+        return clerkjs;
+      });
+      mockClerkCtor.prototype = {};
+
+      const isomorphicClerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        Clerk: mockClerkCtor as any,
+      });
+
+      expect(isomorphicClerk.loaded).toBe(false);
+      expect(isomorphicClerk.status).toBe('loading');
+    });
+
+    it('does not synchronously wire a loaded instance when a clerk-js URL is configured', () => {
+      const { clerkjs } = createPreloadedClerk();
+
+      const isomorphicClerk = new IsomorphicClerk({
+        publishableKey: 'pk_test_XXX',
+        Clerk: clerkjs as any,
+        __internal_clerkJSUrl: 'https://staging.clerk.com/clerk.js',
+      });
+
+      expect(isomorphicClerk.loaded).toBe(false);
+      expect(isomorphicClerk.status).toBe('loading');
+    });
+  });
+
   describe('__internal_* URL precedence', () => {
     it('__internal_clerkJSUrl causes script loading even when Clerk prop is provided', async () => {
       const mockClerkCtor = vi.fn().mockImplementation(() => ({

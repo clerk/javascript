@@ -336,7 +336,24 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
     ) {
       void this.loadHeadlessClerk();
     } else if (this.#publishableKey) {
-      void this.getEntryChunks();
+      const clerkProp = this.options.Clerk;
+      if (
+        this.mode === 'browser' &&
+        clerkProp &&
+        !isConstructor<BrowserClerkConstructor | HeadlessBrowserClerkConstructor>(clerkProp) &&
+        clerkProp.loaded &&
+        !this.options.__internal_clerkJSUrl
+      ) {
+        if (typeof window !== 'undefined') {
+          window.__clerk_publishable_key = this.#publishableKey;
+          window.__clerk_proxy_url = this.proxyUrl;
+          window.__clerk_domain = this.domain;
+        }
+        globalThis.Clerk = clerkProp;
+        this.replayInterceptedInvocations(clerkProp);
+      } else {
+        void this.getEntryChunks();
+      }
     }
   }
 
