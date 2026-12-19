@@ -15,9 +15,9 @@ import type { LocalizationResource } from '@clerk/shared/types';
 export const ptBR: LocalizationResource = {
   locale: 'pt-BR',
   actionBlocked: {
-    subtitle: undefined,
-    title: undefined,
-    traceIdLabel: undefined,
+    subtitle: 'Por segurança, não foi possível concluir esta solicitação.',
+    title: 'Não foi possível concluir esta solicitação',
+    traceIdLabel: 'Referência',
   },
   apiKeys: {
     action__add: 'Adicionar nova chave',
@@ -56,11 +56,11 @@ export const ptBR: LocalizationResource = {
       formButtonPrimary__revoke: 'Revogar chave',
       formHint: 'Tem certeza de que deseja excluir esta chave de API?',
       formTitle: 'Revogar chave de API "{{apiKeyName}}"?',
-      inputLabel: undefined,
+      inputLabel: 'Digite "Revogar" para confirmar',
     },
-    tableHeader__actions: undefined,
-    tableHeader__lastUsed: undefined,
-    tableHeader__name: undefined,
+    tableHeader__actions: 'Ações',
+    tableHeader__lastUsed: 'Último uso',
+    tableHeader__name: 'Nome',
   },
   backButton: 'Voltar',
   badge__activePlan: 'Ativo',
@@ -1109,30 +1109,32 @@ export const ptBR: LocalizationResource = {
   membershipRole__basicMember: 'Membro',
   membershipRole__guestMember: 'Convidado',
   oauthConsent: {
-    action__allow: undefined,
-    action__deny: undefined,
+    action__allow: 'Permitir',
+    action__deny: 'Negar',
     clientIdentity: {
-      dynamic: undefined,
-      metadataDocument: undefined,
+      dynamic: '{{applicationName}} se registrou por conta própria, então o nome e o logo não foram verificados.',
+      metadataDocument: 'Detalhes publicados por {{metadataHost}}.',
     },
-    offlineAccessNotice: undefined,
+    offlineAccessNotice: ' Você continuará conectado até sair ou revogar o acesso.',
     organizationSelect: {
-      limit: undefined,
-      placeholder: undefined,
-      selectedCount: undefined,
+      limit: 'Você pode selecionar até {{limit}} organizações.',
+      placeholder: 'Selecione as organizações',
+      selectedCount: '{{count}} organizações',
     },
-    redirectNotice: undefined,
+    redirectNotice: 'Se você permitir o acesso, este aplicativo vai redirecionar você para {{domainAction}}.',
     redirectUriModal: {
-      subtitle: undefined,
-      title: undefined,
+      subtitle: 'Confirme que você confia em {{applicationName}} e que esta URL pertence a {{applicationName}}.',
+      title: 'URL de redirecionamento',
     },
     scopeList: {
-      privateMetadata: undefined,
-      title: undefined,
+      privateMetadata:
+        'Seus metadados privados definidos por {{applicationName}}, que podem incluir informações sensíveis',
+      title: 'Isso vai permitir que {{applicationName}} acesse:',
     },
-    subtitle: undefined,
-    viewFullUrl: undefined,
-    warning: undefined,
+    subtitle: 'quer acessar {{applicationName}} em nome de {{identifier}}',
+    viewFullUrl: 'Ver URL completa',
+    warning:
+      'Confirme que você confia em {{applicationName}} ({{domainAction}}). Você pode estar compartilhando dados sensíveis com este site ou aplicativo.',
   },
   oauthDeviceVerification: {
     action__tryAnotherCode: undefined,
@@ -1651,9 +1653,10 @@ export const ptBR: LocalizationResource = {
       title: 'Use sua chave de acesso.',
     },
     passkeyMfa: {
-      blockButton__passkey: undefined,
-      subtitle: undefined,
-      title: undefined,
+      blockButton__passkey: 'Usar sua chave de acesso',
+      subtitle:
+        'Usar sua chave de acesso confirma a sua identidade. Seu dispositivo pode solicitar sua impressão digital, reconhecimento facial ou bloqueio de tela.',
+      title: 'Verificação necessária',
     },
     password: {
       actionLink: 'Usar outro método',
@@ -1661,12 +1664,14 @@ export const ptBR: LocalizationResource = {
       title: 'Digite sua senha',
     },
     passwordCompromised: {
-      subtitle__saveNewPassword: undefined,
-      title: undefined,
+      subtitle__saveNewPassword:
+        'Sua senha atual não pode mais ser usada. Confirme que é você para salvar sua nova senha.',
+      title: 'Senha comprometida',
     },
     passwordPwned: {
-      subtitle__saveNewPassword: undefined,
-      title: undefined,
+      subtitle__saveNewPassword:
+        'Sua senha atual foi encontrada em um vazamento de dados. Confirme que é você para salvar sua nova senha.',
+      title: 'Senha comprometida',
     },
     phoneCode: {
       formTitle: 'Código de verificação',
@@ -1681,20 +1686,20 @@ export const ptBR: LocalizationResource = {
       title: 'Verifique seu celular',
     },
     resetPassword: {
-      formButtonPrimary: undefined,
-      title: undefined,
+      formButtonPrimary: 'Continuar',
+      title: 'Definir nova senha',
     },
     resetPasswordAlternativeMethods: {
-      blockButton__resetPassword: undefined,
-      label__alternativeMethods: undefined,
+      blockButton__resetPassword: 'Redefinir sua senha',
+      label__alternativeMethods: 'Ou verifique com outro método',
     },
     resetPasswordCode: {
-      formTitle: undefined,
-      resendButton: undefined,
-      subtitle__saveNewPassword_email: undefined,
-      subtitle__saveNewPassword_phone: undefined,
-      title__saveNewPassword_email: undefined,
-      title__saveNewPassword_phone: undefined,
+      formTitle: 'Código de redefinição de senha',
+      resendButton: 'Não recebeu um código? Reenviar',
+      subtitle__saveNewPassword_email: 'Insira o código enviado para o seu e-mail para salvar sua nova senha',
+      subtitle__saveNewPassword_phone: 'Insira o código enviado para o seu celular para salvar sua nova senha',
+      title__saveNewPassword_email: 'Verifique seu e-mail',
+      title__saveNewPassword_phone: 'Verifique seu celular',
     },
     totpMfa: {
       formTitle: 'Código de verificação TOTP',
@@ -1703,7 +1708,7 @@ export const ptBR: LocalizationResource = {
     },
   },
   searchInput: {
-    action__clear: undefined,
+    action__clear: 'Limpar pesquisa',
   },
   signIn: {
     accountSwitcher: {
@@ -1788,8 +1793,8 @@ export const ptBR: LocalizationResource = {
         titleNewTab: 'Conectado em outra aba',
       },
       verifiedTransferable: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle: 'Retorne para a aba original para continuar',
+        title: 'E-mail verificado',
       },
     },
     emailLinkMfa: {
@@ -1803,7 +1808,7 @@ export const ptBR: LocalizationResource = {
       title: 'Escolha sua conta corporativa',
     },
     enterpriseSSO: {
-      formButtonPrimary: undefined,
+      formButtonPrimary: 'Continuar com SSO',
     },
     forgotPassword: {
       formTitle: 'Código de redefinição de senha',
@@ -1831,8 +1836,9 @@ export const ptBR: LocalizationResource = {
       title: 'Use sua chave de acesso.',
     },
     passkeyMfa: {
-      subtitle: undefined,
-      title: undefined,
+      subtitle:
+        'Usar sua chave de acesso confirma que é você. Seu dispositivo pode solicitar sua impressão digital, reconhecimento facial ou bloqueio de tela.',
+      title: 'Use sua chave de acesso',
     },
     password: {
       actionLink: 'Utilize outro método',
@@ -1861,12 +1867,12 @@ export const ptBR: LocalizationResource = {
       title: 'Verifique seu telefone',
     },
     protectCheck: {
-      loading: undefined,
+      loading: 'Carregando…',
       referenceLabel: undefined,
       restartButton: undefined,
-      retryButton: undefined,
-      subtitle: undefined,
-      title: undefined,
+      retryButton: 'Tentar novamente',
+      subtitle: 'Aguarde enquanto verificamos sua solicitação.',
+      title: 'Verificando sua solicitação',
     },
     resetPassword: {
       formButtonPrimary: 'Redefinir Senha',
@@ -1878,13 +1884,13 @@ export const ptBR: LocalizationResource = {
       detailsLabel: 'Precisamos verificar sua identidade antes de redefinir sua senha.',
     },
     ssoBypass: {
-      actionLink: undefined,
+      actionLink: 'Não consegue usar o SSO?',
       code: {
-        resendButton: undefined,
-        subtitle: undefined,
-        title: undefined,
+        resendButton: 'Não recebeu um código? Reenviar',
+        subtitle: 'para continuar em {{applicationName}}',
+        title: 'Verifique seu e-mail',
       },
-      notice: undefined,
+      notice: 'Sua organização exige logon único (SSO). Continuar sem ele fica registrado.',
     },
     start: {
       actionLink: 'Registre-se',
@@ -1984,12 +1990,12 @@ export const ptBR: LocalizationResource = {
       title: 'Verifique seu telefone',
     },
     protectCheck: {
-      loading: undefined,
+      loading: 'Carregando…',
       referenceLabel: undefined,
       restartButton: undefined,
-      retryButton: undefined,
-      subtitle: undefined,
-      title: undefined,
+      retryButton: 'Tentar novamente',
+      subtitle: 'Aguarde enquanto verificamos sua solicitação.',
+      title: 'Verificando sua solicitação',
     },
     restrictedAccess: {
       actionLink: 'Entrar',
@@ -2068,66 +2074,74 @@ export const ptBR: LocalizationResource = {
     title: 'Resetar senha',
   },
   taskSetupMfa: {
-    badge: undefined,
+    badge: 'Configuração da verificação em duas etapas',
     signOut: {
-      actionLink: undefined,
-      actionText: undefined,
+      actionLink: 'Sair',
+      actionText: 'Conectado como {{identifier}}',
     },
     smsCode: {
       addPhone: {
-        formButtonPrimary: undefined,
-        infoText: undefined,
+        formButtonPrimary: 'Continuar',
+        infoText:
+          'Uma mensagem de texto com um código de verificação será enviada para este número de telefone. Podem ser cobradas tarifas de mensagens e dados.',
       },
-      addPhoneNumber: undefined,
-      cancel: undefined,
-      subtitle: undefined,
+      addPhoneNumber: 'Adicionar número de telefone',
+      cancel: 'Cancelar',
+      subtitle: 'Selecione o número de telefone que você quer usar para a verificação em duas etapas por código SMS',
       success: {
-        finishButton: undefined,
-        message1: undefined,
-        message2: undefined,
-        title: undefined,
+        finishButton: 'Continuar',
+        message1:
+          'A verificação em duas etapas está ativa agora. Ao fazer login, você precisará inserir um código de verificação enviado a este telefone como uma etapa adicional.',
+        message2:
+          'Salve estes códigos de backup e os armazene em um lugar seguro. Se você perder acesso ao seu dispositivo de autenticação, poderá usá-los para fazer login.',
+        title: 'Verificação por SMS habilitada',
       },
-      title: undefined,
+      title: 'Adicionar verificação por SMS',
       verifyPhone: {
-        formButtonPrimary: undefined,
-        formTitle: undefined,
-        resendButton: undefined,
-        subtitle: undefined,
-        title: undefined,
+        formButtonPrimary: 'Continuar',
+        formTitle: 'Código de verificação',
+        resendButton: 'Não recebeu um código? Reenviar',
+        subtitle: 'Insira o código de verificação enviado para',
+        title: 'Verifique seu número de telefone',
       },
     },
     start: {
       methodSelection: {
-        phoneCode: undefined,
-        totp: undefined,
+        phoneCode: 'Código SMS',
+        totp: 'Aplicativo autenticador',
       },
-      subtitle: undefined,
-      title: undefined,
+      subtitle: 'Escolha o método que você prefere para proteger sua conta com uma camada extra de segurança',
+      title: 'Configurar a verificação em duas etapas',
     },
     totpCode: {
       addAuthenticatorApp: {
-        buttonAbleToScan__nonPrimary: undefined,
-        buttonUnableToScan__nonPrimary: undefined,
-        formButtonPrimary: undefined,
-        formButtonReset: undefined,
-        infoText__ableToScan: undefined,
-        infoText__unableToScan: undefined,
-        inputLabel__unableToScan1: undefined,
-        qrCodeLabel: undefined,
+        buttonAbleToScan__nonPrimary: 'Escanear código QR em vez disso',
+        buttonUnableToScan__nonPrimary: 'Não pode escanear o código QR?',
+        formButtonPrimary: 'Continuar',
+        formButtonReset: 'Cancelar',
+        infoText__ableToScan:
+          'Configure um novo método de login no seu aplicativo autenticador e escaneie o seguinte código QR para vinculá-lo à sua conta.',
+        infoText__unableToScan:
+          'Configure um novo método de login no seu aplicativo autenticador e insira a chave informada abaixo.',
+        inputLabel__unableToScan1:
+          'Certifique-se de que as senhas baseadas em tempo ou de uso único estão habilitadas e conclua a vinculação da sua conta.',
+        qrCodeLabel: 'Código QR para configurar o aplicativo autenticador',
       },
       success: {
-        finishButton: undefined,
-        message1: undefined,
-        message2: undefined,
-        title: undefined,
+        finishButton: 'Continuar',
+        message1:
+          'A verificação em duas etapas está ativa agora. Ao fazer login, você precisará inserir um código de verificação deste aplicativo autenticador como uma etapa adicional.',
+        message2:
+          'Salve estes códigos de backup e os armazene em um lugar seguro. Se você perder acesso ao seu dispositivo de autenticação, poderá usá-los para fazer login.',
+        title: 'Verificação por aplicativo autenticador habilitada',
       },
-      title: undefined,
+      title: 'Adicionar um aplicativo autenticador',
       verifyTotp: {
-        formButtonPrimary: undefined,
-        formButtonReset: undefined,
-        formTitle: undefined,
-        subtitle: undefined,
-        title: undefined,
+        formButtonPrimary: 'Continuar',
+        formButtonReset: 'Cancelar',
+        formTitle: 'Código de verificação',
+        subtitle: 'Insira o código de verificação gerado pelo seu aplicativo autenticador',
+        title: 'Adicionar um aplicativo autenticador',
       },
     },
   },
@@ -2310,13 +2324,13 @@ export const ptBR: LocalizationResource = {
     },
     billingPage: {
       accountCreditsSection: {
-        title: undefined,
-        viewHistory: undefined,
+        title: 'Créditos da conta',
+        viewHistory: 'Ver histórico de créditos',
       },
       creditHistoryPage: {
-        tableHeader__amount: undefined,
-        tableHeader__date: undefined,
-        title: undefined,
+        tableHeader__amount: 'Valor',
+        tableHeader__date: 'Data',
+        title: 'Histórico de créditos da conta',
       },
       paymentHistorySection: {
         empty: 'Nenhum histórico de pagamento',
@@ -2352,7 +2366,7 @@ export const ptBR: LocalizationResource = {
       statementsSection: {
         empty: 'Nenhum extrato para exibir',
         itemCaption__paidForPlan: 'Pago para plano {{plan}} {{period}}',
-        itemCaption__payerCredit: undefined,
+        itemCaption__payerCredit: 'Crédito do saldo da conta',
         itemCaption__proratedCredit: 'Crédito proporcional para uso parcial do plano anterior',
         itemCaption__subscribedAndPaidForPlan: 'Assinado e pago para plano {{plan}} {{period}}',
         notFound: 'Extrato não encontrado',
@@ -2365,7 +2379,7 @@ export const ptBR: LocalizationResource = {
         actionLabel__manageSubscription: 'Gerenciar assinatura',
         actionLabel__newSubscription: 'Assinar um plano',
         actionLabel__switchPlan: 'Mudar de plano',
-        overview: undefined,
+        overview: 'Visão geral',
         tableHeader__edit: 'Editar',
         tableHeader__plan: 'Plano',
         tableHeader__startDate: 'Data de início',
@@ -2476,7 +2490,7 @@ export const ptBR: LocalizationResource = {
           "Certifique-se de que o 'One-time passwords' está habilitado, em seguida, conclua a vinculação de sua conta.",
         inputLabel__unableToScan2:
           'Alternativamente, se seu autenticador suportar URIs TOTP, você também pode copiar a URI completa.',
-        qrCodeLabel: undefined,
+        qrCodeLabel: 'Código QR para configurar o aplicativo autenticador',
       },
       removeResource: {
         messageLine1:
