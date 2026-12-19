@@ -18,7 +18,7 @@ function propsFor(overrides: Partial<OAuthConsentViewProps> = {}): OAuthConsentV
     oauthApplicationName: 'Linear',
     clientIdentity: null,
     identifier: 'alice@example.com',
-    accountName: 'Alice Example',
+    account: { sessionId: 'sess_1', name: 'Alice Example', identifier: 'alice@example.com' },
     otherAccounts: [],
     isSwitchingAccount: false,
     applicationName: 'Acme',

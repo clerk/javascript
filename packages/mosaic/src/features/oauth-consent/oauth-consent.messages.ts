@@ -29,7 +29,6 @@ export const oauthConsentMessages = {
   denying: 'Denying access',
   signedInAs: 'Signed in as {identifier}',
   accountSwitcher: {
-    signedInAs: 'Signed in as',
     switchAccount: 'Switch account',
     switching: 'Switching account',
     addAccount: 'Add account',

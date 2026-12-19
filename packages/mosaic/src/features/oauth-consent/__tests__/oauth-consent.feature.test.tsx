@@ -126,7 +126,7 @@ describe('OAuthConsent', () => {
       expect(screen.getByText(/Only continue if you trust/)).toHaveTextContent(
         'Only continue if you trust Linear (example.com).',
       );
-      expect(screen.getByRole('button', { name: /Switch account/ })).toHaveTextContent('alice@example.com');
+      expect(screen.getByText('alice@example.com')).toBeVisible();
       expect(scopeLabels()).toEqual(['Your profile', 'Your email address']);
     });
 
@@ -166,7 +166,7 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent(signedIn({ client: fapiClient([fapiSession({ id: 'sess_1', user: bob })]) }));
 
       await ready();
-      expect(screen.getByRole('button', { name: /Switch account/ })).toHaveTextContent('+15555550100');
+      expect(screen.getByText('+15555550100')).toBeVisible();
     });
 
     it('falls back to the scope name when the scope has no description', async () => {
@@ -850,16 +850,16 @@ describe('OAuthConsent', () => {
     const sessionInForm = () =>
       new URL(document.querySelector('form')?.action ?? '').searchParams.get('_clerk_session_id');
 
-    it('names the active account and lists the other signed-in accounts', async () => {
+    it('names the active account and lists every signed-in account, the active one checked', async () => {
       visitOAuthConsent();
       const { user } = await renderOAuthConsent(twoAccounts());
 
       await ready();
-      expect(switcher()).toHaveTextContent('Signed in as');
-      expect(switcher()).toHaveTextContent('alice@example.com');
+      expect(screen.getByText('alice@example.com')).toBeVisible();
       const menu = await openMenu(user, switcher());
-      expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
-      expect(within(menu).getByRole('menuitem', { name: 'bob@example.com' })).toBeVisible();
+      expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(2);
+      expect(within(menu).getByRole('menuitemradio', { name: 'alice@example.com' })).toBeChecked();
+      expect(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })).not.toBeChecked();
       expect(within(menu).getByRole('menuitem', { name: 'Add account' })).toBeVisible();
     });
 
@@ -870,7 +870,7 @@ describe('OAuthConsent', () => {
       await ready();
       const touch = holdRequests('post', '/v1/client/sessions/sess_2/touch');
       const menu = await openMenu(user, switcher());
-      await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(switcher()).toHaveAttribute('aria-busy', 'true'));
       expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
@@ -884,7 +884,7 @@ describe('OAuthConsent', () => {
       expect(sessionInForm()).toBe('sess_1');
 
       consentInfo.release();
-      await waitFor(() => expect(switcher()).toHaveTextContent('bob@example.com'));
+      await waitFor(() => expect(screen.getByText('bob@example.com')).toBeVisible());
       expect(sessionInForm()).toBe('sess_2');
       expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
       expect(fapi.client.last_active_session_id).toBe('sess_2');
@@ -900,12 +900,12 @@ describe('OAuthConsent', () => {
       await ready();
       const touch = holdRequests('post', '/v1/client/sessions/sess_2/touch');
       const menu = await openMenu(user, switcher());
-      await user.click(within(menu).getByRole('menuitem', { name: 'bob@example.com' }));
+      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
       await waitFor(() => expect(switcher()).toHaveAttribute('aria-busy', 'true'));
       touch.fail('session_not_found', 'Session not found.');
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Session not found.'));
-      expect(switcher()).toHaveTextContent('alice@example.com');
+      expect(screen.getByText('alice@example.com')).toBeVisible();
       expect(sessionInForm()).toBe('sess_1');
       expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
     });

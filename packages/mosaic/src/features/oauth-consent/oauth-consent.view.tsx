@@ -18,14 +18,13 @@ import { Reveal } from '../../components/reveal';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Select } from '../../components/select';
 import { Spinner } from '../../components/spinner';
+import { SwitcherAccountMenuGroup, SwitcherAddAccountMenuItem } from '../../components/switcher/switcher-account-menu';
 import { RowAvatar } from '../../components/switcher/switcher-avatar';
 import { Text } from '../../components/text';
 import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
 import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
-import { ChevronUpDown } from '../../icons/glyphs/chevron-up-down';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
-import { Plus } from '../../icons/glyphs/plus';
 import { fill, plural, rich, useLocale } from '../../localization';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -283,8 +282,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
 function AccountSwitcher({
   messages: { accountSwitcher: m },
   identifier,
-  accountName,
-  accountImageUrl,
+  account,
   otherAccounts,
   isSwitchingAccount,
   onSwitchAccount,
@@ -292,98 +290,52 @@ function AccountSwitcher({
   disabled,
 }: Pick<
   OAuthConsentViewProps,
-  | 'messages'
-  | 'identifier'
-  | 'accountName'
-  | 'accountImageUrl'
-  | 'otherAccounts'
-  | 'isSwitchingAccount'
-  | 'onSwitchAccount'
-  | 'onAddAccount'
+  'messages' | 'identifier' | 'account' | 'otherAccounts' | 'isSwitchingAccount' | 'onSwitchAccount' | 'onAddAccount'
 > & { disabled: boolean }) {
   return (
-    <Menu.Root placement='bottom'>
-      <Menu.Trigger
-        aria-busy={isSwitchingAccount || undefined}
-        render={
-          <Button
-            color='neutral'
-            variant='ghost'
-            fullWidth
-            disabled={disabled}
-            focusableWhenDisabled
-          />
-        }
-        xstyle={styles.accountSwitcher}
+    <div {...stylex.props(styles.accountSwitcher)}>
+      <Text
+        render={<span />}
+        xstyle={[truncationStyles.singleLine, styles.accountSwitcherIdentifier]}
       >
-        <RowAvatar
-          name={accountName}
-          imageUrl={accountImageUrl}
-          shape='circle'
-          size='sm'
-        />
-        <span {...stylex.props(styles.accountSwitcherIdentity)}>
-          <Text
-            render={<span />}
-            size='xs'
-            color='foreground-secondary'
-          >
-            {m.signedInAs}
-          </Text>
-          <Text
-            render={<span />}
-            size='sm'
-            color='foreground'
-            xstyle={truncationStyles.singleLine}
-          >
-            {identifier || accountName}
-          </Text>
-        </span>
-        <span {...stylex.props(styles.accountSwitcherAction)}>
+        {identifier || account.identifier}
+      </Text>
+      <Menu.Root placement='top'>
+        <Menu.Trigger
+          aria-busy={isSwitchingAccount || undefined}
+          render={
+            <Button
+              variant='link'
+              disabled={disabled}
+              focusableWhenDisabled
+            />
+          }
+          xstyle={[styles.inlineLink, styles.accountSwitcherAction]}
+        >
           {m.switchAccount}
           {isSwitchingAccount ? (
             <Spinner
               size='sm'
               label={m.switching}
             />
-          ) : (
-            <Icon glyph={ChevronUpDown} />
-          )}
-        </span>
-      </Menu.Trigger>
-      <Menu.Popup xstyle={styles.accountSwitcherPopup}>
-        {onSwitchAccount
-          ? otherAccounts.map(account => (
-              <Menu.Item
-                key={account.sessionId}
-                label={account.identifier}
-                onClick={() => onSwitchAccount(account.sessionId)}
-              >
-                <Menu.Media>
-                  <RowAvatar
-                    name={account.name}
-                    imageUrl={account.imageUrl}
-                    shape='circle'
-                    size='fit'
-                  />
-                </Menu.Media>
-                <Menu.Label>{account.identifier}</Menu.Label>
-              </Menu.Item>
-            ))
-          : null}
-        {onAddAccount ? (
-          <Menu.Item
-            label={m.addAccount}
-            onClick={onAddAccount}
-          >
-            <Menu.Media>
-              <Icon glyph={Plus} />
-            </Menu.Media>
-            <Menu.Label>{m.addAccount}</Menu.Label>
-          </Menu.Item>
-        ) : null}
-      </Menu.Popup>
-    </Menu.Root>
+          ) : null}
+        </Menu.Trigger>
+        <Menu.Popup>
+          <SwitcherAccountMenuGroup
+            aria-label={m.switchAccount}
+            activeAccount={account}
+            otherAccounts={otherAccounts}
+            onSwitchAccount={onSwitchAccount}
+          />
+          {onAddAccount ? (
+            <SwitcherAddAccountMenuItem
+              label={m.addAccount}
+              onClick={onAddAccount}
+            />
+          ) : null}
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
   );
 }
 

@@ -15,7 +15,7 @@ const baseModel: OAuthConsentReadyModel = {
   oauthApplicationName: 'Linear',
   clientIdentity: null,
   identifier: 'alice@example.com',
-  accountName: 'Alice Example',
+  account: { sessionId: 'sess_1', name: 'Alice Example', identifier: 'alice@example.com' },
   otherAccounts: [
     { sessionId: 'sess_2', name: 'Alice Example', identifier: 'alice@personal.example.com' },
     { sessionId: 'sess_3', name: 'Bob Builder', identifier: 'bob@example.com' },

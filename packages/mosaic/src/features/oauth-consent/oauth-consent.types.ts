@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { CardElevationProps } from '../../components/card';
 import type { SelectItem } from '../../components/select';
+import type { SwitcherAccount } from '../../components/switcher/switcher-account-menu';
 import type { ErrorDescription, MosaicMessages } from '../../localization';
 import type { KnownOAuthClient } from './known-clients';
 
@@ -18,12 +19,7 @@ export type OAuthConsentClientIdentity =
   | { registration: 'dynamic' }
   | { registration: 'metadata_document'; metadataHost: string };
 
-export interface OAuthConsentAccount {
-  sessionId: string;
-  name: string;
-  identifier: string;
-  imageUrl?: string;
-}
+export type OAuthConsentAccount = SwitcherAccount;
 
 export interface OAuthConsentCallbacks {
   onSwitchAccount?: (sessionId: string) => Promise<unknown>;
@@ -41,8 +37,7 @@ export interface OAuthConsentData {
   oauthApplicationLogoUrl?: string;
   knownClient?: KnownOAuthClient;
   identifier: string;
-  accountName: string;
-  accountImageUrl?: string;
+  account: OAuthConsentAccount;
   otherAccounts: OAuthConsentAccount[];
   redirectUrl: string;
   redirectDomain: string;
@@ -111,8 +106,7 @@ export interface OAuthConsentViewProps {
   oauthApplicationLogoUrl?: string;
   knownClient?: KnownOAuthClient;
   identifier: string;
-  accountName: string;
-  accountImageUrl?: string;
+  account: OAuthConsentAccount;
   otherAccounts: OAuthConsentAccount[];
   isSwitchingAccount: boolean;
   switchAccountError?: string;

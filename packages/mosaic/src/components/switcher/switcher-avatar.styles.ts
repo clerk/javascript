@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { radiusVars, spacingVars } from '../../tokens.stylex';
+import { radiusVars, space, spacingVars } from '../../tokens.stylex';
 
 const step = (multiple: number) => `calc(${spacingVars['--cl-spacing']} * ${multiple})`;
 
@@ -25,6 +25,14 @@ const size = (root: number, inset: number, badge: number, offset: number) => ({
 });
 
 export const styles = stylex.create({
+  compact: {
+    '--_cl-avatar-radius': radiusVars['--cl-radius-sm'],
+    // eslint-disable-next-line mosaic/use-style-tokens -- Initials must fit the compact 20px account avatar; the text scale has no equivalent size.
+    fontSize: '0.5rem',
+    height: space['5'],
+    width: space['5'],
+  },
+
   root: {
     '--_cl-avatar-badge-gap': 'var(--cl-avatar-badge-gap, 1px)',
     alignItems: 'flex-start',

@@ -99,8 +99,7 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
     applicationLogomarkUrl: environment.displayConfig.logomarkImageUrl || undefined,
     applicationLogoUrl: environment.displayConfig.logoImageUrl || undefined,
     identifier: accountIdentifier(user),
-    accountName: account.name,
-    accountImageUrl: account.imageUrl,
+    account,
     otherAccounts: singleSessionMode
       ? []
       : (clerk.client?.signedInSessions ?? []).flatMap(other =>

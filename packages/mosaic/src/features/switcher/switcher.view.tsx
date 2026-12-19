@@ -11,7 +11,9 @@ import { scrollAreaViewport } from '../../components/scroll-area';
 import { Spinner } from '../../components/spinner';
 import { Switcher } from '../../components/switcher';
 import { type SwitcherSurface, SwitcherSurfaceContext } from '../../components/switcher/switcher.context';
+import { SwitcherAccountMenuGroup, SwitcherAddAccountMenuItem } from '../../components/switcher/switcher-account-menu';
 import { BadgedAvatar, RowAvatar } from '../../components/switcher/switcher-avatar';
+import { styles as avatarStyles } from '../../components/switcher/switcher-avatar.styles';
 import { SwitcherHeader } from '../../components/switcher/switcher-header';
 import {
   SwitcherGroup,
@@ -276,7 +278,7 @@ function SwitcherRow({
           imageUrl={imageUrl}
           shape={shape}
           size='fit'
-          xstyle={styles.rowAvatar}
+          xstyle={avatarStyles.compact}
         />
       </SwitcherItemMedia>
       <SwitcherItemContent>
@@ -571,29 +573,6 @@ function PendingRows() {
  * it is already the active one. Its organizations cannot be listed here — they are scoped to the
  * session that fetches them — so switching is all it offers.
  */
-function SessionMenuItem({ session }: { session: SwitcherSession }) {
-  return (
-    <Menu.RadioItem
-      // Named by its identifier, like the active account's row, so the two read as the same kind.
-      label={session.identifier}
-      value={session.sessionId}
-      closeOnClick
-    >
-      <Menu.Media>
-        <RowAvatar
-          name={session.name}
-          imageUrl={session.imageUrl}
-          shape='circle'
-          size='fit'
-          xstyle={styles.rowAvatar}
-        />
-      </Menu.Media>
-      <Menu.Label>{session.identifier}</Menu.Label>
-      <Menu.RadioItemIndicator />
-    </Menu.RadioItem>
-  );
-}
-
 interface FlyoutRowProps {
   icon: IconComponent;
   label: string;
@@ -649,7 +628,6 @@ function SwitchAccountRow() {
   const addAccount = data.onAddAccount;
   const signOutAll = data.onSignOutAll;
   const switchSession = data.onSwitchSession;
-  const activeSessionId = data.activeSession.sessionId;
   const { pendingKey } = data;
   const busy =
     pendingKey === switcherBusyKeys.signOutAll() ||
@@ -661,36 +639,17 @@ function SwitchAccountRow() {
       label={m.accounts.switch}
       busy={busy}
     >
-      {/* The account it is on leads, checked: the flyout is the full set of accounts rather than
-            a list of somewhere else to go. */}
-      <Menu.RadioGroup
+      <SwitcherAccountMenuGroup
         aria-label={m.accounts.switch}
-        value={activeSessionId}
-        // Picking what is already picked does nothing, so the active item only closes the flyout.
-        onValueChange={id => {
-          if (id !== activeSessionId) {
-            switchSession?.(id);
-          }
-        }}
-      >
-        <SessionMenuItem session={data.activeSession} />
-        {data.additionalSessions.map(s => (
-          <SessionMenuItem
-            key={s.sessionId}
-            session={s}
-          />
-        ))}
-      </Menu.RadioGroup>
+        activeAccount={data.activeSession}
+        otherAccounts={data.additionalSessions}
+        onSwitchAccount={switchSession}
+      />
       {addAccount ? (
-        <Menu.Item
+        <SwitcherAddAccountMenuItem
           label={m.accounts.add}
           onClick={addAccount}
-        >
-          <Menu.Media>
-            <Icon glyph={Plus} />
-          </Menu.Media>
-          <Menu.Label>{m.accounts.add}</Menu.Label>
-        </Menu.Item>
+        />
       ) : null}
       {signOutAll ? (
         <>
@@ -1157,7 +1116,7 @@ function TriggerAvatar({
       shape={lead.shape}
       size={variant === 'condensed' ? 'fit' : 'sm'}
       focusRing={variant === 'avatarOnly'}
-      xstyle={variant === 'condensed' ? styles.rowAvatar : undefined}
+      xstyle={variant === 'condensed' ? avatarStyles.compact : undefined}
     />
   );
 }
