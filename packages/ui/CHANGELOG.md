@@ -1,5 +1,58 @@
 # @clerk/ui
 
+## 1.48.0
+
+### Minor Changes
+
+- When a verification check fails during sign-in or sign-up, the card now shows a reference: the sign-in or sign-up id and the error code. Users can copy it and send it to support. It can be styled with the new `protectCheckReferenceBox`, `protectCheckReferenceLabel` and `protectCheckReference` appearance elements. ([#10884](https://github.com/clerk/javascript/pull/10884)) by [@zourzouvillys](https://github.com/zourzouvillys)
+
+  After a check that didn't complete in time, the button now says "Start over" and returns to the start of the flow, so the next attempt gets a new check. Before, "Try again" failed again with the same error. Invitation links keep their ticket when the flow starts over. With path routing, this doesn't apply to a sign-in that had already moved on to a later step, such as a second factor.
+
+  The new text can be changed with the `protectCheck.restartButton` and `protectCheck.referenceLabel` localization keys, under both `signIn` and `signUp`.
+
+### Patch Changes
+
+- Add Claude as a supported OAuth provider strategy for instances where signing in with Claude is enabled. ([#11365](https://github.com/clerk/javascript/pull/11365)) by [@brkalow](https://github.com/brkalow)
+
+- Show membership requests in `<OrganizationProfile />` and `<OrganizationSwitcher />` when Access & Onboarding is enabled, even while Verified Domains are disabled. ([#11337](https://github.com/clerk/javascript/pull/11337)) by [@gabrielmeloc22](https://github.com/gabrielmeloc22)
+
+- Remove the development warning that recommended pinning `@clerk/ui` when stylesheets or `appearance.elements` used structural CSS selectors. ([#11355](https://github.com/clerk/javascript/pull/11355)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Set `autoComplete="current-password"` and include the hidden username identifier on password verification and sign-in forms so browsers and password managers autofill the existing password instead of offering to create a new one. ([#11349](https://github.com/clerk/javascript/pull/11349)) by [@dmoerner](https://github.com/dmoerner)
+
+- Updated dependencies [[`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea)]:
+  - @clerk/shared@4.55.0
+  - @clerk/localizations@4.30.0
+
+## 1.47.6
+
+### Patch Changes
+
+- `useReverification()` accepts a `prefill` option. When a user resets a breached or compromised password to reverify, the modal saves the new password from `prefill.passwordReset` instead of asking for it again, so a password change form doesn't make the user type it twice. It's called with the request's arguments when reverification is needed, and custom `onNeedsReverification` handlers receive its values as `prefill`. ([#10851](https://github.com/clerk/javascript/pull/10851)) by [@brunol95](https://github.com/brunol95)
+
+  With `passReverificationResult: true`, the fetcher's `reverification` argument is now inferred, and the option is a type error on a fetcher that doesn't take the result first. The option's type moved from `UseReverificationOptions` to `UseReverificationWithResultOptions`, so code that passes `UseReverificationOptions` through to the hook keeps compiling. An options value annotated as `UseReverificationOptions` that sets `passReverificationResult: true` no longer compiles; pass the options to `useReverification()` inline instead. Runtime behavior is unchanged.
+
+  ```tsx
+  const updatePassword = useReverification(
+    (reverification, currentUser: UserResource, params: UpdateUserPasswordParams) =>
+      // A password reset during reverification already saved the new password.
+      reverification?.passwordReset ? currentUser.reload() : currentUser.updatePassword(params),
+    {
+      passReverificationResult: true,
+      prefill: (_currentUser, params) => ({
+        passwordReset: {
+          newPassword: params.newPassword,
+          signOutOfOtherSessions: !!params.signOutOfOtherSessions,
+        },
+      }),
+    },
+  );
+  ```
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+  - @clerk/localizations@4.29.6
+
 ## 1.47.5
 
 ### Patch Changes

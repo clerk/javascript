@@ -3,7 +3,7 @@ import { getInitialValuesFromQueryParams } from '@clerk/shared/internal/clerk-js
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import type { SignUpInitialValues } from '@clerk/shared/types';
 
-import type { AuthSessionOverride, AuthSessionPhase } from '../auth-flow/auth-flow.types';
+import type { AuthSessionOverride, AuthSessionPhase, AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpEmailLinkResult, SignUpEmailLinkStatusResult } from './sign-up.model';
 import type { SignUpRoute, SignUpRouteFacts, SignUpScreenRoute, SignUpTaskKey } from './sign-up.routes';
@@ -34,7 +34,7 @@ interface SignUpTicketFacts {
 export interface SignUpArrivalFacts extends SignUpTicketFacts {
   session: AuthSessionPhase<SignUpTaskKey>;
   isSingleSession: boolean;
-  isTaskLoaded: boolean;
+  task: AuthTaskStatus;
   hasReturnError: boolean;
   emailLinkResult: () => SignUpEmailLinkResult;
 }
@@ -126,7 +126,7 @@ export function signUpArrival(facts: SignUpArrivalFacts): SignUpArrival {
     isShowingResult: false,
     finalizeStatus: 'idle',
     isSingleSession: facts.isSingleSession,
-    isTaskLoaded: facts.isTaskLoaded,
+    task: facts.task,
     isSignedOutOnly: isSignedOutOnlyRoute(facts.route),
   });
   return { ...arrivalIntent(facts, override), route: facts.route, sessionOnArrival, arrivedForResult };

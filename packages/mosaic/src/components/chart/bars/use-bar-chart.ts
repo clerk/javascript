@@ -10,9 +10,16 @@ import {
   type UseBarChartOptions as PrimitiveUseBarChartOptions,
 } from '../../../primitives/chart';
 import type { ChartFormatPlace, ChartLegendItem, ChartSeries } from '../chart-series';
-import type { ChartStyle, ChartTooltipData } from '../internal/chart-style';
+import {
+  type ChartAxes,
+  type ChartStyle,
+  type ChartTooltipData,
+  X_AXIS_GUTTER,
+  Y_AXIS_GUTTER,
+} from '../internal/chart-style';
 import { bridgeSeries } from '../internal/series-bridge';
 import { useChartFormat } from '../internal/use-chart-format';
+import { useChartText } from '../internal/use-chart-text';
 import {
   barActivity,
   type BarChartHighlight,
@@ -20,6 +27,7 @@ import {
   barTooltip,
   categoryGapFor,
 } from './bar-tooltip';
+import { ChartBars } from './chart-bars';
 import { legendOrder, sideSeries } from './series-sides';
 
 export interface BarChartOptions<TDatum> extends Omit<
@@ -46,19 +54,14 @@ export interface BarChartOptions<TDatum> extends Omit<
   tooltip?: (tooltip: ChartTooltipData<ActiveBar<TDatum>>) => React.ReactNode;
 }
 
-/** Which axes `BarChart.Plot` draws, so the margin leaves room only for those. */
-type AxisGutters = Readonly<{ x: boolean; y: boolean }>;
-
 const TOP_MARGIN = 8;
-const X_AXIS_GUTTER = 32;
-const Y_AXIS_GUTTER = 44;
 
 const PROJECTION_COLOR = 'var(--cl-color-foreground-secondary)';
 
 /** The headless bar chart, plus the colors, legend, formatting and tooltip the styled parts read. */
 export function useBarChart<TDatum>(
   options: Omit<BarChartOptions<TDatum>, 'tooltip'>,
-  axes: AxisGutters,
+  axes: ChartAxes,
   renderTooltip: (tooltip: ChartTooltipData<ActiveBar<TDatum>>) => React.ReactNode,
 ): { chart: BarChartInstance<TDatum>; style: ChartStyle } {
   const { data, index, series, projection, highlight, formatValue, formatCategory, categoryGap, margin, ...selection } =
@@ -91,11 +94,11 @@ export function useBarChart<TDatum>(
     [projectionIndex, projectionLabel, projectionValue],
   );
 
-  const announceCategory = React.useCallback((key: string) => format.category(key, 'tooltip'), [format]);
-  const announceValue = React.useCallback((value: number) => format.value(value, 'tooltip'), [format]);
+  const { messages, ...announce } = useChartText(format);
   const text = useMessages('chart');
   const chart = Primitive.useBarChart({
     ...selection,
+    ...announce,
     data,
     index,
     series: bridge.positioned,
@@ -109,14 +112,9 @@ export function useBarChart<TDatum>(
       left: axes.y ? Y_AXIS_GUTTER : 0,
       ...margin,
     },
-    formatCategory: announceCategory,
-    formatValue: announceValue,
     messages: {
-      navigate: text.keyboardNavigate,
+      ...messages,
       vertical: text.keyboardSections,
-      activate: text.keyboardActivate,
-      dismiss: text.keyboardDismiss,
-      noValues: text.noValues,
       positiveValues: text.positiveValues,
       negativeValues: text.negativeValues,
       projected: text.projected,
@@ -149,7 +147,16 @@ export function useBarChart<TDatum>(
   const empty = data.length === 0;
   const activatable = selection.onActivate !== undefined;
   const style = React.useMemo(
-    (): ChartStyle => ({ type: 'bar', colors: bridge.colors, legend, format, empty, activatable, tooltip }),
+    (): ChartStyle => ({
+      type: 'bar',
+      marks: ChartBars,
+      colors: bridge.colors,
+      legend,
+      format,
+      empty,
+      activatable,
+      tooltip,
+    }),
     [activatable, bridge.colors, empty, format, legend, tooltip],
   );
   return { chart, style };

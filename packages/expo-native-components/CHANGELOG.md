@@ -1,5 +1,25 @@
 # @clerk/expo-native-components
 
+## 1.2.0
+
+### Minor Changes
+
+- `AuthView` accepts `unsafeMetadata`. When the flow creates a sign-up, including a sign-in that turns into a sign-up, the metadata is stored on the new user, so it is already in the `user.created` webhook. Sign-ins to an existing account don't send it. ([#11285](https://github.com/clerk/javascript/pull/11285)) by [@mikepitre](https://github.com/mikepitre)
+
+  ```tsx
+  <AuthView unsafeMetadata={{ signUpPlatform: 'ios', termsAcceptedVersion: '2026-11-18' }} />
+  ```
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.5.1` to `1.5.2`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.2. ([#11366](https://github.com/clerk/javascript/pull/11366)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 1.1.4
+
+### Patch Changes
+
+- `AuthView` uses `preferredEmailStrategy` for new sign-up email verifications when the instance enables that strategy for email verification. A verification already in progress keeps its current method. ([#11137](https://github.com/clerk/javascript/pull/11137)) by [@swolfand](https://github.com/swolfand)
+
 ## 1.1.3
 
 ### Patch Changes

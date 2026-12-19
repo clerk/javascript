@@ -1,6 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } from '../../tokens.stylex';
+import {
+  colorVars,
+  durationVars,
+  easingVars,
+  fontWeightVars,
+  radiusVars,
+  shadowVars,
+  space,
+} from '../../tokens.stylex';
 import { selectAllScope } from './select.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
@@ -13,9 +21,12 @@ const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 // viewport's 6px padding and its own 6px padding, on both the text and the icon's edge, at the
 // same 32px height.
 
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing control hover border; no current color token has this value.
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
 
 export const trigger = stylex.create({
+  composed: { gap: space['2'] },
+  media: { '--_cl-icon-color': 'currentColor', alignSelf: 'center' },
   base: {
     '--_cl-icon-color': {
       default: colorVars['--cl-color-foreground-secondary'],
@@ -50,6 +61,7 @@ export const triggerVariant = stylex.create({
 export const value = stylex.create({
   base: {
     flexGrow: 1,
+    fontWeight: fontWeightVars['--cl-font-normal'],
     textAlign: 'start',
     minWidth: 0,
   },
@@ -72,6 +84,21 @@ export const popup = stylex.create({
       default: 1,
       ':where([data-starting-style], [data-ending-style])': 0,
     },
+    transitionDuration: {
+      default: `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}`,
+      ':where([data-ending-style])': durationVars['--cl-duration-fast'],
+    },
+    transitionProperty: 'opacity',
+    transitionTimingFunction: {
+      default: `${easingVars['--cl-ease-enter']}, ${easingVars['--cl-ease-default']}`,
+      ':where([data-ending-style])': easingVars['--cl-ease-exit'],
+    },
+    maxHeight: 'var(--cl-available-height)',
+    maxWidth: 'min(18rem, calc(100vw - 2rem))',
+    // Never narrower than the trigger, or the trigger's chevron shows from under the overlay.
+    minWidth: 'var(--cl-anchor-width, 10rem)',
+  },
+  scale: {
     scale: {
       default: 1,
       ':where([data-starting-style], [data-ending-style])': 0.96,
@@ -81,22 +108,10 @@ export const popup = stylex.create({
       },
     },
     transformOrigin: 'var(--cl-anchor-origin, center)',
-    transitionDuration: {
-      default: `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}`,
-      ':where([data-ending-style])': durationVars['--cl-duration-fast'],
-    },
     transitionProperty: {
       default: 'opacity, scale',
       '@media (prefers-reduced-motion: reduce)': 'opacity',
     },
-    transitionTimingFunction: {
-      default: `${easingVars['--cl-ease-enter']}, ${easingVars['--cl-ease-default']}`,
-      ':where([data-ending-style])': easingVars['--cl-ease-exit'],
-    },
-    maxHeight: 'var(--cl-available-height)',
-    maxWidth: 'min(18rem, calc(100vw - 2rem))',
-    // Never narrower than the trigger, or the trigger's chevron shows from under the overlay.
-    minWidth: 'var(--cl-anchor-width, 10rem)',
   },
 });
 

@@ -65,6 +65,11 @@ export default {
           doc: '`card` for a `Card`, `profile` for a `Profile` at full height, `fullscreen` for a `Profile` filling the viewport.',
           default: "'card'",
         },
+        height: {
+          type: 'number | string',
+          doc: 'Card height in pixels or a CSS length, capped at the available space. Below 40rem wide, the card fills the available height. Card.Content scrolls between the header and actions.',
+          default: 'content height',
+        },
         compactPlacement: {
           type: "'sheet' | 'center'",
           doc: 'Under `40rem`, `sheet` anchors to the bottom edge and `center` keeps it centered. `card` only.',

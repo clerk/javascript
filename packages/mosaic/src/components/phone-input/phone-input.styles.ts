@@ -50,7 +50,7 @@ export const styles = stylex.create({
     alignItems: 'center',
     display: 'flex',
     flexShrink: 0,
-    fontSize: '1rem',
+    fontSize: typeScaleVars['--cl-text-base-size'],
     justifyContent: 'center',
     lineHeight: 1,
     height: space['4'],
@@ -134,7 +134,7 @@ export const styles = stylex.create({
     textAlign: 'center',
   },
   itemFlag: {
-    fontSize: '1rem',
+    fontSize: typeScaleVars['--cl-text-base-size'],
     lineHeight: 1,
   },
   itemCode: {

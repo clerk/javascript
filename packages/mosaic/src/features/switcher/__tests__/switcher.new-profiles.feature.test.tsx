@@ -17,7 +17,7 @@ import {
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { PortalProvider } from '../../../primitives/portal';
-import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
 import { signedIn as withConnectedAccounts } from '../../user-profile/user-profile-connected-accounts-section/__tests__/user-profile-connected-accounts.fixtures';
 import type { SwitcherProps } from '../switcher';
 import { Switcher } from '../switcher';

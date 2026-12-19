@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../__tests__/async';
+import { click, query, render } from '../../__tests__/testing';
 import { assign } from '../assign';
 import { createActor, mockActor } from '../create-actor';
 import { createMachine } from '../create-machine';
@@ -25,18 +26,18 @@ describe('useMachine — drives a flow from a component', () => {
       );
     }
 
-    render(<DeleteOrg />);
+    await render(<DeleteOrg />);
     expect(screen.getByTestId('state')).toHaveTextContent('idle');
 
-    fireEvent.click(screen.getByText('Open'));
+    await click(query.text('Open'));
     expect(screen.getByTestId('state')).toHaveTextContent('confirming');
 
     // Guard blocks confirm until the name is typed.
-    fireEvent.click(screen.getByText('Confirm'));
+    await click(query.text('Confirm'));
     expect(screen.getByTestId('state')).toHaveTextContent('confirming');
 
-    fireEvent.click(screen.getByText('Type name'));
-    fireEvent.click(screen.getByText('Confirm'));
+    await click(query.text('Type name'));
+    await click(query.text('Confirm'));
     expect(screen.getByTestId('state')).toHaveTextContent('deleting');
 
     await act(async () => {
@@ -45,7 +46,7 @@ describe('useMachine — drives a flow from a component', () => {
     expect(screen.getByTestId('state')).toHaveTextContent('deleted');
   });
 
-  it('exposes the actor so components can ask whether a transition is available', () => {
+  it('exposes the actor so components can ask whether a transition is available', async () => {
     function DeleteOrg() {
       const [, send, actor] = useMachine(createDeleteOrgMachine(() => Promise.resolve()));
       return (
@@ -57,18 +58,18 @@ describe('useMachine — drives a flow from a component', () => {
       );
     }
 
-    render(<DeleteOrg />);
+    await render(<DeleteOrg />);
 
-    fireEvent.click(screen.getByText('Open'));
+    await click(query.text('Open'));
     expect(screen.getByTestId('can-confirm')).toHaveTextContent('false');
 
-    fireEvent.click(screen.getByText('Type name'));
+    await click(query.text('Type name'));
     expect(screen.getByTestId('can-confirm')).toHaveTextContent('true');
   });
 });
 
 describe('useMachine — context init option', () => {
-  it('passes runtime context through to the actor', () => {
+  it('passes runtime context through to the actor', async () => {
     type Ctx = { label: string };
     const machine = createMachine<Ctx, { type: never }>({
       initial: 'idle',
@@ -81,13 +82,13 @@ describe('useMachine — context init option', () => {
       return <output>{snapshot.context.label}</output>;
     }
 
-    render(<Comp />);
-    expect(screen.getByText('runtime')).toBeInTheDocument();
+    await render(<Comp />);
+    expect(query.text('runtime')).toBeInTheDocument();
   });
 });
 
 describe('useActor + mockActor — render a teleported step', () => {
-  it('shows the content for a state reached only by teleport', () => {
+  it('shows the content for a state reached only by teleport', async () => {
     // `deleting` sits behind a 2s mutation — unreachable by clicking. Teleport in.
     const actor = mockActor(
       createDeleteOrgMachine(() => Promise.resolve()),
@@ -102,8 +103,8 @@ describe('useActor + mockActor — render a teleported step', () => {
       return <div>{snapshot.value === 'deleting' ? 'Deleting…' : `state: ${snapshot.value}`}</div>;
     }
 
-    render(<Step />);
-    expect(screen.getByText('Deleting…')).toBeInTheDocument();
+    await render(<Step />);
+    expect(query.text('Deleting…')).toBeInTheDocument();
   });
 });
 
@@ -125,7 +126,7 @@ describe('useSelector — re-renders only on the selected slice', () => {
       },
     });
 
-  it('does not re-render when an unrelated slice changes', () => {
+  it('does not re-render when an unrelated slice changes', async () => {
     const actor = createActor(makeMachine());
     actor.start();
 
@@ -136,7 +137,7 @@ describe('useSelector — re-renders only on the selected slice', () => {
       return <output>{a}</output>;
     }
 
-    render(<ReadsA />);
+    await render(<ReadsA />);
     renders.mockClear();
 
     // Unrelated change → selected slice (`a`) is unchanged → no re-render.
@@ -146,10 +147,10 @@ describe('useSelector — re-renders only on the selected slice', () => {
     // Selected change → re-render.
     act(() => actor.send({ type: 'INC_A' }));
     expect(renders).toHaveBeenCalled();
-    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(query.text('1')).toBeInTheDocument();
   });
 
-  it('honors a custom equality function', () => {
+  it('honors a custom equality function', async () => {
     const actor = createActor(makeMachine());
     actor.start();
 
@@ -165,19 +166,19 @@ describe('useSelector — re-renders only on the selected slice', () => {
       return <output>{a}</output>;
     }
 
-    render(<ReadsA />);
+    await render(<ReadsA />);
     renders.mockClear();
 
     act(() => actor.send({ type: 'INC_A' }));
     act(() => actor.send({ type: 'INC_A' }));
     expect(renders).not.toHaveBeenCalled();
     // Still shows the stale (first) value because the equality fn suppressed updates.
-    expect(screen.getByText('0')).toBeInTheDocument();
+    expect(query.text('0')).toBeInTheDocument();
   });
 });
 
 describe('subscription cleanup', () => {
-  it('unsubscribes from the actor on unmount', () => {
+  it('unsubscribes from the actor on unmount', async () => {
     const actor = createActor(createDeleteOrgMachine(() => Promise.resolve()));
     actor.start();
 
@@ -198,7 +199,7 @@ describe('subscription cleanup', () => {
       return <output>{snapshot.value}</output>;
     }
 
-    const { unmount } = render(<Reader />);
+    const { unmount } = await render(<Reader />);
     expect(live).toBe(1);
 
     unmount();
@@ -236,17 +237,17 @@ describe('useMachine — onDone', () => {
       );
     }
 
-    render(<Comp />);
+    await render(<Comp />);
     expect(onDone).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText('Go'));
+    await click(query.text('Go'));
     await act(async () => gate.resolve());
 
     expect(screen.getByTestId('state')).toHaveTextContent('done');
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onDone once when the actor restarts in a final state', () => {
+  it('calls onDone once when the actor restarts in a final state', async () => {
     const onDone = vi.fn();
     const machine = createMachine<object, { type: 'GO' }>({
       initial: 'done',
@@ -259,7 +260,7 @@ describe('useMachine — onDone', () => {
       return <output>{snapshot.value}</output>;
     }
 
-    render(<Comp />, { reactStrictMode: true });
+    await render(<Comp />, { reactStrictMode: true });
 
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -286,10 +287,10 @@ describe('useMachine — onDone', () => {
       return <button onClick={() => send({ type: 'GO' })}>Go</button>;
     }
 
-    const { rerender } = render(<Comp onDone={staleCallback} />);
-    rerender(<Comp onDone={freshCallback} />);
+    const { rerender } = await render(<Comp onDone={staleCallback} />);
+    await rerender(<Comp onDone={freshCallback} />);
 
-    fireEvent.click(screen.getByText('Go'));
+    await click(query.text('Go'));
     await act(async () => gate.resolve());
 
     expect(freshCallback).toHaveBeenCalledTimes(1);
@@ -326,10 +327,10 @@ describe('useMachine — live context keeps injected functions current', () => {
       );
     }
 
-    const { rerender } = render(<Runner run={staleFn} />);
-    rerender(<Runner run={freshFn} />);
+    const { rerender } = await render(<Runner run={staleFn} />);
+    await rerender(<Runner run={freshFn} />);
 
-    fireEvent.click(screen.getByText('Go'));
+    await click(query.text('Go'));
     expect(screen.getByTestId('state')).toHaveTextContent('running');
 
     await act(async () => gate.resolve());

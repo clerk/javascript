@@ -105,7 +105,11 @@ import {
   meta as destructiveMeta,
   WithError as DestructiveWithError,
 } from '../stories/destructive.stories';
-import { Default as DialogDefault, meta as dialogComponentMeta } from '../stories/dialog.component.stories';
+import {
+  Default as DialogDefault,
+  FixedHeight as DialogFixedHeight,
+  meta as dialogComponentMeta,
+} from '../stories/dialog.component.stories';
 import { meta as dialogMeta } from '../stories/dialog.stories';
 import {
   Default as DrawerComponentDefault,
@@ -408,15 +412,62 @@ import {
 import {
   Default as SignInDefault,
   FactorOneActivationError as SignInFactorOneActivationError,
+  FactorOneAlternativeMethods as SignInFactorOneAlternativeMethods,
+  FactorOneAlternativeMethodsSocial as SignInFactorOneAlternativeMethodsSocial,
+  FactorOneAlternativeMethodsSocialPending as SignInFactorOneAlternativeMethodsSocialPending,
+  FactorOneCodeError as SignInFactorOneCodeError,
+  FactorOneCodeExpired as SignInFactorOneCodeExpired,
+  FactorOneCodePending as SignInFactorOneCodePending,
+  FactorOneCodeResend as SignInFactorOneCodeResend,
+  FactorOneEmailCode as SignInFactorOneEmailCode,
+  FactorOneForgotPassword as SignInFactorOneForgotPassword,
+  FactorOneForgotPasswordOnly as SignInFactorOneForgotPasswordOnly,
+  FactorOneForgotPasswordSocial as SignInFactorOneForgotPasswordSocial,
+  FactorOneHelp as SignInFactorOneHelp,
+  FactorOneNoMethods as SignInFactorOneNoMethods,
   FactorOnePassword as SignInFactorOnePassword,
+  FactorOnePasswordCompromised as SignInFactorOnePasswordCompromised,
   FactorOnePasswordError as SignInFactorOnePasswordError,
+  FactorOnePasswordForgot as SignInFactorOnePasswordForgot,
+  FactorOnePasswordOnly as SignInFactorOnePasswordOnly,
+  FactorOnePasswordPwned as SignInFactorOnePasswordPwned,
   FactorOnePending as SignInFactorOnePending,
+  FactorOnePhoneCode as SignInFactorOnePhoneCode,
+  FactorOneResetEmailCode as SignInFactorOneResetEmailCode,
+  FactorOneResetPhoneCode as SignInFactorOneResetPhoneCode,
+  FactorTwoActivationError as SignInFactorTwoActivationError,
+  FactorTwoAlternativeMethods as SignInFactorTwoAlternativeMethods,
+  FactorTwoAuthenticatorCode as SignInFactorTwoAuthenticatorCode,
+  FactorTwoAuthenticatorCodeError as SignInFactorTwoAuthenticatorCodeError,
+  FactorTwoAuthenticatorOnly as SignInFactorTwoAuthenticatorOnly,
+  FactorTwoBackupCodeCard as SignInFactorTwoBackupCodeCard,
+  FactorTwoBackupCodeError as SignInFactorTwoBackupCodeError,
+  FactorTwoCodeError as SignInFactorTwoCodeError,
+  FactorTwoCodePending as SignInFactorTwoCodePending,
+  FactorTwoCodeResend as SignInFactorTwoCodeResend,
+  FactorTwoEmailCode as SignInFactorTwoEmailCode,
+  FactorTwoHelp as SignInFactorTwoHelp,
+  FactorTwoPhoneCode as SignInFactorTwoPhoneCode,
+  Loading as SignInLoading,
   meta as signInMeta,
+  NewDeviceEmailCode as SignInNewDeviceEmailCode,
+  NewDeviceMethods as SignInNewDeviceMethods,
+  NewDevicePhoneCode as SignInNewDevicePhoneCode,
+  ResetPasswordError as SignInResetPasswordError,
+  ResetPasswordForm as SignInResetPasswordForm,
+  ResetPasswordMismatch as SignInResetPasswordMismatch,
+  ResetPasswordPending as SignInResetPasswordPending,
+  ResetPasswordRequired as SignInResetPasswordRequired,
+  ResetPasswordSuccess as SignInResetPasswordSuccess,
+  ResetPasswordWaiting as SignInResetPasswordWaiting,
   StartEmail as SignInStartEmail,
   StartEmailOrUsername as SignInStartEmailOrUsername,
   StartError as SignInStartError,
   StartPending as SignInStartPending,
   StartRestricted as SignInStartRestricted,
+  StartSocial as SignInStartSocial,
+  StartSocialPending as SignInStartSocialPending,
+  StartSocialReturnError as SignInStartSocialReturnError,
   StartUsername as SignInStartUsername,
   StartWaitlist as SignInStartWaitlist,
 } from '../stories/sign-in.stories';
@@ -489,6 +540,12 @@ import {
   TextContent as SkeletonTextContent,
 } from '../stories/skeleton.stories';
 import {
+  Default as SpanDefault,
+  InheritedSizing as SpanInheritedSizing,
+  InlineEmphasis as SpanInlineEmphasis,
+  meta as spanMeta,
+} from '../stories/span.stories';
+import {
   Clickable as StepperClickable,
   meta as stepperMeta,
   Primary as StepperPrimary,
@@ -552,6 +609,7 @@ import {
   meta as textMeta,
   Sizes as TextSizes,
 } from '../stories/text.stories';
+import { Certificate, Default as TextareaDefault, meta as textareaMeta } from '../stories/textarea.stories';
 import { meta as toastPrimitiveMeta } from '../stories/toast.primitive.stories';
 import { Anchored as ToastAnchored, Default as ToastDefault, meta as toastMeta } from '../stories/toast.stories';
 import {
@@ -712,7 +770,11 @@ const sectionModule: StoryModule = {
   IconFrameMedia: SectionIconFrameMedia,
   Destructive: SectionDestructive,
 };
-const dialogComponentModule: StoryModule = { meta: dialogComponentMeta, Default: DialogDefault };
+const dialogComponentModule: StoryModule = {
+  meta: dialogComponentMeta,
+  Default: DialogDefault,
+  FixedHeight: DialogFixedHeight,
+};
 const drawerComponentModule: StoryModule = {
   meta: drawerComponentMeta,
   Default: DrawerComponentDefault,
@@ -878,6 +940,12 @@ const paginationModule: StoryModule = {
   Disabled: PaginationDisabled,
 };
 
+const spanModule: StoryModule = {
+  meta: spanMeta,
+  Default: SpanDefault,
+  InheritedSizing: SpanInheritedSizing,
+  InlineEmphasis: SpanInlineEmphasis,
+};
 const stepperModule: StoryModule = {
   meta: stepperMeta,
   Primary: StepperPrimary,
@@ -1092,6 +1160,7 @@ const tagInputComponentModule: StoryModule = {
 };
 
 const textModule: StoryModule = { meta: textMeta, Default: TextDefault, Sizes: TextSizes, Colors: TextColors };
+const textareaModule: StoryModule = { meta: textareaMeta, Default: TextareaDefault, Certificate };
 
 const tooltipComponentModule: StoryModule = {
   meta: tooltipComponentMeta,
@@ -1482,10 +1551,57 @@ const signInModule: StoryModule = {
   StartRestricted: SignInStartRestricted,
   StartError: SignInStartError,
   StartPending: SignInStartPending,
+  StartSocial: SignInStartSocial,
+  StartSocialPending: SignInStartSocialPending,
+  StartSocialReturnError: SignInStartSocialReturnError,
   FactorOnePassword: SignInFactorOnePassword,
+  FactorOnePasswordOnly: SignInFactorOnePasswordOnly,
   FactorOnePasswordError: SignInFactorOnePasswordError,
   FactorOneActivationError: SignInFactorOneActivationError,
   FactorOnePending: SignInFactorOnePending,
+  FactorOneEmailCode: SignInFactorOneEmailCode,
+  FactorOnePhoneCode: SignInFactorOnePhoneCode,
+  FactorOneCodeResend: SignInFactorOneCodeResend,
+  FactorOneCodeError: SignInFactorOneCodeError,
+  FactorOneCodeExpired: SignInFactorOneCodeExpired,
+  FactorOneCodePending: SignInFactorOneCodePending,
+  FactorOneAlternativeMethods: SignInFactorOneAlternativeMethods,
+  FactorOneAlternativeMethodsSocial: SignInFactorOneAlternativeMethodsSocial,
+  FactorOneAlternativeMethodsSocialPending: SignInFactorOneAlternativeMethodsSocialPending,
+  FactorOneHelp: SignInFactorOneHelp,
+  FactorOneNoMethods: SignInFactorOneNoMethods,
+  FactorOnePasswordForgot: SignInFactorOnePasswordForgot,
+  FactorOneForgotPassword: SignInFactorOneForgotPassword,
+  FactorOneForgotPasswordSocial: SignInFactorOneForgotPasswordSocial,
+  FactorOneForgotPasswordOnly: SignInFactorOneForgotPasswordOnly,
+  FactorOneResetEmailCode: SignInFactorOneResetEmailCode,
+  FactorOneResetPhoneCode: SignInFactorOneResetPhoneCode,
+  FactorOnePasswordPwned: SignInFactorOnePasswordPwned,
+  FactorOnePasswordCompromised: SignInFactorOnePasswordCompromised,
+  ResetPasswordForm: SignInResetPasswordForm,
+  ResetPasswordRequired: SignInResetPasswordRequired,
+  ResetPasswordMismatch: SignInResetPasswordMismatch,
+  ResetPasswordError: SignInResetPasswordError,
+  ResetPasswordPending: SignInResetPasswordPending,
+  ResetPasswordWaiting: SignInResetPasswordWaiting,
+  ResetPasswordSuccess: SignInResetPasswordSuccess,
+  FactorTwoAuthenticatorCode: SignInFactorTwoAuthenticatorCode,
+  FactorTwoAuthenticatorOnly: SignInFactorTwoAuthenticatorOnly,
+  FactorTwoAuthenticatorCodeError: SignInFactorTwoAuthenticatorCodeError,
+  FactorTwoActivationError: SignInFactorTwoActivationError,
+  FactorTwoPhoneCode: SignInFactorTwoPhoneCode,
+  FactorTwoEmailCode: SignInFactorTwoEmailCode,
+  FactorTwoCodeResend: SignInFactorTwoCodeResend,
+  FactorTwoCodeError: SignInFactorTwoCodeError,
+  FactorTwoCodePending: SignInFactorTwoCodePending,
+  FactorTwoBackupCodeCard: SignInFactorTwoBackupCodeCard,
+  FactorTwoBackupCodeError: SignInFactorTwoBackupCodeError,
+  FactorTwoAlternativeMethods: SignInFactorTwoAlternativeMethods,
+  FactorTwoHelp: SignInFactorTwoHelp,
+  NewDeviceEmailCode: SignInNewDeviceEmailCode,
+  NewDevicePhoneCode: SignInNewDevicePhoneCode,
+  NewDeviceMethods: SignInNewDeviceMethods,
+  Loading: SignInLoading,
 };
 const organizationProfileApiKeysPanelModule: StoryModule = {
   meta: organizationProfileApiKeysPanelMeta,
@@ -1617,6 +1733,7 @@ export const registry: StoryModule[] = [
   sectionModule,
   segmentedControlModule,
   separatorModule,
+  spanModule,
   stepperModule,
   selectComponentModule,
   switchModule,
@@ -1624,6 +1741,7 @@ export const registry: StoryModule[] = [
   tabsComponentModule,
   tagInputComponentModule,
   textModule,
+  textareaModule,
   toastModule,
   tooltipComponentModule,
   fieldModule,

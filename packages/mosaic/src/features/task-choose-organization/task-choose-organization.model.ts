@@ -1,16 +1,23 @@
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { useClerk, useOrganizationCreationDefaults, useSession, useUser } from '@clerk/shared/react';
-import type { DecorateUrl, SessionResource, TaskChooseOrganizationProps } from '@clerk/shared/types';
+import type { DecorateUrl, SessionResource, SessionTask } from '@clerk/shared/types';
 
 import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
+import { type Landing, landingOf, navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
 import { useCreateOrganizationModel } from '../create-organization/create-organization.model';
 import type { OrganizationListReadyModel } from '../organization-list/organization-list.controller';
 import { unavailableOrganization, useOrganizationListEntries } from '../organization-list/organization-list.model';
-import type { TaskChooseOrganizationData } from './task-choose-organization.types';
+import type { TaskChooseOrganizationData, TaskChooseOrganizationProps } from './task-choose-organization.types';
 
-export type TaskChooseOrganizationModelOptions = Pick<TaskChooseOrganizationProps, 'redirectUrlComplete'>;
+export type TaskChooseOrganizationModelOptions = Pick<TaskChooseOrganizationProps, 'redirectUrlComplete'> & {
+  /**
+   * Whether the flow that draws this task in its card also draws the session's next task. When it does, finishing this
+   * task leaves the next one to that flow and does not navigate to the next task's URL.
+   */
+  hostsTask?: (task: SessionTask) => boolean;
+};
 
 export type TaskChooseOrganizationReadyModel = OrganizationListReadyModel &
   TaskChooseOrganizationData & {
@@ -28,6 +35,7 @@ const ABSOLUTE_URL = /^https?:\/\//;
 
 export function useTaskChooseOrganizationModel({
   redirectUrlComplete,
+  hostsTask,
   enabled = true,
 }: TaskChooseOrganizationModelOptions & { enabled?: boolean }): TaskChooseOrganizationModel {
   const { isLoaded: isUserLoaded, user } = useUser();
@@ -36,20 +44,26 @@ export function useTaskChooseOrganizationModel({
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
 
-  const continueAfterTask = async (current: SessionResource, decorateUrl?: DecorateUrl) => {
+  const continueAfterTask = async (current: SessionResource, decorateUrl?: DecorateUrl): Promise<Landing> => {
     const task = current.currentTask;
+    if (task && hostsTask?.(task)) {
+      return 'stay';
+    }
     if (task) {
-      await router.navigate(
+      const opened = await navigateWhileActivating(
+        router,
         clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: clerk.buildSignInUrl() }),
       );
-      return;
+      return opened ? 'leave' : 'stay';
     }
     const decorated = decorateUrl ? decorateUrl(redirectUrlComplete) : redirectUrlComplete;
     if (decorated !== redirectUrlComplete && ABSOLUTE_URL.test(decorated)) {
       router.windowNavigate(decorated);
-      return;
+      return 'leave';
     }
-    await router.navigate(redirectUrlComplete);
+    const landing = landingOf(redirectUrlComplete);
+    const opened = await navigateWhileActivating(router, redirectUrlComplete);
+    return opened ? landing : 'stay';
   };
 
   const createOrganization = useCreateOrganizationModel({
@@ -78,7 +92,6 @@ export function useTaskChooseOrganizationModel({
   }
 
   const advisory = creationDefaults.data?.advisory;
-  const otherSessions = (clerk.client?.signedInSessions ?? []).filter(s => s.id !== session.id);
 
   return {
     status: 'ready',
@@ -106,18 +119,19 @@ export function useTaskChooseOrganizationModel({
         ? { ...createOrganization, onComplete: () => Promise.resolve() }
         : undefined,
     onSelectOrganization: async organizationId => {
+      let landing: Landing = 'stay';
       try {
         await clerk.setActive({
           organization: organizationId,
-          navigate: ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl),
+          navigate: async ({ session: next, decorateUrl }) => {
+            landing = await continueAfterTask(next, decorateUrl);
+          },
         });
+        return landing;
       } catch (error) {
         throw unavailableOrganization(error, user.createOrganizationEnabled);
       }
     },
-    onSignOut: () =>
-      otherSessions.length > 0
-        ? clerk.signOut({ sessionId: session.id, redirectUrl: clerk.buildAfterMultiSessionSingleSignOutUrl() })
-        : clerk.signOut({ redirectUrl: clerk.buildAfterSignOutUrl() }),
+    onSignOut: () => signOutOfTask(clerk, session.id),
   };
 }

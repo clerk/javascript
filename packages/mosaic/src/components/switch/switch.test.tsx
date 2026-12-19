@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, press, query, render } from '../../__tests__/testing';
 import { Field } from '../field';
 import { Switch } from './switch';
 import { styles } from './switch.styles';
@@ -13,9 +12,9 @@ const atoms = stylex.create({
 });
 
 describe('Mosaic Switch', () => {
-  it('renders a native checkbox with the switch role wrapped in the slot element', () => {
-    render(<Switch aria-label='Notifications' />);
-    const input = screen.getByRole('switch', { name: 'Notifications' });
+  it('renders a native checkbox with the switch role wrapped in the slot element', async () => {
+    await render(<Switch aria-label='Notifications' />);
+    const input = query.switch('Notifications');
     expect(input).toHaveAttribute('type', 'checkbox');
     expect(input).toHaveClass('cl-switch-input');
     expect(input.parentElement).toHaveClass('cl-switch');
@@ -23,53 +22,53 @@ describe('Mosaic Switch', () => {
 
   it('toggles on click and reports changes', async () => {
     const onChange = vi.fn();
-    render(
+    await render(
       <Switch
         aria-label='Notifications'
         onChange={onChange}
       />,
     );
-    const input = screen.getByRole('switch');
-    await userEvent.click(input);
+    const input = query.switch();
+    await click(input);
     expect(input).toBeChecked();
-    await userEvent.click(input);
+    await click(input);
     expect(input).not.toBeChecked();
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it('toggles with the space key', async () => {
-    render(<Switch aria-label='Notifications' />);
-    const input = screen.getByRole('switch');
+    await render(<Switch aria-label='Notifications' />);
+    const input = query.switch();
     input.focus();
-    await userEvent.keyboard(' ');
+    await press.Space();
     expect(input).toBeChecked();
   });
 
-  it('starts on with defaultChecked', () => {
-    render(
+  it('starts on with defaultChecked', async () => {
+    await render(
       <Switch
         aria-label='Notifications'
         defaultChecked
       />,
     );
-    expect(screen.getByRole('switch')).toBeChecked();
+    expect(query.switch()).toBeChecked();
   });
 
   it('follows a controlled checked state', async () => {
     const onChange = vi.fn();
-    const { rerender } = render(
+    const { rerender } = await render(
       <Switch
         aria-label='Notifications'
         checked={false}
         onChange={onChange}
       />,
     );
-    const input = screen.getByRole('switch');
-    await userEvent.click(input);
+    const input = query.switch();
+    await click(input);
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(input).not.toBeChecked();
 
-    rerender(
+    await rerender(
       <Switch
         aria-label='Notifications'
         checked
@@ -79,59 +78,56 @@ describe('Mosaic Switch', () => {
     expect(input).toBeChecked();
   });
 
-  it('reflects the size axis on the slot element', () => {
-    render(
+  it('reflects the size axis on the slot element', async () => {
+    await render(
       <Switch
         aria-label='Notifications'
         size='sm'
       />,
     );
-    expect(screen.getByRole('switch').parentElement).toHaveAttribute('data-size', 'sm');
+    expect(query.switch().parentElement).toHaveAttribute('data-size', 'sm');
   });
 
-  it('defaults to the md size', () => {
-    render(<Switch aria-label='Notifications' />);
-    expect(screen.getByRole('switch').parentElement).toHaveAttribute('data-size', 'md');
+  it('defaults to the md size', async () => {
+    await render(<Switch aria-label='Notifications' />);
+    expect(query.switch().parentElement).toHaveAttribute('data-size', 'md');
   });
 
   it('disables the input and does not toggle', async () => {
     const onChange = vi.fn();
-    render(
+    await render(
       <Switch
         aria-label='Notifications'
         disabled
         onChange={onChange}
       />,
     );
-    const input = screen.getByRole('switch');
+    const input = query.switch();
     expect(input).toBeDisabled();
     expect(input.parentElement).toHaveAttribute('data-disabled');
-    await userEvent.click(input);
+    await click(input);
     expect(input).not.toBeChecked();
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('merges xstyle atoms onto the slot element', () => {
-    render(
+  it('merges xstyle atoms onto the slot element', async () => {
+    await render(
       <Switch
         aria-label='Notifications'
         xstyle={atoms.spaced}
       />,
     );
-    expect(screen.getByRole('switch').parentElement).toHaveClass(
-      'cl-switch',
-      stylex.props(atoms.spaced).className ?? '',
-    );
+    expect(query.switch().parentElement).toHaveClass('cl-switch', stylex.props(atoms.spaced).className ?? '');
   });
 
-  it('widens the hit target on the input for coarse pointers', () => {
-    render(<Switch aria-label='Notifications' />);
-    expect(screen.getByRole('switch')).toHaveClass(stylex.props(styles.hitTarget).className ?? '');
+  it('widens the hit target on the input for coarse pointers', async () => {
+    await render(<Switch aria-label='Notifications' />);
+    expect(query.switch()).toHaveClass(stylex.props(styles.hitTarget).className ?? '');
   });
 
-  it('forwards the ref and arbitrary input props to the input', () => {
+  it('forwards the ref and arbitrary input props to the input', async () => {
     const ref = React.createRef<HTMLInputElement>();
-    render(
+    await render(
       <Switch
         ref={ref}
         aria-label='Notifications'
@@ -139,14 +135,14 @@ describe('Mosaic Switch', () => {
         value='on'
       />,
     );
-    const input = screen.getByRole('switch');
+    const input = query.switch();
     expect(ref.current).toBe(input);
     expect(input).toHaveAttribute('name', 'notifications');
     expect(input).toHaveAttribute('value', 'on');
   });
 
   it('takes its label, description and state from a Field', async () => {
-    render(
+    await render(
       <Field.Root
         orientation='horizontal'
         required
@@ -160,21 +156,21 @@ describe('Mosaic Switch', () => {
       </Field.Root>,
     );
 
-    const input = screen.getByRole('switch', { name: 'Email notifications' });
-    expect(input).toHaveAttribute('aria-describedby', screen.getByText('Get an email when someone signs in.').id);
+    const input = query.switch('Email notifications');
+    expect(input).toHaveAttribute('aria-describedby', query.text('Get an email when someone signs in.').id);
     expect(input).toBeRequired();
     expect(input).toHaveAttribute('aria-invalid', 'true');
-    await userEvent.click(screen.getByText('Email notifications'));
+    await click(query.text('Email notifications'));
     expect(input).toBeChecked();
   });
 
-  it('is disabled by a disabled Field', () => {
-    render(
+  it('is disabled by a disabled Field', async () => {
+    await render(
       <Field.Root disabled>
         <Switch />
         <Field.Label>Email notifications</Field.Label>
       </Field.Root>,
     );
-    expect(screen.getByRole('switch')).toBeDisabled();
+    expect(query.switch()).toBeDisabled();
   });
 });

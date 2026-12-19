@@ -65,10 +65,7 @@ export function OrganizationProfileLogoRowView({
     >
       <AvatarUpload.Dropzone render={<Section.Item />}>
         <Section.Media size='lg'>
-          <AvatarUpload.Image
-            shape='square'
-            size='fit'
-          />
+          <AvatarUpload.Image shape='square' />
         </Section.Media>
         <Section.Content>
           <Section.Label>{m.logo.label}</Section.Label>

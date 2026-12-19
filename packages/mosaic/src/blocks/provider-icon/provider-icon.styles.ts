@@ -23,6 +23,7 @@ export const styles = stylex.create({
     backgroundColor: `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 8%, transparent)`,
     color: colorVars['--cl-color-neutral'],
     display: 'inline-flex',
+    // eslint-disable-next-line mosaic/use-style-tokens -- The fallback glyph must fit its 16px icon box; the text scale has no equivalent size.
     fontSize: '0.625rem',
     justifyContent: 'center',
     height: space['4'],

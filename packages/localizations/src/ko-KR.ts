@@ -1884,6 +1884,8 @@ export const koKR: LocalizationResource = {
     },
     protectCheck: {
       loading: '로딩 중…',
+      referenceLabel: '참조 ID',
+      restartButton: '처음부터 다시 시작',
       retryButton: '다시 시도',
       subtitle: '요청을 확인하는 동안 잠시 기다려 주세요.',
       title: '요청을 확인하고 있어요',
@@ -2004,6 +2006,8 @@ export const koKR: LocalizationResource = {
     },
     protectCheck: {
       loading: '로딩 중…',
+      referenceLabel: '참조 ID',
+      restartButton: '처음부터 다시 시작',
       retryButton: '다시 시도',
       subtitle: '요청을 확인하는 동안 잠시 기다려 주세요.',
       title: '요청을 확인하고 있어요',

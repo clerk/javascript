@@ -1,6 +1,6 @@
 {
   "name": "@clerk/mosaic",
-  "version": "0.21.0",
+  "version": "0.24.0",
   "description": "Clerk Mosaic UI components",
   "keywords": [
     "clerk",
@@ -242,6 +242,11 @@
       "import": "./dist/components/skeleton.js",
       "default": "./dist/components/skeleton.js"
     },
+    "./components/span": {
+      "types": "./dist/components/span.d.ts",
+      "import": "./dist/components/span.js",
+      "default": "./dist/components/span.js"
+    },
     "./components/spinner": {
       "types": "./dist/components/spinner.d.ts",
       "import": "./dist/components/spinner.js",
@@ -281,6 +286,11 @@
       "types": "./dist/components/text.d.ts",
       "import": "./dist/components/text.js",
       "default": "./dist/components/text.js"
+    },
+    "./components/textarea": {
+      "types": "./dist/components/textarea.d.ts",
+      "import": "./dist/components/textarea.js",
+      "default": "./dist/components/textarea.js"
     },
     "./components/tooltip": {
       "types": "./dist/components/tooltip.d.ts",

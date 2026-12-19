@@ -1,5 +1,216 @@
 # @clerk/mosaic
 
+## 0.24.0
+
+### Minor Changes
+
+- **Breaking:** Avatars now fill `Combobox.Media`, `Entity.Media`, `Item.Media`, `Menu.Media`, `Radio.Media`, `Section.Media` and `Select.Media` by default. Explicit avatar props still win. ([#11373](https://github.com/clerk/javascript/pull/11373)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                                    | After                                                                     |
+  | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+  | `<Avatar.Root size="fit" />`                              | `<Avatar.Root />`                                                         |
+  | `<Avatar.Root />` using the default medium size           | `<Avatar.Root size="md" />`                                               |
+  | Defaults inherited from an outer `AvatarContext.Provider` | Set those props on the avatar or move the provider inside the media slot. |
+
+  Find affected slots with `git grep -nE '<(Combobox|Entity|Item|Menu|Radio|Section|Select)\.Media'`.
+
+- **Breaking:** `Card.Actions` now shows a divider by default on the outer card in a fixed-height dialog. To keep the previous appearance, set `showDivider={false}`. ([#11403](https://github.com/clerk/javascript/pull/11403)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before           | After                                |
+  | ---------------- | ------------------------------------ |
+  | `<Card.Actions>` | `<Card.Actions showDivider={false}>` |
+
+  Find affected cards with `git grep -n '<Card.Actions'` and check for a surrounding `Dialog.Popup` with a `height` prop.
+
+- Use `Chart.useZoom` to zoom line and bar charts horizontally, share a range across charts and control it from your own buttons or range picker. Add `Chart.Overview` to pan through the full series. ([#11390](https://github.com/clerk/javascript/pull/11390)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Use `<Card.Actions showDivider>` to draw a subtle, full-width line above the actions. The divider is hidden by default. ([#11396](https://github.com/clerk/javascript/pull/11396)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Select menus that open over the trigger now fade in and out without scaling, keeping the selected value in place. ([#11394](https://github.com/clerk/javascript/pull/11394)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+## 0.23.0
+
+### Minor Changes
+
+- Add `Span` from `@clerk/mosaic/components/span` to change the color of inline text while keeping the surrounding font size, weight, and line height. ([#11368](https://github.com/clerk/javascript/pull/11368)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Add `maxSelected` to `Select` with `multiple`. Once that many values are selected, the unselected items are disabled until one is removed, and `Select.SelectAll` is disabled while selecting every item would pass the limit. A value above the limit is kept. ([#11190](https://github.com/clerk/javascript/pull/11190)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  Disabled `Select` items can now be reached with the arrow keys, as with Base UI, but still can't be selected. Typing to jump to an item skips disabled items.
+
+- Set `animation="none"` on `Flow.Root` to switch steps without the built-in transitions. The transition data attributes remain available for custom CSS. Existing flows keep the default `scale` animation. ([#11321](https://github.com/clerk/javascript/pull/11321)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- **Breaking:** `InputGroup.Root` now takes size defaults from `InputGroupContext`, with explicit props taking priority. Relaxed cards continue to size groups as `lg`; otherwise groups default to `md`. It no longer inherits size from an outer `InputContext`, so nested groups reset their inputs instead of carrying outer defaults through. ([#11327](https://github.com/clerk/javascript/pull/11327)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                   | After                                                                 |
+  | ---------------------------------------- | --------------------------------------------------------------------- |
+  | `InputContext` supplies the group's size | Use `InputGroupContext` or set `size` on `InputGroup.Root` explicitly |
+
+  Find affected usage with `rg 'InputContext|InputGroup.Root'`.
+
+- Add `Textarea` from `@clerk/mosaic/components/textarea` for multiline fields that grow and shrink with their content. Set `rows` to control the minimum height. ([#11324](https://github.com/clerk/javascript/pull/11324)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Compose `Select.Media` and the new `Select.Value` inside `Select.Trigger` to show an icon, image, or avatar alongside the selected label or placeholder. ([#11369](https://github.com/clerk/javascript/pull/11369)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Set `height` on `Dialog.Popup` to keep a card dialog steady across steps. On screens narrower than `40rem`, the card fills the available height. Long content scrolls between the header and actions. ([#11335](https://github.com/clerk/javascript/pull/11335)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- **Breaking:** `IconFrame` now uses the theme foreground color by default. Monochrome logos stay the same color when a parent row changes color on hover. ([#11369](https://github.com/clerk/javascript/pull/11369)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                          | After                                                                                                                |
+  | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+  | `<IconFrame>` inherited its parent's text color | Use `<IconFrame>` for the theme foreground or set `color: inherit` on `.cl-icon-frame` to keep the previous behavior |
+
+  Find affected frames with `git grep -n '<IconFrame'`.
+
+### Patch Changes
+
+- Disabled `Menu` items and `Autocomplete` options are now reachable with the arrow keys, so keyboard and screen reader users can find them. They still cannot be activated or selected, and `Menu` typeahead still skips disabled items. ([#11191](https://github.com/clerk/javascript/pull/11191)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix the prop and component JSDoc in `@clerk/mosaic/ui` to match how each component behaves. For example, `hidePersonal` on `<OrganizationList />` and `<OrganizationSwitcher />` now says it hides the personal account, and redirect props now say where they fall back to when unset. ([#11274](https://github.com/clerk/javascript/pull/11274)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Match the font weight of the value in `Select.Trigger` to the item labels in the dropdown. ([#11371](https://github.com/clerk/javascript/pull/11371)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix 1Password not offering to save a one-time password when adding an authenticator app in `<UserProfile />`. ([#11364](https://github.com/clerk/javascript/pull/11364)) by [@dmoerner](https://github.com/dmoerner)
+
+- Localize shared component defaults for copying, closing dialogs, pagination, step indicators, phone search, tag removal, avatar overflow, confirmations, pending buttons, combobox clearing, and toast regions. Explicit labels supplied by the application still take precedence. ([#11311](https://github.com/clerk/javascript/pull/11311)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Swipe down to dismiss compact dialogs when outside dismissal is enabled. Keep focused fields visible above the mobile keyboard. ([#11336](https://github.com/clerk/javascript/pull/11336)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix the pressed background of Item and SwitcherItem rows being overridden by the hover background. ([#11358](https://github.com/clerk/javascript/pull/11358)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Keep context values stable in menu indicators, tables, avatar uploads, profiles and the account switcher to avoid unnecessary context updates when their inputs have not changed. ([#11326](https://github.com/clerk/javascript/pull/11326)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Respect localization and overrides for user profile panel headings, billing controls and accessible labels, security Add buttons, and the action bar's Clear selection label. ([#11311](https://github.com/clerk/javascript/pull/11311)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Switch rounding now follows the full-radius token, and phone-input flag sizing follows the base text-size token when those tokens are customized. ([#11315](https://github.com/clerk/javascript/pull/11315)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea)]:
+  - @clerk/shared@4.55.0
+
+## 0.22.0
+
+### Minor Changes
+
+- **Breaking:** Keep the chart tooltip off the selected bar or point on a narrow chart. Below a 416px plot it used to pin to the top left of the chart, over whatever was selected there. It now sits beside the selection wherever either side has room, and otherwise above the plot, or below it without room above. `data-side` can now be `top`. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  `pinned` loses its `'auto'` value, which was the default. TypeScript flags it.
+
+  | Before           | After                                                                                                  |
+  | ---------------- | ------------------------------------------------------------------------------------------------------ |
+  | `pinned='auto'`  | Remove the prop                                                                                        |
+  | `pinned`         | No change. Pins to the top left at any width                                                           |
+  | `pinned={false}` | Now the default. A tooltip that fits on neither side goes above the plot instead of over the selection |
+
+  Find usages with `git grep -n "pinned='auto'"`.
+
+- Add a styled `LineChart` at `@clerk/mosaic/components/chart`. `LineChart.Root` takes the same rows, category key and series as `BarChart.Root`. With no children it draws the legend, a dotted grid, one line per series, both axes and a tooltip with one row per series. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { LineChart, type LineChartSeries } from '@clerk/mosaic/components/chart';
+
+  const series: LineChartSeries<Row>[] = [
+    { key: 'retention', label: 'Retention', color: 1, value: row => row.retention },
+    { key: 'goal', label: 'Goal', color: 'var(--cl-color-foreground-secondary)', dashed: true, value: row => row.goal },
+  ];
+
+  <LineChart.Root
+    aria-label='Weekly retention'
+    data={rows}
+    index={row => row.week}
+    series={series}
+  />;
+  ```
+
+  A `null`, `undefined` or non-finite value leaves a gap, and `0` is drawn. A dot marks a value with no neighbour and the end of a line that stops before the last period. `dashed` dashes a line and its swatch. The first series paints on top.
+
+  Children set the layout, as on the bar chart. For a sparkline, render `LineChart.Lines` alone in `LineChart.Plot`, at any `height`. Its children replace the zero line and the lines, so mapping only the lines leaves the zero line out:
+
+  ```tsx
+  <LineChart.Root
+    aria-label='Calls over the last 30 days'
+    data={rows}
+    index={getDay}
+    series={series}
+    height={24}
+  >
+    <LineChart.Plot>
+      <LineChart.Lines>
+        {lines =>
+          lines.map(line => (
+            <LineChart.Line
+              key={line.key}
+              line={line}
+            />
+          ))
+        }
+      </LineChart.Lines>
+    </LineChart.Plot>
+  </LineChart.Root>
+  ```
+
+  Its styles ship in `@clerk/mosaic/chart.css`, beside the bar chart's. The headless `Chart` primitive gains `Chart.useLineChart`, `Chart.Lines`, `Chart.Line` and `Chart.Dot`.
+
+- Add a `--cl-font-family-mono` token for monospace text, defaulting to the system monospace stack. Setup keys, setup URIs and backup codes now use it, so characters like `O` and `0` or `l` and `1` are easy to tell apart. Override the token to use your own monospace font. ([#11212](https://github.com/clerk/javascript/pull/11212)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
+- Add `modePriority` to the combined `Switcher`. With `modePriority='user'` and an organization active, the switcher leads with the account: the trigger shows the account's avatar badged with the organization's and names the account over the organization, and the popup header shows the account with the organization's avatar beside its name. The default, `'organization'`, still leads with the organization. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+  With `showTriggerLabel={false}` the trigger's avatar keeps its badge under either priority. Before, the organization's avatar stood alone, without the account's.
+
+  The popup header leading with an organization now shows the account's avatar beside the organization's name, in `.cl-switcher-header-title-badge`, instead of as a badge on the organization's avatar.
+
+  The trigger's second line is themed through `.cl-switcher-trigger-content` and `.cl-switcher-trigger-description`, and the header's organization mark through `.cl-switcher-header-title-badge`. `Switcher.Trigger` takes a `description`, `Switcher.Header` a `titleBadge`, and `Switcher.BadgedAvatar` a `shape`.
+
+- Keep the member's role whole in the `Switcher` popup header: a long email now truncates before the role instead of cutting it off, and hovering the line shows it in full. `Switcher.Header` takes a node as its `description`, such as a `MiddleTruncate`. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+- **Breaking:** A `Switcher.Trigger` with no `name` no longer draws its own focus ring. Its avatar draws it instead, so set `focusRing` on the avatar when composing one yourself. `UserButton`, `OrganizationSwitcher` and `Switcher` already do. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+  | Before                                                      | After                                                                 |
+  | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+  | `<Switcher.Trigger avatar={<Switcher.Avatar … />} />`       | `<Switcher.Trigger avatar={<Switcher.Avatar … focusRing />} />`       |
+  | `<Switcher.Trigger avatar={<Switcher.BadgedAvatar … />} />` | `<Switcher.Trigger avatar={<Switcher.BadgedAvatar … focusRing />} />` |
+
+  A custom `avatar` node takes no `focusRing`, so its trigger shows no focus indicator. Use `Switcher.Avatar`, or draw the node's own ring under `.cl-switcher-trigger:focus-visible`.
+
+  Find usages with `git grep -n '@clerk/mosaic/components/switcher'` and check each `Trigger` that passes no `name`.
+
+- **Breaking:** The full `Switcher` trigger has a second line beneath the name, and the plan moves onto it as text instead of sitting beside the name as a badge. Leading with the organization, the line reads the account's name and then the plan, as in `Alice Smith · Pro`. With `modePriority='user'` it reads the organization and then its plan, as in `Acme · Pro`. The condensed trigger, `UserButton` and `OrganizationSwitcher` keep the badge and show no second line. ([#11123](https://github.com/clerk/javascript/pull/11123)) by [@andrewtam](https://github.com/andrewtam)
+
+  | Before                                                   | After                                                       |
+  | -------------------------------------------------------- | ----------------------------------------------------------- |
+  | `.cl-switcher-trigger [data-badge-id]` on a full trigger | `.cl-switcher-trigger-description`                          |
+  | `<Switcher />` with the plan as a badge                  | `<Switcher triggerVariant='condensed' />` to keep the badge |
+
+  Find usages with `git grep -n -E 'cl-switcher-trigger.*(data-badge-id|cl-badge)'`.
+
+- **Breaking:** Table keyboard navigation and tree-row expansion now follow `DirectionProvider`, defaulting to left-to-right without a provider. DOM `dir` attributes and CSS `direction` no longer select the keyboard direction. ([#11318](https://github.com/clerk/javascript/pull/11318)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                               | After                                                                                                |
+  | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+  | A table inherits `dir="rtl"` or CSS `direction: rtl` | Wrap the table with `<DirectionProvider direction="rtl">`, or use `<MosaicProvider direction="rtl">` |
+
+  Find affected tables with `git grep -n -E 'Table\.Root|dir=.*rtl|direction:.*rtl'` and check whether their reading direction comes from a provider.
+
+### Patch Changes
+
+- Use the themed keyboard focus outline for linked badges, toast notifications, and the Solana wallet discovery link. ([#11319](https://github.com/clerk/javascript/pull/11319)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Keep long labels within tabs and segmented controls, allow action bars and steppers to reflow in narrow layouts, and prevent long data labels and unbroken message text from overflowing their containers. ([#11314](https://github.com/clerk/javascript/pull/11314)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Keep the chart cursor on a period without values. Hovering it or reaching it with the keyboard now shows the cursor and highlights its X label, with no tooltip. Screen readers hear its name, such as `Feb, No values for this period`. Before, the cursor disappeared and the announcement named no period. `onSelectionChange` still reports null there. The headless chart object gains `currentCategory`. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Widen the bar chart's Y axis from 44px to 48px, so a `100%` label fits. A chart tooltip with only a heading no longer has a minimum width, so it fits beside the selection on narrower charts. ([#11322](https://github.com/clerk/javascript/pull/11322)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Keep selected radio indicators centered in right-to-left layouts. ([#11334](https://github.com/clerk/javascript/pull/11334)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Show the loading screen between the bot protection check and the enterprise connection chooser in sign-up. Before, a "Something went wrong" screen or the chooser from an earlier visit could flash first. With path routing, the browser's Back now returns from that chooser to the form in one press. ([#11333](https://github.com/clerk/javascript/pull/11333)) by [@clark-the-agent](https://github.com/apps/clark-the-agent)
+
+- Remove the underline from switcher and menu items rendered as links. ([#11284](https://github.com/clerk/javascript/pull/11284)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+
 ## 0.21.0
 
 ### Minor Changes

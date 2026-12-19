@@ -737,6 +737,22 @@ describe('SignInStart', () => {
       screen.getByDisplayValue(/691 1111111/i);
     });
 
+    it.each(['+306911111111', '6911111111'])(
+      'shows an empty email field on the first click with %s prefilled',
+      async phoneNumber => {
+        const { wrapper, props } = await createFixtures(f => {
+          f.withEmailAddress();
+          f.withPhoneNumber();
+        });
+        props.setProps({ initialValues: { phoneNumber } });
+
+        render(<SignInStart />, { wrapper });
+        fireEvent.click(screen.getByText(/use email/i));
+
+        expect(screen.getByRole('textbox', { name: /email address/i })).toHaveValue('');
+      },
+    );
+
     it('prefills the username field with the correct initial value', async () => {
       const { wrapper, props } = await createFixtures(f => {
         f.withUsername();
@@ -933,6 +949,7 @@ describe('SignInStart', () => {
 
       const passwordField = container.querySelector('#password-field') as HTMLElement;
       expect(passwordField).not.toBeNull();
+      expect(passwordField).toHaveAttribute('autocomplete', 'current-password');
 
       const row = passwordField.closest('[class*="formFieldRow"]') as HTMLElement;
       expect(row).toHaveAttribute('aria-hidden', 'true');

@@ -83,7 +83,10 @@ function SignUpRoutes(): JSX.Element {
               protect-check route; the card owns its own routing. */}
           <Route path='protect-check'>
             {/* Under `continue`, the continue index is `..`, not `../continue`. */}
-            <SignUpProtectCheck continuePath='..' />
+            <SignUpProtectCheck
+              continuePath='..'
+              startPath='../..'
+            />
           </Route>
           <Route
             path='verify-email-address'

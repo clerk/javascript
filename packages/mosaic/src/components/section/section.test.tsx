@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { query } from '../../__tests__/testing';
 import { HeadingLevelProvider } from '../heading';
 import { Section } from '.';
 
@@ -21,15 +22,13 @@ describe('Section', () => {
   it('renders a card named by its heading, with every compound part', () => {
     render(
       <Section.Root data-testid='root'>
-        <Section.Group data-testid='group'>
+        <Section.Group>
           <Section.Header data-testid='header'>
             <Section.Content>
               <Section.Title>Account</Section.Title>
-              <Section.Description data-testid='header-description'>
-                Who you are to the application.
-              </Section.Description>
+              <Section.Description>Who you are to the application.</Section.Description>
             </Section.Content>
-            <Section.Actions data-testid='header-actions'>Add</Section.Actions>
+            <Section.Actions>Add</Section.Actions>
           </Section.Header>
           <Section.Body data-testid='body'>
             <Section.Row data-testid='row'>
@@ -42,9 +41,9 @@ describe('Section', () => {
                 </Section.Media>
                 <Section.Content data-testid='content'>
                   <Section.Label data-testid='label'>Name</Section.Label>
-                  <Section.Description data-testid='description'>Shown throughout the application.</Section.Description>
+                  <Section.Description>Shown throughout the application.</Section.Description>
                 </Section.Content>
-                <Section.Actions data-testid='actions'>Control</Section.Actions>
+                <Section.Actions>Control</Section.Actions>
               </Section.Item>
             </Section.Row>
           </Section.Body>
@@ -53,7 +52,6 @@ describe('Section', () => {
     );
 
     const group = screen.getByRole('group', { name: 'Account' });
-    expect(group).toBe(screen.getByTestId('group'));
     expect(group).toHaveClass('cl-section-group');
     expect(group.tagName).toBe('DIV');
     expect(screen.getByTestId('root')).toHaveClass('cl-section');
@@ -62,8 +60,8 @@ describe('Section', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Account' })).toHaveClass('cl-section-title');
     expect(screen.getByTestId('header')).toHaveClass('cl-section-header');
     expect(screen.getByTestId('header')).toContainElement(screen.getByRole('heading', { name: 'Account' }));
-    expect(screen.getByTestId('header-description')).toHaveClass('cl-section-description');
-    expect(screen.getByTestId('header-actions')).toHaveClass('cl-section-actions');
+    expect(query.text('Who you are to the application.')).toHaveClass('cl-section-description');
+    expect(query.text('Add')).toHaveClass('cl-section-actions');
     expect(screen.getByTestId('body')).toHaveClass('cl-section-body');
     expect(screen.getByTestId('row')).toHaveClass('cl-section-row');
     expect(screen.getByTestId('item')).toHaveClass('cl-section-item');
@@ -72,8 +70,8 @@ describe('Section', () => {
     expect(screen.getByTestId('media')).toHaveAttribute('data-size', 'lg');
     expect(screen.getByTestId('content')).toHaveClass('cl-section-content');
     expect(screen.getByTestId('label')).toHaveClass('cl-section-label');
-    expect(screen.getByTestId('description')).toHaveClass('cl-section-description');
-    expect(screen.getByTestId('actions')).toHaveClass('cl-section-actions');
+    expect(query.text('Shown throughout the application.')).toHaveClass('cl-section-description');
+    expect(query.text('Control')).toHaveClass('cl-section-actions');
   });
 
   it('names each card by its own title', () => {
@@ -170,7 +168,7 @@ describe('Section', () => {
           <Section.Actions>Add</Section.Actions>
         </Section.Header>
         <Section.Body>
-          <Section.Items data-testid='items'>
+          <Section.Items>
             <Section.Item data-testid='nested-item'>
               <Section.Content data-testid='nested-content'>
                 <Section.Description>ada@example.com</Section.Description>
@@ -187,8 +185,7 @@ describe('Section', () => {
       </Section.Group>,
     );
 
-    const list = screen.getByRole('list');
-    expect(list).toBe(screen.getByTestId('items'));
+    const list = query.list();
     expect(list).toHaveClass('cl-section-items');
     expect(list.tagName).toBe('UL');
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
@@ -294,13 +291,13 @@ describe('Section', () => {
                 <Section.Label>Profile picture</Section.Label>
               </Section.Content>
             </Section.Item>
-            <Section.Error data-testid='error'>File type not supported.</Section.Error>
+            <Section.Error>File type not supported.</Section.Error>
           </Section.Row>
         </Section.Body>
       </Section.Group>,
     );
 
-    const error = screen.getByTestId('error');
+    const error = query.alert();
     expect(error).toHaveClass('cl-section-error');
     expect(error.tagName).toBe('P');
     // A row-level message announces itself; there is no field to describe it.
@@ -324,11 +321,11 @@ describe('Section', () => {
             <Section.Label>Profile picture</Section.Label>
           </Section.Content>
         </Section.Item>
-        <Section.Error data-testid='error'>{undefined}</Section.Error>
+        <Section.Error>{undefined}</Section.Error>
       </Section.Row>,
     );
 
-    expect(screen.queryByTestId('error')).not.toBeInTheDocument();
+    expect(query.alert.maybe()).toBeNull();
   });
 
   it('opens on a new message and leaves when it clears', async () => {
@@ -340,7 +337,7 @@ describe('Section', () => {
               <Section.Label>Profile picture</Section.Label>
             </Section.Content>
           </Section.Item>
-          <Section.Error data-testid='error'>{message}</Section.Error>
+          <Section.Error>{message}</Section.Error>
         </Section.Row>
       );
     }
@@ -348,14 +345,14 @@ describe('Section', () => {
     const { rerender } = render(<Host />);
     rerender(<Host message='File type not supported.' />);
 
-    const error = await screen.findByTestId('error');
+    const error = await query.alert.wait();
     await waitFor(() => expect(error).toHaveAttribute('data-open'));
     expect(error).toHaveTextContent('File type not supported.');
     expect(error).not.toHaveAttribute('aria-hidden');
 
     // jsdom runs no transitions, so the exit finishes at once and the row empties again.
     rerender(<Host />);
-    await waitFor(() => expect(screen.queryByTestId('error')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.alert.maybe()).toBeNull());
   });
 
   it('states why a row has no action, with the leading glyph in its own slot', () => {

@@ -4,6 +4,7 @@ import stylex from '@stylexjs/unplugin/vite';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import type { BrowserCommand } from 'vitest/node';
 
 import { mosaicLightningCssTargets } from './stylex-lightningcss.config.mjs';
 
@@ -17,10 +18,26 @@ function createStylexPlugin({ runtimeInjection = false } = {}) {
     lightningcssOptions: { targets: mosaicLightningCssTargets },
   });
 }
+const parkPointer: BrowserCommand<[]> = async ({ page }) => {
+  await page.mouse.move(-1, -1);
+};
+const browserCommands = { parkPointer };
+const pointerSetup = resolve(import.meta.dirname, 'vitest.setup.pointer.mts');
+
+/**
+ * Chromium encodes PNG and JPEG from a canvas only during main thread idle time, and on a busy page it waits up to 5.7s
+ * before encoding anyway, past the 5s test timeout. Chromium turns this off for its own web tests the same way. See
+ * canvas_async_blob_creator.cc in Blink.
+ */
+function chromiumWithoutIdleEncoding() {
+  return playwright({ launchOptions: { args: ['--enable-blink-features=NoIdleEncodingForWebTests'] } });
+}
+
 const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
 const browserTests = 'src/**/*.browser.test.tsx';
+const happyDomTests = 'src/**/*.happy-dom.test.?(c|m)[jt]s?(x)';
 const browserDependencies = [
   '@clerk/clerk-js',
   '@wallet-standard/core',
@@ -56,7 +73,11 @@ export default defineConfig({
         test: {
           name: 'primitives',
           environment: 'happy-dom',
-          include: ['src/primitives/**/*.test.?(c|m)[jt]s?(x)', 'src/primitives/**/*.spec.?(c|m)[jt]s?(x)'],
+          include: [
+            'src/primitives/**/*.test.?(c|m)[jt]s?(x)',
+            'src/primitives/**/*.spec.?(c|m)[jt]s?(x)',
+            happyDomTests,
+          ],
           exclude: [webkitTests, browserTests, visualTests],
           setupFiles: ['./src/primitives/test-utils/vitest.setup.ts'],
         },
@@ -66,7 +87,7 @@ export default defineConfig({
         test: {
           name: 'lint-rules',
           environment: 'node',
-          include: ['lint/**/*.test.ts'],
+          include: ['lint/**/*.test.ts', '../../scripts/mosaic-default-contexts.test.mts'],
           setupFiles: ['./lint/vitest.setup.ts'],
         },
       },
@@ -76,7 +97,15 @@ export default defineConfig({
         test: {
           name: 'mosaic',
           include: ['**/*.test.?(c|m)[jt]s?(x)', '**/*.spec.?(c|m)[jt]s?(x)'],
-          exclude: ['lint/**', 'src/primitives/**', featureTests, webkitTests, browserTests, visualTests],
+          exclude: [
+            'lint/**',
+            'src/primitives/**',
+            happyDomTests,
+            featureTests,
+            webkitTests,
+            browserTests,
+            visualTests,
+          ],
           setupFiles: [resolve(import.meta.dirname, 'vitest.setup.mts')],
         },
       },
@@ -95,11 +124,12 @@ export default defineConfig({
         test: {
           name: 'feature',
           include: [featureTests],
-          setupFiles: [resolve(import.meta.dirname, 'vitest.setup.browser.mts')],
+          setupFiles: [resolve(import.meta.dirname, 'vitest.setup.browser.mts'), pointerSetup],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
-            provider: playwright(),
+            provider: chromiumWithoutIdleEncoding(),
             instances: [{ browser: 'chromium' }],
           },
         },
@@ -115,9 +145,11 @@ export default defineConfig({
           setupFiles: [
             resolve(import.meta.dirname, 'vitest.setup.browser.mts'),
             resolve(import.meta.dirname, 'vitest.setup.visual.mts'),
+            pointerSetup,
           ],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
             viewport: { width: 1280, height: 900 },
             provider: playwright({
@@ -145,8 +177,10 @@ export default defineConfig({
         test: {
           name: 'webkit',
           include: [webkitTests],
+          setupFiles: [pointerSetup],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'webkit' }],
@@ -156,14 +190,16 @@ export default defineConfig({
       {
         extends: true,
         plugins: [createStylexPlugin({ runtimeInjection: true })],
-        optimizeDeps: { include: ['@stylexjs/stylex/lib/stylex-inject'] },
+        optimizeDeps: { include: [...browserDependencies, '@stylexjs/stylex/lib/stylex-inject', 'axe-core'] },
         test: {
           name: 'browser',
           include: [browserTests],
+          setupFiles: [pointerSetup],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
-            provider: playwright(),
+            provider: chromiumWithoutIdleEncoding(),
             instances: [{ browser: 'chromium' }],
           },
         },

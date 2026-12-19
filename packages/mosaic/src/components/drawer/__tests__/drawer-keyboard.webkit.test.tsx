@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { nextFrame, sleep } from '../../../__tests__/testing';
 import { OPEN_GRACE_PERIOD } from '../../../primitives/drawer/constants';
 import { Drawer } from '..';
 
@@ -61,6 +62,31 @@ describe('drawer with the on-screen keyboard in WebKit', () => {
 
     await expect.poll(() => field.getBoundingClientRect().bottom).toBeLessThanOrEqual(band().bottom);
     expect(field.getBoundingClientRect().top).toBeGreaterThanOrEqual(band().top);
+  });
+
+  it.each([
+    [320, 568, 280],
+    [375, 667, KEYBOARD],
+    [390, 844, 336],
+    [844, 390, 190],
+  ])('keeps the field visible as the keyboard rises at %i × %i', async (width, height, keyboardHeight) => {
+    await page.viewport(width, height);
+    viewport.width = width;
+    viewport.height = height;
+    render(<Sheet spacer={500} />);
+    await settle();
+    const field = screen.getByRole('textbox', { name: 'New' });
+    field.focus({ preventScroll: true });
+
+    for (let step = 0; step <= 6; step++) {
+      viewport.height = height - 84 - ((keyboardHeight - 84) * step) / 6;
+      viewport.dispatchEvent(new Event('resize'));
+      viewport.dispatchEvent(new Event('scroll'));
+      await nextFrame();
+      const rect = field.getBoundingClientRect();
+      expect(rect.bottom).toBeLessThanOrEqual(band().bottom);
+      expect(rect.top).toBeGreaterThanOrEqual(band().top);
+    }
   });
 
   it('lifts a field above the keyboard while the sheet rests at a lower snap point', async () => {
@@ -248,8 +274,7 @@ function pointer(target: Element, type: 'pointerdown' | 'pointermove' | 'pointer
 }
 
 async function settle() {
-  await new Promise(requestAnimationFrame);
-  await new Promise(requestAnimationFrame);
+  await sleep();
   await Promise.all(document.getAnimations().map(animation => animation.finished));
 }
 

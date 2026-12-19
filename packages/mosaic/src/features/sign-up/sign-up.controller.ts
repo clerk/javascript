@@ -13,7 +13,7 @@ import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
 import { REDIRECT_HOLD_MS } from '../../utils/redirect';
-import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus, AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignUpArrival } from './sign-up.arrival';
@@ -39,6 +39,9 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
+// What a finish shows while it runs or fails is kept on the activation in context, where `docs/controllers.md`
+// (Machines) keeps a phase the user sees in a named state. Every finish runs the same `activate` invoke, so the states
+// cannot tell one finish from another.
 interface Activation {
   activate: () => Promise<void>;
   frozenScreen?: 'loading';
@@ -410,6 +413,11 @@ function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): 
   }
 }
 
+// An activation's screen is for its own hold. The task's action holds the task.
+function heldScreenFor({ activation }: ActivityContext, task: AuthTaskStatus): 'loading' | undefined {
+  return task === 'busy' ? undefined : activation?.frozenScreen;
+}
+
 function useUntilRouteChanges<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
   const [held, setHeld] = useState({ route, source: value, value });
   const isNewValue = held.source !== value;
@@ -434,7 +442,13 @@ type SignUpControllerResult =
   | { status: 'hidden' }
   | (Omit<
       SignUpViewProps,
-      'applicationName' | 'applicationLogo' | 'taskChooseOrganization' | 'verifyEmail' | 'verifyPhone' | 'protectCheck'
+      | 'applicationName'
+      | 'applicationLogo'
+      | 'taskChooseOrganization'
+      | 'taskSetupMfa'
+      | 'verifyEmail'
+      | 'verifyPhone'
+      | 'protectCheck'
     > & {
       status: 'ready';
       attempt?: string;
@@ -446,14 +460,14 @@ type SignUpControllerResult =
 
 export function useSignUpController(
   liveModel: SignUpReadyModel,
-  { router: { route, go }, isTaskLoaded }: { router: RouterScope<typeof signUpRoutes>; isTaskLoaded: boolean },
+  { router: { route, go }, task }: { router: RouterScope<typeof signUpRoutes>; task: AuthTaskStatus },
 ): SignUpControllerResult {
   const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
   const sessionFacts = {
     session: liveModel.session,
     isSingleSession: liveModel.instance.isSingleSession,
-    isTaskLoaded,
+    task,
   };
   const ticketFacts = (model: SignUpReadyModel) => ({
     route,
@@ -550,6 +564,15 @@ export function useSignUpController(
     isHiddenNow.current = isHidden;
   }, [isHidden]);
 
+  const lastRoute = useRef(correctedRoute);
+  const entersEnterpriseSso =
+    correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections' && !shownEmailLinkStatus;
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction, but only while the URL still shows the screen from the last render, so not when the browser's Back opens an old step. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
+    if (entersEnterpriseSso && lastRoute.current === route) {
+      sendActivity({ type: 'START_ENTERPRISE_SSO' });
+    }
+  }, [entersEnterpriseSso, route, sendActivity]);
   useRouteGuard({ route, go }, correctedRoute);
   const heardArrival = useRef(arrival);
   useEffect(() => {
@@ -584,7 +607,7 @@ export function useSignUpController(
         return;
       case 'enterprise_connections':
         sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-        moveTo('enterpriseConnections', origin);
+        moveTo('enterpriseConnections', origin, { replace: !allowedRoute(landingRoute(route), attempt.step) });
         return;
       case 'start':
       case 'fields':
@@ -638,7 +661,6 @@ export function useSignUpController(
   });
   // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
   // start ends a phone channel such as WhatsApp picked there.
-  const lastRoute = useRef(correctedRoute);
   useEffect(() => {
     const left = lastRoute.current;
     lastRoute.current = correctedRoute;
@@ -672,8 +694,8 @@ export function useSignUpController(
   return {
     status: 'ready',
     screen: screenFor(correctedRoute, model, {
-      isLoading,
-      heldScreen: isHolding ? activitySnapshot.context.activation?.frozenScreen : undefined,
+      isLoading: isLoading || entersEnterpriseSso,
+      heldScreen: isHolding ? heldScreenFor(activitySnapshot.context, task) : undefined,
       isBlocked: blockedDetails !== undefined,
       hasConnections: connections !== undefined,
       hasEmailLinkStatus: shownEmailLinkStatus !== undefined,

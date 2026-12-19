@@ -10,6 +10,7 @@ export const styles = stylex.create({
     gap: space['2'],
     display: 'flex',
     flexDirection: 'column',
+    overflowWrap: 'anywhere',
   },
   horizontal: {
     gap: space['2'],

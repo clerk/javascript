@@ -22,7 +22,7 @@ Mosaic follows React Aria Components: a context is one of two kinds, and each ki
 - **A part that works with or without a parent reads with `useContext` and handles `null`**: `React.useContext(FieldContext)?.orientation`.
 - **A context with a safe default needs no `null`.** `DirectionContext` defaults to `'ltr'` and `FlowStepContext` to an active step, so readers use the value as is.
 - **Derive in the provider, not in readers.** If parts would compute the same value from the context, compute it once in the provider and put the result in the value.
-- **Memoize every provider value that is not a primitive.** Use a module constant per variant, or `useMemo` over the props and state it uses (`Select.Root`). A fresh object on each render re-renders every reader.
+- **Memoize every provider value that is not a primitive.** Use a module constant per variant, or `useMemo` over the props and state it uses (`Select.Root`). A fresh object on each render re-renders every reader. `mosaic/stable-context-values` catches inline objects, arrays, functions and constructor calls in `<Context.Provider value>` and inline context-value pairs of the imported local `Provider` helper, including conditional result branches. It recognizes named imports ending in `Context` (including aliases) and local calls to React's imported `createContext`; this convention is not runtime type proof. The wrapper array and tuples may stay inline. Saved values and provider lists, arbitrary calls, member reads and namespace-imported contexts are not traced; keep those values stable too.
 - **Keep fast-changing values in their own context.** `Select.Root` puts the highlighted index in `SelectHighlightContext`, so moving the highlight does not re-render parts that only read `SelectContext`.
 - **Nest two or more providers with `Provider`**: `<Provider values={[[SelectContext, contextValue], [SelectItemsContext, itemsContextValue]]}>`.
 - **Every public context has a flat name, exported from the unit's `index.ts`, never as a namespace member.** A compound exports `AvatarContext` beside `Avatar`, not `Avatar.Context`, so every context reads `<Name>Context` wherever it is imported.
@@ -96,4 +96,15 @@ export const Text = React.forwardRef(function MosaicText(rawProps, ref) {
 });
 ```
 
-Some readers predate this guide and resolve each prop with their own `??` chain (`ProviderButton`, `SubmitButton`, `PasswordInput`). Move one to `useContextProps` when you rewrite it.
+## Lint coverage and registry maintenance
+
+`mosaic/default-context-ownership` is a syntax check, not a proof that a component follows every ownership rule. It requires `useContextProps` for recognized default-context reads and rejects reads in the same function that provides those defaults, except an explicit `null` reset for descendants. It has no autofix: changing ownership can change sizing or other inherited behavior, so preserve the intended compositions and cover them with behavior tests.
+
+- Imported contexts are recognized by the name and component directory in `DEFAULT_CONTEXTS` in [the rule](../lint/rules/default-context-ownership.ts). Only relative named imports from that component directory are checked; import aliases are supported. Package imports, namespace imports, and re-exports through other directories are not resolved.
+- Locally declared contexts are recognized from `createContext<Partial<SomeProps> | null>`, where the props type name ends in `Props`. `Internal*` contexts are excluded. Type aliases hiding that shape are not resolved.
+- Provider detection covers direct `<Context.Provider>` usage and inline pairs in the relatively imported local `<Provider values>` helper (including aliases). Context values assigned to other variables, provider arrays built elsewhere, and reads and providers in different functions are not traced. The check does not prove that a provider value came only from its own props or state.
+- Passing lint does not prove default precedence, nested resets, portal resets, or visual consistency. Those still need component tests and browser verification when behavior changes.
+
+When adding, renaming, moving, or removing a public default context, update `DEFAULT_CONTEXTS` and the rule's import cases in the same change. The [registry test](../../../scripts/mosaic-default-contexts.test.mts) compares the map with exported component declarations using an inline nullable `Partial` type argument, and fails for missing, stale, or incorrectly mapped entries. It scans source syntax without loading components or resolving types. If a declaration moves outside `src/components`, uses a separate export statement, or hides its type behind an alias, update the discovery test and rule together rather than treating the test as complete coverage. Keep the popup resets required above in sync too.
+
+Run `pnpm --filter @clerk/mosaic exec vitest run --project lint-rules default-context-ownership` after changing the rule. Run the full lint-rules project after changing the registry.

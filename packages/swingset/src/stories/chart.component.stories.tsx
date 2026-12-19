@@ -5,11 +5,15 @@ import {
   BarChart,
   type BarChartHighlight,
   type BarChartProjection,
+  type BarSelection,
+  Chart,
   type ChartSeries,
 } from '@clerk/mosaic/components/chart';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
+
+import { formatDay, formatMonth, formatWeek } from './fixtures/chart-dates';
 
 export { default as __source } from './chart.component.stories?raw';
 
@@ -47,9 +51,6 @@ const agentsByMonth: ChartSeries<MonthRow>[] = [
 
 const getMonth = (row: MonthRow) => row.month;
 
-const monthName = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' });
-const formatMonth = (key: string) => monthName.format(new Date(key));
-
 export function Default() {
   return (
     <BarChart.Root
@@ -57,7 +58,50 @@ export function Default() {
       data={dailyAgents}
       index={getDay}
       series={agentsByDay}
+      formatCategory={formatDay}
     />
+  );
+}
+
+export function Zoom() {
+  const zoom = Chart.useZoom();
+  return (
+    <>
+      <BarChart.Root
+        aria-label='Active agents by day'
+        zoom={zoom}
+        data={dailyAgents}
+        index={getDay}
+        series={agentsByDay}
+        formatCategory={formatDay}
+      />
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Button
+          size='sm'
+          variant='outline'
+          onClick={() => zoom.setRange({ start: '2026-11-19', end: '2026-11-25' })}
+        >
+          Last 7 days
+        </Button>
+        {zoom.canGoBack ? (
+          <Button
+            size='sm'
+            variant='ghost'
+            onClick={zoom.back}
+          >
+            Back
+          </Button>
+        ) : null}
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={zoom.range === null}
+          onClick={zoom.reset}
+        >
+          Reset zoom
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -216,6 +260,7 @@ export function Stacked() {
       data={growth}
       index={getWeek}
       series={growthSeries}
+      formatCategory={formatWeek}
       projection={growthProjection}
     >
       <BarChart.Legend />
@@ -272,6 +317,7 @@ export function Highlight() {
       data={growth}
       index={getWeek}
       series={growthSeries}
+      formatCategory={formatWeek}
       highlight={highlight}
       onActivate={({ category, section }) =>
         setHighlight(current =>
@@ -298,6 +344,7 @@ export function CustomLayout() {
       data={growth}
       index={getWeek}
       series={growthSeries}
+      formatCategory={formatWeek}
       projection={growthProjection}
       tooltip={({ active, ...content }) => (
         <BarChart.TooltipContent
@@ -328,6 +375,38 @@ export function CustomLayout() {
   );
 }
 
+function PlacedTooltip({ month, children }: { month: string; children: ReactNode }) {
+  const placed = { category: month, section: 'positive' } as const;
+  const [selection, setSelection] = useState<BarSelection>(placed);
+  return (
+    <figure style={{ margin: 0, width: 312 }}>
+      <BarChart.Root
+        aria-label={`Active agents by month, ${formatMonth(month, 'axis')} selected`}
+        data={monthlyAgents}
+        index={getMonth}
+        series={agentsByMonth}
+        formatCategory={formatMonth}
+        height={220}
+        selection={selection}
+        onSelectionChange={next => setSelection(next ?? placed)}
+      >
+        <BarChart.Plot />
+      </BarChart.Root>
+      <figcaption style={{ textAlign: 'center', fontSize: 13 }}>{children}</figcaption>
+    </figure>
+  );
+}
+
+export function TooltipPlacement() {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '88px 24px', width: '100%' }}>
+      <PlacedTooltip month='2026-09-01'>Right, the first choice</PlacedTooltip>
+      <PlacedTooltip month='2026-11-01'>Left, without room on the right</PlacedTooltip>
+      <PlacedTooltip month='2026-10-01'>Above, without room on either side</PlacedTooltip>
+    </div>
+  );
+}
+
 export function Empty() {
   return (
     <BarChart.Root
@@ -335,6 +414,7 @@ export function Empty() {
       data={[]}
       index={getDay}
       series={agentsByDay}
+      formatCategory={formatDay}
     />
   );
 }
@@ -356,6 +436,7 @@ export function RenderError() {
         data={dailyAgents}
         index={getDay}
         series={agentsByDay}
+        formatCategory={formatDay}
       />
     </div>
   );
@@ -378,6 +459,7 @@ export function DarkMode() {
         data={growth}
         index={getWeek}
         series={growthSeries}
+        formatCategory={formatWeek}
         projection={growthProjection}
       >
         <BarChart.Legend />

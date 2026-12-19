@@ -125,6 +125,10 @@ export function MembersTableTabView({
             onChange={onPageChange}
             label={m.pagination}
             pageSizeLabel={m.pageSize}
+            rangeLabel={m.range}
+            pageSizeLabelCompact={m.pageSizeCompact}
+            firstPageLabel={m.firstPage}
+            lastPageLabel={m.lastPage}
             previousPageLabel={m.previousPage}
             nextPageLabel={m.nextPage}
           />
@@ -264,10 +268,7 @@ function MemberRow({
       <Table.Cell>
         <Entity.Root>
           <Entity.Media>
-            <Avatar.Root
-              size='fit'
-              aria-hidden
-            >
+            <Avatar.Root aria-hidden>
               {member.imageUrl ? (
                 <Avatar.Image
                   src={member.imageUrl}

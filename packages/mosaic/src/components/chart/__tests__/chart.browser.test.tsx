@@ -524,7 +524,7 @@ describe('BarChart.Plot', () => {
         <BarChart.Tooltip />
       </LayeredChart>,
     );
-    expect(plotInset()).toEqual({ left: 44, bottom: 32 });
+    expect(plotInset()).toEqual({ left: 48, bottom: 32 });
 
     rerender(
       <LayeredChart>

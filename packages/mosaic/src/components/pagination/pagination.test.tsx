@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen, within } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query, render } from '../../__tests__/testing';
 import { rtl } from '../../styles/rtl.styles';
 import { Pagination } from './pagination';
 import { styles } from './pagination.styles';
@@ -21,22 +21,22 @@ function controls(): ReturnType<typeof within> {
 }
 
 describe('Mosaic Pagination', () => {
-  it('renders the item range, page count, and styling contract', () => {
-    render(
+  it('renders the item range, page count, and styling contract', async () => {
+    await render(
       <Pagination
         page={3}
         totalItems={44}
         pageSize={10}
       />,
     );
-    const nav = screen.getByRole('navigation', { name: 'Pagination' });
+    const nav = query.navigation('Pagination');
     expect(nav).toHaveClass('cl-pagination');
-    expect(screen.getByText('21–30 of 44')).toHaveClass('cl-pagination-range');
-    expect(screen.getByText('3/5')).toHaveClass('cl-pagination-page-label');
+    expect(query.text('21–30 of 44')).toHaveClass('cl-pagination-range');
+    expect(query.text('3/5')).toHaveClass('cl-pagination-page-label');
   });
 
-  it('uses the label prop as the accessible name', () => {
-    render(
+  it('uses the label prop as the accessible name', async () => {
+    await render(
       <Pagination
         page={1}
         totalItems={100}
@@ -44,11 +44,11 @@ describe('Mosaic Pagination', () => {
         label='Invoices'
       />,
     );
-    expect(screen.getByRole('navigation', { name: 'Invoices' })).toBeInTheDocument();
+    expect(query.navigation('Invoices')).toBeInTheDocument();
   });
 
-  it('retains the sibling count styling contract', () => {
-    render(
+  it('retains the sibling count styling contract', async () => {
+    await render(
       <Pagination
         page={1}
         totalItems={100}
@@ -56,12 +56,12 @@ describe('Mosaic Pagination', () => {
         siblingCount={2}
       />,
     );
-    expect(screen.getByRole('navigation')).toHaveAttribute('data-sibling-count', '2');
+    expect(query.navigation()).toHaveAttribute('data-sibling-count', '2');
   });
 
   it('moves with the first, previous, next, and last controls', async () => {
     const onChange = vi.fn();
-    render(
+    await render(
       <Pagination
         page={5}
         totalItems={100}
@@ -69,19 +69,19 @@ describe('Mosaic Pagination', () => {
         onChange={onChange}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'First page' }));
+    await click(query.button('First page'));
     expect(onChange).toHaveBeenLastCalledWith(1);
-    await userEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    await click(query.button('Previous page'));
     expect(onChange).toHaveBeenLastCalledWith(4);
-    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await click(query.button('Next page'));
     expect(onChange).toHaveBeenLastCalledWith(6);
-    await userEvent.click(screen.getByRole('button', { name: 'Last page' }));
+    await click(query.button('Last page'));
     expect(onChange).toHaveBeenLastCalledWith(10);
   });
 
   it('moves by step and clamps at the ends', async () => {
     const onChange = vi.fn();
-    render(
+    await render(
       <Pagination
         page={9}
         totalItems={100}
@@ -90,38 +90,38 @@ describe('Mosaic Pagination', () => {
         onChange={onChange}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    await click(query.button('Previous page'));
     expect(onChange).toHaveBeenLastCalledWith(4);
-    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await click(query.button('Next page'));
     expect(onChange).toHaveBeenLastCalledWith(10);
   });
 
-  it('disables backward controls on the first page and forward controls on the last', () => {
-    const { rerender } = render(
+  it('disables backward controls on the first page and forward controls on the last', async () => {
+    const { rerender } = await render(
       <Pagination
         page={1}
         totalItems={100}
         pageSize={10}
       />,
     );
-    expect(screen.getByRole('button', { name: 'First page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeEnabled();
+    expect(query.button('First page')).toBeDisabled();
+    expect(query.button('Previous page')).toBeDisabled();
+    expect(query.button('Next page')).toBeEnabled();
 
-    rerender(
+    await rerender(
       <Pagination
         page={10}
         totalItems={100}
         pageSize={10}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Last page' })).toBeDisabled();
+    expect(query.button('Previous page')).toBeEnabled();
+    expect(query.button('Next page')).toBeDisabled();
+    expect(query.button('Last page')).toBeDisabled();
   });
 
-  it('can omit the first and last controls', () => {
-    render(
+  it('can omit the first and last controls', async () => {
+    await render(
       <Pagination
         page={5}
         totalItems={100}
@@ -129,12 +129,12 @@ describe('Mosaic Pagination', () => {
         hasFirstLast={false}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'First page' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Last page' })).not.toBeInTheDocument();
+    expect(query.button.maybe('First page')).toBeNull();
+    expect(query.button.maybe('Last page')).toBeNull();
   });
 
-  it('disables every control when disabled', () => {
-    render(
+  it('disables every control when disabled', async () => {
+    await render(
       <Pagination
         page={5}
         totalItems={100}
@@ -143,16 +143,16 @@ describe('Mosaic Pagination', () => {
         onPageSizeChange={vi.fn()}
       />,
     );
-    expect(screen.getByRole('navigation')).toHaveAttribute('data-disabled', '');
-    for (const button of screen.getAllByRole('button')) {
+    expect(query.navigation()).toHaveAttribute('data-disabled', '');
+    for (const button of query.button.all()) {
       expect(button).toBeDisabled();
     }
-    expect(screen.getByRole('combobox')).toBeDisabled();
+    expect(query.combobox()).toBeDisabled();
   });
 
   it('shows and changes the page size', async () => {
     const onPageSizeChange = vi.fn();
-    render(
+    await render(
       <Pagination
         page={1}
         totalItems={100}
@@ -160,29 +160,29 @@ describe('Mosaic Pagination', () => {
         onPageSizeChange={onPageSizeChange}
       />,
     );
-    const trigger = screen.getByRole('combobox', { name: /Results per page/ });
+    const trigger = query.combobox(/Results per page/);
     expect(trigger).toHaveTextContent('10');
-    await userEvent.click(trigger);
-    await userEvent.click(screen.getByRole('option', { name: '20' }));
+    await click(trigger);
+    await click(query.option('20'));
     expect(onPageSizeChange).toHaveBeenCalledWith(20);
   });
 
-  it('omits the page size control without a page size callback', () => {
-    const { container } = render(
+  it('omits the page size control without a page size callback', async () => {
+    const { container } = await render(
       <Pagination
         page={1}
         totalItems={100}
         pageSize={10}
       />,
     );
-    expect(screen.getByText('1–10 of 100')).toBeInTheDocument();
-    expect(screen.queryByText('Results per page')).toBeNull();
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(query.text('1–10 of 100')).toBeInTheDocument();
+    expect(query.text.maybe('Results per page')).toBeNull();
+    expect(query.combobox.maybe()).toBeNull();
     expect(container.querySelector('.cl-pagination-divider')).toBeNull();
   });
 
-  it('uses custom visible and accessible labels', () => {
-    render(
+  it('uses custom visible and accessible labels', async () => {
+    await render(
       <Pagination
         page={2}
         totalItems={100}
@@ -197,18 +197,18 @@ describe('Mosaic Pagination', () => {
         lastPageLabel='End'
       />,
     );
-    expect(screen.getByText('11 à 20 sur 100')).toHaveClass('cl-pagination-range');
-    expect(screen.getByText('Rows per page')).toBeInTheDocument();
-    expect(screen.getByText('Rows')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Rows per page/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Forward' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'End' })).toBeInTheDocument();
+    expect(query.text('11 à 20 sur 100')).toHaveClass('cl-pagination-range');
+    expect(query.text('Rows per page')).toBeInTheDocument();
+    expect(query.text('Rows')).toBeInTheDocument();
+    expect(query.combobox(/Rows per page/)).toBeInTheDocument();
+    expect(query.button('Start')).toBeInTheDocument();
+    expect(query.button('Back')).toBeInTheDocument();
+    expect(query.button('Forward')).toBeInTheDocument();
+    expect(query.button('End')).toBeInTheDocument();
   });
 
-  it('mirrors the direction-aware control icons under rtl', () => {
-    render(
+  it('mirrors the direction-aware control icons under rtl', async () => {
+    await render(
       <Pagination
         page={2}
         totalItems={100}
@@ -221,8 +221,8 @@ describe('Mosaic Pagination', () => {
     }
   });
 
-  it('uses small outlined navigation controls', () => {
-    render(
+  it('uses small outlined navigation controls', async () => {
+    await render(
       <Pagination
         page={2}
         totalItems={100}
@@ -236,7 +236,7 @@ describe('Mosaic Pagination', () => {
   });
 
   it('offers valid given page sizes plus the current one', async () => {
-    render(
+    await render(
       <Pagination
         page={1}
         totalItems={100}
@@ -245,27 +245,27 @@ describe('Mosaic Pagination', () => {
         onPageSizeChange={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['12', '15', '20']);
-    expect(screen.getByRole('option', { name: '15' })).toHaveClass(stylex.props(styles.pageSizeItem).className ?? '');
+    await click(query.combobox());
+    expect(query.option.all().map(option => option.textContent)).toEqual(['12', '15', '20']);
+    expect(query.option('15')).toHaveClass(stylex.props(styles.pageSizeItem).className ?? '');
   });
 
-  it('renders an empty range as a single disabled page', () => {
-    render(
+  it('renders an empty range as a single disabled page', async () => {
+    await render(
       <Pagination
         page={1}
         totalItems={0}
         pageSize={10}
       />,
     );
-    expect(screen.getByText('0–0 of 0')).toBeInTheDocument();
-    expect(screen.getByText('1/1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(query.text('0–0 of 0')).toBeInTheDocument();
+    expect(query.text('1/1')).toBeInTheDocument();
+    expect(query.button('Previous page')).toBeDisabled();
+    expect(query.button('Next page')).toBeDisabled();
   });
 
-  it('merges xstyle atoms after the slot atoms', () => {
-    render(
+  it('merges xstyle atoms after the slot atoms', async () => {
+    await render(
       <Pagination
         page={1}
         totalItems={100}
@@ -273,6 +273,6 @@ describe('Mosaic Pagination', () => {
         xstyle={atoms.spaced}
       />,
     );
-    expect(screen.getByRole('navigation')).toHaveClass('cl-pagination', stylex.props(atoms.spaced).className ?? '');
+    expect(query.navigation()).toHaveClass('cl-pagination', stylex.props(atoms.spaced).className ?? '');
   });
 });

@@ -1,9 +1,8 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useMemo, useState } from 'react';
 
-import type { CardElevationProps } from '../../components/card';
 import { CardContext } from '../../components/card';
 import { useMembersPanelRolesModel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel.model';
 import type {
@@ -14,25 +13,17 @@ import {
   useCreateOrganizationController,
   useCreateOrganizationInviteController,
 } from './create-organization.controller';
-import type { CreateOrganizationModelOptions } from './create-organization.model';
 import { useCreateOrganizationModel } from './create-organization.model';
+import type { CreateOrganizationProps } from './create-organization.types';
 import type { CreateOrganizationStepsProps } from './create-organization.view';
 import { CreateOrganizationView } from './create-organization.view';
 
-/** Everything `<CreateOrganization />` takes: where to go once the organization exists, and whether to offer invitations first. */
-export type CreateOrganizationProps = CreateOrganizationModelOptions &
-  CardElevationProps & {
-    /**
-     * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-     */
-    fallback?: ReactNode;
-  };
-
 /**
- * A form that creates an organization: a logo, a name and, where the instance uses them, a slug.
- * The new organization becomes the active one. Unless `skipInvitationScreen` is set, or the
- * organization can hold only one member, the next step invites members to it. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in.
+ * A form that creates an Organization: a logo, a name and, where your app uses them, a slug.
+ * The new Organization becomes the active one. The next step invites members to it, unless
+ * `skipInvitationScreen` turns it off. When `skipInvitationScreen` is unset, it skips the step only
+ * when the Organization can hold just one member. It renders
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx
@@ -41,7 +32,7 @@ export type CreateOrganizationProps = CreateOrganizationModelOptions &
  *
  * @example
  * `afterCreateOrganizationUrl` is where the flow lands once it finishes, and takes a `:param`
- * template, a plain path, or a function of the new organization.
+ * template, a plain path, or a function of the new Organization.
  * ```tsx
  * <CreateOrganization
  *   afterCreateOrganizationUrl='/orgs/:slug'

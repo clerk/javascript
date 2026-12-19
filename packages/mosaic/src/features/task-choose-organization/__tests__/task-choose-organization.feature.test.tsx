@@ -1,8 +1,9 @@
 import { useSession } from '@clerk/shared/react';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { tick } from '../../../__tests__/async';
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
@@ -57,9 +58,20 @@ function pending({
   };
 }
 
-async function renderTask(seed: FakeFapiSeed = pending()) {
+/** Waits until activating the organization has settled and the card has heard it. */
+async function activationSettled(clerk: Awaited<ReturnType<typeof renderWithClerk>>['clerk']) {
+  await waitFor(() => expect(clerk.session?.status).toBe('active'));
+  await waitFor(() => expect(clerk.__internal_setActiveInProgress).toBeFalsy());
+  await act(tick);
+}
+
+async function renderTask(
+  seed: FakeFapiSeed = pending(),
+  options?: Parameters<typeof renderWithClerk>[1],
+  redirectUrlComplete = '/done',
+) {
   const fapi = serveFapi(seed);
-  const view = await renderWithClerk(<TaskChooseOrganization redirectUrlComplete='/done' />);
+  const view = await renderWithClerk(<TaskChooseOrganization redirectUrlComplete={redirectUrlComplete} />, options);
   await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
   return { ...view, fapi };
 }
@@ -115,6 +127,18 @@ describe('TaskChooseOrganization', () => {
       expect(navigate).not.toHaveBeenCalledWith('/done');
     });
 
+    it('activates the session when the next page fails to open', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { clerk, navigate } = await renderTask();
+      navigate.mockRejectedValueOnce(new Error('Navigation failed'));
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Other' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
+      await waitFor(() => expect(clerk.organization?.id).toBe('org_2'));
+      expect(clerk.session?.status).toBe('active');
+    });
+
     it('holds the list still and disables the other rows while selecting', async () => {
       await renderTask();
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
@@ -126,6 +150,28 @@ describe('TaskChooseOrganization', () => {
       expect(screen.getByRole('button', { name: /Other/ })).toHaveAttribute('aria-busy', 'true');
       expect(screen.getByRole('button', { name: 'Acme' })).toHaveAttribute('aria-disabled', 'true');
       touch.release();
+    });
+
+    it('keeps the list up, pending, after the selection settles, until the page changes', async () => {
+      const { navigate, clerk } = await renderTask();
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
+      await activationSettled(clerk);
+
+      expect(screen.getByRole('button', { name: /Other/ })).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('frees the card after the selection when it lands on this page', async () => {
+      await renderTask(pending(), undefined, window.location.href);
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: 'Other' }));
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull());
     });
 
     it('explains an organization the user can no longer reach', async () => {
@@ -209,6 +255,54 @@ describe('TaskChooseOrganization', () => {
       expect(fapi.memberships.at(-1)?.organization.name).toBe('Initech');
     });
 
+    it('keeps the form up, pending, after the create settles, and creates the organization once', async () => {
+      const { fapi, navigate, clerk } = await renderTask(pending({ organizations: [] }));
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
+
+      await user.click(screen.getByRole('button', { name: 'Create organization' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
+      await activationSettled(clerk);
+
+      const create = screen.getByRole('button', { name: 'Create organization' });
+      expect(create).toHaveAttribute('aria-busy', 'true');
+      await user.click(create);
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), '{Enter}');
+      await act(tick);
+      expect(fapi.memberships.filter(({ organization }) => organization.name === 'Initech')).toHaveLength(1);
+    });
+
+    it('creates nothing while signing out', async () => {
+      const { navigate } = await renderTask(pending({ organizations: [] }));
+      const creates = holdRequests('post', '/v1/organizations');
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
+      const signOut = holdRequests('post', '/v1/client/sessions');
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(signOut.requests).toHaveLength(1));
+      const create = screen.getByRole('button', { name: 'Create organization' });
+      await user.click(create);
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), '{Enter}');
+
+      expect(create).toHaveAttribute('aria-disabled', 'true');
+      expect(create).not.toHaveAttribute('aria-busy', 'true');
+      signOut.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(creates.requests).toHaveLength(0);
+      creates.release();
+    });
+
+    it('frees the card after the create when it lands on this page', async () => {
+      await renderTask(pending({ organizations: [] }), undefined, window.location.href);
+      const user = userEvent.setup();
+
+      await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
+      await user.click(screen.getByRole('button', { name: 'Create organization' }));
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull());
+    });
+
     it('sends the user on when the card holding the task drops it once the session has no task left', async () => {
       const fapi = serveFapi(pending({ organizations: [] }));
       const { navigate, container } = await renderWithClerk(<HostCard />);
@@ -279,6 +373,29 @@ describe('TaskChooseOrganization', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       expect(fapi.client.sessions).toHaveLength(0);
+    });
+
+    it('frees the card once signed out when the sign-out lands on this page', async () => {
+      const { navigate } = await renderTask(pending(), { afterSignOutUrl: window.location.href });
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull());
+    });
+
+    it('keeps the card up, pending, after the sign-out settles, until the page changes', async () => {
+      const { navigate } = await renderTask();
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+      await act(() => Promise.resolve());
+
+      expect(screen.getByText('Signed in as alice@example.com')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Acme' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
     });
   });
 });

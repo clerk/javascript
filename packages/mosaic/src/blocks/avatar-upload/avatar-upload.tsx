@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { createContext, useState } from 'react';
+import { createContext, useMemo, useState } from 'react';
 
 import type { ActionMenuAction } from '../../components/action-menu';
 import { ActionMenu } from '../../components/action-menu';
@@ -90,20 +90,22 @@ interface Pick {
 function Root({ name, imageUrl, hasImage, onChange, onRemove, disabled = false, ...rest }: AvatarUploadRootProps) {
   const field = useOptionalFieldControlProps({ disabled });
   const [pick, setPick] = useState<Pick>();
+  const contextValue = useMemo(
+    () => ({
+      name,
+      imageUrl,
+      hasImage,
+      canChange: Boolean(onChange),
+      onChange,
+      onRemove,
+      pick,
+      closeCrop: () => setPick(current => (current ? { ...current, open: false } : current)),
+    }),
+    [name, imageUrl, hasImage, onChange, onRemove, pick],
+  );
 
   return (
-    <AvatarUploadContext.Provider
-      value={{
-        name,
-        imageUrl,
-        hasImage,
-        canChange: Boolean(onChange),
-        onChange,
-        onRemove,
-        pick,
-        closeCrop: () => setPick(current => (current ? { ...current, open: false } : current)),
-      }}
-    >
+    <AvatarUploadContext.Provider value={contextValue}>
       <FileUpload.Root
         {...AVATAR_UPLOAD}
         {...rest}

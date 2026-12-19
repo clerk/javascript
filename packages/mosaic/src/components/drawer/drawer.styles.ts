@@ -5,7 +5,9 @@ import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } fr
 // The dialog's scrim, and the nested value a dialog paints over a `profile` or a `card` — see
 // `dialog.styles.ts` for the composite arithmetic. A sheet opening from inside a profile dialog is
 // the same relationship as a prompt opening there, and takes the same scrim.
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing sheet scrim and exit curve; changing them requires separate visual motion review.
 const BASE_SCRIM = 'color-mix(in oklab, oklch(0 0 0) 40%, transparent)';
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing sheet scrim and exit curve; changing them requires separate visual motion review.
 const NESTED_SCRIM = 'color-mix(in oklab, oklch(0 0 0) 46.67%, transparent)';
 // Safari 26 samples the bar color once, at mount, and skips layers under ~0.15 opacity.
 const SCRIM_ENTER_OPACITY = 0.2;
@@ -121,6 +123,7 @@ export const styles = stylex.create({
     // curve's slow start reads as lag.
     transitionTimingFunction: {
       default: easingVars['--cl-ease-enter'],
+      // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing sheet scrim and exit curve; changing them requires separate visual motion review.
       ':where([data-ending-style])': 'ease-out',
     },
     // Never above the bleed: whatever the drag engine hands over, the scrim cannot show beneath.

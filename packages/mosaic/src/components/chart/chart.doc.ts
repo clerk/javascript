@@ -16,7 +16,7 @@ import type { ChartPlotProps } from './chart-root';
 export default {
   name: 'BarChart',
   description:
-    'Styled charts on the headless `Chart` primitive. `BarChart.Root` takes rows, a category key and series that each name a color. With no children it draws the whole chart: the legend, a dotted grid, the bars with their projection and zero line, both axes, and a tooltip with one row per series behind a hover band. Children replace that layout: `BarChart.Legend` goes anywhere, and `BarChart.Plot` holds the drawn layers. Each axis reserves its own room beside the plot. The chart sets each series color, reflects `data-chart` and `data-state` (`ready`, `empty` or `error`), shows the empty state and offers a retry when the Canvas fails. A series color is a palette slot `1` to `6`, which reads `--cl-color-chart-<n>`, or any CSS color. The default slots are grays mixed from `--cl-color-neutral`. Its styles and palette ship in `@clerk/mosaic/chart.css`, not `styles.css`. Import that sheet into the same cascade layer as `styles.css`.',
+    'A styled stacked bar chart on the headless `Chart` primitive. `BarChart.Root` takes rows, a category key and series that each name a color. With no children it draws the whole chart: the legend, a dotted grid, the bars with their projection and zero line, both axes, and a tooltip with one row per series behind a hover band. Children replace that layout: `BarChart.Legend` goes anywhere, and `BarChart.Plot` holds the drawn layers. Each axis reserves its own room beside the plot. The chart sets each series color, reflects `data-chart` and `data-state` (`ready`, `empty` or `error`), shows the empty state and offers a retry when the Canvas fails. A series color is a palette slot `1` to `6`, which reads `--cl-color-chart-<n>`, or any CSS color. The default slots are grays mixed from `--cl-color-neutral`. Its styles and palette ship in `@clerk/mosaic/chart.css`, not `styles.css`. Import that sheet into the same cascade layer as `styles.css`.',
   useFor: [
     'a stacked bar chart over a category or time axis',
     'bars with values above and below zero, such as sign-ups and churn',
@@ -99,6 +99,10 @@ export default {
           type: '(tooltip: ChartTooltipData<ActiveBar<TDatum>>) => React.ReactNode',
           doc: 'Renders the tooltip body from `{ active, heading, metrics, rows }`. Return null to hide it.',
           default: '`BarChart.TooltipContent` with the heading, metrics and rows',
+        },
+        zoom: {
+          type: 'ChartZoom',
+          doc: 'Pass the result of `Chart.useZoom()` to zoom horizontally. Share it across charts with the same ordered category keys. Place your own buttons beside the chart.',
         },
         onActivate: {
           type: '(active: ActiveBar<TDatum>, event) => void',
@@ -254,9 +258,9 @@ export default {
           default: 'the chart',
         },
         pinned: {
-          type: "boolean | 'auto'",
-          doc: 'Pins the tooltip to the top left of the boundary. `auto` below a 416px plot.',
-          default: "'auto'",
+          type: 'boolean',
+          doc: 'Pins the tooltip to the top left of the boundary, where it can cover the selection.',
+          default: 'false',
         },
       },
     },
@@ -341,7 +345,7 @@ const series: ChartSeries<Row>[] = [
 `,
     },
   ],
-  related: ['Tooltip', 'EmptyState'],
+  related: ['LineChart', 'Tooltip', 'EmptyState'],
 } satisfies ComponentDoc<{
   'BarChart.Root': BarChartRootProps<unknown>;
   'BarChart.Plot': ChartPlotProps;

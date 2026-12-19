@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, press, query, render } from '../../../__tests__/testing';
 import { Button } from '../button';
 import { ButtonContext } from '../button.context';
 
@@ -12,14 +12,14 @@ const atoms = stylex.create({
 });
 
 describe('Mosaic Button', () => {
-  it('renders a button with its children', () => {
-    render(<Button>Hi</Button>);
-    expect(screen.getByRole('button', { name: 'Hi' })).toBeInTheDocument();
+  it('renders a button with its children', async () => {
+    await render(<Button>Hi</Button>);
+    expect(query.button('Hi')).toBeInTheDocument();
   });
 
-  it('applies default variants when none are passed', () => {
-    render(<Button>Hi</Button>);
-    const button = screen.getByRole('button');
+  it('applies default variants when none are passed', async () => {
+    await render(<Button>Hi</Button>);
+    const button = query.button();
     expect(button).toHaveClass('cl-button');
     expect(button).toHaveAttribute('data-color', 'primary');
     expect(button).toHaveAttribute('data-variant', 'filled');
@@ -28,14 +28,14 @@ describe('Mosaic Button', () => {
     expect(button).toHaveAttribute('type', 'button');
   });
 
-  it('gives the text label a class consumers can target', () => {
-    render(<Button>Save</Button>);
-    expect(screen.getByText('Save')).toHaveClass('cl-button-label');
+  it('gives the text label a class consumers can target', async () => {
+    await render(<Button>Save</Button>);
+    expect(query.text('Save')).toHaveClass('cl-button-label');
   });
 
-  it('omits the boolean modifiers when they are off', () => {
-    render(<Button>Hi</Button>);
-    const button = screen.getByRole('button');
+  it('omits the boolean modifiers when they are off', async () => {
+    await render(<Button>Hi</Button>);
+    const button = query.button();
     expect(button).not.toHaveAttribute('data-full-width');
     expect(button).not.toHaveAttribute('data-disabled');
     expect(button).toBeEnabled();
@@ -43,19 +43,19 @@ describe('Mosaic Button', () => {
 
   // The touch target is an overlay with no attribute of its own, so these compare the atoms
   // the element ends up with rather than a reflected variant.
-  it('drops the touch-target atoms when the prop is off', () => {
-    const { rerender } = render(<Button>Hi</Button>);
-    const on = screen.getByRole('button').className.split(' ');
-    rerender(<Button touchTarget={false}>Hi</Button>);
-    const off = screen.getByRole('button').className.split(' ');
+  it('drops the touch-target atoms when the prop is off', async () => {
+    const { rerender } = await render(<Button>Hi</Button>);
+    const on = query.button().className.split(' ');
+    await rerender(<Button touchTarget={false}>Hi</Button>);
+    const off = query.button().className.split(' ');
     expect(off.length).toBeLessThan(on.length);
     expect(off.every(atom => on.includes(atom))).toBe(true);
   });
 
-  it('leaves the touch target off a link, which is text rather than a control', () => {
-    const { rerender } = render(<Button variant='link'>Hi</Button>);
-    const on = screen.getByRole('button').className;
-    rerender(
+  it('leaves the touch target off a link, which is text rather than a control', async () => {
+    const { rerender } = await render(<Button variant='link'>Hi</Button>);
+    const on = query.button().className;
+    await rerender(
       <Button
         variant='link'
         touchTarget={false}
@@ -63,16 +63,16 @@ describe('Mosaic Button', () => {
         Hi
       </Button>,
     );
-    expect(screen.getByRole('button').className).toBe(on);
+    expect(query.button().className).toBe(on);
   });
 
-  it('keeps the touch-target prop off the element', () => {
-    render(<Button touchTarget={false}>Hi</Button>);
-    expect(screen.getByRole('button')).not.toHaveAttribute('touchtarget');
+  it('keeps the touch-target prop off the element', async () => {
+    await render(<Button touchTarget={false}>Hi</Button>);
+    expect(query.button()).not.toHaveAttribute('touchtarget');
   });
 
-  it('wires variant props and xstyle atoms through to the element', () => {
-    render(
+  it('wires variant props and xstyle atoms through to the element', async () => {
+    await render(
       <Button
         color='negative'
         variant='outline'
@@ -84,7 +84,7 @@ describe('Mosaic Button', () => {
         Hi
       </Button>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(button).toHaveAttribute('data-color', 'negative');
     expect(button).toHaveAttribute('data-variant', 'outline');
     expect(button).toHaveAttribute('data-size', 'sm');
@@ -93,101 +93,101 @@ describe('Mosaic Button', () => {
     expect(button).toHaveClass('cl-button', stylex.props(atoms.spaced).className ?? '');
   });
 
-  it.each(['primary', 'neutral', 'negative'] as const)('reflects the %s color', color => {
-    render(<Button color={color}>Hi</Button>);
-    expect(screen.getByRole('button')).toHaveAttribute('data-color', color);
+  it.each(['primary', 'neutral', 'negative'] as const)('reflects the %s color', async color => {
+    await render(<Button color={color}>Hi</Button>);
+    expect(query.button()).toHaveAttribute('data-color', color);
   });
 
-  it.each(['filled', 'outline', 'ghost', 'link'] as const)('reflects the %s variant', variant => {
-    render(<Button variant={variant}>Hi</Button>);
-    expect(screen.getByRole('button')).toHaveAttribute('data-variant', variant);
+  it.each(['filled', 'outline', 'ghost', 'link'] as const)('reflects the %s variant', async variant => {
+    await render(<Button variant={variant}>Hi</Button>);
+    expect(query.button()).toHaveAttribute('data-variant', variant);
   });
 
-  it.each(['xs', 'sm', 'md', 'lg'] as const)('reflects the %s size', size => {
-    render(<Button size={size}>Hi</Button>);
-    expect(screen.getByRole('button')).toHaveAttribute('data-size', size);
+  it.each(['xs', 'sm', 'md', 'lg'] as const)('reflects the %s size', async size => {
+    await render(<Button size={size}>Hi</Button>);
+    expect(query.button()).toHaveAttribute('data-size', size);
   });
 
-  it.each(['default', 'square', 'circle'] as const)('reflects the %s shape', shape => {
-    render(<Button shape={shape}>Hi</Button>);
-    expect(screen.getByRole('button')).toHaveAttribute('data-shape', shape);
+  it.each(['default', 'square', 'circle'] as const)('reflects the %s shape', async shape => {
+    await render(<Button shape={shape}>Hi</Button>);
+    expect(query.button()).toHaveAttribute('data-shape', shape);
   });
 
-  it('gives a text child its own box to truncate against', () => {
-    render(<Button>Hi</Button>);
-    const label = screen.getByRole('button').firstElementChild;
+  it('gives a text child its own box to truncate against', async () => {
+    await render(<Button>Hi</Button>);
+    const label = query.button().firstElementChild;
     expect(label?.tagName).toBe('SPAN');
     expect(label).toHaveTextContent('Hi');
   });
 
-  it('keeps a run of adjacent text in one box so the gap stays out of the sentence', () => {
-    render(<Button>Delete {'Alice'}</Button>);
-    const button = screen.getByRole('button');
+  it('keeps a run of adjacent text in one box so the gap stays out of the sentence', async () => {
+    await render(<Button>Delete {'Alice'}</Button>);
+    const button = query.button();
     expect(button.children).toHaveLength(1);
     expect(button.firstElementChild?.tagName).toBe('SPAN');
     expect(button).toHaveAccessibleName('Delete Alice');
   });
 
-  it('splits the label runs around an element child', () => {
-    render(
+  it('splits the label runs around an element child', async () => {
+    await render(
       <Button>
         Delete
         <svg data-testid='icon' />
         {'Alice'}
       </Button>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(button.children).toHaveLength(3);
     expect(button.children[0]).toHaveTextContent('Delete');
     expect(button.children[1]).toBe(screen.getByTestId('icon'));
     expect(button.children[2]).toHaveTextContent('Alice');
   });
 
-  it('leaves element children as direct children so the gap still applies', () => {
-    render(
+  it('leaves element children as direct children so the gap still applies', async () => {
+    await render(
       <Button>
         <svg data-testid='icon' />
         Hi
       </Button>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(button.children).toHaveLength(2);
     expect(button.firstElementChild).toBe(screen.getByTestId('icon'));
     expect(button.lastElementChild?.tagName).toBe('SPAN');
     expect(button).toHaveAccessibleName('Hi');
   });
 
-  it('boxes a numeric child the same as text', () => {
-    render(<Button>{3}</Button>);
-    const button = screen.getByRole('button');
+  it('boxes a numeric child the same as text', async () => {
+    await render(<Button>{3}</Button>);
+    const button = query.button();
     expect(button.children).toHaveLength(1);
     expect(button.firstElementChild?.tagName).toBe('SPAN');
     expect(button).toHaveAccessibleName('3');
   });
 
-  it('opens no label box for children that render nothing', () => {
-    render(
+  it('opens no label box for children that render nothing', async () => {
+    await render(
       <Button aria-label='Close'>
         {null}
         <svg data-testid='icon' />
         {false}
       </Button>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(button.children).toHaveLength(1);
     expect(button.firstElementChild).toBe(screen.getByTestId('icon'));
   });
 
   it('calls onClick when pressed', async () => {
     const onClick = vi.fn();
-    render(<Button onClick={onClick}>Hi</Button>);
-    await userEvent.click(screen.getByRole('button'));
+    await render(<Button onClick={onClick}>Hi</Button>);
+    await click(query.button());
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('does not call onClick while disabled', async () => {
     const onClick = vi.fn();
-    render(
+    await render(
       <Button
         disabled
         onClick={onClick}
@@ -195,31 +195,31 @@ describe('Mosaic Button', () => {
         Hi
       </Button>,
     );
-    await userEvent.click(screen.getByRole('button'));
+    await click(query.button());
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('lets its own disabled win over ButtonContext', () => {
-    render(
+  it('lets its own disabled win over ButtonContext', async () => {
+    await render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <Button>Inherited</Button>
         <Button disabled={false}>Own</Button>
       </ButtonContext.Provider>,
     );
-    expect(screen.getByRole('button', { name: 'Inherited' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Own' })).toBeEnabled();
+    expect(query.button('Inherited')).toBeDisabled();
+    expect(query.button('Own')).toBeEnabled();
   });
 
-  it('reflects disabled as both the native attribute and data-disabled', () => {
-    render(<Button disabled>Hi</Button>);
-    const button = screen.getByRole('button');
+  it('reflects disabled as both the native attribute and data-disabled', async () => {
+    await render(<Button disabled>Hi</Button>);
+    const button = query.button();
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('data-disabled', '');
   });
 
   describe('focusableWhenDisabled', () => {
-    it('marks the button aria-disabled instead of disabled', () => {
-      render(
+    it('marks the button aria-disabled instead of disabled', async () => {
+      await render(
         <Button
           disabled
           focusableWhenDisabled
@@ -227,7 +227,7 @@ describe('Mosaic Button', () => {
           Hi
         </Button>,
       );
-      const button = screen.getByRole('button');
+      const button = query.button();
       expect(button).not.toBeDisabled();
       expect(button).toHaveAttribute('aria-disabled', 'true');
       // The styles gate every interactive state on `data-disabled`, so it has to be
@@ -236,7 +236,7 @@ describe('Mosaic Button', () => {
     });
 
     it('stays reachable by keyboard', async () => {
-      render(
+      await render(
         <Button
           disabled
           focusableWhenDisabled
@@ -244,13 +244,13 @@ describe('Mosaic Button', () => {
           Hi
         </Button>,
       );
-      await userEvent.tab();
-      expect(screen.getByRole('button')).toHaveFocus();
+      await press.Tab();
+      expect(query.button()).toHaveFocus();
     });
 
     it('does not call onClick while disabled', async () => {
       const onClick = vi.fn();
-      render(
+      await render(
         <Button
           disabled
           focusableWhenDisabled
@@ -259,14 +259,14 @@ describe('Mosaic Button', () => {
           Hi
         </Button>,
       );
-      await userEvent.click(screen.getByRole('button'));
+      await click(query.button());
       expect(onClick).not.toHaveBeenCalled();
     });
 
-    it('still dims and blocks the cursor', () => {
-      const { rerender } = render(<Button disabled>Hi</Button>);
-      const nativelyDisabled = screen.getByRole('button').className;
-      rerender(
+    it('still dims and blocks the cursor', async () => {
+      const { rerender } = await render(<Button disabled>Hi</Button>);
+      const nativelyDisabled = query.button().className;
+      await rerender(
         <Button
           disabled
           focusableWhenDisabled
@@ -274,13 +274,13 @@ describe('Mosaic Button', () => {
           Hi
         </Button>,
       );
-      expect(screen.getByRole('button').className).toBe(nativelyDisabled);
+      expect(query.button().className).toBe(nativelyDisabled);
     });
   });
 
-  it('forwards arbitrary button props and the ref', () => {
+  it('forwards arbitrary button props and the ref', async () => {
     const ref = React.createRef<HTMLButtonElement>();
-    render(
+    await render(
       <Button
         ref={ref}
         type='submit'
@@ -289,7 +289,7 @@ describe('Mosaic Button', () => {
         Hi
       </Button>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(ref.current).toBe(button);
     expect(button).toHaveAttribute('type', 'submit');
     expect(button).toHaveAttribute('aria-label', 'Submit');

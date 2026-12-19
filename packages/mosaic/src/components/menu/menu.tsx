@@ -26,6 +26,7 @@ import { focusOutline } from '../../styles/focus-outline.styles';
 import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
+import { AvatarContext, mediaAvatarDefaults } from '../avatar/avatar.context';
 import { Button } from '../button';
 import { CheckboxContext } from '../checkbox/checkbox.context';
 import { Icon } from '../icon';
@@ -129,7 +130,7 @@ export const MenuMedia = React.forwardRef<HTMLSpanElement, MenuMediaProps>(funct
   { render, xstyle, ...rest },
   ref,
 ) {
-  return useRender({
+  const element = useRender({
     defaultTagName: 'span',
     render,
     ref,
@@ -137,6 +138,8 @@ export const MenuMedia = React.forwardRef<HTMLSpanElement, MenuMediaProps>(funct
       ...mergeStyleProps(themeProps('menu-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
     },
   });
+
+  return <AvatarContext.Provider value={mediaAvatarDefaults}>{element}</AvatarContext.Provider>;
 });
 
 /** `span`, not `div`: the item this sits in is a button, so its children are phrasing content. */
@@ -276,6 +279,20 @@ export const MenuRadioItem = React.forwardRef<HTMLButtonElement, MenuRadioItemPr
   );
 });
 
+const INDICATOR_DEFAULTS = {
+  checked: {
+    enabled: { checked: true, disabled: false, readOnly: true, size: 'sm' },
+    disabled: { checked: true, disabled: true, readOnly: true, size: 'sm' },
+  },
+  unchecked: {
+    enabled: { checked: false, disabled: false, readOnly: true, size: 'sm' },
+    disabled: { checked: false, disabled: true, readOnly: true, size: 'sm' },
+  },
+} satisfies Record<
+  string,
+  Record<string, React.ContextType<typeof CheckboxContext> & React.ContextType<typeof RadioContext>>
+>;
+
 export type MenuCheckboxItemIndicatorProps = Omit<PrimitiveMenuCheckboxItemIndicatorProps, 'className' | 'style'> &
   MosaicStyleProps;
 
@@ -293,7 +310,9 @@ export const MenuCheckboxItemIndicator = React.forwardRef<HTMLSpanElement, MenuC
               {...props}
               {...inertProps(true)}
             >
-              <CheckboxContext.Provider value={{ checked, disabled, readOnly: true, size: 'sm' }}>
+              <CheckboxContext.Provider
+                value={INDICATOR_DEFAULTS[checked ? 'checked' : 'unchecked'][disabled ? 'disabled' : 'enabled']}
+              >
                 {props.children}
               </CheckboxContext.Provider>
             </span>
@@ -333,7 +352,9 @@ export const MenuRadioItemIndicator = React.forwardRef<HTMLSpanElement, MenuRadi
               {...props}
               {...inertProps(true)}
             >
-              <RadioContext.Provider value={{ checked, disabled, readOnly: true, size: 'sm' }}>
+              <RadioContext.Provider
+                value={INDICATOR_DEFAULTS[checked ? 'checked' : 'unchecked'][disabled ? 'disabled' : 'enabled']}
+              >
                 {props.children}
               </RadioContext.Provider>
             </span>

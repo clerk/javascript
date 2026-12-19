@@ -113,7 +113,7 @@ html[data-swingset-theme='clerk']:not(#\#):not(#\#):not(#\#):not(#\#):not(#\#):n
     background-color: light-dark(#ffffff, #111113);
   }
 
-  & .cl-chart-y-line {
+  & .cl-chart[data-chart='bar'] .cl-chart-y-line {
     stroke: light-dark(#2b2b34, #adadb7);
   }
 

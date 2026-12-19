@@ -3,14 +3,23 @@ import type { EnvironmentResource, LoadedClerk, SignInFutureResource } from '@cl
 import type { MosaicRouter } from '../../hooks/use-mosaic-router';
 import { save } from '../../utils/errors';
 import type { SignInRedirects } from './sign-in.redirects';
-import type { SignInResult } from './sign-in.types';
+import type { SignInProps, SignInResult } from './sign-in.types';
+
+/** What a sign-in with a provider takes from the component's props. */
+export type SignInProviderProps = Pick<SignInProps, 'oidcPrompt' | 'transferable' | 'unsafeMetadata'>;
+
+interface SignInUrls extends Omit<SignInRedirects, 'returnParams'> {
+  callback: () => string;
+}
 
 export interface SignInModelScope {
   clerk: LoadedClerk;
   environment: EnvironmentResource;
   signIn: SignInFutureResource;
   router: MosaicRouter;
-  urls: SignInRedirects;
+  urls: SignInUrls;
+  provider: SignInProviderProps;
+  supportEmail: string;
   result: SignInResult;
   next: (resource: SignInFutureResource) => SignInResult;
 }
@@ -19,7 +28,7 @@ export interface SignInModelScope {
 export async function saved(
   { result }: SignInModelScope,
   run: () => Promise<SignInResult>,
-  field: 'identifier' | 'password',
+  field: 'identifier' | 'password' | 'code',
 ): Promise<SignInResult> {
   let next = result;
   await save(async () => {

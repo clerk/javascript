@@ -1,5 +1,27 @@
 # Change Log
 
+## 6.50.6
+
+### Patch Changes
+
+- Show membership requests in `<OrganizationProfile />` and `<OrganizationSwitcher />` when Access & Onboarding is enabled, even while Verified Domains are disabled. ([#11337](https://github.com/clerk/javascript/pull/11337)) by [@gabrielmeloc22](https://github.com/gabrielmeloc22)
+
+- Apply the Safari ITP cookie refresh when completing Google One Tap, Web3, and OAuth/SSO callback sign-ins. ([#11347](https://github.com/clerk/javascript/pull/11347)) by [@dmoerner](https://github.com/dmoerner)
+
+  Safari's ITP caps the client cookie at 7 days when it is issued from a fetch, so `setActive()` routes redirects through `/v1/client/touch` to restore the full lifetime. `handleGoogleOneTapCallback()`, `handleRedirectCallback()`, and `authenticateWithWeb3()` previously navigated to the undecorated destination URL, skipping the touch hop and leaving Safari sessions capped at 7 days.
+
+- Updated dependencies [[`5b98fda`](https://github.com/clerk/javascript/commit/5b98fda365ef48bfa095b07ea533d42ff588b9f6), [`f456c70`](https://github.com/clerk/javascript/commit/f456c708923b3d58b2cb808f85d9643544fede9b), [`7f2f818`](https://github.com/clerk/javascript/commit/7f2f818e99d72db30b0924af492bbed07825c3ea)]:
+  - @clerk/shared@4.55.0
+
+## 6.50.5
+
+### Patch Changes
+
+- Fix custom-scheme deep links (such as `myapp://callback?redirect=null`) losing the first occurrence of `null` when Clerk passes them to a custom `routerPush` or `routerReplace`. The router now receives the full URL unchanged. ([#11332](https://github.com/clerk/javascript/pull/11332)) by [@brkalow](https://github.com/brkalow)
+
+- Updated dependencies [[`aa6097e`](https://github.com/clerk/javascript/commit/aa6097e1141a22035992db31ed7422c5c8fb6fdd), [`a85523d`](https://github.com/clerk/javascript/commit/a85523d33da058c5c7349e784f578b78ffee002c), [`8ba7dc6`](https://github.com/clerk/javascript/commit/8ba7dc6616e0fcc6963ce20a050b9b03adf5fc4e)]:
+  - @clerk/shared@4.54.0
+
 ## 6.50.4
 
 ### Patch Changes

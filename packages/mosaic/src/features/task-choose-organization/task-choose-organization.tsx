@@ -1,15 +1,19 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useEffect, useMemo } from 'react';
 
 import { ApplicationLogo } from '../../blocks/application-logo';
-import type { CardElevationProps } from '../../components/card';
 import { Card, CardContext } from '../../components/card';
 import { fill, useMessages } from '../../localization';
+import type { AuthTaskStatus } from '../auth-flow/auth-flow.types';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
-import { CreateOrganizationSteps } from '../create-organization/create-organization.view';
+import {
+  CreateOrganizationSteps,
+  type CreateOrganizationStepsProps,
+} from '../create-organization/create-organization.view';
+import { organizationListBusyKeys } from '../organization-list/organization-list.types';
 import type {
   TaskChooseOrganizationController,
   TaskChooseOrganizationReadyController,
@@ -21,25 +25,16 @@ import {
 import type { TaskChooseOrganizationModelOptions } from './task-choose-organization.model';
 import { useTaskChooseOrganizationModel } from './task-choose-organization.model';
 import { TaskChooseOrganizationSkeletonSteps } from './task-choose-organization.skeleton';
-import type { TaskChooseOrganizationData } from './task-choose-organization.types';
+import type { TaskChooseOrganizationData, TaskChooseOrganizationProps } from './task-choose-organization.types';
 import { TaskChooseOrganizationSteps } from './task-choose-organization.view';
 
-/** Everything `<TaskChooseOrganization />` takes: where to go once the session has no tasks left. */
-export type TaskChooseOrganizationProps = TaskChooseOrganizationModelOptions &
-  CardElevationProps & {
-    /**
-     * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-     */
-    fallback?: ReactNode;
-  };
-
 /**
- * The `choose-organization` session task: a card where a signed-in user whose session is pending
- * picks the organization to continue with. It lists the organizations they belong to, and the
- * ones they are invited to or may request to join. Where the user may create organizations, a
- * button opens the create-organization flow in place of the list. Once an organization is active,
- * the user goes on to their next task, or to `redirectUrlComplete` when none is left. A user whose
- * session has no `choose-organization` task is sent on straight away.
+ * A card where a signed-in user who must belong to an Organization picks one to continue with. It
+ * lists the Organizations they belong to, and the ones they're invited to or can ask to join. If
+ * they're allowed to create Organizations, a button opens the create-organization form in place of
+ * the list. Once the user chooses an Organization, they go on to their next task, or to
+ * `redirectUrlComplete` when none is left. A user who doesn't need to choose an Organization is redirected
+ * right away.
  *
  * @example
  * ```tsx
@@ -91,8 +86,11 @@ export function useTaskChooseOrganizationFlow(
   return controller;
 }
 
-export function isTaskChooseOrganizationReady(controller: TaskChooseOrganizationFlowController): boolean {
-  return controller.status !== 'loading' && !(controller.status === 'ready' && controller.organizationsLoading);
+export function taskChooseOrganizationStatus(controller: TaskChooseOrganizationFlowController): AuthTaskStatus {
+  if (controller.status === 'loading' || (controller.status === 'ready' && controller.organizationsLoading)) {
+    return 'loading';
+  }
+  return controller.status === 'ready' && controller.isPending ? 'busy' : 'ready';
 }
 
 export function TaskChooseOrganizationContent({
@@ -141,6 +139,8 @@ function ConnectedTaskChooseOrganizationSteps({ controller }: { controller: Task
             creationDefaults={controller.creationDefaults}
             advisory={controller.advisory}
             onCancel={screen.onCancelCreate}
+            isCreating={controller.pendingKey === organizationListBusyKeys.createOrganization()}
+            isDisabled={controller.isPending}
           />
         ) : undefined
       }
@@ -153,19 +153,19 @@ function TaskChooseOrganizationCreateSteps({
   model,
   creationDefaults,
   advisory,
-  onCancel,
-}: Pick<TaskChooseOrganizationData, 'creationDefaults' | 'advisory'> & {
-  model: CreateOrganizationReadyModel;
-  onCancel?: () => void;
-}) {
+  ...props
+}: Pick<TaskChooseOrganizationData, 'creationDefaults' | 'advisory'> &
+  Pick<CreateOrganizationStepsProps, 'onCancel' | 'isCreating' | 'isDisabled'> & {
+    model: CreateOrganizationReadyModel;
+  }) {
   const m = useMessages('taskChooseOrganization');
   const steps = useCreateOrganizationFlow(model, { initialValues: creationDefaults });
 
   return (
     <CreateOrganizationSteps
       {...steps}
+      {...props}
       notice={advisory ? fill(m.organizationAlreadyExists, { ...advisory }) : undefined}
-      onCancel={onCancel}
     />
   );
 }

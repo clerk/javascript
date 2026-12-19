@@ -32,21 +32,19 @@ const filtered = items.filter(item => item.toLowerCase().includes(inputValue.toL
   inputValue={inputValue}
   onInputValueChange={setInputValue}
 >
-  <Autocomplete.Input placeholder='Search…' />
+  <Autocomplete.Input aria-label='Search fruits' placeholder='Search…' />
   <Autocomplete.Portal>
     <Autocomplete.Positioner>
       <Autocomplete.Popup>
-        <Autocomplete.List>
-          {filtered.map(item => (
-            <Autocomplete.Option
-              key={item}
-              value={item}
-              label={item}
-            >
-              {item}
-            </Autocomplete.Option>
-          ))}
-        </Autocomplete.List>
+        {filtered.map(item => (
+          <Autocomplete.Option
+            key={item}
+            value={item}
+            label={item}
+          >
+            {item}
+          </Autocomplete.Option>
+        ))}
       </Autocomplete.Popup>
     </Autocomplete.Positioner>
   </Autocomplete.Portal>

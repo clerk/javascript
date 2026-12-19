@@ -1,7 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { click, hover, query, render } from '../../__tests__/testing';
 import { Dialog } from '../dialog/index';
 import { Popover } from '../popover/index';
 import { Select } from '../select/index';
@@ -51,30 +51,28 @@ describe('FloatingTree integration', () => {
     }
 
     it('popover stays open when select dropdown opens', async () => {
-      const user = userEvent.setup();
-      render(<SelectInPopover />);
+      await render(<SelectInPopover />);
 
-      await user.click(screen.getByText('Open Popover'));
-      expect(screen.getByText('Pick a fruit')).toBeInTheDocument();
+      await click(query.text('Open Popover'));
+      expect(query.text('Pick a fruit')).toBeInTheDocument();
 
-      await user.click(screen.getByText('Choose...'));
+      await click(query.text('Choose...'));
 
       // Popover should still be open
-      expect(screen.getByText('Pick a fruit')).toBeInTheDocument();
+      expect(query.text('Pick a fruit')).toBeInTheDocument();
       // Select dropdown should be visible
-      expect(screen.getByText('Apple')).toBeInTheDocument();
+      expect(query.text('Apple')).toBeInTheDocument();
     });
 
     it('popover stays open when clicking select option', async () => {
-      const user = userEvent.setup();
-      render(<SelectInPopover />);
+      await render(<SelectInPopover />);
 
-      await user.click(screen.getByText('Open Popover'));
-      await user.click(screen.getByText('Choose...'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Open Popover'));
+      await click(query.text('Choose...'));
+      await click(query.text('Banana'));
 
       // Popover should still be open after selecting
-      expect(screen.getByText('Pick a fruit')).toBeInTheDocument();
+      expect(query.text('Pick a fruit')).toBeInTheDocument();
     });
   });
 
@@ -111,18 +109,17 @@ describe('FloatingTree integration', () => {
     }
 
     it('dialog stays open when select dropdown opens', async () => {
-      const user = userEvent.setup();
-      render(<SelectInDialog />);
+      await render(<SelectInDialog />);
 
-      await user.click(screen.getByText('Open Dialog'));
-      expect(screen.getByText('Select a fruit')).toBeInTheDocument();
+      await click(query.text('Open Dialog'));
+      expect(query.text('Select a fruit')).toBeInTheDocument();
 
-      await user.click(screen.getByText('Choose...'));
+      await click(query.text('Choose...'));
 
       // Dialog should still be open
-      expect(screen.getByText('Select a fruit')).toBeInTheDocument();
+      expect(query.text('Select a fruit')).toBeInTheDocument();
       // Select options visible
-      expect(screen.getByText('Apple')).toBeInTheDocument();
+      expect(query.text('Apple')).toBeInTheDocument();
     });
   });
 
@@ -149,17 +146,16 @@ describe('FloatingTree integration', () => {
     }
 
     it('outer popover stays open when inner popover opens', async () => {
-      const user = userEvent.setup();
-      render(<NestedPopover />);
+      await render(<NestedPopover />);
 
-      await user.click(screen.getByText('Outer'));
-      expect(screen.getByText('Outer Content')).toBeInTheDocument();
+      await click(query.text('Outer'));
+      expect(query.text('Outer Content')).toBeInTheDocument();
 
-      await user.click(screen.getByText('Inner'));
+      await click(query.text('Inner'));
 
       // Both should be visible
-      expect(screen.getByText('Outer Content')).toBeInTheDocument();
-      expect(screen.getByText('Inner Content')).toBeInTheDocument();
+      expect(query.text('Outer Content')).toBeInTheDocument();
+      expect(query.text('Inner Content')).toBeInTheDocument();
     });
   });
 
@@ -184,16 +180,15 @@ describe('FloatingTree integration', () => {
     }
 
     it('popover stays open when tooltip trigger is hovered', async () => {
-      const user = userEvent.setup();
-      render(<TooltipInPopover />);
+      await render(<TooltipInPopover />);
 
-      await user.click(screen.getByText('Open Popover'));
-      expect(screen.getByText('Content')).toBeInTheDocument();
+      await click(query.text('Open Popover'));
+      expect(query.text('Content')).toBeInTheDocument();
 
-      await user.hover(screen.getByText('Hover me'));
+      await hover(query.text('Hover me'));
 
       // Popover should remain open
-      expect(screen.getByText('Content')).toBeInTheDocument();
+      expect(query.text('Content')).toBeInTheDocument();
     });
   });
 
@@ -220,17 +215,16 @@ describe('FloatingTree integration', () => {
     }
 
     it('dialog stays open when popover opens inside it', async () => {
-      const user = userEvent.setup();
-      render(<PopoverInDialog />);
+      await render(<PopoverInDialog />);
 
-      await user.click(screen.getByText('Open Dialog'));
-      expect(screen.getByText('Dialog Content')).toBeInTheDocument();
+      await click(query.text('Open Dialog'));
+      expect(query.text('Dialog Content')).toBeInTheDocument();
 
-      await user.click(screen.getByText('Open Popover'));
+      await click(query.text('Open Popover'));
 
       // Both should be visible
-      expect(screen.getByText('Dialog Content')).toBeInTheDocument();
-      expect(screen.getByText('Popover Content')).toBeInTheDocument();
+      expect(query.text('Dialog Content')).toBeInTheDocument();
+      expect(query.text('Popover Content')).toBeInTheDocument();
     });
   });
 });

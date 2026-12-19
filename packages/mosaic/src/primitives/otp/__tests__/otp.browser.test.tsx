@@ -1,9 +1,10 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import type {} from '@vitest/browser-playwright';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 
+import { click, focus, nextFrame, paste, press, query, render, sleep, type } from '../../../__tests__/testing';
 import { DirectionProvider } from '../../direction-provider';
 import { Otp, type OtpProps } from '../index';
 
@@ -38,7 +39,7 @@ function Slots() {
 }
 
 function input(): HTMLInputElement {
-  const element = screen.getByRole('textbox', { name: 'Verification code' });
+  const element = query.textbox('Verification code');
   if (!(element instanceof HTMLInputElement)) {
     throw new Error('The code field is not an input');
   }
@@ -55,12 +56,8 @@ function shown(): string {
     .join('');
 }
 
-function focusCode() {
-  act(() => input().focus());
-}
-
-async function type(text: string) {
-  await userEvent.keyboard(text);
+async function focusCode() {
+  await focus(input());
 }
 
 async function pressSlot(index: number) {
@@ -71,14 +68,6 @@ async function pressSlot(index: number) {
   await userEvent.click(slot, { force: true });
 }
 
-function paste(text: string) {
-  const data = new DataTransfer();
-  data.setData('text/plain', text);
-  act(() => {
-    input().dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-  });
-}
-
 function autofill(text: string) {
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   act(() => {
@@ -87,29 +76,21 @@ function autofill(text: string) {
   });
 }
 
-function nextTask(): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve));
-}
-
-function nextFrame(): Promise<void> {
-  return new Promise(resolve => requestAnimationFrame(() => resolve()));
-}
-
 function caret(): [number | null, number | null] {
   return [input().selectionStart, input().selectionEnd];
 }
 
 describe('Otp', () => {
   describe('one field', () => {
-    it('is a single textbox for assistive tech, with the slots hidden', () => {
-      render(<Harness />);
-      expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    it('is a single textbox for assistive tech, with the slots hidden', async () => {
+      await render(<Harness />);
+      expect(query.textbox.all()).toHaveLength(1);
       expect(slots()).toHaveLength(6);
       slots().forEach(slot => expect(slot).toHaveAttribute('aria-hidden', 'true'));
     });
 
-    it('asks for a one-time code, a numeric keyboard and the code length', () => {
-      render(<Harness />);
+    it('asks for a one-time code, a numeric keyboard and the code length', async () => {
+      await render(<Harness />);
       expect(input()).toHaveAttribute('autocomplete', 'one-time-code');
       expect(input()).toHaveAttribute('inputmode', 'numeric');
       expect(input()).toHaveAttribute('maxlength', '6');
@@ -118,7 +99,7 @@ describe('Otp', () => {
     it('keeps the typed text and caret hidden in forced-colors mode', async () => {
       await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
       onTestFinished(() => cdp().send('Emulation.setEmulatedMedia', { features: [] }));
-      render(<Harness defaultValue='12' />);
+      await render(<Harness defaultValue='12' />);
       const style = getComputedStyle(input());
       expect(style.color).toBe('rgba(0, 0, 0, 0)');
       expect(style.webkitTextFillColor).toBe('rgba(0, 0, 0, 0)');
@@ -129,44 +110,44 @@ describe('Otp', () => {
   describe('typing', () => {
     it('fills the slots in order and reports each change', async () => {
       const onValueChange = vi.fn();
-      render(<Harness onValueChange={onValueChange} />);
-      focusCode();
+      await render(<Harness onValueChange={onValueChange} />);
+      await focusCode();
       await type('123');
       await expect.poll(shown).toBe('123');
       expect(onValueChange).toHaveBeenLastCalledWith('123');
     });
 
     it('ignores characters the pattern does not accept', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('1a2 ');
       await expect.poll(shown).toBe('12');
       expect(input().value).toBe('12');
     });
 
     it('takes letters and digits for an alphanumeric code', async () => {
-      render(
+      await render(
         <Harness
           maxLength={4}
           pattern='alphanumeric'
         />,
       );
-      focusCode();
+      await focusCode();
       await type('a1-B2');
       await expect.poll(shown).toBe('a1B2');
       expect(input()).toHaveAttribute('inputmode', 'text');
     });
 
     it('fills a whole code typed with no waits', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('987654');
       await expect.poll(shown).toBe('987654');
     });
 
     it('turns full-width digits from an input method into digits', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       act(() => {
         // eslint-disable-next-line typescript/no-deprecated -- An input method commits text through `insertText`; this is the closest a test gets to one.
         document.execCommand('insertText', false, '１２３');
@@ -175,8 +156,8 @@ describe('Otp', () => {
     });
 
     it('retypes the last character once the code is full', async () => {
-      render(<Harness maxLength={4} />);
-      focusCode();
+      await render(<Harness maxLength={4} />);
+      await focusCode();
       await type('123456');
       await expect.poll(shown).toBe('1236');
     });
@@ -184,114 +165,116 @@ describe('Otp', () => {
 
   describe('deleting', () => {
     it('deletes the last character on Backspace', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('1234');
-      await type('{Backspace}');
+      await press.Backspace();
       await expect.poll(shown).toBe('123');
     });
 
     it('keeps the other characters in their slots when a middle one is corrected', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('123456');
       await pressSlot(2);
-      await type('{Backspace}');
+      await press.Backspace();
       await expect.poll(shown).toBe('12456');
       await type('9');
       await expect.poll(shown).toBe('129456');
     });
 
     it('deletes the selected character on Delete and keeps the caret there', async () => {
-      render(<Harness />);
-      focusCode();
-      await type('1234');
+      await render(<Harness />);
+      await focusCode();
+      await userEvent.keyboard('1234');
       await pressSlot(1);
-      await type('{Delete}');
+      await userEvent.keyboard('{Delete}');
       await expect.poll(shown).toBe('134');
-      await type('2');
+      await userEvent.keyboard('2');
       await expect.poll(shown).toBe('1234');
     });
 
     it('clears the whole code on Ctrl or Cmd + Backspace', async () => {
-      render(<Harness />);
-      focusCode();
-      await type('1234');
-      await type('{Control>}{Backspace}{/Control}');
+      await render(<Harness />);
+      await focusCode();
+      await userEvent.keyboard('1234');
+      await userEvent.keyboard('{Control>}{Backspace}{/Control}');
       await expect.poll(shown).toBe('');
-      await type('{Meta>}{Backspace}{/Meta}');
-      await type('56');
+      await userEvent.keyboard('{Meta>}{Backspace}{/Meta}');
+      await userEvent.keyboard('56');
       await expect.poll(shown).toBe('56');
     });
   });
 
   describe('keyboard navigation', () => {
     it('goes back a slot on ArrowLeft, and typing replaces that character', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('1234');
-      await type('{ArrowLeft}');
+      await press.ArrowLeft();
       await type('9');
       await expect.poll(shown).toBe('1239');
     });
 
     it('moves a slot at a time with the arrows', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('1234');
-      await type('{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+      await press.ArrowLeft();
+      await press.ArrowLeft();
+      await press.ArrowLeft();
       expect(caret()).toEqual([1, 2]);
-      await type('{ArrowRight}');
+      await press.ArrowRight();
       expect(caret()).toEqual([2, 3]);
     });
 
     it('goes to the first character on Home and ArrowUp, and after the code on End and ArrowDown', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('123');
-      await type('{Home}');
+      await press.Home();
       expect(caret()).toEqual([0, 1]);
-      await type('{End}');
+      await press.End();
       expect(caret()).toEqual([3, 3]);
-      await type('{ArrowUp}');
+      await press.ArrowUp();
       expect(caret()).toEqual([0, 1]);
-      await type('{ArrowDown}');
+      await press.ArrowDown();
       expect(caret()).toEqual([3, 3]);
     });
 
     it('jumps to the ends with Ctrl or Cmd + arrows', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('123');
-      await type('{Control>}{ArrowLeft}{/Control}');
+      await press.ArrowLeft({ ctrlKey: true });
       expect(caret()).toEqual([0, 1]);
-      await type('{Meta>}{ArrowRight}{/Meta}');
+      await press.ArrowRight({ metaKey: true });
       expect(caret()).toEqual([3, 3]);
     });
 
     it('swaps the arrows right to left', async () => {
-      render(
+      await render(
         <DirectionProvider direction='rtl'>
           <div dir='rtl'>
             <Harness />
           </div>
         </DirectionProvider>,
       );
-      focusCode();
+      await focusCode();
       await type('1234');
-      await type('{ArrowRight}');
+      await press.ArrowRight();
       expect(caret()).toEqual([3, 4]);
-      await type('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(caret()).toEqual([4, 4]);
-      await type('{Control>}{ArrowRight}{/Control}');
+      await press.ArrowRight({ ctrlKey: true });
       expect(caret()).toEqual([0, 1]);
     });
   });
 
   describe('pressing a slot', () => {
     it('selects a filled slot, so typing retypes it', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('123456');
       await pressSlot(2);
       await type('9');
@@ -299,8 +282,8 @@ describe('Otp', () => {
     });
 
     it('goes to the empty slot after the code when a later slot is pressed', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('12');
       act(() => input().blur());
       await pressSlot(5);
@@ -309,8 +292,8 @@ describe('Otp', () => {
     });
 
     it('moves on to the next slot when the same character is typed again', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('1234');
       await pressSlot(1);
       await type('2');
@@ -321,8 +304,8 @@ describe('Otp', () => {
 
   describe('slot state', () => {
     it('marks the slot where typing goes, draws a caret while it is empty, and clears on blur', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('12');
       await expect.poll(() => slots()[2]?.hasAttribute('data-active')).toBe(true);
       expect(slots()[2]).toHaveAttribute('data-fake-caret', '');
@@ -330,7 +313,7 @@ describe('Otp', () => {
       expect(slots()[0]).toHaveAttribute('data-filled', '');
       expect(slots()[2]).not.toHaveAttribute('data-filled');
 
-      await type('{ArrowLeft}');
+      await press.ArrowLeft();
       await expect.poll(() => slots()[1]?.hasAttribute('data-active')).toBe(true);
       expect(slots()[1]).not.toHaveAttribute('data-fake-caret');
 
@@ -339,10 +322,10 @@ describe('Otp', () => {
     });
 
     it('marks the root empty, then complete when full', async () => {
-      render(<Harness maxLength={2} />);
+      await render(<Harness maxLength={2} />);
       const root = screen.getByTestId('root');
       expect(root).toHaveAttribute('data-empty', '');
-      focusCode();
+      await focusCode();
       await type('1');
       await expect.poll(() => root.hasAttribute('data-empty')).toBe(false);
       expect(root).not.toHaveAttribute('data-complete');
@@ -354,36 +337,35 @@ describe('Otp', () => {
   describe('paste', () => {
     it('fills every slot from a code with a dash', async () => {
       const onComplete = vi.fn();
-      render(<Harness onComplete={onComplete} />);
-      focusCode();
-      paste('123-456');
+      await render(<Harness onComplete={onComplete} />);
+      await paste('123-456', input());
       await expect.poll(shown).toBe('123456');
       expect(onComplete).toHaveBeenCalledWith('123456');
     });
 
     it('ignores text that is more than a code', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('12');
-      paste('Your code is 123456');
+      await paste('Your code is 123456');
       await expect.poll(shown).toBe('12');
     });
 
     it('inserts a partial code at the caret', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('12');
-      paste('34');
+      await paste('34');
       await expect.poll(shown).toBe('1234');
     });
 
     it('brings back the code before it on undo', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('12');
-      paste('654321');
+      await paste('654321');
       await expect.poll(shown).toBe('654321');
-      await type('{ControlOrMeta>}z{/ControlOrMeta}');
+      await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
       await expect.poll(shown).toBe('12');
     });
   });
@@ -391,14 +373,14 @@ describe('Otp', () => {
   describe('autofill', () => {
     it('fills every slot from a code a password manager writes', async () => {
       const onComplete = vi.fn();
-      render(<Harness onComplete={onComplete} />);
+      await render(<Harness onComplete={onComplete} />);
       autofill('123456');
       await expect.poll(shown).toBe('123456');
       expect(onComplete).toHaveBeenCalledWith('123456');
     });
 
     it('cleans a filled code of spaces and dashes', async () => {
-      render(<Harness />);
+      await render(<Harness />);
       autofill('123 456');
       await expect.poll(shown).toBe('123456');
     });
@@ -428,8 +410,8 @@ describe('Otp', () => {
     };
 
     it.each(Object.keys(badges))('widens the input past the last slot when %s adds its badge', async name => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       const badge = badges[name]?.();
       if (!badge) {
         throw new Error(`No badge for ${name}`);
@@ -440,7 +422,7 @@ describe('Otp', () => {
     });
 
     it('stops looking for a badge when focus leaves before the check starts', async () => {
-      render(<Harness />);
+      await render(<Harness />);
       act(() => {
         input().focus();
         input().blur();
@@ -459,7 +441,7 @@ describe('Otp', () => {
     });
 
     it('widens the input when the badge appears after the input focuses as it mounts', async () => {
-      render(
+      await render(
         <StrictMode>
           <Otp.Root maxLength={6}>
             <Otp.Input
@@ -483,8 +465,8 @@ describe('Otp', () => {
     });
 
     it('keeps the input as wide as the slots without a badge', async () => {
-      render(<Harness />);
-      focusCode();
+      await render(<Harness />);
+      await focusCode();
       await type('1');
       expect(input().style.width).toBe('100%');
     });
@@ -493,13 +475,13 @@ describe('Otp', () => {
   describe('onComplete', () => {
     it('fires once when the last character is typed', async () => {
       const onComplete = vi.fn();
-      render(
+      await render(
         <Harness
           maxLength={4}
           onComplete={onComplete}
         />,
       );
-      focusCode();
+      await focusCode();
       await type('1234');
       await expect.poll(() => onComplete.mock.calls.length).toBe(1);
       expect(onComplete).toHaveBeenCalledWith('1234');
@@ -507,7 +489,7 @@ describe('Otp', () => {
 
     it('does not fire when one character of a full code is retyped', async () => {
       const onComplete = vi.fn();
-      render(
+      await render(
         <Harness
           maxLength={4}
           defaultValue='1234'
@@ -522,18 +504,18 @@ describe('Otp', () => {
 
     it('fires again when a full code is pasted over a full code, even the same one', async () => {
       const onComplete = vi.fn();
-      render(
+      await render(
         <Harness
           maxLength={4}
           defaultValue='1234'
           onComplete={onComplete}
         />,
       );
-      focusCode();
-      paste('5678');
+      await focusCode();
+      await paste('5678');
       await expect.poll(shown).toBe('5678');
       expect(onComplete).toHaveBeenLastCalledWith('5678');
-      paste('5678');
+      await paste('5678');
       expect(onComplete).toHaveBeenCalledTimes(2);
     });
 
@@ -558,8 +540,8 @@ describe('Otp', () => {
           </>
         );
       }
-      render(<Controlled />);
-      await userEvent.click(screen.getByRole('button', { name: 'Fill' }));
+      await render(<Controlled />);
+      await click(query.button('Fill'));
       await expect.poll(shown).toBe('1234');
       expect(input().value).toBe('1234');
       expect(onComplete).not.toHaveBeenCalled();
@@ -577,10 +559,12 @@ describe('Otp', () => {
           />
         );
       }
-      render(<Controlled />);
-      focusCode();
+      await render(<Controlled />);
+      await focusCode();
       await type('4829');
-      await type('{ArrowLeft}{ArrowLeft}{Backspace}');
+      await press.ArrowLeft();
+      await press.ArrowLeft();
+      await press.Backspace();
       await expect.poll(() => input().value).toBe('489');
       expect(caret()).toEqual([2, 2]);
       await type('7');
@@ -589,13 +573,13 @@ describe('Otp', () => {
     });
 
     it('keeps the owner’s value when the owner refuses a change', async () => {
-      render(
+      await render(
         <Harness
           value='12'
           onValueChange={() => {}}
         />,
       );
-      focusCode();
+      await focusCode();
       await type('3');
       await expect.poll(() => input().value).toBe('12');
       expect(shown()).toBe('12');
@@ -616,8 +600,8 @@ describe('Otp', () => {
           </form>
         );
       }
-      render(<Upper />);
-      focusCode();
+      await render(<Upper />);
+      await focusCode();
       await type('abc');
       await expect.poll(() => input().value).toBe('ABC');
       expect(input().validity.valid).toBe(false);
@@ -631,20 +615,20 @@ describe('Otp', () => {
     }
 
     it('submits the code under its name', async () => {
-      render(
-        <form data-testid='form'>
+      await render(
+        <form aria-label='Verify'>
           <Harness name='code' />
         </form>,
       );
-      focusCode();
+      await focusCode();
       await type('123456');
       await expect.poll(shown).toBe('123456');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       expect(form instanceof HTMLFormElement && submitted(form)).toBe('123456');
     });
 
     it('blocks a required partial code, and calls a typed one too short rather than the wrong format', async () => {
-      render(
+      await render(
         <form>
           <Harness
             name='code'
@@ -652,19 +636,19 @@ describe('Otp', () => {
           />
         </form>,
       );
-      focusCode();
-      await type('1234');
+      await focusCode();
+      await userEvent.keyboard('1234');
       await expect.poll(shown).toBe('1234');
       expect(input().validity.tooShort).toBe(true);
       expect(input().validity.patternMismatch).toBe(false);
-      await type('{Enter}');
-      await type('56');
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('56');
       await expect.poll(shown).toBe('123456');
       expect(input().validity.valid).toBe(true);
     });
 
-    it('blocks a required partial default code', () => {
-      render(
+    it('blocks a required partial default code', async () => {
+      await render(
         <form>
           <Harness
             name='code'
@@ -677,20 +661,20 @@ describe('Otp', () => {
     });
 
     it('lets a partial code submit when not required', async () => {
-      render(
+      await render(
         <form>
           <Harness name='code' />
         </form>,
       );
-      focusCode();
+      await focusCode();
       await type('12');
       await expect.poll(shown).toBe('12');
       expect(input().validity.valid).toBe(true);
     });
 
     it('returns to the default code on a form reset', async () => {
-      render(
-        <form data-testid='form'>
+      await render(
+        <form>
           <Harness
             name='code'
             defaultValue='123'
@@ -698,17 +682,17 @@ describe('Otp', () => {
           <button type='reset'>Reset</button>
         </form>,
       );
-      focusCode();
+      await focusCode();
       await type('45');
       await expect.poll(shown).toBe('12345');
-      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      await click(query.button('Reset'));
       await expect.poll(shown).toBe('123');
       expect(input().value).toBe('123');
     });
 
     it('does not call onComplete when a reset brings back a full default code', async () => {
       const onComplete = vi.fn();
-      render(
+      await render(
         <form>
           <Harness
             defaultValue='123456'
@@ -717,18 +701,18 @@ describe('Otp', () => {
           <button type='reset'>Reset</button>
         </form>,
       );
-      focusCode();
-      await type('{Backspace}');
+      await focusCode();
+      await press.Backspace();
       await expect.poll(shown).toBe('12345');
-      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      await click(query.button('Reset'));
       await expect.poll(shown).toBe('123456');
-      await nextTask();
+      await sleep();
       expect(onComplete).not.toHaveBeenCalled();
     });
 
     it('keeps the code when the form cancels its reset', async () => {
       const onValueChange = vi.fn();
-      render(
+      await render(
         <form onReset={event => event.preventDefault()}>
           <Harness
             defaultValue='123'
@@ -737,19 +721,19 @@ describe('Otp', () => {
           <button type='reset'>Reset</button>
         </form>,
       );
-      focusCode();
+      await focusCode();
       await type('45');
       await expect.poll(shown).toBe('12345');
       onValueChange.mockClear();
-      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
-      await nextTask();
+      await click(query.button('Reset'));
+      await sleep();
       expect(shown()).toBe('12345');
       expect(input().value).toBe('12345');
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
     it('keeps a required partial code invalid after a reset leaves it unchanged', async () => {
-      render(
+      await render(
         <form>
           <Harness
             name='code'
@@ -759,32 +743,32 @@ describe('Otp', () => {
           <button type='reset'>Reset</button>
         </form>,
       );
-      focusCode();
-      await type('3');
-      await type('{Backspace}');
+      await focusCode();
+      await userEvent.keyboard('3');
+      await userEvent.keyboard('{Backspace}');
       await expect.poll(shown).toBe('12');
       expect(input().validity.tooShort).toBe(true);
-      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
-      await nextTask();
+      await click(query.button('Reset'));
+      await sleep();
       expect(input().value).toBe('12');
       expect(input().validity.valid).toBe(false);
     });
 
     it('moves the active slot back to the start when the form resets while focused', async () => {
-      render(
-        <form data-testid='form'>
+      await render(
+        <form aria-label='Verify'>
           <Harness name='code' />
         </form>,
       );
-      focusCode();
+      await focusCode();
       await type('123456');
       await expect.poll(() => slots()[5]).toHaveAttribute('data-active');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       if (!(form instanceof HTMLFormElement)) {
         throw new Error('No form');
       }
       act(() => form.reset());
-      await nextTask();
+      await sleep();
       expect(input()).toHaveFocus();
       await expect.poll(() => slots()[0]).toHaveAttribute('data-active');
       expect(slots()[5]).not.toHaveAttribute('data-active');
@@ -793,8 +777,8 @@ describe('Otp', () => {
 
   describe('disabled', () => {
     it('cannot be typed into or submitted', async () => {
-      render(
-        <form data-testid='form'>
+      await render(
+        <form aria-label='Verify'>
           <Harness
             name='code'
             disabled
@@ -806,13 +790,13 @@ describe('Otp', () => {
       await pressSlot(3);
       await type('34');
       expect(shown()).toBe('12');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       expect(form instanceof HTMLFormElement && new FormData(form).has('code')).toBe(false);
     });
 
     it('stays focusable but read-only and unsubmitted with focusableWhenDisabled', async () => {
-      render(
-        <form data-testid='form'>
+      await render(
+        <form aria-label='Verify'>
           <Harness
             name='code'
             disabled
@@ -824,12 +808,12 @@ describe('Otp', () => {
       expect(input().disabled).toBe(false);
       expect(input()).toHaveAttribute('aria-disabled', 'true');
       expect(input()).toHaveAttribute('readonly');
-      focusCode();
+      await focusCode();
       await type('34');
-      paste('3456');
+      await paste('3456');
       autofill('123456');
       await expect.poll(shown).toBe('12');
-      const form = screen.getByTestId('form');
+      const form = query.form('Verify');
       expect(form instanceof HTMLFormElement && new FormData(form).has('code')).toBe(false);
     });
   });
@@ -848,7 +832,7 @@ describe('Otp', () => {
           </button>
         );
       }
-      render(
+      await render(
         <Otp.Root
           maxLength={4}
           defaultValue='1234'
@@ -858,7 +842,7 @@ describe('Otp', () => {
           <ClearButton />
         </Otp.Root>,
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+      await click(query.button('Clear'));
       await expect.poll(shown).toBe('');
       expect(document.activeElement).toBe(input());
       expect(caret()).toEqual([0, 0]);
@@ -877,7 +861,7 @@ describe('Otp', () => {
           </button>
         );
       }
-      render(
+      await render(
         <Otp.Root
           maxLength={4}
           defaultValue='1234'
@@ -887,7 +871,7 @@ describe('Otp', () => {
           <FocusSecond />
         </Otp.Root>,
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Second' }));
+      await click(query.button('Second'));
       expect(document.activeElement).toBe(input());
       expect(caret()).toEqual([1, 2]);
     });

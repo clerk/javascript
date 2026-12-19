@@ -150,6 +150,26 @@ export function canScrollToward(element: Element, deltaX: number, deltaY: number
     return false;
   }
   const scrollLeft = Math.abs(element.scrollLeft);
+  // eslint-disable-next-line mosaic/no-dom-direction -- Interpret physical scrollLeft and drag deltas using the scroll container's CSS direction.
   const towardStart = style.direction === 'rtl' ? deltaX < 0 : deltaX > 0;
   return towardStart ? scrollLeft > 0 : scrollLeft + element.clientWidth < element.scrollWidth - 1;
+}
+
+/**
+ * Pointer capture that tolerates environments/states where it is unavailable.
+ * happy-dom may not implement `set/releasePointerCapture` (calling an absent
+ * method would throw `TypeError`), and releasing a pointer that was never
+ * captured throws `NotFoundError`; both are swallowed.
+ */
+export function safeCapture(el: Element, id: number, method: 'setPointerCapture' | 'releasePointerCapture'): void {
+  if (typeof el[method] !== 'function') {
+    return;
+  }
+  try {
+    el[method](id);
+  } catch (e) {
+    if (!(e instanceof DOMException && e.name === 'NotFoundError')) {
+      throw e;
+    }
+  }
 }

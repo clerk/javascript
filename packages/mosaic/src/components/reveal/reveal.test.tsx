@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { sleep } from '../../__tests__/testing';
 import { Reveal } from './reveal';
 
 const atoms = stylex.create({
@@ -37,12 +38,6 @@ function holdAnimations() {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
   };
-}
-
-async function nextFrame() {
-  await act(async () => {
-    await new Promise(resolve => requestAnimationFrame(resolve));
-  });
 }
 
 describe('Mosaic Reveal', () => {
@@ -108,7 +103,7 @@ describe('Mosaic Reveal', () => {
         <span>Old</span>
       </Reveal>,
     );
-    await nextFrame();
+    await sleep();
     const root = screen.getByTestId('reveal');
     expect(screen.getByText('Old').closest('[inert]')).toBeNull();
 

@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { advance, click, focus, query, render } from '../../../__tests__/testing';
 import { DirectionProvider } from '../../../primitives/direction-provider';
 import { Field } from '../../field';
 import { Otp } from '../otp';
@@ -21,7 +21,7 @@ function slots(): HTMLElement[] {
 }
 
 function input(): HTMLInputElement {
-  const element = screen.getByRole('textbox');
+  const element = query.textbox();
   if (!(element instanceof HTMLInputElement)) {
     throw new Error('The code field is not an input');
   }
@@ -29,8 +29,8 @@ function input(): HTMLInputElement {
 }
 
 describe('Mosaic Otp', () => {
-  it('renders one named code field over a hidden slot per character', () => {
-    render(
+  it('renders one named code field over a hidden slot per character', async () => {
+    await render(
       <Otp
         data-testid='otp'
         maxLength={6}
@@ -38,7 +38,7 @@ describe('Mosaic Otp', () => {
       />,
     );
 
-    expect(screen.getByRole('textbox', { name: 'Verification code' })).toHaveClass('cl-otp-input');
+    expect(query.textbox('Verification code')).toHaveClass('cl-otp-input');
     expect(root()).toHaveAttribute('data-status', 'neutral');
     expect(slots()).toHaveLength(6);
     for (const slot of slots()) {
@@ -46,15 +46,15 @@ describe('Mosaic Otp', () => {
     }
   });
 
-  it('defaults to six slots', () => {
-    render(<Otp aria-label='Verification code' />);
+  it('defaults to six slots', async () => {
+    await render(<Otp aria-label='Verification code' />);
 
     expect(slots()).toHaveLength(6);
     expect(input()).toHaveAttribute('maxlength', '6');
   });
 
-  it('marks the field invalid when aria-invalid is passed directly', () => {
-    render(
+  it('marks the field invalid when aria-invalid is passed directly', async () => {
+    await render(
       <Otp
         data-testid='otp'
         aria-invalid
@@ -67,8 +67,8 @@ describe('Mosaic Otp', () => {
     expect(input()).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('marks the field and every slot invalid when the status is error', () => {
-    render(
+  it('marks the field and every slot invalid when the status is error', async () => {
+    await render(
       <Otp
         data-testid='otp'
         maxLength={3}
@@ -83,8 +83,8 @@ describe('Mosaic Otp', () => {
     }
   });
 
-  it('reflects the success status without marking the field invalid', () => {
-    render(
+  it('reflects the success status without marking the field invalid', async () => {
+    await render(
       <Otp
         data-testid='otp'
         maxLength={3}
@@ -99,8 +99,8 @@ describe('Mosaic Otp', () => {
     }
   });
 
-  it('reflects and forwards the disabled state', () => {
-    render(
+  it('reflects and forwards the disabled state', async () => {
+    await render(
       <Otp
         data-testid='otp'
         maxLength={3}
@@ -115,8 +115,8 @@ describe('Mosaic Otp', () => {
     }
   });
 
-  it('takes disabled and invalid from an enclosing Field', () => {
-    render(
+  it('takes disabled and invalid from an enclosing Field', async () => {
+    await render(
       <Field.Root
         disabled
         invalid
@@ -133,36 +133,35 @@ describe('Mosaic Otp', () => {
     expect(input()).toBeDisabled();
   });
 
-  it('names and describes the code field from an enclosing Field', () => {
-    render(
+  it('names and describes the code field from an enclosing Field', async () => {
+    await render(
       <Field.Root>
         <Field.Label>Verification code</Field.Label>
         <Otp maxLength={3} />
         <Field.Description>Check your email.</Field.Description>
       </Field.Root>,
     );
-    const field = screen.getByRole('textbox', { name: 'Verification code' });
-    expect(field).toHaveAccessibleDescription('Check your email.');
+    expect(query.textbox('Verification code')).toHaveAccessibleDescription('Check your email.');
   });
 
   it('points the Field label at the code field so clicking it focuses the code', async () => {
-    render(
+    await render(
       <Field.Root>
         <Field.Label>Verification code</Field.Label>
         <Otp maxLength={3} />
       </Field.Root>,
     );
 
-    const label = screen.getByText('Verification code');
+    const label = query.text('Verification code');
     expect(input().id).not.toBe('');
     expect(label).toHaveAttribute('for', input().id);
 
-    await userEvent.click(label);
+    await click(label);
     expect(input()).toHaveFocus();
   });
 
-  it('takes required from an enclosing Field', () => {
-    render(
+  it('takes required from an enclosing Field', async () => {
+    await render(
       <Field.Root required>
         <Field.Label>Verification code</Field.Label>
         <Otp
@@ -175,8 +174,8 @@ describe('Mosaic Otp', () => {
     expect(input()).toBeRequired();
   });
 
-  it('does not submit the code when an enclosing Field is disabled', () => {
-    render(
+  it('does not submit the code when an enclosing Field is disabled', async () => {
+    await render(
       <Field.Root disabled>
         <Otp
           maxLength={3}
@@ -190,8 +189,8 @@ describe('Mosaic Otp', () => {
     expect(input()).not.toHaveAttribute('name');
   });
 
-  it('submits the code under the given name', () => {
-    render(
+  it('submits the code under the given name', async () => {
+    await render(
       <Otp
         maxLength={3}
         name='code'
@@ -203,10 +202,10 @@ describe('Mosaic Otp', () => {
     expect(input()).toHaveValue('123');
   });
 
-  it('forwards its ref to the code field', () => {
+  it('forwards its ref to the code field', async () => {
     const ref = React.createRef<HTMLInputElement>();
 
-    render(
+    await render(
       <Otp
         ref={ref}
         maxLength={3}
@@ -217,8 +216,8 @@ describe('Mosaic Otp', () => {
     expect(ref.current).toBe(input());
   });
 
-  it('merges xstyle atoms after the root atoms', () => {
-    render(
+  it('merges xstyle atoms after the root atoms', async () => {
+    await render(
       <Otp
         data-testid='otp'
         xstyle={atoms.spaced}
@@ -230,8 +229,8 @@ describe('Mosaic Otp', () => {
   });
 
   describe('groupSize', () => {
-    it('puts a dash between groups that screen readers skip', () => {
-      render(
+    it('puts a dash between groups that screen readers skip', async () => {
+      await render(
         <Otp
           data-testid='otp'
           maxLength={8}
@@ -240,14 +239,14 @@ describe('Mosaic Otp', () => {
         />,
       );
 
-      const dash = screen.getByText('-');
+      const dash = query.text('-');
       expect(dash).toHaveAttribute('aria-hidden', 'true');
       expect(slots()[3].compareDocumentPosition(dash) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(slots()[4].compareDocumentPosition(dash) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     });
 
-    it('ends with a shorter group when the length does not divide evenly', () => {
-      render(
+    it('ends with a shorter group when the length does not divide evenly', async () => {
+      await render(
         <Otp
           data-testid='otp'
           maxLength={7}
@@ -256,12 +255,12 @@ describe('Mosaic Otp', () => {
         />,
       );
 
-      expect(screen.getAllByText('-')).toHaveLength(2);
+      expect(query.text.all('-')).toHaveLength(2);
     });
   });
 
-  it('marks the root as rejected when it enters the error state, and not when it mounts in error', () => {
-    const { rerender } = render(
+  it('marks the root as rejected when it enters the error state, and not when it mounts in error', async () => {
+    const { rerender } = await render(
       <Otp
         data-testid='otp'
         maxLength={3}
@@ -271,7 +270,7 @@ describe('Mosaic Otp', () => {
     );
     expect(root()).not.toHaveAttribute('data-rejected');
 
-    rerender(
+    await rerender(
       <Otp
         data-testid='otp'
         maxLength={3}
@@ -279,7 +278,7 @@ describe('Mosaic Otp', () => {
         aria-label='Code'
       />,
     );
-    rerender(
+    await rerender(
       <Otp
         data-testid='otp'
         maxLength={3}
@@ -289,7 +288,7 @@ describe('Mosaic Otp', () => {
     );
     expect(root()).toHaveAttribute('data-rejected');
 
-    rerender(
+    await rerender(
       <Otp
         data-testid='otp'
         maxLength={3}
@@ -300,35 +299,36 @@ describe('Mosaic Otp', () => {
     expect(root()).not.toHaveAttribute('data-rejected');
   });
 
-  it('dims only once a check outlasts the spin delay, so a quick check never flashes', () => {
+  it('dims only once a check outlasts the spin delay, so a quick check never flashes', async () => {
     vi.useFakeTimers();
-    render(
-      <Field.Root
-        disabled
-        focusableWhenDisabled
-      >
-        <Otp
-          data-testid='otp'
-          maxLength={3}
-          aria-label='Code'
-        />
-      </Field.Root>,
-    );
-    const ring = () => document.querySelector('.cl-otp-ring');
+    try {
+      await render(
+        <Field.Root
+          disabled
+          focusableWhenDisabled
+        >
+          <Otp
+            data-testid='otp'
+            maxLength={3}
+            aria-label='Code'
+          />
+        </Field.Root>,
+      );
+      const ring = () => document.querySelector('.cl-otp-ring');
 
-    act(() => input().focus());
-    expect(root()).toHaveAttribute('data-pending');
-    expect(ring()).toHaveAttribute('data-visible');
+      await focus(input());
+      expect(root()).toHaveAttribute('data-pending');
+      expect(ring()).toHaveAttribute('data-visible');
 
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
-    expect(ring()).not.toHaveAttribute('data-visible');
-    vi.useRealTimers();
+      await advance(200);
+      expect(ring()).not.toHaveAttribute('data-visible');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('keeps the code left to right on a right-to-left page', () => {
-    render(
+  it('keeps the code left to right on a right-to-left page', async () => {
+    await render(
       <DirectionProvider direction='rtl'>
         <Otp
           data-testid='otp'

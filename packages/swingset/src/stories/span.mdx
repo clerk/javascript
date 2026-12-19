@@ -1,0 +1,48 @@
+import * as SpanStories from './span.stories';
+
+# Span
+
+Span changes the color of a phrase while keeping the surrounding font size, weight, and line height. It inherits the text color too when you omit `color`. Use [Text](/components/text) to set a size.
+
+## Playground
+
+<Preview
+  name='Default'
+  storyModule={SpanStories}
+/>
+
+## Props
+
+<PropTable
+  meta={SpanStories.meta}
+  extra={[{ name: 'render', type: 'ReactElement | ((props) => ReactNode)', default: '<span>' }]}
+/>
+
+## Usage
+
+<Usage
+  component='Span'
+  module='@clerk/mosaic/components/span'
+>
+  alex@example.com
+</Usage>
+
+---
+
+## Examples
+
+### Inherited sizing
+
+The email address follows the parent’s `xs`, `sm`, and `lg` sizes.
+
+<Story
+  name='InheritedSizing'
+  storyModule={SpanStories}
+/>
+
+### Inline emphasis
+
+<Story
+  name='InlineEmphasis'
+  storyModule={SpanStories}
+/>

@@ -9,6 +9,7 @@ import type { ErrorInvokeEvent } from '../../../machine/types';
 import { useMachine } from '../../../machine/use-machine';
 import { toLocalizableError } from '../../../utils/errors';
 import { CODE_RESEND_SECONDS, isResendUnlocked, resendUnlockTime } from '../../../utils/verification';
+import { usePendingSend } from '../../auth-flow/use-pending-send';
 import type { SignUpVerificationModel } from '../sign-up.model';
 import type { SignUpVerifyScreen } from '../sign-up.types';
 
@@ -79,12 +80,14 @@ export function useSignUpVerifyController({
   isPending: isFlowPending,
   globalErrorMessage,
 }: SignUpVerifyOptions) {
-  const { send: sendCode } = verification;
+  const { sendCode, waitForSend } = usePendingSend(verification.send);
   const [neededCodeOnArrival] = useState(verification.needsCode);
   const [value, setValue] = useState('');
   const actions = usePendingAction<'code'>();
   const errorText = useErrorText();
-  const [snapshot, send] = useMachine(codeMachine, { context: { sendCode } });
+  const [snapshot, send] = useMachine(codeMachine, {
+    context: { sendCode },
+  });
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
 
   useEffect(() => {
@@ -93,8 +96,13 @@ export function useSignUpVerifyController({
 
   const isSwitchingToSms = snapshot.value === 'sendingSms';
   const isPending = actions.isPending || isFlowPending || isSwitchingToSms;
+  // A code typed while the send runs waits for it, Continue pending. If the send fails, its error shows instead.
   const submit = (submitted: string) =>
-    void actions.run('code', async () => onNext(await verification.verify(submitted)));
+    void actions.run('code', async () => {
+      if (await waitForSend()) {
+        onNext(await verification.verify(submitted));
+      }
+    });
 
   return {
     value,

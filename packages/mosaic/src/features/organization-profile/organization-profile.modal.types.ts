@@ -1,5 +1,5 @@
 import type { ModalContentProps } from '../../modals/modal.types';
-import type { OrganizationProfileProps } from './organization-profile';
+import type { OrganizationProfileProps } from './organization-profile.types';
 import type { OrganizationProfileViewProps } from './organization-profile.view';
 
 export interface OrganizationProfileModalOptions extends Pick<

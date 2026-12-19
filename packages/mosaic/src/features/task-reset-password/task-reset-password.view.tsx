@@ -31,19 +31,32 @@ export interface TaskResetPasswordViewProps {
   identifier?: string;
   form: UseFormResult<TaskResetPasswordValues>;
   isPending: boolean;
+  /** Another action on the card runs, such as signing out. */
+  isDisabled: boolean;
   onSubmit: UseFormResult<TaskResetPasswordValues>['handleSubmit'];
   passwordFeedback?: FieldFeedback;
   reverification: ReverificationController;
   signOut: TaskResetPasswordSignOutProps;
 }
 
-export function TaskResetPasswordView(props: TaskResetPasswordViewProps) {
+export function TaskResetPasswordView({ renderBranding, applicationLogo, ...props }: TaskResetPasswordViewProps) {
   return (
     <Card.Root
       align='center'
-      renderBranding={props.renderBranding}
+      renderBranding={renderBranding}
     >
-      {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
+      <TaskResetPasswordSteps {...props} />
+    </Card.Root>
+  );
+}
+
+export type TaskResetPasswordStepsProps = Omit<TaskResetPasswordViewProps, 'renderBranding' | 'applicationLogo'>;
+
+/** The task's steps and its sign-out footer, without the card, for a flow that draws the task in its own card. */
+export function TaskResetPasswordSteps(props: TaskResetPasswordStepsProps) {
+  return (
+    <>
       <Flow.Root
         value={props.step}
         direction={props.step === 'verify' ? 1 : -1}
@@ -64,11 +77,18 @@ export function TaskResetPasswordView(props: TaskResetPasswordViewProps) {
         identifier={props.identifier}
         {...props.signOut}
       />
-    </Card.Root>
+    </>
   );
 }
 
-function ResetStep({ form, isPending, onSubmit, identifier, passwordFeedback }: TaskResetPasswordViewProps) {
+function ResetStep({
+  form,
+  isPending,
+  isDisabled,
+  onSubmit,
+  identifier,
+  passwordFeedback,
+}: TaskResetPasswordStepsProps) {
   const m = useMessages('taskResetPassword');
 
   return (
@@ -102,7 +122,7 @@ function ResetStep({ form, isPending, onSubmit, identifier, passwordFeedback }: 
           form={form}
           name='newPassword'
           label={m.newPasswordLabel}
-          isPending={isPending}
+          isPending={isPending || isDisabled}
           advisoryFeedback={passwordFeedback}
           autoFocus
         />
@@ -110,11 +130,11 @@ function ResetStep({ form, isPending, onSubmit, identifier, passwordFeedback }: 
           form={form}
           name='confirmPassword'
           label={m.confirmPasswordLabel}
-          isPending={isPending}
+          isPending={isPending || isDisabled}
         />
         <Field.Root
           orientation='horizontal'
-          disabled={isPending}
+          disabled={isPending || isDisabled}
         >
           <Checkbox
             checked={form.values.signOutOfOtherSessions}
@@ -129,7 +149,7 @@ function ResetStep({ form, isPending, onSubmit, identifier, passwordFeedback }: 
         <SubmitButton
           form={form.id}
           isPending={isPending}
-          disabled={!form.canSubmit}
+          disabled={!form.canSubmit || isDisabled}
           focusableWhenDisabled
           pendingLabel={m.pending}
         >

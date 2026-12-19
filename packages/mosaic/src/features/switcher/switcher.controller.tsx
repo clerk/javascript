@@ -2,9 +2,9 @@ import { useSpinDelay } from '../../hooks/use-spin-delay';
 import { setup } from '../../machine/setup';
 import { useMachine } from '../../machine/use-machine';
 import type { SwitcherModel } from './switcher.model';
-import type { SwitcherMenuProps, SwitcherMode } from './switcher.types';
+import type { SwitcherMenuProps, SwitcherMode, SwitcherTriggerOptions } from './switcher.types';
 import { switcherBusyKeys } from './switcher.types';
-import type { SwitcherTriggerOptions, SwitcherViewProps } from './switcher.view';
+import type { SwitcherViewProps } from './switcher.view';
 import { surfaceForMode } from './switcher-surface';
 
 /** The model once Clerk has answered, which is the only shape an action can start from. */

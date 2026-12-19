@@ -2,15 +2,12 @@ import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { buildSignUpUrls } from '@clerk/shared/internal/clerk-js/signUpUrls';
 import { buildURL, toURL } from '@clerk/shared/internal/clerk-js/url';
-import type {
-  DisplayConfigResource,
-  LoadedClerk,
-  SessionTask,
-  SignUpProps as ClerkSignUpProps,
-} from '@clerk/shared/types';
+import type { DisplayConfigResource, LoadedClerk, SessionTask } from '@clerk/shared/types';
+
+import type { SignUpProps } from './sign-up.types';
 
 export type SignUpRedirectProps = Pick<
-  ClerkSignUpProps,
+  SignUpProps,
   | 'forceRedirectUrl'
   | 'fallbackRedirectUrl'
   | 'signInForceRedirectUrl'

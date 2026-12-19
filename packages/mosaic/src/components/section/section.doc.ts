@@ -79,7 +79,8 @@ export default {
       },
     },
     'Section.Media': {
-      description: 'A leading box for an avatar, logo or icon. Carries `data-size`.',
+      description:
+        'A leading box for an avatar, logo or icon. Carries `data-size`. `Avatar.Root` fills the box by default.',
       slot: 'cl-section-media',
       props: { size: { type: 'SectionMediaSize', doc: '`sm`, `md`, `lg` or `xl`.', default: "'md'" } },
     },

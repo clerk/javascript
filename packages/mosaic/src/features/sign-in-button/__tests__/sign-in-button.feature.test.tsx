@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { query } from '../../../__tests__/testing';
 import type { SignInButtonProps } from '../sign-in-button';
 import { SignInButton } from '../sign-in-button';
 
@@ -18,14 +19,14 @@ describe('SignInButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
     serveFapi();
     const client = holdRequests('get', '/v1/client');
-    const rendering = renderButton({ fallback: <output data-testid='fallback'>Loading</output> });
+    const rendering = renderButton({ fallback: <output>Loading</output> });
 
     await waitFor(() => expect(client.requests).toHaveLength(1));
-    expect(screen.getByTestId('fallback')).toBeInTheDocument();
+    expect(query.text('Loading')).toBeInTheDocument();
 
     client.release();
     await rendering;
-    expect(screen.queryByTestId('fallback')).toBeNull();
+    expect(query.text.maybe('Loading')).toBeNull();
     expect(await button()).toBeVisible();
   });
 
@@ -99,7 +100,7 @@ describe('SignInButton', () => {
     serveFapi();
     const onClick = vi.fn();
     const { clerk } = await renderButton({
-      render: <span data-testid='trigger' />,
+      render: <span />,
       nativeButton: false,
       className: 'mine',
       children: 'Log in',
@@ -107,7 +108,7 @@ describe('SignInButton', () => {
     });
     const redirectToSignIn = vi.spyOn(clerk, 'redirectToSignIn').mockResolvedValue(undefined);
 
-    const trigger = await screen.findByTestId('trigger');
+    const trigger = await query.button.wait('Log in');
     expect(trigger).toHaveAccessibleName('Log in');
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');

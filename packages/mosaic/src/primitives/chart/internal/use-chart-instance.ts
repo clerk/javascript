@@ -19,6 +19,7 @@ import type {
   XTicksOptions,
 } from '../types';
 import {
+  type CategoryHit,
   DEFAULT_CHART_MESSAGES,
   getKeyboardAnnouncement,
   getKeyboardInstructions,
@@ -34,6 +35,7 @@ import {
   toPublicSelection,
   type VerticalMove,
 } from './selection';
+import { useChartBrush } from './use-chart-brush';
 import { useChartSize } from './use-chart-size';
 import { selectXTicks } from './x-ticks';
 
@@ -80,8 +82,9 @@ export function useChartFrame(margin: Partial<ChartMargin> | undefined): ChartFr
 
 /** Coalesces pointer moves into at most one selection update per frame. */
 function useFramePointerUpdates<TSelection>(layout: unknown) {
-  const applyRef = React.useRef<(selection: TSelection | null) => void>(() => {});
-  const pendingRef = React.useRef<TSelection | null | undefined>(undefined);
+  type Hit = CategoryHit<TSelection> | null;
+  const applyRef = React.useRef<(hit: Hit) => void>(() => {});
+  const pendingRef = React.useRef<Hit | undefined>(undefined);
   const frameRef = React.useRef<number | null>(null);
   const cancel = React.useCallback(() => {
     pendingRef.current = undefined;
@@ -93,8 +96,8 @@ function useFramePointerUpdates<TSelection>(layout: unknown) {
   // A new layout invalidates a pending hit test.
   React.useLayoutEffect(() => cancel, [cancel, layout]);
 
-  const schedule = (selection: TSelection | null, apply: (selection: TSelection | null) => void) => {
-    pendingRef.current = selection;
+  const schedule = (hit: Hit, apply: (hit: Hit) => void) => {
+    pendingRef.current = hit;
     applyRef.current = apply;
     if (frameRef.current !== null) {
       return;
@@ -108,7 +111,7 @@ function useFramePointerUpdates<TSelection>(layout: unknown) {
       }
     });
   };
-  const pending = () => pendingRef.current ?? null;
+  const pending = () => pendingRef.current?.selection ?? null;
   return { schedule, cancel, pending };
 }
 
@@ -127,8 +130,10 @@ export function useChartInstance<
   frame,
   layout,
   model,
+  zoom,
   options,
 }: Readonly<{
+  zoom: ChartInstance['zoom'];
   frame: ChartFrame;
   layout: ChartLayout<TCategory>;
   model: SelectionModel<TSelection, TActive, TCategory>;
@@ -189,7 +194,7 @@ export function useChartInstance<
     valid?.selection && currentCategory && selected ? model.anchor(valid.selection, currentCategory) : null;
 
   const lastIndexRef = React.useRef(0);
-  const selectedIndex = valid ? currentCategory?.datumIndex : undefined;
+  const selectedIndex = valid && currentCategory ? currentCategory.datumIndex - (zoom?.window?.start ?? 0) : undefined;
   React.useLayoutEffect(() => {
     if (selectedIndex !== undefined) {
       lastIndexRef.current = selectedIndex;
@@ -227,15 +232,41 @@ export function useChartInstance<
     dispatchRef.current({ type: 'clear' });
   }, []);
 
+  const currentSelection = valid?.selection ?? null;
+
+  const pointerHit = (clientX: number, clientY: number) => {
+    const bounds = rootElementRef.current?.getBoundingClientRect();
+    if (!bounds || bounds.width <= 0 || bounds.height <= 0) {
+      return null;
+    }
+    const point = {
+      x: ((clientX - bounds.left) / bounds.width) * size.width,
+      y: ((clientY - bounds.top) / bounds.height) * size.height,
+    };
+    return model.hitTest(point, pointerUpdates.pending() ?? currentSelection);
+  };
+
+  const { disabled = false } = options;
+  const brush = useChartBrush(disabled ? undefined : zoom, plot, clear, event => {
+    const hit = pointerHit(event.clientX, event.clientY);
+    return hit ? categoryByKey.get(hit.category) : undefined;
+  });
+  const cancelBrush = brush.cancel;
   const surfaceRef = React.useRef<HTMLElement | null>(null);
   // A removed surface fires no pointerleave or blur, so its removal ends what the user selected on it.
-  const attachSurface = React.useCallback((element: HTMLElement | null) => {
-    surfaceRef.current = element;
-    const state = stateRef.current;
-    if (!element && state.status === 'selected' && state.source !== 'external') {
-      dispatchRef.current({ type: 'clear' });
-    }
-  }, []);
+  const attachSurface = React.useCallback(
+    (element: HTMLElement | null) => {
+      surfaceRef.current = element;
+      if (!element) {
+        cancelBrush();
+      }
+      const state = stateRef.current;
+      if (!element && state.status === 'selected' && state.source !== 'external') {
+        dispatchRef.current({ type: 'clear' });
+      }
+    },
+    [cancelBrush],
+  );
 
   // A tap fires no pointerleave or blur, so a tap anywhere else dismisses.
   const hasPointerSelection = valid?.source === 'pointer';
@@ -253,26 +284,11 @@ export function useChartInstance<
     return () => document.removeEventListener('pointerdown', dismissOutside, true);
   }, [clear, hasPointerSelection]);
 
-  const currentSelection = valid?.selection ?? null;
-
-  const pointerSelection = (clientX: number, clientY: number) => {
-    const bounds = rootElementRef.current?.getBoundingClientRect();
-    if (!bounds || bounds.width <= 0 || bounds.height <= 0) {
-      return null;
-    }
-    const point = {
-      x: ((clientX - bounds.left) / bounds.width) * size.width,
-      y: ((clientY - bounds.top) / bounds.height) * size.height,
-    };
-    return model.hitTest(point, pointerUpdates.pending() ?? currentSelection);
-  };
-
   const selectKeyboardIndex = (target: number, move: VerticalMove | undefined, from: TSelection | null) => {
     const category = categories[Math.max(0, Math.min(categories.length - 1, target))];
     return dispatch({
       type: 'keyboard',
-      category: category?.key,
-      selection: category ? model.land(category, move, from) : null,
+      hit: category ? { category: category.key, selection: model.land(category, move, from) } : null,
     });
   };
 
@@ -292,10 +308,10 @@ export function useChartInstance<
     }
   };
 
-  const { disabled = false } = options;
   const reads = options.selection !== undefined || !!options.onSelectionChange || !!onActivate;
   const handlers = (): React.HTMLAttributes<HTMLElement> => ({
     onPointerDown: event => {
+      brush.down(event);
       event.preventDefault();
       // A tap fires no pointermove, so touch selects on contact and survives the pointerleave that
       // follows the finger lifting.
@@ -303,20 +319,25 @@ export function useChartInstance<
         return;
       }
       pointerUpdates.cancel();
-      dispatch({ type: 'pointer', selection: pointerSelection(event.clientX, event.clientY) });
+      dispatch({ type: 'pointer', hit: pointerHit(event.clientX, event.clientY) });
     },
+    onPointerUp: brush.up,
+    onLostPointerCapture: brush.cancel,
     onPointerLeave: event => {
       if (event.pointerType !== 'touch') {
         dispatch({ type: 'clear' });
       }
     },
     onPointerCancel: () => {
+      brush.cancel();
       dispatch({ type: 'clear' });
     },
     onPointerMove: event => {
-      pointerUpdates.schedule(pointerSelection(event.clientX, event.clientY), next =>
-        dispatch({ type: 'pointer', selection: next }),
-      );
+      brush.move(event);
+      if (brush.dragging()) {
+        return;
+      }
+      pointerUpdates.schedule(pointerHit(event.clientX, event.clientY), hit => dispatch({ type: 'pointer', hit }));
     },
     onFocus: () => {
       selectKeyboardIndex(keyboardIndex(), undefined, null);
@@ -325,12 +346,15 @@ export function useChartInstance<
       dispatch({ type: 'clear' });
     },
     onClick: event => {
+      if (event.detail > 0 && brush.suppressClick()) {
+        return;
+      }
       // Assistive technology activates the chart with a synthetic click that has no coordinates.
       if (event.detail === 0 && event.clientX === 0 && event.clientY === 0) {
         activateKeyboardSelection(event);
         return;
       }
-      activate(pointerSelection(event.clientX, event.clientY), event);
+      activate(pointerHit(event.clientX, event.clientY)?.selection ?? null, event);
     },
     onKeyDown: event => {
       const intent = getKeyIntent(event.key, keyboardIndex(), categories.length - 1, !!onActivate);
@@ -364,11 +388,14 @@ export function useChartInstance<
 
   return {
     rootRef,
+    zoom,
+    brush: brush.brush,
     size,
     plot,
     categories,
     xTicks,
     selected,
+    currentCategory: valid && currentCategory ? currentCategory : null,
     tooltipAnchor,
     announcement,
     keyboardInstructions,

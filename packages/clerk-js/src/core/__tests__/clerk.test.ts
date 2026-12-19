@@ -2427,6 +2427,21 @@ describe('Clerk singleton', () => {
       expect(mockNavigate.mock.calls[0][0]).toBe('/');
       expect(logSpy).toHaveBeenCalledTimes(1);
     });
+
+    it.each(['myapp://host/a?redirect=null', 'myapp:/null-route', 'myapp://null/path#null'])(
+      'passes the full custom-scheme URL to the custom router (%s)',
+      async toUrl => {
+        const routerPush = vi.fn();
+        await sut.load({ routerPush, routerReplace: routerPush, allowedRedirectProtocols: ['myapp:'] });
+        await sut.navigate(toUrl);
+        expect(mockHref).not.toHaveBeenCalled();
+        expect(routerPush).toHaveBeenCalledTimes(1);
+        expect(routerPush).toHaveBeenCalledWith(
+          toUrl,
+          expect.objectContaining({ windowNavigate: expect.any(Function) }),
+        );
+      },
+    );
   });
 
   describe('.handleRedirectCallback()', () => {
@@ -2792,7 +2807,9 @@ describe('Clerk singleton', () => {
         expect(redirectUrl).toBe('http://test.host/after-sign-in');
         expect(decorateUrl('/decorated')).toBe('/decorated');
       });
-      const mockSetActive = vi.fn(async ({ navigate }) => navigate({ session: mockSession }));
+      const mockSetActive = vi.fn(async ({ navigate }) =>
+        navigate({ session: mockSession, decorateUrl: (url: string) => url }),
+      );
 
       const sut = new Clerk(productionPublishableKey);
       await sut.load(mockedLoadOptions);
@@ -2841,7 +2858,9 @@ describe('Clerk singleton', () => {
         expect(redirectUrl).toBe('http://test.host/after-sign-up');
         expect(decorateUrl('/decorated')).toBe('/decorated');
       });
-      const mockSetActive = vi.fn(async ({ navigate }) => navigate({ session: mockSession }));
+      const mockSetActive = vi.fn(async ({ navigate }) =>
+        navigate({ session: mockSession, decorateUrl: (url: string) => url }),
+      );
 
       const sut = new Clerk(productionPublishableKey);
       await sut.load(mockedLoadOptions);
@@ -4739,6 +4758,301 @@ describe('Clerk singleton', () => {
 
       await waitFor(() => {
         expect(mockNavigate.mock.calls[0][0]).toBe('/sign-in#/protect-check');
+      });
+    });
+
+    describe('Safari ITP touch hop', () => {
+      const buildTouchUrl = ({ redirectUrl }: { redirectUrl: URL }) => {
+        const touchUrl = new URL('https://clerk.example.com/v1/client/touch');
+        touchUrl.searchParams.set('redirect_url', redirectUrl.toString());
+        return touchUrl.toString();
+      };
+
+      const createMockSession = (id: string) => ({
+        id,
+        status: 'active',
+        currentTask: null,
+        user: {},
+        touch: vi.fn(() => Promise.resolve()),
+        __internal_touch: vi.fn(() => Promise.resolve()),
+        getToken: vi.fn(() => Promise.resolve(null)),
+        lastActiveToken: { getRawString: () => 'mocked-token' },
+      });
+
+      const mockProdEnvironment = () => {
+        mockEnvironmentFetch.mockReturnValue(
+          Promise.resolve({
+            authConfig: {},
+            userSettings: mockUserSettings,
+            displayConfig: mockDisplayConfig,
+            isSingleSession: () => false,
+            isProduction: () => true,
+            isDevelopmentOrStaging: () => false,
+            onWindowLocationHost: () => false,
+          }),
+        );
+      };
+
+      it('routes handleGoogleOneTapCallback sign-in through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_onetap_signin';
+        const mockSession = createMockSession(sessionId);
+        const completedSignIn = new SignIn({
+          status: 'complete',
+          created_session_id: sessionId,
+        } as any as SignInJSON);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleGoogleOneTapCallback(completedSignIn, {
+          signInForceRedirectUrl: 'http://test.host/personal-loans?tab=rates#top',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/personal-loans?tab=rates#top');
+      });
+
+      it('routes handleGoogleOneTapCallback sign-up through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_onetap_signup';
+        const mockSession = createMockSession(sessionId);
+        const completedSignUp = new SignUp({
+          status: 'complete',
+          created_session_id: sessionId,
+        } as any as SignUpJSON);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleGoogleOneTapCallback(completedSignUp, {
+          signUpForceRedirectUrl: 'http://test.host/welcome',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/welcome');
+      });
+
+      it('does not route handleGoogleOneTapCallback through /v1/client/touch when ineligible', async () => {
+        const sessionId = 'sess_onetap_ineligible';
+        const mockSession = createMockSession(sessionId);
+        const completedSignIn = new SignIn({
+          status: 'complete',
+          created_session_id: sessionId,
+        } as any as SignInJSON);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => false,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleGoogleOneTapCallback(completedSignIn, {
+          signInForceRedirectUrl: 'http://test.host/personal-loans',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        expect(sut.navigate).toHaveBeenCalledWith('http://test.host/personal-loans');
+      });
+
+      it('routes OAuth transfer callbacks through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_oauth_transfer';
+        const mockSession = createMockSession(sessionId);
+        const mockSignUpCreate = vi.fn().mockResolvedValue({
+          status: 'complete',
+          createdSessionId: sessionId,
+        });
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn({
+              status: 'needs_identifier',
+              first_factor_verification: {
+                status: 'transferable',
+                strategy: 'oauth_google',
+                external_verification_redirect_url: '',
+                error: {
+                  code: 'external_account_not_found',
+                  long_message: 'The External Account was not found.',
+                  message: 'Invalid external account',
+                },
+              },
+              second_factor_verification: null,
+              identifier: '',
+              user_data: null,
+              created_session_id: null,
+              created_user_id: null,
+            } as any as SignInJSON),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+        sut.client!.signUp.create = mockSignUpCreate;
+
+        await sut.handleRedirectCallback({
+          signUpForceRedirectUrl: '/after-transfer',
+        });
+
+        expect(mockSignUpCreate).toHaveBeenCalledWith({ transfer: true, unsafeMetadata: undefined });
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/after-transfer');
+      });
+
+      it('passes touch-decorating decorateUrl to __internal_navigateOnSetActive when eligible', async () => {
+        const sessionId = 'sess_internal_nav';
+        const mockSession = createMockSession(sessionId);
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn({
+              status: 'complete',
+              created_session_id: sessionId,
+            } as any as SignInJSON),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        let decorated: string | undefined;
+        const internalNavigateOnSetActive = vi.fn(({ redirectUrl, decorateUrl }) => {
+          decorated = decorateUrl(redirectUrl);
+          return Promise.resolve();
+        });
+
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load(mockedLoadOptions);
+
+        await sut.handleRedirectCallback({
+          signInForceRedirectUrl: '/after-sign-in',
+          __internal_navigateOnSetActive: internalNavigateOnSetActive,
+        });
+
+        expect(internalNavigateOnSetActive).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL(decorated!);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/after-sign-in');
+      });
+
+      it('routes authenticateWithWeb3 through /v1/client/touch when eligible', async () => {
+        const sessionId = 'sess_web3';
+        const mockSession = createMockSession(sessionId);
+        const mockAuthenticateWithWeb3 = vi.fn().mockResolvedValue({
+          status: 'complete',
+          createdSessionId: sessionId,
+        });
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => true,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+        sut.client!.signIn.authenticateWithWeb3 = mockAuthenticateWithWeb3;
+
+        await sut.authenticateWithWeb3({
+          strategy: 'web3_metamask_signature',
+          redirectUrl: '/after-web3',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        const navigatedTo = new URL((sut.navigate as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+        expect(navigatedTo.pathname).toBe('/v1/client/touch');
+        expect(navigatedTo.searchParams.get('redirect_url')).toBe('http://test.host/after-web3');
+      });
+
+      it('does not route authenticateWithWeb3 through /v1/client/touch when ineligible', async () => {
+        const sessionId = 'sess_web3_ineligible';
+        const mockSession = createMockSession(sessionId);
+        const mockAuthenticateWithWeb3 = vi.fn().mockResolvedValue({
+          status: 'complete',
+          createdSessionId: sessionId,
+        });
+
+        mockProdEnvironment();
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            sessions: [mockSession],
+            signIn: new SignIn(null),
+            signUp: new SignUp(null),
+            isEligibleForTouch: () => false,
+            buildTouchUrl,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load(mockedLoadOptions);
+        sut.client!.signIn.authenticateWithWeb3 = mockAuthenticateWithWeb3;
+
+        await sut.authenticateWithWeb3({
+          strategy: 'web3_metamask_signature',
+          redirectUrl: '/after-web3',
+        });
+
+        expect(sut.navigate).toHaveBeenCalledTimes(1);
+        expect(sut.navigate).toHaveBeenCalledWith('/after-web3');
       });
     });
   });

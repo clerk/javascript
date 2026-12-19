@@ -6,7 +6,7 @@ import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { logger } from '@clerk/shared/logger';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
-import type { DecorateUrl, SessionResource, TaskResetPasswordProps, UserResource } from '@clerk/shared/types';
+import type { DecorateUrl, SessionResource, SessionTask, UserResource } from '@clerk/shared/types';
 import { useMemo } from 'react';
 
 import { applicationLogo } from '../../blocks/application-logo';
@@ -16,12 +16,23 @@ import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save } from '../../utils/errors';
+import { activateAndLeave, navigateWhileActivating, signOutOfTask } from '../../utils/redirect';
 import { useReverificationFlow } from '../reverification';
 import { passwordFormError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
-import type { TaskResetPasswordModel, TaskResetPasswordValue } from './task-reset-password.types';
+import type {
+  TaskResetPasswordModel,
+  TaskResetPasswordProps,
+  TaskResetPasswordValue,
+} from './task-reset-password.types';
 
-export type TaskResetPasswordModelOptions = Partial<Pick<TaskResetPasswordProps, 'redirectUrlComplete'>>;
+export type TaskResetPasswordModelOptions = Pick<TaskResetPasswordProps, 'redirectUrlComplete'> & {
+  /**
+   * Whether the flow that draws this task in its card also draws the session's next task. When it does, finishing this
+   * task leaves the next one to that flow and does not navigate to the next task's URL.
+   */
+  hostsTask?: (task: SessionTask) => boolean;
+};
 
 const TASK_KEY = 'reset-password';
 const ABSOLUTE_URL = /^https?:\/\//;
@@ -69,21 +80,24 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
   const redirectUrlComplete = options.redirectUrlComplete || clerk.buildAfterSignInUrl();
   const task = session.currentTask;
 
-  const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl) => {
+  const continueAfterTask = async (next: SessionResource, decorateUrl: DecorateUrl): Promise<boolean> => {
     const nextTask = next.currentTask;
+    if (nextTask && options.hostsTask?.(nextTask)) {
+      return true;
+    }
     if (nextTask) {
-      await router.navigate(
+      return navigateWhileActivating(
+        router,
         clerk.__internal_getOption('taskUrls')?.[nextTask.key] ??
           buildTaskUrl(nextTask, { base: clerk.buildSignInUrl() }),
       );
-      return;
     }
     const decorated = decorateUrl(redirectUrlComplete);
     if (decorated !== redirectUrlComplete && ABSOLUTE_URL.test(decorated)) {
       router.windowNavigate(decorated);
-      return;
+      return true;
     }
-    await router.navigate(redirectUrlComplete);
+    return navigateWhileActivating(router, redirectUrlComplete);
   };
 
   return {
@@ -123,18 +137,10 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
         }
       }
       await save(() =>
-        clerk.setActive({
-          session: sessionId,
-          navigate: ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl),
-        }),
+        activateAndLeave(clerk, sessionId, ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl)),
       );
     },
     reverification,
-    onSignOut: () => {
-      const otherSessions = (clerk.client?.signedInSessions ?? []).filter(item => item.id !== sessionId);
-      return otherSessions.length > 0
-        ? clerk.signOut({ sessionId, redirectUrl: clerk.buildAfterMultiSessionSingleSignOutUrl() })
-        : clerk.signOut({ redirectUrl: clerk.buildAfterSignOutUrl() });
-    },
+    onSignOut: () => signOutOfTask(clerk, sessionId),
   };
 }

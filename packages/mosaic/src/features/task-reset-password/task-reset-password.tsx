@@ -1,28 +1,24 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
-import type { CardElevationProps } from '../../components/card';
 import { CardContext } from '../../components/card';
-import type { TaskResetPasswordReadyModel } from './task-reset-password.controller';
+import type { AuthTaskStatus } from '../auth-flow/auth-flow.types';
+import type { TaskResetPasswordHold, TaskResetPasswordReadyModel } from './task-reset-password.controller';
 import { useTaskResetPasswordController, useTaskResetPasswordHold } from './task-reset-password.controller';
 import type { TaskResetPasswordModelOptions } from './task-reset-password.model';
 import { useTaskResetPasswordModel } from './task-reset-password.model';
-import { TaskResetPasswordView } from './task-reset-password.view';
-
-export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions, CardElevationProps {
-  /** Rendered while Clerk loads. */
-  fallback?: ReactNode;
-}
+import type { TaskResetPasswordProps } from './task-reset-password.types';
+import { TaskResetPasswordSteps, TaskResetPasswordView } from './task-reset-password.view';
 
 /**
- * A card that resolves the `reset-password` session task: the user enters and confirms a new
- * password, chooses whether to sign out of their other devices, and continues to their next task,
- * or to `redirectUrlComplete` when none is left. It renders `fallback` until Clerk answers.
+ * A card where a user who must change their password enters and confirms a new one, chooses whether
+ * to sign out of their other devices, then goes on to their next task, or to `redirectUrlComplete`
+ * when none is left. It renders `fallback` until Clerk loads.
  *
- * Mounted when the session has no `reset-password` task, it renders nothing and navigates to
- * `redirectUrlComplete`, or to sign-in when nobody is signed in.
+ * If the user doesn't need to change their password, it renders nothing and redirects the user to
+ * `redirectUrlComplete`. If nobody is signed in when it loads, it redirects to the sign-in page.
  *
  * @example
  * ```tsx
@@ -34,8 +30,7 @@ export function TaskResetPassword({
   elevation,
   ...options
 }: TaskResetPasswordProps = {}): ReactElement | null {
-  const liveModel = useTaskResetPasswordModel(options);
-  const model = useTaskResetPasswordHold(liveModel);
+  const { model, isSigningOut } = useTaskResetPasswordFlow(options);
   const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
   const [signedInOnLoad, setSignedInOnLoad] = useState<boolean>();
 
@@ -56,23 +51,41 @@ export function TaskResetPassword({
       <StartedTaskResetPassword
         key={`${model.userId}:${model.sessionId}`}
         model={model}
+        isSigningOut={isSigningOut}
       />
     </CardContext.Provider>
   );
 }
 
-function StartedTaskResetPassword({ model }: { model: TaskResetPasswordReadyModel }) {
+function StartedTaskResetPassword({
+  model,
+  isSigningOut,
+}: {
+  model: TaskResetPasswordReadyModel;
+  isSigningOut: boolean;
+}) {
   const [startedOnTask] = useState(model.isOnTask);
 
   if (!startedOnTask) {
     return <Leave onLeave={model.onLeave} />;
   }
 
-  return <ReadyTaskResetPassword model={model} />;
+  return (
+    <ReadyTaskResetPassword
+      model={model}
+      isSigningOut={isSigningOut}
+    />
+  );
 }
 
-function ReadyTaskResetPassword({ model }: { model: TaskResetPasswordReadyModel }) {
-  const controller = useTaskResetPasswordController(model);
+function ReadyTaskResetPassword({
+  model,
+  isSigningOut,
+}: {
+  model: TaskResetPasswordReadyModel;
+  isSigningOut: boolean;
+}) {
+  const controller = useTaskResetPasswordController(model, { isSigningOut });
   return <TaskResetPasswordView {...controller} />;
 }
 
@@ -80,4 +93,41 @@ function Leave({ onLeave }: { onLeave: () => void }) {
   const [leave] = useState(() => onLeave);
   useEffect(() => leave(), [leave]);
   return null;
+}
+
+/** The task as another flow hosts it in its own card: the model, held across a reset or a sign-out. */
+export function useTaskResetPasswordFlow(options: TaskResetPasswordModelOptions): TaskResetPasswordHold {
+  return useTaskResetPasswordHold(useTaskResetPasswordModel(options));
+}
+
+export function taskResetPasswordStatus({ model, isHolding }: TaskResetPasswordHold): AuthTaskStatus {
+  if (model.status === 'loading') {
+    return 'loading';
+  }
+  return isHolding ? 'busy' : 'ready';
+}
+
+export function TaskResetPasswordContent({ flow }: { flow: TaskResetPasswordHold }): ReactElement | null {
+  return flow.model.status === 'ready' ? (
+    <ReadyTaskResetPasswordSteps
+      key={`${flow.model.userId}:${flow.model.sessionId}`}
+      model={flow.model}
+      isSigningOut={flow.isSigningOut}
+    />
+  ) : null;
+}
+
+function ReadyTaskResetPasswordSteps({
+  model,
+  isSigningOut,
+}: {
+  model: TaskResetPasswordReadyModel;
+  isSigningOut: boolean;
+}) {
+  const {
+    renderBranding: _renderBranding,
+    applicationLogo: _applicationLogo,
+    ...steps
+  } = useTaskResetPasswordController(model, { isSigningOut });
+  return <TaskResetPasswordSteps {...steps} />;
 }

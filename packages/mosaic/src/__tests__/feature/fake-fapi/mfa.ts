@@ -41,6 +41,19 @@ export function mfaHandlers(
     Number(user.totp_enabled) +
     user.phone_numbers.filter(phone => phone.reserved_for_second_factor && phone.verification?.status === 'verified')
       .length;
+  // Enabling a second factor completes the user's two-step setup task, and a session with no task left is active.
+  const completeSetupMfa = (user: UserJSON) => {
+    state.client = {
+      ...state.client,
+      sessions: state.client.sessions.map(session => {
+        if (session.user.id !== user.id || !session.tasks?.some(task => task.key === 'setup-mfa')) {
+          return session;
+        }
+        const tasks = session.tasks.filter(task => task.key !== 'setup-mfa');
+        return { ...session, tasks: tasks.length ? tasks : null, status: tasks.length ? session.status : 'active' };
+      }),
+    };
+  };
   const error = (code: string, message: string, status = 400) =>
     HttpResponse.json({ errors: [{ code, message, long_message: message }] }, { status });
   const updatePhone = (user: UserJSON, id: string, transform: (phone: PhoneNumberJSON) => PhoneNumberJSON) => {
@@ -123,6 +136,7 @@ export function mfaHandlers(
         two_factor_enabled: true,
         backup_code_enabled: currentUser.backup_code_enabled || newCodes,
       });
+      completeSetupMfa(currentUser);
       return envelope(
         {
           object: 'totp',
@@ -277,6 +291,9 @@ export function mfaHandlers(
             ? user.backup_code_enabled
             : hasFactor && (user.backup_code_enabled || Boolean(newCodes)),
       });
+      if (reserved === true) {
+        completeSetupMfa(user);
+      }
       return envelope(phone, state.client);
     }),
   ];

@@ -1,10 +1,10 @@
-import { cleanup, render as renderComponent, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import type {} from '@vitest/browser-playwright';
-import type { ReactElement } from 'react';
 import { Profiler, useRef } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cdp, page, userEvent } from 'vitest/browser';
+import { cdp, page } from 'vitest/browser';
 
+import { dispatch, hover, nextFrame, press, query, render } from '../../../__tests__/testing';
 import type { BarSelection } from '../bars/types';
 import { TestChart, type TestChartProps } from './test-chart';
 
@@ -35,12 +35,6 @@ beforeAll(async () => {
 
 afterEach(() => cleanup());
 
-async function render(element: ReactElement) {
-  const view = renderComponent(element);
-  await expect.poll(() => screen.queryByRole('img', { name: 'Growth' })).toBeTruthy();
-  return view;
-}
-
 function Chart({ width = 600, ...props }: Partial<TestChartProps<Row>> & { width?: number }) {
   return (
     <div style={{ width }}>
@@ -59,12 +53,12 @@ function Chart({ width = 600, ...props }: Partial<TestChartProps<Row>> & { width
 }
 
 function surface() {
-  return screen.getByRole('group', { name: 'Growth' });
+  return query.group('Growth');
 }
 
 /** The color the Canvas painted at a point given in CSS pixels relative to the canvas. */
 function pixelAt(x: number, y: number) {
-  const canvas = screen.getByRole('img', { name: 'Growth' });
+  const canvas = query.img('Growth');
   if (!(canvas instanceof HTMLCanvasElement)) {
     throw new Error('The chart image is not a canvas');
   }
@@ -76,21 +70,20 @@ function pixelAt(x: number, y: number) {
 
 /** A point inside the last, tallest bar, relative to the canvas. */
 function insideLastBar() {
-  const canvas = screen.getByRole('img', { name: 'Growth' }).getBoundingClientRect();
+  const canvas = query.img('Growth').getBoundingClientRect();
   const plot = surface().getBoundingClientRect();
   const step = plot.width / months.length;
   return { x: plot.right - step / 2 - canvas.left, y: plot.bottom - 4 - canvas.top };
 }
 
-function pointer(type: string, target: Element, clientX: number, clientY: number, pointerType = 'mouse') {
-  target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerType }));
+async function pointer(type: string, target: Element, clientX: number, clientY: number, pointerType = 'mouse') {
+  await dispatch(target, new PointerEvent(type, { bubbles: true, clientX, clientY, pointerType }));
 }
 
-function nextFrames(count: number) {
-  return new Promise<void>(resolve => {
-    const step = (left: number) => (left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
-    step(count);
-  });
+async function nextFrames(count: number) {
+  for (let left = 0; left < count; left++) {
+    await nextFrame();
+  }
 }
 
 function centerOfCategory(categoryIndex: number) {
@@ -119,7 +112,7 @@ describe('painting', () => {
     const { x, y } = insideLastBar();
     await expect.poll(() => pixelAt(x, y)).toBe('rgba(255, 0, 0, 255)');
 
-    rerender(<Chart barClassName='blue' />);
+    await rerender(<Chart barClassName='blue' />);
 
     await expect.poll(() => pixelAt(x, y)).toBe('rgba(0, 0, 255, 255)');
   });
@@ -190,7 +183,7 @@ describe('painting', () => {
       return list;
     });
     await render(<Chart />);
-    const canvas = screen.getByRole('img', { name: 'Growth' });
+    const canvas = query.img('Growth');
     if (!(canvas instanceof HTMLCanvasElement)) {
       throw new Error('The chart image is not a canvas');
     }
@@ -209,7 +202,7 @@ describe('painting', () => {
       // Chromium's device emulation changes devicePixelRatio without firing the resolution query's
       // change event, so send the event that moving to another display sends.
       for (const list of [...resolutionQueries]) {
-        list.dispatchEvent(new MediaQueryListEvent('change', { media: list.media, matches: list.matches }));
+        await dispatch(list, new MediaQueryListEvent('change', { media: list.media, matches: list.matches }));
       }
       await expect.poll(() => canvas.width).toBe(cssWidth * 2);
       await expect.poll(() => pixelAt(x, y)).toBe('rgba(255, 0, 0, 255)');
@@ -249,7 +242,7 @@ describe('the projection outline', () => {
 
   /** The projection fill's edges in CSS pixels: the run of opaque projection color on the Canvas. */
   function projectionFill() {
-    const canvas = screen.getByRole('img', { name: 'Growth' });
+    const canvas = query.img('Growth');
     const { width, height } = canvas.getBoundingClientRect();
     const red = 'rgba(255, 0, 0, 255)';
     const row = Array.from({ length: width }, (_, x) => x).filter(x => pixelAt(x, 20) === red);
@@ -275,7 +268,7 @@ describe('the projection outline', () => {
     context?.drawImage(image, 0, 0);
     const origin = chart.getBoundingClientRect();
     const ratio = image.width / origin.width;
-    const canvasBox = screen.getByRole('img', { name: 'Growth' }).getBoundingClientRect();
+    const canvasBox = query.img('Growth').getBoundingClientRect();
     return (x: number, y: number) => {
       const px = Math.floor((x + canvasBox.left - origin.left) * ratio);
       const py = Math.floor((y + canvasBox.top - origin.top) * ratio);
@@ -287,7 +280,7 @@ describe('the projection outline', () => {
   /** One row of the screenshot at device-pixel resolution, as `[r, g, b]` per device pixel. */
   /** The Canvas row at CSS `y`, one entry per device pixel. */
   function canvasRow(y: number) {
-    const canvas = screen.getByRole('img', { name: 'Growth' });
+    const canvas = query.img('Growth');
     if (!(canvas instanceof HTMLCanvasElement)) {
       throw new Error('The chart image is not a canvas');
     }
@@ -298,7 +291,7 @@ describe('the projection outline', () => {
 
   /** The Canvas alpha at the device pixel that contains a CSS point. */
   function inkAt(x: number, y: number) {
-    const canvas = screen.getByRole('img', { name: 'Growth' });
+    const canvas = query.img('Growth');
     if (!(canvas instanceof HTMLCanvasElement)) {
       throw new Error('The chart image is not a canvas');
     }
@@ -414,7 +407,7 @@ describe('resizing', () => {
     await expect.poll(() => surface().getBoundingClientRect().width).toBeGreaterThan(0);
     const before = surface().getBoundingClientRect().width;
 
-    rerender(<Chart width={900} />);
+    await rerender(<Chart width={900} />);
 
     await expect.poll(() => surface().getBoundingClientRect().width).toBe(before + 300);
     const { x, y } = insideLastBar();
@@ -441,13 +434,45 @@ describe('resizing', () => {
 });
 
 describe('choosing a period with a pointer', () => {
+  it('keeps the cursor on a period with no values, without selecting it', async () => {
+    const onSelectionChange = vi.fn();
+    await render(
+      <Chart
+        data={months.map(month => (month.period === 'Feb' || month.period === 'Mar' ? { ...month, value: 0 } : month))}
+        onSelectionChange={onSelectionChange}
+        renderTooltip={active => active.category}
+      />,
+    );
+    const plot = surface().getBoundingClientRect();
+    const hoverCategory = (categoryIndex: number) =>
+      hover(surface(), {
+        clientX: centerOfCategory(categoryIndex).x,
+        clientY: plot.top + plot.height / 2,
+      });
+    const cursorCenter = () => {
+      const box = screen.queryByTestId('cursor')?.getBoundingClientRect();
+      return box ? Math.round(box.left + box.width / 2) : null;
+    };
+
+    await hoverCategory(0);
+    await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toEqual({ category: 'Jan', section: 'positive' });
+    for (const empty of [1, 2]) {
+      await hoverCategory(empty);
+      await expect.poll(cursorCenter).toBe(Math.round(centerOfCategory(empty).x));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(null);
+      await expect.poll(() => screen.queryByTestId('tooltip')).toBeNull();
+    }
+
+    await hover(document.body);
+    await expect.poll(cursorCenter).toBeNull();
+  });
+
   it('selects the period under a mouse and clears it when the mouse leaves', async () => {
     const onSelectionChange = vi.fn<(selection: BarSelection | null) => void>();
     await render(<Chart onSelectionChange={onSelectionChange} />);
     const { x, y } = centerOfCategory(3);
 
-    const plot = surface().getBoundingClientRect();
-    await userEvent.hover(surface(), { position: { x: x - plot.left, y: y - plot.top } });
+    await hover(surface(), { clientX: x, clientY: y });
     await expect
       .poll(() => onSelectionChange.mock.lastCall?.[0])
       .toMatchObject({ category: 'Apr', section: 'positive' });
@@ -455,7 +480,7 @@ describe('choosing a period with a pointer', () => {
     expect(cursor.left).toBeLessThan(x);
     expect(cursor.right).toBeGreaterThan(x);
 
-    await userEvent.unhover(surface());
+    await hover(document.body);
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toBeNull();
     expect(screen.queryByTestId('cursor')).toBeNull();
   });
@@ -474,13 +499,13 @@ describe('choosing a period with a pointer', () => {
       </Profiler>,
     );
     const { x, y } = centerOfCategory(3);
-    pointer('pointermove', surface(), x, y);
+    await pointer('pointermove', surface(), x, y);
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toMatchObject({ category: 'Apr' });
     await nextFrames(3);
     const settled = commits;
 
     for (const dx of [-6, -3, 3, 6]) {
-      pointer('pointermove', surface(), x + dx, y + dx);
+      await pointer('pointermove', surface(), x + dx, y + dx);
       await nextFrames(1);
     }
     await nextFrames(2);
@@ -494,13 +519,14 @@ describe('choosing a period with a pointer', () => {
     await render(<Chart onSelectionChange={onSelectionChange} />);
     const { x } = centerOfCategory(1);
 
-    pointer('pointerdown', surface(), x, surface().getBoundingClientRect().bottom - 4, 'touch');
-    surface().dispatchEvent(
+    await pointer('pointerdown', surface(), x, surface().getBoundingClientRect().bottom - 4, 'touch');
+    await dispatch(
+      surface(),
       new PointerEvent('pointerout', { bubbles: true, pointerType: 'touch', relatedTarget: document.body }),
     );
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toMatchObject({ category: 'Feb' });
 
-    pointer('pointerdown', document.body, 0, 0, 'touch');
+    await pointer('pointerdown', document.body, 0, 0, 'touch');
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toBeNull();
   });
 
@@ -513,13 +539,13 @@ describe('choosing a period with a pointer', () => {
       />,
     );
     const plot = surface().getBoundingClientRect();
-    await userEvent.hover(surface(), { position: { x: centerOfCategory(5).x - plot.left, y: plot.height - 4 } });
+    await hover(surface(), { clientX: centerOfCategory(5).x, clientY: plot.top + plot.height - 4 });
     await expect.poll(() => screen.queryByTestId('tooltip')).toHaveTextContent('Jun');
 
-    await userEvent.hover(surface(), { position: { x: centerOfCategory(0).x - plot.left, y: 4 } });
+    await hover(surface(), { clientX: centerOfCategory(0).x, clientY: plot.top + 4 });
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toMatchObject({ category: 'Jan' });
     await expect.poll(() => screen.queryByTestId('tooltip')).toHaveTextContent('Jan');
-    await userEvent.unhover(surface());
+    await hover(document.body);
   });
 
   it('moves a touch selection to the column tapped, above its bar too', async () => {
@@ -527,10 +553,10 @@ describe('choosing a period with a pointer', () => {
     await render(<Chart onSelectionChange={onSelectionChange} />);
     const plot = surface().getBoundingClientRect();
 
-    pointer('pointerdown', surface(), centerOfCategory(5).x, plot.bottom - 4, 'touch');
+    await pointer('pointerdown', surface(), centerOfCategory(5).x, plot.bottom - 4, 'touch');
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toMatchObject({ category: 'Jun' });
 
-    pointer('pointerdown', surface(), centerOfCategory(0).x, plot.top + 4, 'touch');
+    await pointer('pointerdown', surface(), centerOfCategory(0).x, plot.top + 4, 'touch');
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toMatchObject({ category: 'Jan' });
   });
 
@@ -559,9 +585,9 @@ describe('choosing a period with a pointer', () => {
     const plot = surface().getBoundingClientRect();
     const jan = plot.left + plot.width / 4;
 
-    pointer('pointermove', surface(), jan, plot.top + 4);
+    await pointer('pointermove', surface(), jan, plot.top + 4);
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toEqual({ category: 'Jan', section: 'positive' });
-    pointer('pointermove', surface(), jan, plot.bottom - 4);
+    await pointer('pointermove', surface(), jan, plot.bottom - 4);
     await expect.poll(() => onSelectionChange.mock.lastCall?.[0]).toEqual({ category: 'Jan', section: 'negative' });
   });
 });
@@ -590,7 +616,7 @@ function BoundedChart({ width, chartWidth }: { width: number; chartWidth: number
 async function focusPeriod(presses: number) {
   surface().focus();
   for (let i = 0; i < presses; i++) {
-    await userEvent.keyboard('{ArrowRight}');
+    await press.ArrowRight();
   }
   await expect.poll(() => screen.queryByTestId('tooltip')?.style.visibility).toBe('');
   return screen.getByTestId('tooltip');
@@ -606,14 +632,15 @@ describe('the tooltip', () => {
     await focusPeriod(0);
     expect(screen.getByTestId('tooltip')).toHaveTextContent('Jan');
 
-    await userEvent.keyboard('{ArrowRight}');
+    await press.ArrowRight();
     await expect.poll(() => screen.queryByTestId('tooltip')).toBeNull();
   });
 
   async function hoverPeriod(categoryIndex: number) {
     const plot = surface().getBoundingClientRect();
-    await userEvent.hover(surface(), {
-      position: { x: centerOfCategory(categoryIndex).x - plot.left, y: plot.height - 4 },
+    await hover(surface(), {
+      clientX: centerOfCategory(categoryIndex).x,
+      clientY: plot.top + plot.height - 4,
     });
     await expect.poll(() => screen.queryByTestId('tooltip')?.style.visibility).toBe('');
     return screen.getByTestId('tooltip');
@@ -638,7 +665,7 @@ describe('the tooltip', () => {
     const center = centerOfCategory(3).x;
     expect(tooltip).toHaveAttribute('data-side', side);
     expect(gapBeside(side, { left: center - 16, right: center + 16 }, tooltip)).toBe(24);
-    await userEvent.unhover(surface());
+    await hover(document.body);
   });
 
   it('opens 4px from the side of a bar that fills its band', async () => {
@@ -653,7 +680,7 @@ describe('the tooltip', () => {
     const center = centerOfCategory(3).x;
     expect(tooltip).toHaveAttribute('data-side', 'right');
     expect(gapBeside('right', { left: center - 36, right: center + 36 }, tooltip)).toBe(4);
-    await userEvent.unhover(surface());
+    await hover(document.body);
   });
 
   it('lines up with the top of the plot when an ancestor scales the chart', async () => {
@@ -705,20 +732,45 @@ describe('the tooltip', () => {
     );
   });
 
-  it('pins to the top of the boundary on a narrow plot', async () => {
-    await render(
-      <BoundedChart
-        width={380}
-        chartWidth={380}
-      />,
-    );
-    await focusPeriod(2);
+  describe('on a plot too narrow to fit it beside the selection', () => {
+    const barAt = (categoryIndex: number) => {
+      const band = (surface().getBoundingClientRect().width / months.length) * (1 - 0.28);
+      const { x } = centerOfCategory(categoryIndex);
+      return { left: x - band / 2, right: x + band / 2 };
+    };
 
-    const boundary = screen.getByTestId('boundary').getBoundingClientRect();
-    const tooltip = screen.getByTestId('tooltip').getBoundingClientRect();
-    expect(tooltip.left).toBe(boundary.left + 8);
-    expect(tooltip.top).toBe(boundary.top + 8);
-    expect(contains(boundary, tooltip)).toBe(true);
+    it.each([0, 1, 2, 3, 4, 5])('never covers the selected period, at position %i', async categoryIndex => {
+      await render(
+        <div style={{ paddingTop: 120 }}>
+          <BoundedChart
+            width={380}
+            chartWidth={380}
+          />
+        </div>,
+      );
+      const tooltip = await focusPeriod(categoryIndex);
+
+      const box = tooltip.getBoundingClientRect();
+      const bar = barAt(categoryIndex);
+      const boundary = screen.getByTestId('boundary').getBoundingClientRect();
+      const beside = box.right <= bar.left || box.left >= bar.right;
+      expect(beside || box.bottom <= surface().getBoundingClientRect().top).toBe(true);
+      expect(box.left).toBeGreaterThanOrEqual(boundary.left + 8);
+      expect(box.right).toBeLessThanOrEqual(boundary.right - 8);
+    });
+
+    it('goes below the plot without room above it', async () => {
+      await render(
+        <BoundedChart
+          width={380}
+          chartWidth={380}
+        />,
+      );
+      const tooltip = await focusPeriod(2);
+
+      expect(tooltip).toHaveAttribute('data-side', 'bottom');
+      expect(tooltip.getBoundingClientRect().top).toBeGreaterThanOrEqual(surface().getBoundingClientRect().bottom);
+    });
   });
 
   it('marks the tooltip as moving from the first change of period until it closes', async () => {
@@ -732,11 +784,11 @@ describe('the tooltip', () => {
     expect(tooltip).toHaveTextContent('Jan: 10');
     expect(tooltip).not.toHaveAttribute('data-moving');
 
-    await userEvent.keyboard('{ArrowRight}');
+    await press.ArrowRight();
     await expect.poll(() => tooltip.textContent).toBe('Feb: 20');
     expect(tooltip).toHaveAttribute('data-moving');
 
-    await userEvent.keyboard('{ArrowLeft}');
+    await press.ArrowLeft();
     await expect.poll(() => tooltip.textContent).toBe('Jan: 10');
     expect(tooltip).toHaveAttribute('data-moving');
 
@@ -781,7 +833,7 @@ describe('the tooltip', () => {
     );
     await focusPeriod(1);
 
-    await userEvent.keyboard('{Escape}');
+    await press.Escape();
 
     await expect.poll(() => screen.queryByTestId('tooltip')).toBeNull();
   });
@@ -796,10 +848,10 @@ describe('removing Chart.Selection', () => {
     const onSelectionChange = vi.fn<(selection: BarSelection | null) => void>();
     const { rerender } = await render(<Chart onSelectionChange={onSelectionChange} />);
     surface().focus();
-    await userEvent.keyboard('{ArrowRight}');
+    await press.ArrowRight();
     await expect.poll(activeTicks).toEqual(['Feb']);
 
-    rerender(
+    await rerender(
       <Chart
         onSelectionChange={onSelectionChange}
         selectionPart={false}
@@ -814,10 +866,10 @@ describe('removing Chart.Selection', () => {
     const onSelectionChange = vi.fn<(selection: BarSelection | null) => void>();
     const { rerender } = await render(<Chart onSelectionChange={onSelectionChange} />);
     const { x, y } = centerOfCategory(3);
-    pointer('pointermove', surface(), x, y);
+    await pointer('pointermove', surface(), x, y);
     await expect.poll(activeTicks).toEqual(['Apr']);
 
-    rerender(
+    await rerender(
       <Chart
         onSelectionChange={onSelectionChange}
         selectionPart={false}
@@ -839,7 +891,7 @@ describe('removing Chart.Selection', () => {
     );
     await expect.poll(activeTicks).toEqual(['Mar']);
 
-    rerender(
+    await rerender(
       <Chart
         selection={selection}
         onSelectionChange={onSelectionChange}
