@@ -1417,10 +1417,9 @@ class SignInFuture implements SignInFutureResource {
       // into the SSO attempt (e.g. a ticket from `signIn.create({ strategy: 'ticket' })`,
       // or a discovered identifier). For OAuth, a pending redirect may belong to an
       // abandoned attempt, including a retry of the same provider (SDK-75), so start
-      // fresh rather than replay it. `enterprise_sso` can reuse the sign-in because
-      // `prepare_first_factor` below refreshes its redirect. When reusing a sign-in
-      // without a pending redirect, an explicit `slackTeamIdHint` also triggers preparation
-      // so the hint is applied to the existing attempt.
+      // fresh rather than replay it. A reused sign-in has no usable redirect yet, so
+      // `prepare_first_factor` below runs to build one on the existing attempt; without
+      // it, OAuth reuse would resolve without sending a request or navigating.
       const hasPendingRedirect = !!this.#resource.firstFactorVerification.externalVerificationRedirectURL;
       const wouldReplayStaleRedirect = strategy !== 'enterprise_sso' && hasPendingRedirect;
       const shouldCreateSignIn = !this.#resource.id || wouldReplayStaleRedirect;
@@ -1454,7 +1453,7 @@ class SignInFuture implements SignInFutureResource {
         }
       }
 
-      if (strategy === 'enterprise_sso' || (!shouldCreateSignIn && slackTeamIdHint !== undefined)) {
+      if (strategy === 'enterprise_sso' || !shouldCreateSignIn) {
         const prepare = (options?: { resolveProtectCheck?: boolean }) =>
           this.#resource.__internal_basePost(
             {
