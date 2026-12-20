@@ -56,16 +56,28 @@ export const createDevBrowserCookie = (
     }
   };
 
+  const removeNonPartitionedCookies = () => {
+    const nonPartitionedCookieAttributes = [
+      { sameSite: 'Lax', secure: getSecureAttribute('Lax'), partitioned: false },
+      { sameSite: 'None', secure: getSecureAttribute('None'), partitioned: false },
+    ] as const;
+
+    for (const attributes of nonPartitionedCookieAttributes) {
+      suffixedDevBrowserCookie.remove(attributes);
+      devBrowserCookie.remove(attributes);
+    }
+  };
+
   const set = (devBrowser: string) => {
     const expires = addYears(Date.now(), 1);
     const { sameSite, secure, partitioned } = getCookieAttributes(options);
 
-    // Remove stale variants before writing. The environment may not be loaded
-    // yet, so the current partitioned-cookies setting cannot be trusted.
-    removeAll();
-
     suffixedDevBrowserCookie.set(devBrowser, { expires, sameSite, secure, partitioned });
     devBrowserCookie.set(devBrowser, { expires, sameSite, secure, partitioned });
+
+    if (partitioned) {
+      removeNonPartitionedCookies();
+    }
   };
 
   const remove = () => removeAll();
