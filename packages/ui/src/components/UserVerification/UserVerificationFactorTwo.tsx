@@ -48,7 +48,10 @@ export function UserVerificationFactorTwoComponent(): JSX.Element {
     selectFactor,
     showAllStrategies,
     toggleAllStrategies,
-  } = useSecondFactorSelection<SessionVerificationSecondFactor>(availableFactors);
+  } = useSecondFactorSelection<SessionVerificationSecondFactor>(
+    availableFactors,
+    sessionVerification.secondFactorVerification,
+  );
 
   const secondFactorsExcludingCurrent = useMemo(
     () =>
