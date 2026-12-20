@@ -19,6 +19,7 @@ interface TokenCacheSetParams extends TokenCacheKeyJSON {
    * If not provided, no refresh timer will be scheduled (e.g., for broadcast-received tokens).
    */
   onRefresh?: () => void;
+  justMinted?: boolean;
   /**
    * Promise that resolves to the TokenResource.
    * May be pending and should be awaited before accessing token data.
@@ -381,10 +382,14 @@ const MemoryTokenCache = (prefix?: string): TokenCache => {
         }
 
         // `exp` is server time, so reading it on the device clock is late by the
-        // device's lag. A full lifetime from cache insert is late by the token's age
-        // on arrival. The earlier of the two is late only by the smaller error.
+        // device's lag and early by the device's lead. A token this client just
+        // minted is aged from local insert instead, so a fast device clock cannot
+        // drop it at once. Tokens that arrive already aged keep the earlier of
+        // the two, which is late only by the smaller error.
         const candidate: TokenWithExpiry = {
-          expiresAt: Math.min(claims.exp, ownEntry.createdAt + claims.exp - claims.iat),
+          expiresAt: params.justMinted
+            ? ownEntry.createdAt + claims.exp - claims.iat
+            : Math.min(claims.exp, ownEntry.createdAt + claims.exp - claims.iat),
           token: newToken,
         };
 
