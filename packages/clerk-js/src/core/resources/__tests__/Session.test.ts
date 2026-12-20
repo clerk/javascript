@@ -79,6 +79,7 @@ describe('Session', () => {
         const tokenId = TokenId.build('session_1', undefined, null);
         expect(cacheSetSpy).toHaveBeenLastCalledWith({
           onRefresh: expect.any(Function),
+          justMinted: true,
           tokenId,
           tokenResolver: expect.any(Promise),
         });
@@ -91,7 +92,7 @@ describe('Session', () => {
         await session.getToken();
 
         const tokenId = TokenId.build('session_1', undefined, null);
-        expect(cacheSetSpy).toHaveBeenLastCalledWith({ tokenId, tokenResolver: expect.any(Promise) });
+        expect(cacheSetSpy).toHaveBeenLastCalledWith({ tokenId, tokenResolver: expect.any(Promise), justMinted: true });
       });
 
       it('does not register proactive refresh for an unfocused hydrated token', async () => {
@@ -113,6 +114,7 @@ describe('Session', () => {
         const tokenId = TokenId.build('session_1', undefined, null);
         expect(cacheSetSpy).toHaveBeenLastCalledWith({
           onRefresh: expect.any(Function),
+          justMinted: true,
           tokenId,
           tokenResolver: expect.any(Promise),
         });
@@ -129,6 +131,7 @@ describe('Session', () => {
         const tokenId = TokenId.build('session_1', undefined, null);
         expect(cacheSetSpy).toHaveBeenLastCalledWith({
           onRefresh: expect.any(Function),
+          justMinted: true,
           tokenId,
           tokenResolver: expect.any(Promise),
         });
@@ -143,6 +146,7 @@ describe('Session', () => {
         const tokenId = TokenId.build('session_1', undefined, null);
         expect(cacheSetSpy).toHaveBeenLastCalledWith({
           onRefresh: expect.any(Function),
+          justMinted: true,
           tokenId,
           tokenResolver: expect.any(Promise),
         });
@@ -956,6 +960,7 @@ describe('Session', () => {
         expect(requestSpy).not.toHaveBeenCalled();
         expect(cacheSetSpy).toHaveBeenLastCalledWith({
           onRefresh: expect.any(Function),
+          justMinted: true,
           tokenId: TokenId.build('session_1', undefined, null),
           tokenResolver: expect.any(Promise),
         });
