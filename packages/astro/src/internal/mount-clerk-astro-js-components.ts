@@ -21,6 +21,7 @@ const mountAllClerkAstroJSComponents = () => {
     waitlist: 'mountWaitlist',
     'pricing-table': 'mountPricingTable',
     'api-keys': 'mountAPIKeys',
+    'oauth-consent': 'mountOAuthConsent',
     'oauth-device-verification': '__internal_mountOAuthDeviceVerification',
   } as const satisfies Record<InternalUIComponentId, keyof Clerk>;
 

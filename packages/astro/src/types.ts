@@ -102,22 +102,4 @@ export type {
 // Backward compatibility alias
 export type ProtectProps = ProtectParams;
 
-export type ButtonProps = {
-  asChild?: boolean;
-};
-
-export type InternalUIComponentId =
-  | 'sign-in'
-  | 'sign-up'
-  | 'create-organization'
-  | 'organization-list'
-  | 'organization-profile'
-  | 'organization-switcher'
-  | 'user-avatar'
-  | 'user-button'
-  | 'user-profile'
-  | 'google-one-tap'
-  | 'waitlist'
-  | 'pricing-table'
-  | 'api-keys'
-  | 'oauth-device-verification';
+export type { ButtonProps, InternalUIComponentId } from './astro-components/types';

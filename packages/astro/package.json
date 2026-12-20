@@ -73,13 +73,12 @@
     "internal",
     "components",
     "webhooks",
-    "env.d.ts",
-    "types.ts"
+    "env.d.ts"
   ],
   "scripts": {
     "build": "tsdown && pnpm copy:components",
     "build:dts": "tsc -p tsconfig.declarations.json",
-    "copy:components": "rm -rf ./components && mkdir -p ./components/ && cp  -r ./src/astro-components/* ./components/ && cp ./src/types.ts ./",
+    "copy:components": "rm -rf ./components && mkdir -p ./components/ && cp -r ./src/astro-components/* ./components/",
     "dev": "tsdown --watch",
     "dev:pub": "pnpm dev -- --env.publish",
     "format": "node ../../scripts/format-package.mjs",
