@@ -35,7 +35,7 @@
     "@clerk/shared": "workspace:^"
   },
   "devDependencies": {
-    "expo": "~54.0.36",
+    "expo": "~54.0.38",
     "typescript": "catalog:repo"
   },
   "peerDependencies": {
