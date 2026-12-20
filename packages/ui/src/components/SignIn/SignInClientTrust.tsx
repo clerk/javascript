@@ -21,7 +21,7 @@ function SignInClientTrustInternal(): JSX.Element {
     selectFactor,
     showAllStrategies,
     toggleAllStrategies,
-  } = useSecondFactorSelection(signIn.supportedSecondFactors);
+  } = useSecondFactorSelection(signIn.supportedSecondFactors, signIn.secondFactorVerification);
   const webAuthnSupported = useIsWebAuthnSupported();
   const onShowAlternativeMethodsClicked =
     (signIn.supportedSecondFactors?.filter(f => isOfferableSecondFactor(f, webAuthnSupported)).length ?? 0) > 1

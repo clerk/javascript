@@ -1,4 +1,4 @@
-import type { SignInFactor } from '@clerk/shared/types';
+import type { SignInFactor, VerificationResource } from '@clerk/shared/types';
 import React from 'react';
 
 import { useIsWebAuthnSupported } from '../../hooks';
@@ -15,11 +15,18 @@ const secondFactorKey = (factor: SignInFactor | null | undefined) => {
   return key;
 };
 
-export function useSecondFactorSelection<T extends SignInFactor = SignInFactor>(availableFactors: T[] | null) {
+export function useSecondFactorSelection<T extends SignInFactor = SignInFactor>(
+  availableFactors: T[] | null,
+  secondFactorVerification?: Pick<VerificationResource, 'status' | 'strategy'> | null,
+) {
   const webAuthnSupported = useIsWebAuthnSupported();
-  const lastPreparedFactorKeyRef = React.useRef('');
   const [currentFactor, setCurrentFactor] = React.useState<T | null>(
     () => determineStartingSignInSecondFactor(availableFactors, webAuthnSupported) as T | null,
+  );
+  const lastPreparedFactorKeyRef = React.useRef(
+    secondFactorVerification?.status === 'unverified' && secondFactorVerification.strategy === currentFactor?.strategy
+      ? secondFactorKey(currentFactor)
+      : '',
   );
 
   const [showAllStrategies, setShowAllStrategies] = React.useState<boolean>(!currentFactor);

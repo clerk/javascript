@@ -112,6 +112,50 @@ describe('SignInFactorTwo', () => {
     });
   });
 
+  describe('Already prepared second factor', () => {
+    it('does not prepare again when the starting factor already has an unverified verification', async () => {
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.startSignInFactorTwo({ supportPhoneCode: false, supportEmailCode: true });
+      });
+      fixtures.signIn.secondFactorVerification.status = 'unverified';
+      fixtures.signIn.secondFactorVerification.strategy = 'email_code';
+      fixtures.signIn.prepareSecondFactor.mockResolvedValue({} as SignInResource);
+      render(<SignInFactorTwo />, { wrapper });
+
+      expect(screen.getAllByTestId('otp-input-segment')).toHaveLength(6);
+      expect(fixtures.signIn.prepareSecondFactor).not.toHaveBeenCalled();
+    });
+
+    it('prepares when the unverified verification is for a different strategy', async () => {
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.startSignInFactorTwo({ supportPhoneCode: false, supportEmailCode: true });
+      });
+      fixtures.signIn.secondFactorVerification.status = 'unverified';
+      fixtures.signIn.secondFactorVerification.strategy = 'phone_code';
+      fixtures.signIn.prepareSecondFactor.mockResolvedValue({} as SignInResource);
+      render(<SignInFactorTwo />, { wrapper });
+
+      await waitFor(() => {
+        expect(fixtures.signIn.prepareSecondFactor).toHaveBeenCalledTimes(1);
+      });
+      expect(fixtures.signIn.prepareSecondFactor).toHaveBeenCalledWith(
+        expect.objectContaining({ strategy: 'email_code' }),
+      );
+    });
+
+    it('prepares when there is no unverified verification for the starting factor', async () => {
+      const { wrapper, fixtures } = await createFixtures(f => {
+        f.startSignInFactorTwo({ supportPhoneCode: false, supportEmailCode: true });
+      });
+      fixtures.signIn.prepareSecondFactor.mockResolvedValue({} as SignInResource);
+      render(<SignInFactorTwo />, { wrapper });
+
+      await waitFor(() => {
+        expect(fixtures.signIn.prepareSecondFactor).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
   describe('Selected Second Factor Method', () => {
     describe('Phone Code', () => {
       it('renders the correct screen with the text "Check your phone"', async () => {
