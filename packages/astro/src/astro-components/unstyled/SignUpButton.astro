@@ -1,6 +1,6 @@
 ---
 import type { SignUpButtonProps } from '@clerk/shared/types';
-import type { ButtonProps } from '../../types';
+import type { ButtonProps } from '../types';
 import { addUnstyledAttributeToFirstTag } from './utils';
 
 type Props = ButtonProps & SignUpButtonProps;
@@ -9,16 +9,10 @@ import { generateSafeId } from '@clerk/astro/internal';
 
 const safeId = generateSafeId();
 
-const {
-  asChild,
-  fallbackRedirectUrl,
-  forceRedirectUrl,
-  signInFallbackRedirectUrl,
-  signInForceRedirectUrl,
-  mode,
-  unsafeMetadata,
-  ...props
-} = Astro.props;
+const { asChild, fallbackRedirectUrl, forceRedirectUrl, signInFallbackRedirectUrl, signInForceRedirectUrl, ...rest } =
+  Astro.props;
+
+const { mode, unsafeMetadata, ...props } = rest.mode === 'modal' ? rest : { ...rest, unsafeMetadata: undefined };
 
 const signUpOptions = {
   fallbackRedirectUrl,
