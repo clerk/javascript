@@ -637,6 +637,7 @@ export class Session extends BaseResource implements SessionResource {
       SessionTokenCache.set({
         tokenId,
         tokenResolver,
+        justMinted: true,
         ...focusedRefresh(() =>
           this.#refreshTokenInBackground(template, organizationId, tokenId, shouldDispatchTokenUpdate),
         ),
@@ -711,6 +712,7 @@ export class Session extends BaseResource implements SessionResource {
         SessionTokenCache.set({
           tokenId,
           tokenResolver: Promise.resolve(token),
+          justMinted: true,
           ...focusedRefresh(() =>
             this.#refreshTokenInBackground(template, organizationId, tokenId, shouldDispatchTokenUpdate),
           ),
