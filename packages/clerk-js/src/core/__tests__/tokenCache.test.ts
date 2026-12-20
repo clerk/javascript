@@ -779,6 +779,37 @@ describe('SessionTokenCache', () => {
       expect(SessionTokenCache.get({ tokenId })).toBeUndefined();
     });
 
+    it('serves a just-minted token for its lifetime when the device clock is ahead', async () => {
+      const freshRaw = createJwtWithOiat(deviceNow - 200, deviceNow - 200, 60);
+      const onRefresh = vi.fn();
+
+      SessionTokenCache.set({
+        tokenId,
+        tokenResolver: Promise.resolve(makeToken(freshRaw)),
+        onRefresh,
+        justMinted: true,
+      });
+      await tick();
+
+      expect(SessionTokenCache.get({ tokenId })?.token?.getRawString()).toBe(freshRaw);
+
+      vi.advanceTimersByTime(44 * 1000);
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+      expect(SessionTokenCache.get({ tokenId })).toBeDefined();
+
+      vi.advanceTimersByTime(12 * 1000);
+      expect(SessionTokenCache.get({ tokenId })).toBeUndefined();
+    });
+
+    it('still drops a hydrated token at once when the device clock is ahead', async () => {
+      const agedRaw = createJwtWithOiat(deviceNow - 200, deviceNow - 200, 60);
+
+      SessionTokenCache.set({ tokenId, tokenResolver: Promise.resolve(makeToken(agedRaw)) });
+      await tick();
+
+      expect(SessionTokenCache.get({ tokenId })).toBeUndefined();
+    });
+
     it('keeps the fresher token expiry when a later fetch resolves with a staler token', async () => {
       const fresherRaw = createJwtWithOiat(deviceNow - 10, deviceNow - 10, 60);
       const stalerRaw = createJwtWithOiat(deviceNow - 50, deviceNow - 50, 60);
