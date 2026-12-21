@@ -154,7 +154,7 @@ export const loadClerkJSScript = async (opts?: LoadClerkJSScriptOptions): Promis
       existingScript.remove();
     } else {
       try {
-        await waitForPredicateWithTimeout(timeout, isClerkProperlyLoaded, rejectWith(), existingScript);
+        await waitForPredicateWithTimeout(timeout, isClerkProperlyLoaded, () => rejectWith(), existingScript);
         return null;
       } catch {
         existingScript.remove();
@@ -162,7 +162,8 @@ export const loadClerkJSScript = async (opts?: LoadClerkJSScriptOptions): Promis
     }
   }
 
-  const loadPromise = waitForPredicateWithTimeout(timeout, isClerkProperlyLoaded, rejectWith());
+  let scriptLoadError: Error | undefined;
+  const loadPromise = waitForPredicateWithTimeout(timeout, isClerkProperlyLoaded, () => rejectWith(scriptLoadError));
 
   loadScript(scriptUrl, {
     async: true,
@@ -170,7 +171,7 @@ export const loadClerkJSScript = async (opts?: LoadClerkJSScriptOptions): Promis
     nonce: opts.nonce,
     beforeLoad: applyAttributesToScript(buildClerkJSScriptAttributes(opts)),
   }).catch(error => {
-    throw rejectWith(error);
+    scriptLoadError = error;
   });
 
   return loadPromise;
@@ -201,7 +202,7 @@ export const loadClerkUIScript = async (opts?: LoadClerkUIScriptOptions): Promis
       existingScript.remove();
     } else {
       try {
-        await waitForPredicateWithTimeout(timeout, isClerkUIProperlyLoaded, rejectWith(), existingScript);
+        await waitForPredicateWithTimeout(timeout, isClerkUIProperlyLoaded, () => rejectWith(), existingScript);
         return null;
       } catch {
         existingScript.remove();
@@ -209,7 +210,8 @@ export const loadClerkUIScript = async (opts?: LoadClerkUIScriptOptions): Promis
     }
   }
 
-  const loadPromise = waitForPredicateWithTimeout(timeout, isClerkUIProperlyLoaded, rejectWith());
+  let scriptLoadError: Error | undefined;
+  const loadPromise = waitForPredicateWithTimeout(timeout, isClerkUIProperlyLoaded, () => rejectWith(scriptLoadError));
 
   loadScript(scriptUrl, {
     async: true,
@@ -217,7 +219,7 @@ export const loadClerkUIScript = async (opts?: LoadClerkUIScriptOptions): Promis
     nonce: opts.nonce,
     beforeLoad: applyAttributesToScript(buildClerkUIScriptAttributes(opts)),
   }).catch(error => {
-    throw rejectWith(error);
+    scriptLoadError = error;
   });
 
   return loadPromise;
@@ -323,7 +325,7 @@ export const buildScriptHost = (opts: { publishableKey: string; proxyUrl?: strin
 function waitForPredicateWithTimeout(
   timeoutMs: number,
   predicate: () => boolean,
-  rejectWith: Error,
+  rejectWith: () => Error,
   existingScript?: HTMLScriptElement,
 ): Promise<HTMLScriptElement | null> {
   return new Promise((resolve, reject) => {
@@ -337,7 +339,7 @@ function waitForPredicateWithTimeout(
     // Bail out early if the script fails to load, instead of waiting for the entire timeout
     existingScript?.addEventListener('error', () => {
       cleanup(timeoutId, pollInterval);
-      reject(rejectWith);
+      reject(rejectWith());
     });
 
     const checkAndResolve = () => {
@@ -361,7 +363,7 @@ function waitForPredicateWithTimeout(
       cleanup(timeoutId, pollInterval);
 
       if (!predicate()) {
-        reject(rejectWith);
+        reject(rejectWith());
       } else {
         resolve(null);
       }
