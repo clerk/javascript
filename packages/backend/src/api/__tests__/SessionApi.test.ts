@@ -142,4 +142,27 @@ describe('SessionAPI', () => {
       expect(response.jwt).toBe(mockTokenResponse.jwt);
     });
   });
+
+  describe('refreshSession', () => {
+    it.each([true, false])('sends suffixed_cookies=%s as a query param', async suffixedCookies => {
+      server.use(
+        http.post(
+          `https://api.clerk.test/v1/sessions/${sessionId}/refresh`,
+          validateHeaders(({ request }) => {
+            expect(new URL(request.url).searchParams.get('suffixed_cookies')).toBe(String(suffixedCookies));
+            return HttpResponse.json(mockTokenResponse);
+          }),
+        ),
+      );
+
+      const response = await apiClient.sessions.refreshSession(sessionId, {
+        expired_token: 'expired',
+        refresh_token: 'refresh',
+        request_origin: 'https://example.com',
+        suffixed_cookies: suffixedCookies,
+        format: 'token',
+      });
+      expect(response.jwt).toBe(mockTokenResponse.jwt);
+    });
+  });
 });

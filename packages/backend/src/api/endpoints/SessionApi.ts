@@ -184,7 +184,8 @@ export class SessionAPI extends AbstractAPI {
       method: 'POST',
       path: joinPaths(basePath, sessionId, 'refresh'),
       bodyParams: restParams,
-      queryParams: { suffixed_cookies },
+      // The request drops falsy query params, so `false` is sent as a string.
+      queryParams: { suffixed_cookies: suffixed_cookies?.toString() },
     });
   }
 }
