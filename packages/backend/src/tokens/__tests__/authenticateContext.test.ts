@@ -230,6 +230,72 @@ describe('AuthenticateContext', () => {
         expect(context.sessionTokenInCookie).toBe(suffixedSession);
       });
     });
+
+    describe('frontendApiProxy issuer', () => {
+      const proxyUrl = 'https://example.com/__clerk';
+
+      const createProxyContext = async (iss: string, options: { proxyUrl?: string } = { proxyUrl }) => {
+        const proxySession = createJwt({ payload: { iss } });
+        const headers = new Headers({
+          cookie: createCookieHeader({
+            __client_uat: clientUat,
+            __client_uat_MqCvchyS: suffixedClientUat,
+            __session: proxySession,
+          }),
+        });
+        const clerkRequest = createClerkRequest(new Request('https://example.com/api/projects', { headers }));
+        const context = await createAuthenticateContext(clerkRequest, {
+          publishableKey: pkLive,
+          ...options,
+        });
+        return { context, proxySession };
+      };
+
+      it('uses un-suffixed cookies when the session issuer is the configured proxy URL', async () => {
+        const { context, proxySession } = await createProxyContext(proxyUrl);
+
+        expect(context.usesSuffixedCookies()).toBe(false);
+        expect(context.sessionTokenInCookie).toBe(proxySession);
+        expect(context.clientUat.toString()).toBe(clientUat);
+      });
+
+      it('uses un-suffixed cookies when a relative proxyUrl resolves to the session issuer', async () => {
+        const { context, proxySession } = await createProxyContext(proxyUrl, { proxyUrl: '/__clerk' });
+
+        expect(context.usesSuffixedCookies()).toBe(false);
+        expect(context.sessionTokenInCookie).toBe(proxySession);
+        expect(context.clientUat.toString()).toBe(clientUat);
+      });
+
+      it('still accepts the publishable-key Frontend API issuer when a proxy is configured', async () => {
+        const { context, proxySession } = await createProxyContext('https://clerk.inspired.puma-74.lcl.dev');
+
+        expect(context.usesSuffixedCookies()).toBe(false);
+        expect(context.sessionTokenInCookie).toBe(proxySession);
+      });
+
+      it.each([
+        'https://other.example.com/__clerk',
+        'https://sub.example.com/__clerk',
+        'https://example.com.evil.com/__clerk',
+        'https://example.com/__clerk2',
+        'https://example.com/__clerk/extra',
+      ])('falls back to suffixed cookies for lookalike issuer %s', async iss => {
+        const { context } = await createProxyContext(iss);
+
+        expect(context.usesSuffixedCookies()).toBe(true);
+        expect(context.sessionTokenInCookie).toBeUndefined();
+        expect(context.clientUat.toString()).toBe(suffixedClientUat);
+      });
+
+      it('does not accept the proxy issuer when no proxy is configured', async () => {
+        const { context } = await createProxyContext(proxyUrl, {});
+
+        expect(context.usesSuffixedCookies()).toBe(true);
+        expect(context.sessionTokenInCookie).toBeUndefined();
+        expect(context.clientUat.toString()).toBe(suffixedClientUat);
+      });
+    });
   });
 
   describe('relative proxyUrl resolution', () => {
