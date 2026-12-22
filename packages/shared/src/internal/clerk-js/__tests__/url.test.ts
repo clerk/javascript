@@ -574,10 +574,19 @@ describe('isAllowedRedirect', () => {
     // regexp
     ['https://www.clerk.com/foo?hello=1', [/https:\/\/www\.clerk\.com/], true],
     ['https://test.clerk.com/foo?hello=1', [/https:\/\/www\.clerk\.com/], false],
+    // non-default ports
+    ['https://app.example.net:5176', ['https://*.example.net'], true],
+    ['https://www.clerk.com:3000', ['https://www.clerk.com'], false],
+    ['https://app.example.net', ['https://app.example.net:3000'], false],
+    ['https://www.clerk.com:3000', ['https://www.clerk.com:3000'], true],
+    ['https://app.example.net:5176', ['https://*.example.net:3000'], false],
+    ['https://app.evil.com:5176', ['https://*.example.net'], false],
     // malformed or protocol-relative URLs
     ['http:evil.com', [/https:\/\/www\.clerk\.com/], false],
     ['https:evil.com', [/https:\/\/www\.clerk\.com/], false],
+    ['https:evil.com', ['https://*.clerk.com'], false],
     ['//evil.com', [/https:\/\/www\.clerk\.com/], false],
+    ['//app.evil.com:5176', ['https://*.example.net'], false],
     ['..//evil.com', ['https://www.clerk.com'], false],
   ];
 
