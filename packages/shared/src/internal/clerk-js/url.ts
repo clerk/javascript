@@ -445,13 +445,21 @@ export const isAllowedRedirect =
     }
 
     const isSameOrigin = currentOrigin === url.origin;
+    const portlessOrigin = url.port ? `${url.protocol}//${url.hostname}` : null;
 
     const isAllowed =
       !isProblematicUrl(url) &&
       (isSameOrigin ||
-        allowedRedirectOrigins
-          .map(origin => (typeof origin === 'string' ? globs.toRegexp(trimTrailingSlash(origin)) : origin))
-          .some(origin => origin.test(trimTrailingSlash(url.origin))));
+        allowedRedirectOrigins.some(origin => {
+          if (typeof origin !== 'string') {
+            return origin.test(trimTrailingSlash(url.origin));
+          }
+          const pattern = globs.toRegexp(trimTrailingSlash(origin));
+          return (
+            pattern.test(trimTrailingSlash(url.origin)) ||
+            (portlessOrigin !== null && /[*?]/.test(origin) && pattern.test(portlessOrigin))
+          );
+        }));
 
     if (!isAllowed) {
       logger.warnOnce(
