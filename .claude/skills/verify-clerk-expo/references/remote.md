@@ -69,7 +69,11 @@ wait    run <run> has waited 14s, now for a macos-26 runner
 wait    run <run> has waited 24s, now for the tunnel on macos-26
 ```
 
-A run can also fail at its `Start the session agent and tunnel` step. Then `up` stops with `NOT_READY` and `run <run> ended (failure) before it published; failed at session: Start the session agent and tunnel`. When that step's log ends with `no tunnel came up` and `quick tunnel provisioning failed with status 429`, Cloudflare refused a quick tunnel for the moment. That is not a fault of the app or of your checkout. Run `doctor`, then `up` again, which starts a new session.
+A run can also fail at its `Start the session agent and tunnel` step. Then `up` stops with `NOT_READY` and `run <run> ended (failure) before it published; failed at session: Start the session agent and tunnel`. When that step's log ends with `no tunnel came up` and `quick tunnel provisioning failed with status 429`, Cloudflare refused a quick tunnel for the moment. The log can also end with `no tunnel came up` after the lines of cloudflared's own checks, with no address and no error, when cloudflared waited ten minutes for a tunnel that never came. Neither is a fault of the app or of your checkout. Run `doctor`, then `up` again, which starts a new session.
+
+The tunnel can also come up and not answer. Then `up` stops with `NOT_READY` and `the session's tunnel at <host> did not answer with a device`, and ends the session. The run's page then shows no failed step, only `Hold the session` cancelled. Run `doctor`, then `up` again, which starts a new session.
+
+Right after `up`, a `run` can fail within two seconds, before any test, with `E2E_CRASHED`, and its `e2e.log` says `ENGINE_FAILURE (launch)` and `boot failed: Remote daemon is unavailable`, while the session and its agent-device daemon are up, and `doctor` passes. Wait a few minutes and `run` again. Do not run `screen` while runs fail this way: see [Check your work](../SKILL.md#check-your-work).
 
 The app build decides how long `up` takes, because the device boots while the app builds. On a free GitHub-hosted label `up` takes tens of minutes, nearly all of it the build, and a Blacksmith label is several times faster. Run `up` right after you push.
 
