@@ -563,7 +563,7 @@ it('keeps the grabbed row under the pointer when the collection scrolls itself',
   const y = body.getBoundingClientRect().bottom - 4;
   try {
     await mouse('mouseMoved', x, y);
-    await expect.poll(() => body.scrollTop).toBeGreaterThan(0);
+    await expect.poll(() => body.scrollTop).toBe(body.scrollHeight - body.clientHeight);
     await expect.poll(() => query.row('Hotel').getAttribute('data-drop-position')).toBe('after');
     expect(query.row('Alpha').getBoundingClientRect().bottom).toBeCloseTo(body.getBoundingClientRect().bottom, 0);
   } finally {
