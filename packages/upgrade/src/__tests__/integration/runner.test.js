@@ -167,7 +167,7 @@ describe('runScans', () => {
     expect(results.length).toBeGreaterThan(0);
   });
 
-  it('skips extensionless and unknown-extension binary artifacts without missing UTF-8 text', async () => {
+  it('skips binary artifacts and incomplete UTF-8 at EOF without missing UTF-8 text', async () => {
     const config = {
       changes: [
         {
@@ -185,6 +185,14 @@ describe('runScans', () => {
     await fs.writeFile(
       path.join(artifactDir, 'compiled-app.rlib'),
       Buffer.concat([Buffer.from([0xff, 0xfe, 0xfd]), Buffer.from('clerkUpgradeProbe')]),
+    );
+    await fs.writeFile(
+      path.join(artifactDir, 'truncated-short'),
+      Buffer.concat([Buffer.from('clerkUpgradeProbe'), Buffer.from([0xc3])]),
+    );
+    await fs.writeFile(
+      path.join(artifactDir, 'truncated-exact-sample'),
+      Buffer.concat([Buffer.from('clerkUpgradeProbe'), Buffer.from('a'.repeat(8174)), Buffer.from([0xc3])]),
     );
     const textFile = path.join(fixture.path, 'extensionless-script');
     await fs.writeFile(textFile, 'a'.repeat(8191) + 'é clerkUpgradeProbe');

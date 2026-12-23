@@ -151,15 +151,15 @@ export async function runScans(config, sdk, options) {
 async function readTextFile(file) {
   const handle = await fs.open(file, 'r');
   try {
-    const sample = Buffer.alloc(8192);
+    const sample = Buffer.alloc(8193);
     const { bytesRead } = await handle.read(sample, 0, sample.length, 0);
-    const prefix = sample.subarray(0, bytesRead);
+    const prefix = sample.subarray(0, Math.min(bytesRead, 8192));
     if (prefix.includes(0)) {
       return undefined;
     }
 
     try {
-      new TextDecoder('utf-8', { fatal: true }).decode(prefix, { stream: true });
+      new TextDecoder('utf-8', { fatal: true }).decode(prefix, { stream: bytesRead > 8192 });
     } catch {
       return undefined;
     }
