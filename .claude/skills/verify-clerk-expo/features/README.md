@@ -28,7 +28,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 | Pick a method from the list                 | `clerk.auth.signIn.alternativeMethod.<strategy>`                | none                                                                   |
 | Sign-in code field                          | `clerk.auth.signIn.code`                                        | `verify.customSignIn.code`, then `verify.customSignIn.verifyCode`      |
 | Sign-in password                            | `clerk.auth.signIn.password`, then `clerk.auth.signIn.continue` | none                                                                   |
-| Sign-up password                            | `clerk.auth.signUp.password`                                    | `verify.customSignUp.password`                                         |
+| Sign-up password                            | `clerk.auth.signUp.password`, then `clerk.auth.signUp.continue` | `verify.customSignUp.password`                                         |
 | Sign-up code field                          | `clerk.auth.signUp.code`                                        | `verify.customSignUp.code`, then `verify.customSignUp.verifyCode`      |
 | Close AuthView                              | `clerk.dismissButton`                                           | none                                                                   |
 
