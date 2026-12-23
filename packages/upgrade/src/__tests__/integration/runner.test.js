@@ -1,6 +1,10 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadConfig } from '../../config.js';
+import { createSpinner } from '../../render.js';
 import { runCodemods, runScans } from '../../runner.js';
 import { createTempFixture } from '../helpers/create-fixture.js';
 
@@ -161,6 +165,39 @@ describe('runScans', () => {
     const results = await runScans(config, 'nextjs', options);
     expect(results.some(result => result.title === 'Upgrade Node.js to v20.9.0 or higher')).toBe(true);
     expect(results.length).toBeGreaterThan(0);
+  });
+
+  it('skips extensionless and unknown-extension binary artifacts without missing UTF-8 text', async () => {
+    const config = {
+      changes: [
+        {
+          title: 'Scan marker',
+          matcher: /clerkUpgradeProbe/g,
+        },
+      ],
+    };
+    const artifactDir = path.join(fixture.path, 'src-tauri', 'target', 'debug');
+    await fs.mkdir(artifactDir, { recursive: true });
+    await fs.writeFile(
+      path.join(artifactDir, 'compiled-app'),
+      Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0]), Buffer.from('clerkUpgradeProbe')]),
+    );
+    await fs.writeFile(
+      path.join(artifactDir, 'compiled-app.rlib'),
+      Buffer.concat([Buffer.from([0xff, 0xfe, 0xfd]), Buffer.from('clerkUpgradeProbe')]),
+    );
+    const textFile = path.join(fixture.path, 'extensionless-script');
+    await fs.writeFile(textFile, 'a'.repeat(8191) + 'é clerkUpgradeProbe');
+
+    const results = await runScans(config, 'nextjs', { dir: fixture.path, ignore: [] });
+
+    expect(results).toHaveLength(1);
+    expect(results[0].instances).toEqual([
+      { sdk: 'nextjs', position: { line: 1, column: 8194 }, file: path.relative(process.cwd(), textFile) },
+    ]);
+    expect(createSpinner.mock.results.at(-1).value.update).toHaveBeenCalledWith(
+      expect.stringContaining(`Scanning ${path.join('src-tauri', 'target', 'debug', 'compiled-app')}`),
+    );
   });
 
   it('returns empty array when no matchers match', async () => {

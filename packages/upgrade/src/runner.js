@@ -103,9 +103,12 @@ export async function runScans(config, sdk, options) {
 
     for (let idx = 0; idx < files.length; idx++) {
       const file = files[idx];
-      spinner.update(`Scanning ${path.basename(file)} (${idx + 1}/${files.length})`);
+      spinner.update(`Scanning ${path.relative(cwd, file)} (${idx + 1}/${files.length})`);
 
-      const content = await fs.readFile(file, 'utf8');
+      const content = await readTextFile(file);
+      if (content === undefined) {
+        continue;
+      }
 
       for (const matcher of changesWithMatchers) {
         const matches = findMatches(content, matcher.matcher);
@@ -142,6 +145,28 @@ export async function runScans(config, sdk, options) {
   } catch (error) {
     spinner.error('Scan failed');
     throw error;
+  }
+}
+
+async function readTextFile(file) {
+  const handle = await fs.open(file, 'r');
+  try {
+    const sample = Buffer.alloc(8192);
+    const { bytesRead } = await handle.read(sample, 0, sample.length, 0);
+    const prefix = sample.subarray(0, bytesRead);
+    if (prefix.includes(0)) {
+      return undefined;
+    }
+
+    try {
+      new TextDecoder('utf-8', { fatal: true }).decode(prefix, { stream: true });
+    } catch {
+      return undefined;
+    }
+
+    return await handle.readFile('utf8');
+  } finally {
+    await handle.close();
   }
 }
 
