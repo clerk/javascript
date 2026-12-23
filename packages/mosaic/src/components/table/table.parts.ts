@@ -7,6 +7,7 @@ export {
   TableBody as Body,
   TableRow as Row,
   TableCell as Cell,
+  TableDragHandle as DragHandle,
   TableSelectionColumn as SelectionColumn,
   TableSelectionCell as SelectionCell,
   TableExpandButton as ExpandButton,

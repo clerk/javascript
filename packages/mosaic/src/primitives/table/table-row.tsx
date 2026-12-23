@@ -3,9 +3,16 @@
 import React, { type CSSProperties } from 'react';
 
 import { DirectionContext, readingDirectionKeys } from '../direction-provider';
+import { useCompositeItem } from '../hooks/use-composite';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { useRequiredContext } from '../utils/context';
-import { TableContext, TableItemContext, TableRowContext, type TableRowContextValue } from './table-context';
+import {
+  TableContext,
+  TableDragContext,
+  TableItemContext,
+  TableRowContext,
+  type TableRowContextValue,
+} from './table-context';
 import { focusIsInChildRows, isOwnClick, openLink, type TableLink } from './table-dom';
 
 export interface TableRowProps extends ComponentProps<'tr'>, Partial<TableLink> {
@@ -21,6 +28,8 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
   const table = useRequiredContext(TableContext, 'Table.Root');
   const item = useRequiredContext(TableItemContext, 'Table.Body');
   const { value } = item;
+  const drag = React.useContext(TableDragContext);
+  const registerItem = useCompositeItem(value);
   const { registerDisabled, registerInteractive } = table;
   const elementRef = React.useRef<HTMLTableRowElement | null>(null);
 
@@ -108,12 +117,19 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
         }
       : {}),
     style,
+    onMouseDown: (event: React.MouseEvent<HTMLTableRowElement>) => {
+      if (drag?.keys && isOwnClick(event)) {
+        event.preventDefault();
+      }
+    },
     onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
-      if (disabled || !isOwnClick(event)) {
+      if (!isOwnClick(event)) {
         return;
       }
       const pointer = event.detail !== 0;
-      if (canSelect && pointer && (hasSelection || !actionable)) {
+      if (drag?.keys && pointer) {
+        drag.dropOnItem(event);
+      } else if (canSelect && pointer && (hasSelection || !actionable)) {
         toggleSelected({ range: event.shiftKey });
       } else if (actionable) {
         runAction(event);
@@ -146,20 +162,24 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(fun
     },
   } satisfies DefaultProps<'tr'>;
 
-  const state = { selected, disabled, expanded, actionable };
+  const dragging = drag?.keys?.has(value);
+  const dropPosition = drag?.target?.key === value ? drag.target.dropPosition : undefined;
+  const state = { selected, disabled, expanded, actionable, dragging, dropPosition };
 
   return (
     <TableRowContext.Provider value={rowContext}>
       {useRender({
         defaultTagName: 'tr',
         render,
-        ref: [elementRef, ref],
+        ref: [elementRef, drag ? registerItem : undefined, ref],
         state,
         stateAttributesMapping: {
           selected: (v: boolean) => (v ? { 'data-selected': '' } : null),
           disabled: (v: boolean) => (v ? { 'data-disabled': '' } : null),
           expanded: (v: boolean) => (v ? { 'data-expanded': '' } : null),
           actionable: (v: boolean) => (v ? { 'data-actionable': '' } : null),
+          dragging: v => (v ? { 'data-dragging': '' } : null),
+          dropPosition: v => (v ? { 'data-drop-position': v } : null),
         },
         props: mergeProps<'tr'>(defaultProps, otherProps),
       })}

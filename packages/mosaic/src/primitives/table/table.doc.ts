@@ -2,6 +2,7 @@ import type { ComponentDoc } from '../../docs-schema';
 import type { TableBodyProps } from './table-body';
 import type { TableCellProps } from './table-cell';
 import type { TableColumnProps } from './table-column';
+import type { TableDragHandleProps } from './table-drag-handle';
 import type { TableExpandButtonProps } from './table-expand-button';
 import type { TableHeaderProps } from './table-header';
 import type { TableRootProps } from './table-root';
@@ -11,21 +12,38 @@ import type { TableSelectionCheckboxProps } from './table-selection-checkbox';
 export default {
   name: 'Table',
   description:
-    'Headless, unstyled native `<table>` with optional row actions, selection, sorting and expandable tree rows. Becomes a `grid` or `treegrid` with one tab stop and arrow-key navigation only when one of those is in use.',
+    'Headless, unstyled native `<table>` with optional row actions, selection, sorting, reordering and expandable tree rows. Becomes a `grid` or `treegrid` with one tab stop and arrow-key navigation only when one of those is in use.',
   useFor: [
+    'reordering rows by drag and drop, keyboard or tap',
     'a data table whose rows open a page or run an action',
     'a table with selectable rows and a select-all checkbox',
     'a table with sortable columns',
     'a tree of expandable rows, such as logs with child entries',
   ],
-  keywords: ['table', 'data table', 'grid', 'treegrid', 'rows', 'columns', 'sort', 'selection', 'expandable rows'],
+  keywords: [
+    'table',
+    'drag and drop',
+    'reorder',
+    'data table',
+    'grid',
+    'treegrid',
+    'rows',
+    'columns',
+    'sort',
+    'selection',
+    'expandable rows',
+  ],
   practices: [
+    {
+      do: true,
+      text: 'For a flat table, use stable row IDs and put each `Table.DragHandle` in its own cell. Set local state immediately with `onReorder={({ items }) => setItems(items)}` on `Table.Body`. Save the change separately.',
+    },
     {
       do: true,
       text: 'Mark the column that names each row with `rowHeader`. Rows, checkboxes and expand buttons take their names from it.',
     },
     { do: true, text: 'Give the header `Table.SelectionCheckbox` an `aria-label`. It has no row header to name it.' },
-    { do: true, text: 'Sort `items` yourself, or on the server, from `sort`. The table does not reorder rows.' },
+    { do: true, text: 'Sort `items` yourself, or on the server, from `sort`. The table leaves the item order to you.' },
     { do: true, text: 'Indent tree rows with `--table-row-depth`.' },
     {
       do: false,
@@ -86,7 +104,15 @@ export default {
         items: { type: 'readonly Item[]', doc: 'The records, one row each.' },
         itemToStringValue: {
           type: '(item: Item) => string',
-          doc: 'The row value used in `selection` and `expanded`.',
+          doc: 'The stable row ID used for selection, expansion and reordering.',
+        },
+        onReorder: {
+          type: '(event: TableReorderEvent<Item>) => void',
+          doc: 'Proposes reordered `items`, all IDs in `order`, the moved `keys` and the `target` row key and drop position. Ignoring the proposal cancels the move.',
+        },
+        dragMessages: {
+          type: 'Partial<TableDragMessages>',
+          doc: 'Overrides English instructions, labels and announcements. `pickedUp`, `moved` and `dropped` take `{ position, total, count }` as their last argument. `position` is the grabbed row’s one-based index.',
         },
         itemToChildren: {
           type: '(item: Item) => readonly Item[] | undefined',
@@ -123,6 +149,11 @@ export default {
     'Table.SelectionCheckbox': {
       description:
         'A checkbox that selects its row, or every selectable row inside `Table.Header`. Renders nothing when selection is off, and in the header unless `multiple`. Carries `data-checked`, `data-indeterminate` and `data-disabled`.',
+    },
+    'Table.DragHandle': {
+      description:
+        'A button for moving a row or its selection. Drag, activate two handles, or press Enter or Space, choose a position with the arrow keys and press again. Escape cancels. The source rows carry `data-dragging` and the destination carries `data-drop-position`.',
+      props: { 'aria-label': { type: 'string', doc: 'Required. Read before the row header, for example “Move”.' } },
     },
     'Table.ExpandButton': {
       description:
@@ -162,5 +193,6 @@ export default {
   'Table.Row': TableRowProps;
   'Table.Cell': TableCellProps;
   'Table.SelectionCheckbox': TableSelectionCheckboxProps;
+  'Table.DragHandle': TableDragHandleProps;
   'Table.ExpandButton': TableExpandButtonProps;
 }>;

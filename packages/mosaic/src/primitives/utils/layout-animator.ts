@@ -70,7 +70,7 @@ export function createLayoutAnimator(container: HTMLElement): () => void {
 
   // eslint-disable-next-line sonarjs/cognitive-complexity -- Keep the related branches together so their execution order stays visible.
   function run() {
-    const timing = readTiming(container);
+    const timing = readLayoutTiming(container);
     const fromHeight = animations.has(container) ? readHeight(container) : height;
 
     const offsets = new Map<HTMLElement, Point>();
@@ -146,7 +146,7 @@ interface Timing {
   easing: string;
 }
 
-function readTiming(container: HTMLElement): Timing | null {
+export function readLayoutTiming(container: HTMLElement): Timing | null {
   if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return null;
   }
@@ -173,7 +173,7 @@ function parseDuration(value: string) {
   return 0;
 }
 
-function readTranslate(element: HTMLElement): Point {
+export function readTranslate(element: HTMLElement): Point {
   const value = getComputedStyle(element).translate;
   if (!value || value === 'none') {
     return ORIGIN;

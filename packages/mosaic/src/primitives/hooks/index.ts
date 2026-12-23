@@ -11,6 +11,14 @@ export {
   type UseCompositeReturn,
 } from './use-composite';
 export { useControllableState } from './use-controllable-state';
+export {
+  type DragAndDrop,
+  type DragAndDropMessages,
+  type ReorderEvent,
+  useDragAndDrop,
+  type UseDragAndDropOptions,
+  type UseDragAndDropReturn,
+} from './use-drag-and-drop';
 export { useFormattedInput, type UseFormattedInputOptions } from './use-formatted-input';
 export { useLayoutAnimation } from './use-layout-animation';
 export { usePanelSize } from './use-panel-size';

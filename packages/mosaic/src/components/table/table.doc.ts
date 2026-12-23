@@ -3,6 +3,7 @@ import type {
   TableBodyProps,
   TableCellProps,
   TableColumnProps,
+  TableDragHandleProps,
   TableExpandButtonProps,
   TableHeaderProps,
   TableRootProps,
@@ -16,8 +17,9 @@ import type {
 export default {
   name: 'Table',
   description:
-    'A styled native `table` with optional row actions, selection, sorting and expandable tree rows, over the headless `Table` primitive. `Table.Root` owns the selection, expanded and sort state, and scrolls sideways when wider than its container. With actions, selection, sorting or tree rows it becomes a `grid` or `treegrid` with one tab stop and arrow-key navigation.',
+    'A styled native `table` with optional row actions, selection, sorting, reordering and expandable tree rows, over the headless `Table` primitive. `Table.Root` owns the selection, expanded and sort state, and scrolls sideways when wider than its container. With actions, selection, sorting, reordering or tree rows it becomes a `grid` or `treegrid` with one tab stop and arrow-key navigation.',
   useFor: [
+    'reordering rows by drag and drop, keyboard or tap',
     'a data table, such as members or invitations',
     'rows that open a page or run an action on click',
     'selectable rows with a select-all checkbox',
@@ -25,8 +27,24 @@ export default {
     'expandable rows with child rows, such as logs',
     'a search box above a table',
   ],
-  keywords: ['table', 'data table', 'grid', 'rows', 'columns', 'sort', 'selection', 'tree grid', 'search'],
+  keywords: [
+    'table',
+    'drag and drop',
+    'reorder',
+    'data table',
+    'grid',
+    'rows',
+    'columns',
+    'sort',
+    'selection',
+    'tree grid',
+    'search',
+  ],
   practices: [
+    {
+      do: true,
+      text: 'For a flat table, use stable row IDs and put each `Table.DragHandle` in its own cell. Set local state immediately with `onReorder={({ items }) => setItems(items)}` on `Table.Body`. Save the change separately.',
+    },
     { do: true, text: 'Name the table with `aria-label` or `aria-labelledby` on `Table.Root`.' },
     {
       do: true,
@@ -121,7 +139,15 @@ export default {
         items: { type: 'readonly Item[]', doc: 'The records to render.' },
         itemToStringValue: {
           type: '(item: Item) => string',
-          doc: "The row's value in the selection and expanded state.",
+          doc: 'The stable row ID used for selection, expansion and reordering.',
+        },
+        onReorder: {
+          type: '(event: TableReorderEvent<Item>) => void',
+          doc: 'Proposes reordered `items`, all IDs in `order`, the moved `keys` and the `target` row key and drop position. Ignoring the proposal cancels the move.',
+        },
+        dragMessages: {
+          type: 'Partial<TableDragMessages>',
+          doc: 'Overrides English instructions, labels and announcements. `pickedUp`, `moved` and `dropped` take `{ position, total, count }` as their last argument. `position` is the grabbed row’s one-based index.',
         },
         itemToChildren: {
           type: '(item: Item) => readonly Item[] | undefined',
@@ -178,6 +204,12 @@ export default {
         },
       },
     },
+    'Table.DragHandle': {
+      description:
+        'A button for moving a row or its selection. Drag, activate two handles, or press Enter or Space, choose a position with the arrow keys and press again. Escape cancels. The source rows carry `data-dragging` and the destination carries `data-drop-position`.',
+      slot: 'cl-table-drag-handle',
+      props: { 'aria-label': { type: 'string', doc: 'Required. Read before the row header, for example “Move”.' } },
+    },
     'Table.ExpandButton': {
       description:
         "A chevron button that toggles its row's children. Renders only when the row can expand. Out of the tab order; the arrow keys expand and collapse. Carries `data-expanded` or `data-collapsed`.",
@@ -226,5 +258,6 @@ export default {
   'Table.Cell': TableCellProps;
   'Table.SelectionColumn': TableSelectionColumnProps;
   'Table.SelectionCell': TableSelectionCellProps;
+  'Table.DragHandle': TableDragHandleProps;
   'Table.ExpandButton': TableExpandButtonProps;
 }>;

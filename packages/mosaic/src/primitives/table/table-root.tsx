@@ -128,6 +128,8 @@ export const TableRoot = React.forwardRef<HTMLTableElement, TableRootProps>(func
 
   const contextValue = React.useMemo<TableContextValue>(
     () => ({
+      element,
+      disabledValues,
       selectionMode,
       selection,
       expanded,
@@ -150,6 +152,8 @@ export const TableRoot = React.forwardRef<HTMLTableElement, TableRootProps>(func
       excludeFromNavigation,
     }),
     [
+      element,
+      disabledValues,
       selectionMode,
       selection,
       expanded,
@@ -190,6 +194,7 @@ export const TableRoot = React.forwardRef<HTMLTableElement, TableRootProps>(func
         setSelection([]);
       } else if (
         event.key === 'a' &&
+        !event.altKey &&
         (event.ctrlKey || event.metaKey) &&
         selectionMode === 'multiple' &&
         !isTextEntry(target)

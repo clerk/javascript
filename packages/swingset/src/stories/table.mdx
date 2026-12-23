@@ -61,26 +61,28 @@ import { Table } from '@clerk/mosaic/components/table';
 - `Table.Column` and `Table.Cell` take `sticky` (`'start'` or `'end'`) to pin the cell to that edge while the table scrolls horizontally. Set it on every cell in the column. A pinned cell gets an opaque background that matches its row and a fade on its inner edge.
 - `Table.SelectionColumn` and `Table.SelectionCell` render a narrow header or body cell holding a [Checkbox](/components/checkbox) that selects all rows or its row. They render only when `Table.Root` has a `selectionMode`. Both need an `aria-label`; a row's checkbox is also named by the row headers, so `'Select'` reads as "Select Web app".
 - `Table.ExpandButton` toggles its row's children in a tree. It renders only when the row can expand, and needs an `aria-label`. Indent the cell content with the row's `--table-row-depth`.
+- `Table.DragHandle` moves rows in a flat table when `Table.Body` has `onReorder`. Place it in its own `Table.Cell`. The row header completes its `aria-label`, so "Move" reads as "Move Web app".
 
 ## Styling
 
 Each part carries a stable `.cl-*` class, and the parts with state reflect it as `data-*` attributes:
 
-| Class                     | Part                                           | Attributes                                                                                                     |
-| ------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `.cl-table-shell`         | The bordered wrapper around the table          |                                                                                                                |
-| `.cl-table-viewport`      | The horizontally scrolling viewport            |                                                                                                                |
-| `.cl-table`               | `Table.Root`                                   | `data-layout` (`auto` / `fixed`)                                                                               |
-| `.cl-table-toolbar`       | `Table.Toolbar`                                |                                                                                                                |
-| `.cl-table-search`        | `Table.Search` input group                     |                                                                                                                |
-| `.cl-table-header`        | `Table.Header`                                 |                                                                                                                |
-| `.cl-table-column`        | `Table.Column`                                 | `data-align`, `data-sticky`, `data-sortable` when sortable, `data-sort-direction` (`ascending` / `descending`) |
-| `.cl-table-body`          | `Table.Body`                                   |                                                                                                                |
-| `.cl-table-row`           | `Table.Row`                                    | `data-selected`, `data-disabled`, `data-expanded`, `data-actionable` when it has an action                     |
-| `.cl-table-cell`          | `Table.Cell`                                   | `data-align` (`start` / `center` / `end`), `data-sticky` (`start` / `end`), `data-no-wrap` when `noWrap`       |
-| `.cl-table-select-cell`   | `Table.SelectionColumn`, `Table.SelectionCell` |                                                                                                                |
-| `.cl-table-expand-button` | `Table.ExpandButton`                           | `data-expanded`, `data-collapsed`                                                                              |
-| `.cl-table-empty`         | The content wrapper around `renderEmptyState`  |                                                                                                                |
+| Class                     | Part                                           | Attributes                                                                                                                                          |
+| ------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.cl-table-shell`         | The bordered wrapper around the table          |                                                                                                                                                     |
+| `.cl-table-viewport`      | The horizontally scrolling viewport            |                                                                                                                                                     |
+| `.cl-table`               | `Table.Root`                                   | `data-layout` (`auto` / `fixed`)                                                                                                                    |
+| `.cl-table-toolbar`       | `Table.Toolbar`                                |                                                                                                                                                     |
+| `.cl-table-search`        | `Table.Search` input group                     |                                                                                                                                                     |
+| `.cl-table-header`        | `Table.Header`                                 |                                                                                                                                                     |
+| `.cl-table-column`        | `Table.Column`                                 | `data-align`, `data-sticky`, `data-sortable` when sortable, `data-sort-direction` (`ascending` / `descending`)                                      |
+| `.cl-table-body`          | `Table.Body`                                   |                                                                                                                                                     |
+| `.cl-table-row`           | `Table.Row`                                    | `data-selected`, `data-disabled`, `data-expanded`, `data-actionable`, `data-dragging`, `data-drag-preview`, `data-drag-shift`, `data-drop-position` |
+| `.cl-table-cell`          | `Table.Cell`                                   | `data-align` (`start` / `center` / `end`), `data-sticky` (`start` / `end`), `data-no-wrap` when `noWrap`                                            |
+| `.cl-table-select-cell`   | `Table.SelectionColumn`, `Table.SelectionCell` |                                                                                                                                                     |
+| `.cl-table-expand-button` | `Table.ExpandButton`                           | `data-expanded`, `data-collapsed`                                                                                                                   |
+| `.cl-table-drag-handle`   | `Table.DragHandle`                             | `data-disabled`, `data-drag-count`                                                                                                                  |
+| `.cl-table-empty`         | The content wrapper around `renderEmptyState`  |                                                                                                                                                     |
 
 ```css
 .cl-table-row[data-selected] {
@@ -116,6 +118,31 @@ With `selectionMode='multiple'`, the selection columns appear and the table hold
 
 <Story
   name='Selection'
+  storyModule={TableStories}
+/>
+
+### Reordering
+
+Drag a row by its handle. Select several rows and drag any one of them to move the group. The number on the handle shows how many rows will move.
+
+<Story
+  name='Reordering'
+  storyModule={TableStories}
+/>
+
+- **Mouse and touch** — Drop on the shaded gap. Hold near the edge to scroll. You can also click or tap the source handle, then the destination handle.
+- **Keyboard** — Focus a handle and press `Enter` or `Space`. Use `↑` and `↓` to move one position, or `Home` and `End` to jump. For a split selection, the first arrow gathers the rows at the handle. The table previews the proposed order. Press `Enter` or `Space` to drop or `Escape` to cancel.
+
+Pass `onReorder={({ items }) => setItems(items)}` to `Table.Body` to apply the proposed order immediately. Ignoring the proposal cancels the move. Each item keeps its original identity. Save the change separately using `order` for the full list of IDs or `keys` and `target` for just the move.
+
+Pass `dragMessages` to localize instructions, labels and announcements. The [Table primitive](/primitives/table#reordering) shows how to announce the grabbed row’s position.
+
+### Reordering with overflow
+
+Drag **Build #1201** near the bottom edge and hold it there to scroll through the queue. Move back toward the center to stop scrolling, or hold near the top edge to scroll up. Release on the shaded gap to drop.
+
+<Story
+  name='ReorderingWithOverflow'
   storyModule={TableStories}
 />
 

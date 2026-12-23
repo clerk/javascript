@@ -559,12 +559,14 @@ import {
   WithField as SwitchWithField,
 } from '../stories/switch.stories';
 import { Combined as SwitcherCombined, meta as switcherMeta } from '../stories/switcher.stories';
-import { meta as tablePrimitiveMeta } from '../stories/table.primitive.stories';
+import { meta as tablePrimitiveMeta, Reordering as TablePrimitiveReordering } from '../stories/table.primitive.stories';
 import {
   Default as TableDefault,
   Empty as TableEmpty,
   meta as tableMeta,
   Overflow as TableOverflow,
+  Reordering as TableReordering,
+  ReorderingWithOverflow as TableReorderingWithOverflow,
   Search as TableSearch,
   Selection as TableSelection,
   Sorting as TableSorting,
@@ -1235,7 +1237,7 @@ const otpModule: StoryModule = { meta: otpMeta };
 const popoverModule: StoryModule = { meta: popoverMeta };
 const portalModule: StoryModule = { meta: portalMeta };
 const selectModule: StoryModule = { meta: selectMeta };
-const tablePrimitiveModule: StoryModule = { meta: tablePrimitiveMeta };
+const tablePrimitiveModule: StoryModule = { meta: tablePrimitiveMeta, Reordering: TablePrimitiveReordering };
 const tabsModule: StoryModule = { meta: tabsMeta };
 const tagInputModule: StoryModule = { meta: tagInputMeta };
 const toastPrimitiveModule: StoryModule = { meta: toastPrimitiveMeta };
@@ -1270,6 +1272,8 @@ const tableModule: StoryModule = {
   Sorting: TableSorting,
   Search: TableSearch,
   Selection: TableSelection,
+  Reordering: TableReordering,
+  ReorderingWithOverflow: TableReorderingWithOverflow,
   Empty: TableEmpty,
   Overflow: TableOverflow,
 };
