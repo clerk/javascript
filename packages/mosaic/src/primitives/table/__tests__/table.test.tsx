@@ -934,10 +934,115 @@ describe('Table', () => {
       expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
       await press.Space();
       expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
-      expect(status).toHaveTextContent(/moved|dropped/i);
+      expect(status).toHaveTextContent('Dropped after Bravo. Position 2 of 3.');
       expect(handle('Alpha')).toHaveFocus();
       await press.ArrowUp();
       expect(handle('Bravo')).toHaveFocus();
+    });
+
+    it('announces cancellation when the caller leaves the proposed order unapplied', async () => {
+      const onReorder = vi.fn();
+      await render(<LogsTable onReorder={onReorder} />);
+      await click(handle('Alpha'));
+      await press.End();
+      await press.Enter();
+      expect(onReorder).toHaveBeenCalledOnce();
+      expect(query.status()).toHaveTextContent('Move canceled.');
+      expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+      expect(handle('Alpha')).toHaveFocus();
+    });
+
+    it('distinguishes identical names and refreshes the current destination when its label changes', async () => {
+      const onReorder = vi.fn();
+      const items = FLAT_LOGS.map(log => (log.id === 'c' ? { ...log, message: 'Bravo' } : log));
+      const { rerender } = await render(
+        <LogsTable
+          items={items}
+          onReorder={onReorder}
+        />,
+      );
+      await click(handle('Alpha'));
+      const status = query.status();
+      expect(status).toHaveTextContent('Position 1 of 3.');
+      await press.ArrowDown();
+      expect(status).toHaveTextContent('Drop after Bravo. Position 2 of 3.');
+      await press.ArrowDown();
+      expect(status).toHaveTextContent('Drop after Bravo. Position 3 of 3.');
+      await rerender(
+        <LogsTable
+          items={FLAT_LOGS}
+          onReorder={onReorder}
+        />,
+      );
+      expect(status).toHaveTextContent('Drop after Charlie. Position 3 of 3.');
+      expect(query.button('Drop after Charlie')).toBeInTheDocument();
+      await press.Home();
+      expect(status).toHaveTextContent(/^Position 1 of 3[.]$/);
+    });
+
+    it('updates the active destination when only its aria-label changes', async () => {
+      const onReorder = vi.fn();
+      const table = (label: string) => (
+        <LogsTable
+          onReorder={onReorder}
+          rowProps={item => (item.id === 'b' ? { 'aria-label': label, 'aria-labelledby': '' } : {})}
+        />
+      );
+      const { rerender } = await render(table('Old name'));
+      await click(handle('Alpha'));
+      await press.ArrowDown();
+      expect(query.status()).toHaveTextContent('Drop after Old name');
+      await rerender(table('New name'));
+      expect(query.status()).toHaveTextContent('Drop after New name');
+      expect(query.button('Drop after New name')).toBeInTheDocument();
+    });
+
+    it('reports the grabbed item’s position within the moving group', async () => {
+      const moved = vi.fn(() => 'Moving');
+      await render(
+        <LogsTable
+          onReorder={vi.fn()}
+          selectionMode='multiple'
+          defaultSelection={['b', 'c']}
+          dragMessages={{ moved }}
+        />,
+      );
+      await click(handle('Charlie'));
+      await press.Home();
+      expect(moved).toHaveBeenLastCalledWith('Drop before Alpha', { position: 2, count: 2, total: 3 });
+    });
+
+    it.each(['ctrlKey', 'metaKey'])('reserves select-all during a move with %s', async modifier => {
+      await render(
+        <LogsTable
+          selectionMode='multiple'
+          defaultSelection={['a']}
+          onReorder={vi.fn()}
+        />,
+      );
+      await click(handle('Alpha'));
+      await press('a', { [modifier]: true });
+      expect(checkbox('Alpha')).toBeChecked();
+      expect(checkbox('Bravo')).not.toBeChecked();
+      expect(checkbox('Charlie')).not.toBeChecked();
+      await press.Escape();
+      await press('a', { [modifier]: true });
+      expect(checkbox('Bravo')).toBeChecked();
+    });
+
+    it('leaves Control+Option shortcuts available during a move', async () => {
+      await render(
+        <LogsTable
+          selectionMode='multiple'
+          onReorder={vi.fn()}
+        />,
+      );
+      await click(handle('Alpha'));
+      await press('a', { ctrlKey: true, altKey: true });
+      await press('ArrowDown', { ctrlKey: true, altKey: true });
+      expect(checkbox('Bravo')).not.toBeChecked();
+      expect(query.status()).toHaveTextContent('Position 1 of 3.');
+      expect(row('Bravo')).not.toHaveAttribute('data-drop-position');
     });
 
     it('cancels with Escape before clearing the selection', async () => {

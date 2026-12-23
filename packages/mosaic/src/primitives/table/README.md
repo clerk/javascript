@@ -71,7 +71,7 @@ Give a column a `value` and `sortable`. Activating its header sorts by it ascend
 
 ### Reordering
 
-Give `Table.Body` an `onReorder` callback and give each row a `Table.DragHandle` in its own cell. Use stable, unique values from `itemToStringValue`. Keep the items in the order you want displayed. Apply the proposed order with the returned `items` array.
+Give `Table.Body` an `onReorder` callback and give each row a `Table.DragHandle` in its own cell. Use stable, unique values from `itemToStringValue`. Set local state to the proposed `items` inside `onReorder`, before awaiting any save. If the next render ignores the proposal, the table restores the displayed order and announces cancellation.
 
 ```tsx
 const [items, setItems] = useState(['Review', 'Approve', 'Publish']);
@@ -98,13 +98,18 @@ const [items, setItems] = useState(['Review', 'Approve', 'Publish']);
 </Table.Root>;
 ```
 
-`TableReorderEvent<Item>` carries `items` (a new array of the original records in proposed order), `keys` (the moved IDs in display order), `target` (`{ key, dropPosition: 'before' | 'after' }`) and `order` (all IDs in the proposed order). The callback runs once for a changed order. Reordering is local to a flat table. Passing `itemToChildren` turns it off. If a column sort determines the display order, omit `onReorder` until the user returns to manual order.
+`onReorder` runs once for a drop that changes the order. Its `TableReorderEvent<Item>` contains the original records in a new `items` array. To save the full order, use `order`, the list of all row IDs. To save just the move, use `keys` (the moved IDs in display order) and `target`. The `target.key` identifies a neighboring row outside the moving group and `target.dropPosition` is `'before'` or `'after'`.
+
+Reordering is local to a flat table. Passing `itemToChildren` turns it off. If a column sort determines the display order, omit `onReorder` until the user returns to manual order.
 
 - Drag from the handle to the upper or lower half of a row to insert before or after it. Disabled rows cannot move by their own handles, but you can insert next to them, even at either end. The row follows the pointer vertically. The styled table fills the destination gap and slides neighbors aside. Hold near a scroll edge to reach more rows. Drop over the header to insert at the start. Releasing outside the table cancels.
 - Click or tap one handle and then another to move to that position. For a specific gap, click or tap the upper or lower half of a destination row away from its controls.
 - With multiple selection, starting on a selected row moves the enabled selection together. The first arrow key gathers a split selection at the grabbed row. Starting on an unselected row moves only that row. Selection stays intact.
 - With the handle focused, press Enter or Space to pick up, Up or Down to choose a gap, and Enter or Space to drop. The focused row previews the proposed position while the original order stays in the DOM. Home and End reach the first and last gaps. Escape cancels and Tab leaves the drag. The handle keeps focus on drop.
-- A live region announces pickup, the destination, completion and cancellation. Pass `dragMessages` to `Table.Body` to localize `instructions`, `pickedUp(count)`, `before(name)`, `after(name)`, `cancel`, `drop`, `dropped(name, position)` and `canceled`.
+
+Pass `dragMessages` to `Table.Body` to override the English handle `instructions`, action labels (`before(name)`, `after(name)`, `cancel`, `drop`) and live announcements (`pickedUp(count, info)`, `moved(destination, info)`, `dropped(name, dropPosition, info)`, `canceled`). The `destination` is the localized `before` or `after` label, or an empty string at the original gap.
+
+In `info`, `position` is the grabbed row’s one-based position in the displayed order, `total` counts all rows and `count` counts the rows moving together. For example, if you grab the second row of a selection and move the group to the top, `position` is 2.
 
 The shared `useDragAndDrop` hook in [primitive hooks](../hooks/use-drag-and-drop.tsx) follows [React Aria’s collection reordering](https://react-aria.adobe.com/dnd#reordering-items). A [dedicated handle](https://react-aria.adobe.com/dnd#drag-handle) leaves text, links and other cell controls available. The click and tap path provides the [single-pointer alternative to dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html). The hook owns the gesture, insertion points and announcements.
 

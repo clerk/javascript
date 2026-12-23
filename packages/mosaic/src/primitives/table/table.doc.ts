@@ -36,7 +36,7 @@ export default {
   practices: [
     {
       do: true,
-      text: 'For a flat table, give each row a `Table.DragHandle` in its own cell. Use stable row IDs and update the records with `onReorder={({ items }) => setItems(items)}` on `Table.Body`.',
+      text: 'For a flat table, use stable row IDs and put each `Table.DragHandle` in its own cell. Set local state immediately with `onReorder={({ items }) => setItems(items)}` on `Table.Body`. Save the change separately.',
     },
     {
       do: true,
@@ -108,11 +108,11 @@ export default {
         },
         onReorder: {
           type: '(event: TableReorderEvent<Item>) => void',
-          doc: 'Enables reordering in a flat table. Reports all `items` in the proposed order, their IDs in `order`, the moved `keys` and the `target` row key and drop position.',
+          doc: 'Proposes reordered `items`, all IDs in `order`, the moved `keys` and the `target` row key and drop position. Ignoring the proposal cancels the move.',
         },
         dragMessages: {
           type: 'Partial<TableDragMessages>',
-          doc: 'Overrides the English handle instructions, action labels and live announcements. `before(name)` and `after(name)` format the full destination label.',
+          doc: 'Overrides English instructions, labels and announcements. `pickedUp`, `moved` and `dropped` take `{ position, total, count }` as their last argument. `position` is the grabbed row’s one-based index.',
         },
         itemToChildren: {
           type: '(item: Item) => readonly Item[] | undefined',

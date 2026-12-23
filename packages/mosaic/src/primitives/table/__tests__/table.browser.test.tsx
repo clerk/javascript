@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react';
 import type {} from '@vitest/browser-playwright';
 import { useState } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 
 import { click, focus, nativeInput, press, query, render } from '../../../__tests__/testing';
@@ -118,6 +118,63 @@ it('follows the pointer with the dragged row and cancels on Escape before releas
   expect(onAction).not.toHaveBeenCalled();
 });
 
+it('keeps the gap when the pointer crosses back over the old midpoint of a displaced row', async () => {
+  await render(<Requests onAction={vi.fn()} />);
+  const bravo = query.row('Bravo');
+  const { top, height } = bravo.getBoundingClientRect();
+  const midpoint = top + height / 2;
+  const x = await pressHandle(query.button('Move Alpha'));
+  try {
+    await mouse('mouseMoved', x, midpoint + 1);
+    await expect.poll(() => bravo.getBoundingClientRect().bottom).toBeLessThan(midpoint - 1);
+    await mouse('mouseMoved', x, midpoint - 1);
+  } finally {
+    await mouse('mouseReleased', x, midpoint - 1);
+  }
+  expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
+});
+
+it('cancels a pending press with Escape without starting a move on release', async () => {
+  await render(<Requests onAction={vi.fn()} />);
+  const handle = query.button('Move Alpha');
+  const { top, height } = handle.getBoundingClientRect();
+  const x = await pressHandle(handle);
+  try {
+    await press.Escape();
+    await mouse('mouseMoved', x, query.row('Charlie').getBoundingClientRect().bottom - 3);
+    expect(preview()).toBeNull();
+  } finally {
+    await mouse('mouseReleased', x, top + height / 2);
+  }
+  expect(query.row('Alpha')).not.toHaveAttribute('data-dragging');
+  await click(handle);
+  expect(query.row('Alpha')).toHaveAttribute('data-dragging');
+});
+
+it('allows a keyboard pickup after disabling a pressed handle before the drag starts', async () => {
+  const onAction = vi.fn();
+  const { rerender } = await render(<Requests onAction={onAction} />);
+  const handle = query.button('Move Alpha');
+  const { top, height } = handle.getBoundingClientRect();
+  const x = await pressHandle(handle);
+  try {
+    await rerender(
+      <Requests
+        onAction={onAction}
+        disabled={['Alpha']}
+      />,
+    );
+  } finally {
+    await mouse('mouseReleased', x, top + height / 2);
+  }
+  await rerender(<Requests onAction={onAction} />);
+  await focus(query.button('Move Bravo'));
+  await press.Enter();
+  await press.ArrowDown();
+  await press.Enter();
+  expect(names()).toEqual(['Alpha', 'Charlie', 'Bravo']);
+});
+
 it('gathers a split selection into a full-height gap before dropping', async () => {
   const initialItems = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
   await render(
@@ -213,7 +270,45 @@ it('previews the keyboard order without committing until drop', async () => {
   expect(handle).toHaveFocus();
 });
 
-it('animates a keyboard move and settles from the current position on an early drop', async () => {
+it('updates the preview when a neighboring row grows during a move', async () => {
+  await render(<Requests onAction={vi.fn()} />);
+  query.grid().style.borderSpacing = '0';
+  const alpha = query.row('Alpha');
+  const bravo = query.row('Bravo');
+  bravo.style.height = '48px';
+  const first = alpha.getBoundingClientRect().top;
+  await focus(query.button('Move Alpha'));
+  await press.Enter();
+  await press.ArrowDown();
+  expect(alpha.getBoundingClientRect().top).toBe(first + 48);
+  bravo.style.height = '122px';
+  await expect.poll(() => alpha.getBoundingClientRect().top).toBe(first + 122);
+  await press.Enter();
+  expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
+  expect(alpha.getBoundingClientRect().top).toBe(first + 122);
+});
+
+it('previews and drops in the proposed order without animation under reduced motion', async () => {
+  await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  onTestFinished(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+  });
+  await render(<Requests onAction={vi.fn()} />);
+  const table = query.grid();
+  table.style.setProperty('--cl-layout-duration', '60000ms');
+  const alpha = query.row('Alpha');
+  const second = query.row('Bravo').getBoundingClientRect().top;
+  await focus(query.button('Move Alpha'));
+  await press.Enter();
+  await press.ArrowDown();
+  expect(alpha.getBoundingClientRect().top).toBe(second);
+  expect(table.getAnimations({ subtree: true })).toHaveLength(0);
+  await press.Enter();
+  expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
+  expect(table.getAnimations({ subtree: true })).toHaveLength(0);
+});
+
+it.each(['drop', 'drop and pickup'])('glides from the current keyboard position on early %s', async action => {
   await render(<Requests onAction={vi.fn()} />);
   const table = query.grid();
   const duration = 60_000;
@@ -221,6 +316,9 @@ it('animates a keyboard move and settles from the current position on an early d
   table.style.setProperty('--cl-layout-easing', 'linear');
   const alpha = query.row('Alpha');
   const bravo = query.row('Bravo');
+  table.style.borderSpacing = '0';
+  alpha.style.height = '48px';
+  bravo.style.height = '48px';
   const first = alpha.getBoundingClientRect().top;
   const second = bravo.getBoundingClientRect().top;
   const quarter = (second - first) / 4;
@@ -239,6 +337,13 @@ it('animates a keyboard move and settles from the current position on an early d
   expect(names()).toEqual(['Bravo', 'Alpha', 'Charlie']);
   expect(alpha.getBoundingClientRect().top).toBeCloseTo(first + quarter, 0);
   expect(bravo.getBoundingClientRect().top).toBeCloseTo(second - quarter, 0);
+
+  if (action === 'drop and pickup') {
+    await press.Enter();
+    expect(alpha).toHaveAttribute('data-dragging');
+    expect(alpha.getBoundingClientRect().top).toBeCloseTo(first + quarter, 0);
+    expect(bravo.getBoundingClientRect().top).toBeCloseTo(second - quarter, 0);
+  }
 
   for (const animation of table.getAnimations({ subtree: true })) {
     animation.finish();
@@ -364,4 +469,105 @@ it('cancels a drag that ends outside its collection', async () => {
   expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
   expect(query.status().textContent).toMatch(/cancel/i);
   expect(onAction).not.toHaveBeenCalled();
+});
+
+async function renderScrollableRequests() {
+  const initialItems = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel'];
+  await render(
+    <div
+      data-testid='outer'
+      style={{ height: 180, overflow: 'auto' }}
+    >
+      <div
+        data-testid='inner'
+        style={{ height: 192, overflow: 'auto' }}
+      >
+        <Requests
+          initialItems={initialItems}
+          onAction={vi.fn()}
+        />
+      </div>
+    </div>,
+  );
+  query.grid().style.borderSpacing = '0';
+  for (const row of query.row.all()) {
+    row.style.height = '48px';
+  }
+  return { initialItems, outer: screen.getByTestId('outer'), inner: screen.getByTestId('inner') };
+}
+
+it('scrolls toward the first row with the pointer held just below a sticky header', async () => {
+  const { inner } = await renderScrollableRequests();
+  inner.style.border = '3px solid';
+  const header = query.grid().querySelector('thead');
+  header?.style.setProperty('position', 'sticky');
+  header?.style.setProperty('top', '0');
+  inner.scrollTop = 240;
+
+  const x = await pressHandle(query.button('Move Golf'));
+  const y = query.columnheader('Move').getBoundingClientRect().bottom + 3;
+  try {
+    await mouse('mouseMoved', x, y);
+    await expect.poll(() => inner.scrollTop).toBe(0);
+  } finally {
+    await mouse('mouseReleased', x, y);
+  }
+  expect(names()[0]).toBe('Golf');
+});
+
+it('hands off to the outer viewport and cancels a release just beyond its edge', async () => {
+  const { initialItems, outer, inner } = await renderScrollableRequests();
+  const limit = inner.scrollHeight - inner.clientHeight;
+  inner.scrollTop = limit - 48;
+
+  const x = await pressHandle(query.button('Move Echo'));
+  const y = outer.getBoundingClientRect().bottom + 6;
+  try {
+    await mouse('mouseMoved', x, y);
+    await expect.poll(() => inner.scrollTop).toBe(limit);
+    await expect.poll(() => outer.scrollTop).toBe(outer.scrollHeight - outer.clientHeight);
+  } finally {
+    await mouse('mouseReleased', x, y);
+  }
+  expect(names()).toEqual(initialItems);
+  expect(query.status().textContent).toMatch(/cancel/i);
+});
+
+it('starts scrolling when a resize brings a new edge under a stationary pointer', async () => {
+  const { outer, inner } = await renderScrollableRequests();
+  outer.style.height = 'auto';
+  inner.style.height = 'auto';
+  const x = await pressHandle(query.button('Move Alpha'));
+  const y = inner.getBoundingClientRect().top + 188;
+  try {
+    await mouse('mouseMoved', x, y);
+    inner.style.height = '192px';
+    await expect.poll(() => inner.scrollTop).toBe(inner.scrollHeight - inner.clientHeight);
+  } finally {
+    await mouse('mouseReleased', x, y);
+  }
+  expect(names().at(-1)).toBe('Alpha');
+});
+
+it('keeps the grabbed row under the pointer when the collection scrolls itself', async () => {
+  const { outer, inner } = await renderScrollableRequests();
+  outer.style.height = 'auto';
+  inner.style.height = 'auto';
+  const body = query.row('Alpha').parentElement;
+  if (!body) {
+    throw new Error('Expected a table body');
+  }
+  Object.assign(body.style, { display: 'block', overflow: 'auto', height: '192px' });
+  const handle = query.button('Move Alpha');
+  const x = await pressHandle(handle);
+  const y = body.getBoundingClientRect().bottom - 4;
+  try {
+    await mouse('mouseMoved', x, y);
+    await expect.poll(() => body.scrollTop).toBeGreaterThan(0);
+    await expect.poll(() => query.row('Hotel').getAttribute('data-drop-position')).toBe('after');
+    expect(query.row('Alpha').getBoundingClientRect().bottom).toBeCloseTo(body.getBoundingClientRect().bottom, 0);
+  } finally {
+    await mouse('mouseReleased', x, y);
+  }
+  expect(names().at(-1)).toBe('Alpha');
 });

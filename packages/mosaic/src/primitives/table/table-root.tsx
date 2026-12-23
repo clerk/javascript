@@ -194,6 +194,7 @@ export const TableRoot = React.forwardRef<HTMLTableElement, TableRootProps>(func
         setSelection([]);
       } else if (
         event.key === 'a' &&
+        !event.altKey &&
         (event.ctrlKey || event.metaKey) &&
         selectionMode === 'multiple' &&
         !isTextEntry(target)

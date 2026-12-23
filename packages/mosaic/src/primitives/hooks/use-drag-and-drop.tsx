@@ -1,46 +1,56 @@
 import React from 'react';
 
-import { isHTMLElement } from '../utils/dom';
 import { visuallyHidden } from '../utils/visually-hidden';
-import { type DragPreview, type DropTarget, startDragPreview } from './drag-preview';
+import { bindDrag } from './bind-drag';
+import { type DragPreview, startDragPreview } from './drag-preview';
 import { type CompositeItems, useCompositeItems } from './use-composite';
+import { type Draft, type DropTarget, place, type ReorderEvent, step, useReorder } from './use-reorder';
 
-export interface ReorderEvent {
-  keys: string[];
-  target: DropTarget;
-  order: string[];
+export type { ReorderEvent } from './use-reorder';
+
+interface DragPosition {
+  position: number;
+  total: number;
+  count: number;
 }
 
 export interface DragAndDropMessages {
   /** Describes how to pick up an item and choose a destination on the handle. */
   instructions: string;
-  /** Announces how many items were picked up and how to move, drop or cancel. */
-  pickedUp: (count: number) => string;
+  /** Announces the moving count, the grabbed item's one-based position and how to move, drop or cancel. */
+  pickedUp: (count: number, info: DragPosition) => string;
   /** Labels and announces the position before the named item. */
   before: (name: string) => string;
   /** Labels and announces the position after the named item. */
   after: (name: string) => string;
+  /** Announces the localized destination (empty at the origin), grabbed item's one-based position, total and moving count. */
+  moved: (destination: string, info: DragPosition) => string;
   /** Labels the handle action that cancels a move. */
   cancel: string;
   /** Labels the handle action that commits the chosen position. */
   drop: string;
-  /** Announces a completed drop relative to the named destination item. */
-  dropped: (name: string, position: DropTarget['dropPosition']) => string;
+  /** Announces an applied drop by destination name, side, grabbed item's one-based position, total and moving count. */
+  dropped: (name: string, position: DropTarget['dropPosition'], info: DragPosition) => string;
   /** Announces that the move was canceled. */
   canceled: string;
 }
 
+function positionText({ position, total }: DragPosition) {
+  return `Position ${position} of ${total}.`;
+}
+
 const defaults: DragAndDropMessages = {
   instructions: 'Activate to pick up or drop. Use the arrow keys or choose another handle to set the position.',
-  pickedUp: count => {
+  pickedUp: (count, info) => {
     const pickedUp = count === 1 ? 'Picked up one item.' : `Picked up ${count} items.`;
-    return `${pickedUp} Use the up and down arrows to choose a position. Press Enter or Space to drop, or Escape to cancel.`;
+    return `${pickedUp} ${positionText(info)} Use the up and down arrows to choose a position. Press Enter or Space to drop, or Escape to cancel.`;
   },
   before: name => `Drop before ${name}`,
   after: name => `Drop after ${name}`,
+  moved: (destination, info) => (destination ? `${destination}. ${positionText(info)}` : positionText(info)),
   cancel: 'Cancel moving',
   drop: 'Drop',
-  dropped: (name, position) => `Dropped ${position} ${name}.`,
+  dropped: (name, position, info) => `Dropped ${position} ${name}. ${positionText(info)}`,
   canceled: 'Move canceled.',
 };
 
@@ -48,32 +58,15 @@ export interface UseDragAndDropOptions {
   values: readonly string[];
   selection?: readonly string[];
   disabledValues?: readonly string[];
+  boundary?: HTMLElement | null;
   onReorder?: (event: ReorderEvent) => void;
   messages?: Partial<DragAndDropMessages>;
 }
 
-interface Drag {
-  source: string;
+interface Press {
   handle: HTMLButtonElement;
-  values: readonly string[];
-  disabled: Set<string>;
-  keys: Set<string>;
-  destinations: Map<string, DropTarget>;
-  nameFor: (key: string) => string;
-  steps: (DropTarget | null)[];
-  origin: number;
+  stop: () => void;
 }
-
-interface Pointer {
-  id: number;
-  handle: HTMLButtonElement;
-  x: number;
-  y: number;
-  drag?: Drag;
-  target?: DropTarget | null;
-}
-
-type State = { drag: null; announcement: string } | { drag: Drag; target: DropTarget | null; announcement: string };
 
 export interface DragAndDrop {
   keys: ReadonlySet<string> | undefined;
@@ -94,80 +87,99 @@ export function useDragAndDrop({
   values,
   selection = empty,
   disabledValues = empty,
+  boundary,
   onReorder,
   messages,
 }: UseDragAndDropOptions): UseDragAndDropReturn {
   const items = useCompositeItems();
   const instructionsId = React.useId();
-  const pointer = React.useRef<Pointer | null>(null);
+  const pointer = React.useRef<Press | null>(null);
   const tracking = React.useRef<DragPreview | null>(null);
   const suppressClick = React.useRef(false);
   const restoreFocus = React.useRef<HTMLButtonElement | null>(null);
-  const [state, setState] = React.useState<State>({ drag: null, announcement: '' });
+  const [names, setNames] = React.useState<Map<unknown, string | null>>();
   const copy = React.useMemo(() => ({ ...defaults, ...messages }), [messages]);
+  const { draft, preview, start, end, announcement } = useReorder({
+    values,
+    selection,
+    disabledValues,
+    onReorder,
+    canceled: copy.canceled,
+    dropped: (proposal, target) =>
+      copy.dropped(names?.get(target.key) || target.key, target.dropPosition, position(proposal)),
+  });
+  const move = draft?.move;
 
   React.useLayoutEffect(
     () => () => {
+      pointer.current?.stop();
       tracking.current?.finish();
-      tracking.current = null;
     },
     [],
   );
 
   React.useLayoutEffect(() => {
-    if (!state.drag) {
+    if (!move) {
+      return;
+    }
+    const parent = items.getItem(move.source)?.parentElement;
+    if (!parent) {
+      return;
+    }
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.type !== 'attributes' || record.target.parentNode === parent)) {
+        setNames(itemNames(items));
+      }
+    });
+    observer.observe(parent, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributeFilter: ['aria-label', 'aria-labelledby'],
+    });
+    return () => observer.disconnect();
+  }, [move, items]);
+
+  React.useLayoutEffect(() => {
+    const press = pointer.current;
+    if (press && (!onReorder || !press.handle.isConnected || press.handle.disabled || (!draft && tracking.current))) {
+      press.stop();
+      pointer.current = null;
+    }
+    if (!draft) {
       tracking.current?.finish({ animate: !!restoreFocus.current });
       tracking.current = null;
-      pointer.current = null;
       restoreFocus.current?.focus({ preventScroll: true });
       restoreFocus.current = null;
-    } else if (!pointer.current) {
-      tracking.current ??= startDragPreview(items, state.drag);
-      const proposed = state.target && reorder(state.drag, state.target);
-      tracking.current?.project(proposed?.order ?? null);
+    } else if (!draft.move.pointer) {
+      tracking.current ??= startDragPreview(items, draft.move);
+      tracking.current?.project(draft.order);
     }
-  }, [items, state]);
+  }, [draft, items, onReorder, disabledValues, values, announcement]);
+
+  if (!draft && names) {
+    setNames(undefined);
+  }
 
   const dragAndDrop = React.useMemo<DragAndDrop | null>(() => {
     if (!onReorder) {
       return null;
     }
 
-    const { drag } = state;
-
-    function preview(move: Drag, target: DropTarget | null) {
-      if (
-        state.drag === move &&
-        state.target?.key === target?.key &&
-        state.target?.dropPosition === target?.dropPosition
-      ) {
-        return;
-      }
-      const announcement = target ? copy[target.dropPosition](move.nameFor(target.key)) : copy.pickedUp(move.keys.size);
-      setState({ drag: move, target, announcement });
+    function pickUp(value: string, handle: HTMLButtonElement, pointer: boolean) {
+      setNames(itemNames(items));
+      return start(value, handle, pointer);
     }
 
     function cancel() {
-      const press = pointer.current;
+      pointer.current?.stop();
       pointer.current = null;
-      if (press?.handle.hasPointerCapture?.(press.id)) {
-        press.handle.releasePointerCapture(press.id);
-      }
-      setState({ drag: null, announcement: copy.canceled });
+      end(null);
     }
 
-    function drop(move: Drag, target: DropTarget | null) {
-      restoreFocus.current = move.handle;
-      const event = target && reorder(move, target);
-      if (!event) {
-        cancel();
-        return;
-      }
-      setState({
-        drag: null,
-        announcement: copy.dropped(move.nameFor(event.target.key), event.target.dropPosition),
-      });
-      onReorder?.(event);
+    function drop(proposal: Draft) {
+      restoreFocus.current = proposal.move.handle;
+      end(proposal);
     }
 
     function onKeyDownCapture(event: React.KeyboardEvent<HTMLButtonElement>) {
@@ -175,7 +187,7 @@ export function useDragAndDrop({
         event.preventDefault();
         return;
       }
-      if (!state.drag) {
+      if (!draft || event.altKey) {
         return;
       }
       if (event.key === 'Tab') {
@@ -185,133 +197,134 @@ export function useDragAndDrop({
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        restoreFocus.current = state.drag.handle;
+        restoreFocus.current = draft.move.handle;
         cancel();
         return;
       }
-      const target = nextTarget(state.drag, state.target, event.key);
-      if (target !== undefined) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
         event.preventDefault();
         event.stopPropagation();
-        if (pointer.current) {
-          return;
+        return;
+      }
+      const next = step(draft, event.key);
+      if (next) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!pointer.current && next !== draft) {
+          preview(next);
         }
-        preview(state.drag, target);
       }
     }
 
-    function onPointerCancel(event: React.PointerEvent<HTMLButtonElement>) {
-      if (pointer.current?.id === event.pointerId) {
-        cancel();
+    function onPointerDown(value: string, event: React.PointerEvent<HTMLButtonElement>) {
+      if (event.button !== 0 || !event.isPrimary || pointer.current) {
+        return;
       }
+      event.stopPropagation();
+      suppressClick.current = false;
+      if (draft) {
+        return;
+      }
+      const handle = event.currentTarget;
+      const grab = event.clientY - (items.getItem(value) ?? handle).getBoundingClientRect().top;
+      let current: Draft | undefined;
+      const stop = bindDrag(handle, event.nativeEvent, {
+        onStart() {
+          suppressClick.current = true;
+          handle.focus({ preventScroll: true });
+          current = pickUp(value, handle, true);
+          tracking.current = startDragPreview(items, current.move, {
+            boundary,
+            grab,
+            onTarget(index, side) {
+              if (!current) {
+                return null;
+              }
+              const next = place(current, index, side);
+              if (next !== current) {
+                current = next;
+                preview(next);
+              }
+              return index === null ? null : next.order;
+            },
+          });
+        },
+        onMove(x, y) {
+          tracking.current?.move?.(x, y);
+        },
+        onEnd(canceled) {
+          pointer.current = null;
+          if (canceled) {
+            suppressClick.current = true;
+            if (current) {
+              cancel();
+            }
+          } else if (current) {
+            drop(current);
+          }
+        },
+      });
+      pointer.current = { handle, stop };
     }
 
     return {
-      keys: drag?.keys,
-      target: state.drag ? state.target : null,
+      keys: move?.keys,
+      target: draft?.target ?? null,
       dropOnItem(event) {
-        if (drag && !pointer.current) {
-          drop(drag, pointerTarget(event, items));
+        if (!draft || pointer.current) {
+          return;
+        }
+        const key = items.getValue(event.currentTarget);
+        const index = typeof key === 'string' ? draft.move.gaps.get(key) : undefined;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const after = event.clientY >= rect.top + rect.height / 2;
+        if (index !== undefined && typeof key === 'string') {
+          drop(place(draft, index + Number(after && !draft.move.keys.has(key)), after ? 'after' : 'before'));
         }
       },
       getHandleProps(value) {
         if (disabledValues.includes(value)) {
           return { type: 'button', disabled: true };
         }
-        const destination = drag?.destinations.get(value);
-        const action =
-          drag && destination
-            ? { 'aria-label': copy[destination.dropPosition](drag.nameFor(value)), 'aria-labelledby': undefined }
-            : state.drag && { 'aria-label': state.target ? copy.drop : copy.cancel };
+        const index = move?.gaps.get(value);
+        const destination = move && index !== undefined && !move.keys.has(value);
+        const after = move && index !== undefined && index >= move.origin;
+        const action = destination
+          ? { 'aria-label': copy[after ? 'after' : 'before'](names?.get(value) || value), 'aria-labelledby': undefined }
+          : draft && { 'aria-label': draft.target ? copy.drop : copy.cancel };
         return {
           type: 'button',
           style: { touchAction: 'none' },
           'aria-describedby': instructionsId,
-          ...(drag?.source === value && drag.keys.size > 1 && { 'data-drag-count': drag.keys.size }),
+          ...(move?.source === value && move.keys.size > 1 && { 'data-drag-count': move.keys.size }),
           ...action,
           onKeyDownCapture,
           onClick(event) {
-            if (pointer.current?.handle.isConnected || (suppressClick.current && event.detail !== 0)) {
+            if (pointer.current || (suppressClick.current && event.detail !== 0)) {
               return;
             }
-            pointer.current = null;
-            if (state.drag) {
-              drop(state.drag, destination ?? state.target);
+            if (draft) {
+              drop(destination ? place(draft, index + Number(after), after ? 'after' : 'before') : draft);
             } else {
               event.currentTarget.focus();
-              preview(pickUp(value, event.currentTarget, items, values, selection, disabledValues), null);
+              pickUp(value, event.currentTarget, false);
             }
           },
           onBlur(event) {
-            if (drag && event.relatedTarget?.getAttribute?.('aria-describedby') !== instructionsId) {
+            if (draft && event.relatedTarget?.getAttribute?.('aria-describedby') !== instructionsId) {
               cancel();
             }
           },
           onMouseDown: event => {
-            if (drag) {
+            if (draft) {
               event.preventDefault();
             }
           },
-          onPointerDown(event) {
-            if (event.button !== 0 || !event.isPrimary || pointer.current?.handle.isConnected) {
-              return;
-            }
-            event.stopPropagation();
-            suppressClick.current = false;
-            if (drag) {
-              return;
-            }
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-            pointer.current = { id: event.pointerId, handle: event.currentTarget, x: event.clientX, y: event.clientY };
-          },
-          onPointerMove(event) {
-            const press = pointer.current;
-            if (!press || press.id !== event.pointerId || press.handle !== event.currentTarget) {
-              return;
-            }
-            if (!press.drag) {
-              const threshold = event.pointerType === 'touch' ? 8 : 4;
-              if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < threshold) {
-                return;
-              }
-              suppressClick.current = true;
-              event.currentTarget.focus({ preventScroll: true });
-              const move = pickUp(value, event.currentTarget, items, values, selection, disabledValues);
-              press.drag = move;
-              tracking.current = startDragPreview(items, move, {
-                startY: press.y,
-                onCancel: cancel,
-                onTarget(target) {
-                  const next = target && reorder(move, target);
-                  press.target = next?.target ?? null;
-                  preview(move, press.target);
-                  return target ? (next?.order ?? move.values) : null;
-                },
-              });
-            }
-            tracking.current?.move?.(event.clientX, event.clientY);
-          },
-          onPointerUp(event) {
-            const press = pointer.current;
-            if (!press || press.id !== event.pointerId) {
-              return;
-            }
-            pointer.current = null;
-            if (press.drag) {
-              tracking.current?.move?.(event.clientX, event.clientY);
-              drop(press.drag, press.target ?? null);
-            }
-          },
-          onPointerCancel,
-          onLostPointerCapture: onPointerCancel,
+          onPointerDown: event => onPointerDown(value, event),
         };
       },
     };
-  }, [state, values, selection, disabledValues, onReorder, items, instructionsId, copy]);
-
-  if (state.drag && (!onReorder || collectionChanged(state.drag, values, disabledValues))) {
-    setState({ drag: null, announcement: copy.canceled });
-  }
+  }, [draft, move, disabledValues, onReorder, items, instructionsId, copy, names, start, end, preview, boundary]);
 
   return {
     items,
@@ -329,135 +342,27 @@ export function useDragAndDrop({
           aria-atomic='true'
           style={visuallyHidden}
         >
-          {state.announcement}
+          {draft ? describe(draft, names, copy) : announcement}
         </span>
       </>
     ),
   };
 }
 
-function collectionChanged(drag: Drag, values: readonly string[], disabled: readonly string[]) {
-  return (
-    drag.values.length !== values.length ||
-    (drag.values !== values && values.some((key, i) => key !== drag.values[i])) ||
-    drag.disabled.size !== disabled.length ||
-    disabled.some(key => !drag.disabled.has(key))
-  );
+function position({ move, order }: Draft): DragPosition {
+  return { position: order.indexOf(move.source) + 1, total: order.length, count: move.keys.size };
 }
 
-function pickUp(
-  source: string,
-  handle: HTMLButtonElement,
-  items: CompositeItems,
-  values: readonly string[],
-  selection: readonly string[],
-  disabledValues: readonly string[],
-): Drag {
-  const names = new Map(items.getItems().map(item => [items.getValue(item), itemName(item)]));
-  const disabled = new Set(disabledValues);
-  const selected = new Set(selection.includes(source) ? selection : [source]);
-  const keys = new Set(values.filter(key => selected.has(key) && !disabled.has(key)));
-  const remaining: string[] = [];
-  const destinations = new Map<string, DropTarget>();
-  let start = 0;
-  let passedSource = false;
-  for (const key of values) {
-    if (key === source) {
-      start = remaining.length;
-      passedSource = true;
-    }
-    if (!keys.has(key)) {
-      remaining.push(key);
-      if (!disabled.has(key)) {
-        destinations.set(key, { key, dropPosition: passedSource ? 'after' : 'before' });
-      }
-    }
+function describe(draft: Draft, names: Map<unknown, string | null> | undefined, copy: DragAndDropMessages) {
+  const { move, index, target } = draft;
+  if (index === null) {
+    return copy.pickedUp(move.keys.size, position(draft));
   }
-  const grouped = values.slice(start, start + keys.size).every(key => keys.has(key));
-  const steps = insertionPoints(remaining, disabled, start, grouped);
-  return {
-    source,
-    handle,
-    keys,
-    values,
-    disabled,
-    destinations,
-    steps,
-    origin: start,
-    nameFor: key => names.get(key) || key,
-  };
+  return copy.moved(target ? copy[target.dropPosition](names?.get(target.key) || target.key) : '', position(draft));
 }
 
-function insertionPoints(remaining: string[], disabled: Set<string>, start: number, grouped: boolean) {
-  const steps: (DropTarget | null)[] = [];
-  for (let index = 0; index <= remaining.length; index++) {
-    const next = remaining[index];
-    const previous = remaining[index - 1];
-    if (index === start && grouped) {
-      steps.push(null);
-    } else if (
-      next !== undefined &&
-      (previous === undefined || disabled.has(previous) || (index < start && !disabled.has(next)))
-    ) {
-      steps.push({ key: next, dropPosition: 'before' });
-    } else if (previous !== undefined) {
-      steps.push({ key: previous, dropPosition: 'after' });
-    }
-  }
-  return steps;
-}
-
-function nextTarget(drag: Drag, target: DropTarget | null, key: string) {
-  const { steps, origin } = drag;
-  const current = target ? steps.indexOf(target) : origin;
-  switch (key) {
-    case 'ArrowUp':
-    case 'ArrowDown':
-      if (!target && steps[origin]) {
-        return steps[origin];
-      }
-      return key === 'ArrowUp' ? steps[Math.max(0, current - 1)] : steps[Math.min(steps.length - 1, current + 1)];
-    case 'Home':
-      return steps[0];
-    case 'End':
-      return steps.at(-1);
-    case 'ArrowLeft':
-    case 'ArrowRight':
-      return target;
-    default:
-      return undefined;
-  }
-}
-
-function reorder(drag: Drag, destination: DropTarget): ReorderEvent | null {
-  let target = destination;
-  if (drag.keys.has(destination.key)) {
-    const preceding = drag.values.slice(0, drag.values.indexOf(destination.key));
-    const gap = drag.steps[preceding.filter(key => !drag.keys.has(key)).length];
-    if (!gap) {
-      return null;
-    }
-    target = gap;
-  }
-  const keys = [...drag.keys];
-  const order = drag.values.filter(key => !drag.keys.has(key));
-  const index = order.indexOf(target.key);
-  order.splice(target.dropPosition === 'after' ? index + 1 : index, 0, ...keys);
-  return order.every((key, i) => key === drag.values[i]) ? null : { keys, target, order };
-}
-
-function pointerTarget(event: React.MouseEvent<HTMLElement>, items: CompositeItems): DropTarget | null {
-  const { clientX, clientY, currentTarget } = event;
-  let element = currentTarget.ownerDocument.elementFromPoint(clientX, clientY);
-  while (element) {
-    const key = isHTMLElement(element) && items.getValue(element);
-    if (typeof key === 'string') {
-      const rect = element.getBoundingClientRect();
-      return { key, dropPosition: clientY < rect.top + rect.height / 2 ? 'before' : 'after' };
-    }
-    element = element.parentElement;
-  }
-  return null;
+function itemNames(items: CompositeItems) {
+  return new Map(items.getItems().map(item => [items.getValue(item), itemName(item)]));
 }
 
 function itemName(item: HTMLElement) {

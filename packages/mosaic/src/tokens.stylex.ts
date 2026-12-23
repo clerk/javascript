@@ -367,6 +367,7 @@ const durationDefaults = {
   '--cl-duration-instant': '0s',
   '--cl-duration-fast': '0.1s',
   '--cl-duration-base': '0.15s',
+  '--cl-duration-glide': '0.2s',
   '--cl-duration-slow': '0.25s',
   '--cl-duration-slower': '0.35s',
 } as const;
@@ -415,6 +416,7 @@ export const durationVars = stylex.defineVars(durationDefaults);
 const easingDefaults = {
   '--cl-ease-default': 'cubic-bezier(0.175, 0.885, 0.32, 1.1)',
   '--cl-ease-enter': 'cubic-bezier(0, 0, 0.2, 1)',
+  '--cl-ease-glide': 'ease-out',
   '--cl-ease-exit': 'cubic-bezier(0.55, 0.085, 0.68, 0.53)',
   '--cl-ease-in-out': 'cubic-bezier(0.645, 0.045, 0.355, 1)',
 } as const;

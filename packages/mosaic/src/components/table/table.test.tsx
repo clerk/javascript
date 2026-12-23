@@ -243,43 +243,49 @@ describe('Mosaic Table', () => {
   });
 
   it('uses translated destination names for both the drag handles and keyboard announcements', async () => {
-    await render(
-      <Table.Root aria-label='Keys'>
-        <Table.Header>
-          <Table.Column>Move</Table.Column>
-          <Table.Column rowHeader>Name</Table.Column>
-        </Table.Header>
-        <Table.Body
-          items={['Alpha', 'Beta', 'Gamma']}
-          itemToStringValue={name => name}
-          onReorder={vi.fn()}
-          dragMessages={{
-            before: name => `${name}の前に移動`,
-            after: name => `${name}の後に移動`,
-          }}
-        >
-          {name => (
-            <Table.Row>
-              <Table.Cell>
-                <Table.DragHandle aria-label='Move' />
-              </Table.Cell>
-              <Table.Cell>{name}</Table.Cell>
-            </Table.Row>
-          )}
-        </Table.Body>
-      </Table.Root>,
-    );
-
+    function Controlled() {
+      const [items, setItems] = React.useState(['Alpha', 'Beta', 'Gamma']);
+      return (
+        <Table.Root aria-label='Keys'>
+          <Table.Header>
+            <Table.Column>Move</Table.Column>
+            <Table.Column rowHeader>Name</Table.Column>
+          </Table.Header>
+          <Table.Body
+            items={items}
+            itemToStringValue={name => name}
+            onReorder={({ items }) => setItems(items)}
+            dragMessages={{
+              before: name => `${name}の前に移動`,
+              after: name => `${name}の後に移動`,
+              moved: (destination, { position, total }) => `${total}件中${position}番目、${destination}`,
+              dropped: (name, side, { position }) =>
+                `${name}の${side === 'after' ? '後' : '前'}に移動しました。${position}番目`,
+            }}
+          >
+            {name => (
+              <Table.Row>
+                <Table.Cell>
+                  <Table.DragHandle aria-label='Move' />
+                </Table.Cell>
+                <Table.Cell>{name}</Table.Cell>
+              </Table.Row>
+            )}
+          </Table.Body>
+        </Table.Root>
+      );
+    }
+    await render(<Controlled />);
     await click(query.button('Move Beta'));
     const status = query.status();
     expect(query.button('Alphaの前に移動')).toBeInTheDocument();
     expect(query.button('Gammaの後に移動')).toBeInTheDocument();
     await press.ArrowUp();
-    expect(status).toHaveTextContent(/^Alphaの前に移動$/);
+    expect(status).toHaveTextContent(/^3件中1番目、Alphaの前に移動$/);
     await press.End();
-    expect(status).toHaveTextContent(/^Gammaの後に移動$/);
+    expect(status).toHaveTextContent(/^3件中3番目、Gammaの後に移動$/);
     await press.Enter();
-    expect(status).toHaveTextContent('Dropped after Gamma.');
+    expect(status).toHaveTextContent('Gammaの後に移動しました。3番目');
   });
 
   describe('sorting', () => {

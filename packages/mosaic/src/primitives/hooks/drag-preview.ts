@@ -1,18 +1,13 @@
-import { getOverflowAncestors } from '@floating-ui/react';
-
-import { getComputedStyle, getScale, getWindow, isHTMLElement } from '../utils/dom';
+import { autoUpdate, getScale, getWindow } from '../utils/dom';
 import { readLayoutTiming, readTranslate } from '../utils/layout-animator';
+import { createAutoScroll } from './auto-scroll';
 import type { CompositeItems } from './use-composite';
-
-export interface DropTarget {
-  key: string;
-  dropPosition: 'before' | 'after';
-}
+import type { DropTarget } from './use-reorder';
 
 interface PointerOptions {
-  startY: number;
-  onTarget: (target: DropTarget | null) => readonly string[] | null;
-  onCancel: () => void;
+  boundary?: HTMLElement | null;
+  grab: number;
+  onTarget: (index: number | null, side?: DropTarget['dropPosition']) => readonly string[] | null;
 }
 
 export interface DragPreview {
@@ -42,24 +37,15 @@ export function startDragPreview(
     return null;
   }
 
-  for (const animation of parent.getAnimations?.({ subtree: true }) ?? []) {
-    if (animation.id === 'cl-drag-settle') {
-      animation.cancel();
-    }
-  }
-  const scale = getScale(parent).y;
-  const bounds = parent.getBoundingClientRect();
-  const rows: Row[] = nodes.map(node => {
-    const rect = node.getBoundingClientRect();
-    return {
-      node,
-      key: items.getValue(node),
-      top: rect.top - bounds.top,
-      height: rect.height,
-      translate: node.style.translate,
-      shift: 0,
-    };
-  });
+  const rows: Row[] = nodes.map(node => ({
+    node,
+    key: items.getValue(node),
+    top: 0,
+    height: 0,
+    translate: node.style.translate,
+    shift: 0,
+    animation: node.getAnimations?.().find(animation => animation.id === 'cl-drag-settle'),
+  }));
   const byKey = new Map(rows.map(row => [row.key, row]));
   const active = byKey.get(source);
   if (!active) {
@@ -68,8 +54,21 @@ export function startDragPreview(
 
   const timing = readLayoutTiming(active.node);
   const reveal = () => active.node.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  const scale = getScale(parent).y;
+  let order: readonly string[] | null = null;
 
-  const project = (order: readonly string[] | null) => {
+  const measure = () => {
+    const origin = parent.getBoundingClientRect().top - parent.scrollTop * scale;
+    for (const row of rows) {
+      const rect = row.node.getBoundingClientRect();
+      const shift = (row === active && pointer) || row.animation ? readTranslate(row.node).y : row.shift;
+      row.top = rect.top - origin - shift * scale;
+      row.height = rect.height;
+    }
+  };
+
+  const project = (next: readonly string[] | null) => {
+    order = next;
     const { changes, start, end } = previewOrder(rows, byKey, order, keys, scale, pointer ? active : undefined);
     for (const { row, shift } of changes) {
       row.animation?.cancel();
@@ -93,12 +92,21 @@ export function startDragPreview(
     }
   };
 
-  const tracking = pointer && trackPointer(parent, rows, active, scale, bounds.top, pointer, project);
+  const tracking = pointer && trackPointer(parent, rows, active, keys, scale, pointer, project);
+  const stopMeasuring = autoUpdate([parent, ...nodes], () => {
+    measure();
+    if (tracking) {
+      tracking.refresh();
+    } else if (order) {
+      project(order);
+    }
+  });
 
   return {
     move: tracking?.move,
     project,
     finish(options) {
+      stopMeasuring();
       tracking?.stop();
       const settle = options?.animate && active.node.isConnected;
       const from = settle && timing ? rows.map(row => row.top + readTranslate(row.node).y * scale) : [];
@@ -113,7 +121,7 @@ export function startDragPreview(
         reveal();
       }
       if (timing && from.length) {
-        const origin = parent.getBoundingClientRect().top;
+        const origin = parent.getBoundingClientRect().top - parent.scrollTop * scale;
         const limit = getWindow(parent).innerHeight;
         const offsets = rows.map(
           ({ node }, index) => (origin + (from[index] ?? 0) - node.getBoundingClientRect().top) / scale,
@@ -164,102 +172,52 @@ function trackPointer(
   parent: HTMLElement,
   rows: Row[],
   active: Row,
+  keys: ReadonlySet<string>,
   scale: number,
-  top: number,
-  { startY, onTarget, onCancel }: PointerOptions,
+  { boundary, grab, onTarget }: PointerOptions,
   project: DragPreview['project'],
 ) {
-  const win = getWindow(parent);
-  const doc = parent.ownerDocument;
-  const collection = parent.closest('[role="grid"]') ?? parent;
-  const grab = startY - top - active.top;
-  const scrollers = getOverflowAncestors(active.node).filter(
-    (node): node is HTMLElement =>
-      isHTMLElement(node) &&
-      node.scrollHeight > node.clientHeight &&
-      /auto|scroll/.test(getComputedStyle(node).overflowY),
-  );
-  let previous: DropTarget | null | undefined;
-  let x = 0;
-  let y = startY;
-  let frame = 0;
-  let lastTime = 0;
+  const collection = boundary ?? parent;
+  const remaining = rows.filter(row => typeof row.key === 'string' && !keys.has(row.key));
+  const last = rows.at(-1) ?? active;
+  const scroll = createAutoScroll(parent, collection, update);
+  let previous: number | null | undefined;
+  let point: { x: number; y: number } | undefined;
 
-  const targetAt = (local: number) => {
-    const row = rows.find(item => local >= item.top && local < item.top + item.height);
-    const after = row && local >= row.top + row.height / 2;
-    const target: DropTarget | null =
-      typeof row?.key === 'string' ? { key: row.key, dropPosition: after ? 'after' : 'before' } : null;
-    if (previous !== undefined && previous?.key === target?.key && previous?.dropPosition === target?.dropPosition) {
+  function update(resized = false) {
+    if (!point) {
       return;
     }
-    previous = target;
-    project(onTarget(target));
-  };
-
-  const update = () => {
+    const { x, y } = point;
     const box = parent.getBoundingClientRect();
-    const local = y - box.top;
-    const hit = doc.elementFromPoint(x, y);
-    const inside =
-      x >= box.left &&
-      x <= box.right &&
-      (parent.contains(hit) || hit === collection || (local < 0 && collection.contains(hit)));
-    targetAt(inside ? Math.max(0, local) : -1);
-    const offset = Math.max(0, Math.min(local - grab, box.height - active.height));
-    parent.style.setProperty('--cl-drag-offset', `${offset / scale}px`);
+    const hit = parent.ownerDocument.elementFromPoint(x, y);
+    const inside = x >= box.left && x <= box.right && collection.contains(hit);
+    const gap = inside ? gapAt(remaining, y) : null;
+    const index = gap?.index ?? null;
+    if (resized || index !== previous) {
+      previous = index;
+      project(onTarget(index, gap?.side));
+    }
+    const local = y - box.top + parent.scrollTop * scale;
+    const offset = Math.max(0, Math.min(local - grab, last.top + last.height - active.height));
+    active.animation?.cancel();
+    active.animation = undefined;
     active.node.style.translate = `0 ${(offset - active.top) / scale}px`;
-    if (!inside) {
-      win.cancelAnimationFrame(frame);
-      frame = 0;
-    } else if (!frame) {
-      frame = win.requestAnimationFrame(scroll);
-    }
-  };
+    parent.style.setProperty('--cl-drag-offset', `${offset / scale}px`);
+    parent.style.setProperty('--cl-drag-height', `${active.height / scale}px`);
+    scroll.update(x, y);
+  }
 
-  const scroll = (time: number) => {
-    frame = 0;
-    const elapsed = Math.min(32, time - lastTime);
-    lastTime = time;
-    for (const container of [...scrollers, doc.scrollingElement]) {
-      if (!container) {
-        continue;
-      }
-      const { top, bottom } =
-        container === doc.scrollingElement ? { top: 0, bottom: win.innerHeight } : container.getBoundingClientRect();
-      const edge = Math.min(48, (bottom - top) / 4);
-      const pressure = Math.max(0, edge - (bottom - y)) - Math.max(0, edge - (y - top));
-      if (!pressure || y < top || y > bottom) {
-        continue;
-      }
-      const before = container.scrollTop;
-      const bounds = collection.getBoundingClientRect();
-      const overhang = pressure > 0 ? Math.ceil(bounds.bottom) - bottom : top - Math.floor(bounds.top);
-      const limit = collection === container ? Infinity : Math.max(0, overhang + 1);
-      const distance = Math.max(1, elapsed * (pressure / edge) ** 2);
-      container.scrollTop += Math.sign(pressure) * Math.min(distance, limit);
-      if (container.scrollTop !== before) {
-        update();
-      }
-      return;
-    }
-  };
-
-  parent.style.setProperty('--cl-drag-height', `${active.height / scale}px`);
   active.node.setAttribute('data-drag-preview', '');
-  win.addEventListener('blur', onCancel);
-  win.addEventListener('scroll', update, true);
 
   return {
-    move: (clientX: number, clientY: number) => {
-      x = clientX;
-      y = clientY;
+    move: (x: number, y: number) => {
+      point = { x, y };
       update();
     },
+    refresh: () => update(true),
     stop() {
-      win.cancelAnimationFrame(frame);
-      win.removeEventListener('blur', onCancel);
-      win.removeEventListener('scroll', update, true);
+      scroll.stop();
       active.node.removeAttribute('data-drag-preview');
       parent.style.removeProperty('--cl-drag-height');
       parent.style.removeProperty('--cl-drag-offset');
@@ -267,4 +225,21 @@ function trackPointer(
       parent.style.removeProperty('--cl-drop-offset');
     },
   };
+}
+
+function gapAt(rows: Row[], y: number) {
+  let index = 0;
+  let end = rows.length;
+  let side: DropTarget['dropPosition'] = 'after';
+  while (index < end) {
+    const middle = (index + end) >>> 1;
+    const rect = rows[middle]?.node.getBoundingClientRect();
+    if (rect && y < rect.top + rect.height / 2) {
+      end = middle;
+      side = y >= rect.top ? 'before' : 'after';
+    } else {
+      index = middle + 1;
+    }
+  }
+  return { index, side };
 }

@@ -133,7 +133,9 @@ Drag a row by its handle. Select several rows and drag any one of them to move t
 - **Mouse and touch** — Drop on the shaded gap. Hold near the edge to scroll. You can also click or tap the source handle, then the destination handle.
 - **Keyboard** — Focus a handle and press `Enter` or `Space`. Use `↑` and `↓` to move one position, or `Home` and `End` to jump. For a split selection, the first arrow gathers the rows at the handle. The table previews the proposed order. Press `Enter` or `Space` to drop or `Escape` to cancel.
 
-Pass `onReorder={({ items }) => setItems(items)}` to `Table.Body` to apply the proposed order. Each item keeps its original identity. To persist the change, use `order` for the full list of IDs or `keys` and `target` for just the move. Pass `dragMessages` to localize instructions and announcements. Its `before(name)` and `after(name)` functions return complete destination labels.
+Pass `onReorder={({ items }) => setItems(items)}` to `Table.Body` to apply the proposed order immediately. Ignoring the proposal cancels the move. Each item keeps its original identity. Save the change separately using `order` for the full list of IDs or `keys` and `target` for just the move.
+
+Pass `dragMessages` to localize instructions, labels and announcements. The [Table primitive](/primitives/table#reordering) shows how to announce the grabbed row’s position.
 
 ### Reordering with overflow
 

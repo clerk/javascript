@@ -142,7 +142,7 @@ Put a `Table.DragHandle` in its own cell in each row of a flat table. Style the 
   storyModule={TablePrimitiveStories}
 />
 
-Pass `onReorder` to `Table.Body` and apply the returned `items` to update the rendered order. The original records keep their identity. The optional `dragMessages` prop on `Table.Body` customizes the instructions and announcements.
+Set local state to the proposed `items` inside `onReorder`, before awaiting any save. If you ignore the proposal, the table announces cancellation. The original records keep their identity.
 
 ```tsx
 const [items, setItems] = useState(['Sign in', 'View profile', 'Sign out']);
@@ -156,7 +156,10 @@ const [items, setItems] = useState(['Sign in', 'View profile', 'Sign out']);
     items={items}
     itemToStringValue={item => item}
     onReorder={({ items }) => setItems(items)}
-    dragMessages={{ canceled: 'Request order unchanged.' }}
+    dragMessages={{
+      moved: (destination, { position, total }) => `${destination || 'Original position'}. Request ${position} of ${total}.`,
+      canceled: 'Request order unchanged.',
+    }}
   >
     {item => (
       <Table.Row>
@@ -249,6 +252,8 @@ Every part accepts `render` for polymorphic rendering and throws outside `Table.
 | `renderEmptyState`  | `() => ReactNode`                          | —            | Rendered in one cell spanning every column when empty          |
 
 In `TableReorderEvent<Item>`, `items` contains the records in the proposed order. `keys` contains the moved row IDs in display order. `target.key` identifies the destination row and `target.dropPosition` is `'before'` or `'after'`. `order` contains all row IDs in their new order.
+
+Use `dragMessages` to customize the announcements `pickedUp(count, info)`, `moved(destination, info)` and `dropped(name, dropPosition, info)`. In `info`, `position` is the grabbed row’s one-based position in the displayed order, `total` counts all rows and `count` counts the rows moving together. The `destination` is the localized `before(name)` or `after(name)` label, or an empty string at the original gap.
 
 ### `Table.Row`
 

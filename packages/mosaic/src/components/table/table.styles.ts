@@ -82,8 +82,8 @@ export const styles = stylex.create({
           colorVars['--cl-color-surface-subtle'],
       },
     },
-    '--cl-layout-duration': durationVars['--cl-duration-base'],
-    '--cl-layout-easing': easingVars['--cl-ease-enter'],
+    '--cl-layout-duration': durationVars['--cl-duration-glide'],
+    '--cl-layout-easing': easingVars['--cl-ease-glide'],
     backgroundColor: {
       default: null,
       ':where([data-dragging]:not([data-drag-preview]))': colorVars['--cl-color-brand-alpha-200'],
