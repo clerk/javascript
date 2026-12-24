@@ -7,6 +7,7 @@ import { Header } from '@/ui/elements/Header';
 import { LoadingCard } from '@/ui/elements/LoadingCard';
 import { SocialButtonsReversibleContainerWithDivider } from '@/ui/elements/ReversibleContainer';
 import { handleError } from '@/ui/utils/errorHandler';
+import { createPasswordError } from '@/ui/utils/passwordUtils';
 import type { FormControlState } from '@/ui/utils/useFormControl';
 import { buildRequest, useFormControl } from '@/ui/utils/useFormControl';
 import { createUsernameError } from '@/ui/utils/usernameUtils';
@@ -30,7 +31,7 @@ function SignUpContinueInternal() {
   const clerk = useClerk();
   const { navigate } = useRouter();
   const { displayConfig, userSettings } = useEnvironment();
-  const { attributes, usernameSettings } = userSettings;
+  const { attributes, passwordSettings, usernameSettings } = userSettings;
   const { t, locale } = useLocalizations();
   const { signInUrl, unsafeMetadata, initialValues = {}, isCombinedFlow: _isCombinedFlow } = useSignUpContext();
   const signUp = useCoreSignUp();
@@ -76,6 +77,7 @@ function SignUpContinueInternal() {
       label: localizationKeys('formFieldLabel__password'),
       placeholder: localizationKeys('formFieldInputPlaceholder__signUpPassword'),
       validatePassword: true,
+      buildErrorMessage: errors => createPasswordError(errors, { t, locale, passwordSettings }),
     }),
     legalAccepted: useFormControl('legalAccepted', '', {
       type: 'checkbox',

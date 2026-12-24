@@ -173,6 +173,38 @@ describe('SignUpContinue', () => {
     expect(errorElement).toHaveTextContent(/Your username must be between 4 and 40 characters long/i);
   });
 
+  it('localizes a password length error using the configured minimum length', async () => {
+    const { wrapper, fixtures } = await createFixtures(f => {
+      f.withEmailAddress({ required: true });
+      f.withPassword({ required: true });
+      f.startSignUpWithEmailAddress({ emailVerificationStatus: 'verified' });
+    });
+    fixtures.environment.userSettings.passwordSettings.min_length = 15;
+
+    fixtures.signUp.update.mockRejectedValue(
+      new ClerkAPIResponseError('Error', {
+        data: [
+          {
+            code: 'form_password_length_too_short',
+            long_message: 'The password is too short.',
+            message: 'The password is too short.',
+            meta: { param_name: 'password' },
+          },
+        ],
+        status: 400,
+      }),
+    );
+
+    const { userEvent } = render(<SignUpContinue />, { wrapper });
+    await userEvent.type(screen.getByLabelText('Password'), 'long-enough-password');
+    await userEvent.click(screen.getByText('Continue'));
+
+    await waitFor(() => expect(fixtures.signUp.update).toHaveBeenCalledWith({ password: 'long-enough-password' }));
+    expect(await screen.findByTestId('form-feedback-error')).toHaveTextContent(
+      'Your password must contain 15 or more characters.',
+    );
+  });
+
   it('renders error for existing username', async () => {
     const { wrapper, fixtures } = await createFixtures(f => {
       f.withEmailAddress({ required: true });
