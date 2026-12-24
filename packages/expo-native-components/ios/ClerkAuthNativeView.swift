@@ -7,6 +7,7 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
   private var currentLogoMaxHeight: CGFloat?
   let strategyState = ClerkInlineAuthStrategyState()
   let metadataState = ClerkInlineAuthMetadataState()
+  let identifierState = ClerkInlineAuthIdentifierState()
   private let logoState = ClerkInlineAuthLogoState()
   private var logoBoundsObservation: NSKeyValueObservation?
   private var currentHostBackButton: Bool = false
@@ -35,6 +36,10 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
 
   func setUnsafeMetadata(_ unsafeMetadata: [String: Any]?) {
     metadataState.setUnsafeMetadata(unsafeMetadata)
+  }
+
+  func setPersistIdentifiers(_ persistIdentifiers: Bool?) {
+    identifierState.setPersistIdentifiers(persistIdentifiers)
   }
 
   func setLogoMaxHeight(_ logoMaxHeight: CGFloat?) {
@@ -129,6 +134,7 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
       dismissible: currentDismissible,
       strategyState: strategyState,
       metadataState: metadataState,
+      identifierState: identifierState,
       logoState: logoState,
       logoMaxHeight: currentLogoMaxHeight,
       hostBackAction: hostBackAction,
@@ -162,6 +168,10 @@ public class ClerkAuthViewModule: Module {
 
       Prop("unsafeMetadata") { (view: ClerkAuthNativeView, unsafeMetadata: [String: Any]?) in
         view.setUnsafeMetadata(unsafeMetadata)
+      }
+
+      Prop("persistIdentifiers") { (view: ClerkAuthNativeView, persistIdentifiers: Bool?) in
+        view.setPersistIdentifiers(persistIdentifiers)
       }
 
       Prop("logoMaxHeight") { (view: ClerkAuthNativeView, logoMaxHeight: CGFloat?) in

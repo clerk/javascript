@@ -49,6 +49,18 @@ describe('AuthView', () => {
     expect(mocks.NativeClerkAuthView.mock.calls[0]?.[0]).toMatchObject({ preferredEmailStrategy: 'email_code' });
   });
 
+  test('persists identifiers by default', () => {
+    render(<AuthView />);
+
+    expect(mocks.NativeClerkAuthView.mock.calls[0]?.[0]).toMatchObject({ persistIdentifiers: true });
+  });
+
+  test('passes persistIdentifiers={false} to the native auth view', () => {
+    render(<AuthView persistIdentifiers={false} />);
+
+    expect(mocks.NativeClerkAuthView.mock.calls[0]?.[0]).toMatchObject({ persistIdentifiers: false });
+  });
+
   test('passes unsafeMetadata to the native auth view', () => {
     const unsafeMetadata = { signUpPlatform: 'ios', termsAcceptedVersion: '2026-11-18' };
 
