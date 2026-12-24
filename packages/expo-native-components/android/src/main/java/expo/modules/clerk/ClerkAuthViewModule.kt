@@ -48,6 +48,7 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
   var isDismissible: Boolean by mutableStateOf(true)
   var preferredEmailStrategy: String? by mutableStateOf(null)
   var unsafeMetadata: Map<String, Any>? by mutableStateOf(null)
+  var persistIdentifiers: Boolean by mutableStateOf(true)
   var logoMaxHeight: Float? by mutableStateOf(null)
   var mode: String? by mutableStateOf(null)
   private var logoViewState by mutableStateOf<View?>(null)
@@ -131,6 +132,7 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
       mode = authMode(mode),
       preferredEmailStrategy = emailStrategy(preferredEmailStrategy),
       unsafeMetadata = unsafeMetadata,
+      persistIdentifiers = persistIdentifiers,
       isDismissible = isDismissible,
       enableRestoreCredentials = enableRestoreCredentials,
       onDismiss = ::sendDismissEvent,
@@ -246,6 +248,10 @@ class ClerkAuthViewModule : Module() {
 
       Prop("unsafeMetadata") { view: ClerkAuthNativeView, unsafeMetadata: Map<String, Any?>? ->
         view.unsafeMetadata = unsafeMetadata?.mapValues { (_, value) -> value ?: JsonNull }
+      }
+
+      Prop("persistIdentifiers") { view: ClerkAuthNativeView, persistIdentifiers: Boolean? ->
+        view.persistIdentifiers = persistIdentifiers ?: true
       }
 
       Prop("logoMaxHeight") { view: ClerkAuthNativeView, logoMaxHeight: Float? ->

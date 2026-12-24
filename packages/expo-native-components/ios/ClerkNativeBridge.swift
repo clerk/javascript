@@ -68,6 +68,17 @@ final class ClerkInlineAuthMetadataState {
   }
 }
 
+@Observable
+final class ClerkInlineAuthIdentifierState {
+  private(set) var persistIdentifiers: Bool = true
+
+  func setPersistIdentifiers(_ persistIdentifiers: Bool?) {
+    let resolved = persistIdentifiers ?? true
+    guard resolved != self.persistIdentifiers else { return }
+    self.persistIdentifiers = resolved
+  }
+}
+
 @MainActor
 @Observable
 final class ClerkUserProfileCustomPageState {
@@ -726,6 +737,7 @@ final class ClerkNativeBridge {
     dismissible: Bool,
     strategyState: ClerkInlineAuthStrategyState,
     metadataState: ClerkInlineAuthMetadataState,
+    identifierState: ClerkInlineAuthIdentifierState,
     logoState: ClerkInlineAuthLogoState,
     logoMaxHeight: CGFloat?,
     hostBackAction: (() -> Void)? = nil,
@@ -741,6 +753,7 @@ final class ClerkNativeBridge {
         dismissible: dismissible,
         strategyState: strategyState,
         metadataState: metadataState,
+        identifierState: identifierState,
         hostBackAction: hostBackAction.map(ClerkHostBackAction.init),
         hostDismissAction: onDismiss.map(ClerkHostDismissAction.init),
         lightTheme: lightTheme,
@@ -985,6 +998,7 @@ struct ClerkInlineAuthWrapperView: View {
   let dismissible: Bool
   let strategyState: ClerkInlineAuthStrategyState
   let metadataState: ClerkInlineAuthMetadataState
+  let identifierState: ClerkInlineAuthIdentifierState
   let hostBackAction: ClerkHostBackAction?
   let hostDismissAction: ClerkHostDismissAction?
   let lightTheme: ClerkTheme?
@@ -1002,6 +1016,7 @@ struct ClerkInlineAuthWrapperView: View {
       onAuthComplete: onAuthComplete
     )
       .preferredEmailStrategy(strategyState.preferredEmailStrategy)
+      .persistsIdentifiers(identifierState.persistIdentifiers)
       .unsafeMetadata(metadataState.unsafeMetadata)
       .environment(Clerk.shared)
       .environment(\.clerkHostBackAction, hostBackAction)

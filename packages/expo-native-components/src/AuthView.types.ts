@@ -74,6 +74,18 @@ export interface AuthViewProps extends EmbeddedNavigationProps {
   preferredEmailStrategy?: AuthViewEmailStrategy;
 
   /**
+   * Whether `AuthView` remembers the sign-in identifier (such as an email address or
+   * phone number) between launches and prefills it on the sign-in screen.
+   *
+   * Set to `false` on shared devices so the next person does not see the previous
+   * user's identifier. Turning it off also clears any identifier stored by an
+   * earlier launch, and identifiers typed while it is off are kept in memory only.
+   *
+   * @default true
+   */
+  persistIdentifiers?: boolean;
+
+  /**
    * Metadata to attach to the user when this `AuthView` creates a sign-up, including a sign-in
    * that transfers to a sign-up. Sign-ins to an existing account don't send it.
    *
