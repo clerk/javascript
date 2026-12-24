@@ -69,7 +69,7 @@ jobs:
 
       - name: Setup
         id: config
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           turbo-signature: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
@@ -188,7 +188,7 @@ jobs:
 
       - name: Setup
         id: config
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           turbo-signature: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
@@ -231,7 +231,7 @@ jobs:
 
       - name: Setup
         id: config
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           turbo-signature: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
@@ -270,7 +270,7 @@ jobs:
 
       - name: Setup
         id: config
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           turbo-signature: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
@@ -343,7 +343,7 @@ jobs:
 
       - name: Setup
         id: config
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           # Ensures that all builds are cached appropriately with a consistent run name `Unit Tests (20)`.
@@ -417,7 +417,7 @@ jobs:
           show-progress: false
 
       - name: Setup
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           playwright-enabled: true
@@ -568,7 +568,7 @@ jobs:
           show-progress: false
 
       - name: Setup
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           turbo-signature: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
@@ -683,7 +683,7 @@ jobs:
 
       - name: Setup
         id: config
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           turbo-signature: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
@@ -884,7 +884,7 @@ jobs:
           show-progress: false
 
       - name: Setup Node
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           cache-enabled: true
           turbo-enabled: true

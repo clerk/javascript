@@ -104,6 +104,8 @@ jobs:
 
       - name: Install monorepo dependencies
         if: steps.native-build-cache.outputs.cache-hit != 'true'
+        env:
+          CYPRESS_INSTALL_BINARY: 0
         run: pnpm install --frozen-lockfile
 
       - name: Build and pack Clerk packages

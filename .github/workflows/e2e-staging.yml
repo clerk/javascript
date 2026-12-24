@@ -202,7 +202,7 @@ jobs:
 
       - name: Setup
         id: config
-        uses: $/.github/actions/init-blacksmith
+        uses: $/.github/actions/init
         with:
           node-version: ${{ steps.nvmrc.outputs.node-version }}
           cache-enabled: true

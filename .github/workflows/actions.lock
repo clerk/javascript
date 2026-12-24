@@ -6,15 +6,16 @@ workflows:
     '.github/workflows/actionlint.yml':
         - 'actions/checkout@v4.4.0'
     '.github/workflows/api-changes.yml':
+        - 'actions/cache@v4.3.0'
         - 'actions/checkout@v4.4.0'
         - 'actions/github-script@v7.1.0'
+        - 'actions/setup-node@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
         - 'clerk/break-check@v0.6.0'
         - 'pnpm/action-setup@v6.1.0'
-        - 'useblacksmith/cache@v5'
-        - 'useblacksmith/setup-node@v5.0.4'
     '.github/workflows/ci.yml':
         - 'actions-cool/check-user-permission@v2.4.0'
+        - 'actions/cache@v4.3.0'
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v4.3.0'
         - 'actions/github-script@v7.1.0'
@@ -22,8 +23,6 @@ workflows:
         - 'actions/upload-artifact@v4.6.2'
         - 'pnpm/action-setup@v6.1.0'
         - 'slackapi/slack-github-action@v1.27.1'
-        - 'useblacksmith/cache@v5'
-        - 'useblacksmith/setup-node@v5.0.4'
     '.github/workflows/e2e-cleanups.yml':
         - 'actions/cache@v4.3.0'
         - 'actions/checkout@v4.4.0'
@@ -31,13 +30,13 @@ workflows:
         - 'actions/setup-node@v4.4.0'
         - 'pnpm/action-setup@v6.1.0'
     '.github/workflows/e2e-staging.yml':
+        - 'actions/cache@v4.3.0'
         - 'actions/checkout@v4.4.0'
         - 'actions/github-script@v7.1.0'
+        - 'actions/setup-node@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
         - 'pnpm/action-setup@v6.1.0'
         - 'slackapi/slack-github-action@v1.27.1'
-        - 'useblacksmith/cache@v5'
-        - 'useblacksmith/setup-node@v5.0.4'
     '.github/workflows/electron-passkeys.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v4.3.0'
@@ -242,13 +241,3 @@ dependencies:
         commit: 'sha1-6323deb102c322ba6fcbdcafc7e3dddab59af2b6'
         owner_id: 580492
         repo_id: 298565987
-    'useblacksmith/cache@v5':
-        ref: 'v5'
-        commit: 'sha1-71c7c918062ba3861252d84b07fe5ab2a6b467a6'
-        owner_id: 156274793
-        repo_id: 746418836
-    'useblacksmith/setup-node@v5.0.4':
-        ref: 'v5.0.4'
-        commit: 'sha1-65c6ca86fdeb0ab3d85e78f57e4f6a7e4780b391'
-        owner_id: 156274793
-        repo_id: 753445610
