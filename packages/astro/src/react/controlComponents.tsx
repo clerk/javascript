@@ -19,9 +19,7 @@ const useSafeIsLoaded = () => {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const unsub = $isLoadingClerkStore.subscribe(() => {
-      setIsLoaded(true);
-    });
+    const unsub = $isLoadingClerkStore.subscribe(setIsLoaded);
 
     return () => unsub();
   }, []);

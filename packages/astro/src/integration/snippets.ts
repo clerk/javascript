@@ -19,9 +19,9 @@ function buildInternalParamsExpression(internalParams: ClerkOptions) {
 /**
  * Creates a snippet that initializes Clerk before client-side framework hydration occurs.
  *
- * This script runs before frameworks like React, Vue, or Svelte hydrate their components,
- * ensuring the Clerk instance is ready and stores are populated to prevent hydration mismatches.
- * It performs a simple, synchronous initialization without handling view transitions.
+ * This script seeds the server-rendered authentication state before frameworks like React, Vue, or
+ * Svelte hydrate their components, then starts loading Clerk without blocking hydration.
+ * It does not handle view transitions.
  *
  * @param command - The Astro command being run ('dev' or 'build')
  * @param packageName - The name of the Clerk package for debug logging
@@ -46,7 +46,7 @@ export function buildBeforeHydrationSnippet({
   ${command === 'dev' ? `console.log("${packageName}","Initialize Clerk: before-hydration")` : ''}
   ${imports}
   import { runInjectionScript } from "${buildImportPath}";
-  await runInjectionScript(${params});`;
+  void runInjectionScript(${params}).catch(error => console.error(error));`;
 }
 
 /**

@@ -99,7 +99,7 @@ function createIntegration<Params extends HotloadAstroClerkIntegrationParams>() 
 
           /**
            * The before-hydration script will run before client frameworks like React hydrate.
-           * This makes sure that we have initialized a Clerk instance and populated stores in order to avoid hydration issues.
+           * It populates stores with server-rendered state and starts loading Clerk without blocking hydration.
            */
           injectScript(
             'before-hydration',
