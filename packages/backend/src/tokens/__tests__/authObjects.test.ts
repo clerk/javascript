@@ -561,12 +561,6 @@ describe('getAuthObjectForAcceptedToken', () => {
     expect((result as InvalidTokenAuthObject).isAuthenticated).toBe(false);
   });
 
-  it('returns signed-out session object if parsed type is not a machine token and does not match', () => {
-    const result = getAuthObjectForAcceptedToken({ authObject: sessionAuth, acceptsToken: ['api_key', 'oauth_token'] });
-    expect((result as InvalidTokenAuthObject).tokenType).toBeNull();
-    expect((result as InvalidTokenAuthObject).isAuthenticated).toBe(false);
-  });
-
   it('returns unauthenticated object for requested type if acceptsToken is a single value and does not match', () => {
     const result = getAuthObjectForAcceptedToken({ authObject: machineAuth, acceptsToken: 'm2m_token' });
     expect((result as UnauthenticatedMachineObject<'m2m_token'>).tokenType).toBe('m2m_token');

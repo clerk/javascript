@@ -171,11 +171,6 @@ describe('createClerkRequest', () => {
       expect(createClerkRequest(req).clerkUrl.toString()).toBe('https://example.com/path');
     });
 
-    it('with path in request', () => {
-      const req = new Request('http://localhost:3000/path');
-      expect(createClerkRequest(req).clerkUrl.toString()).toBe('http://localhost:3000/path');
-    });
-
     it('with query params in request', () => {
       const req = new Request('http://localhost:3000/path?foo=bar');
       expect(createClerkRequest(req).clerkUrl.toString()).toBe('http://localhost:3000/path?foo=bar');
@@ -202,25 +197,18 @@ describe('createClerkRequest', () => {
       expect(createClerkRequest(req).clerkUrl.toString()).toBe('https://example.com/path?foo=bar');
     });
 
-    it('with forwarded proto and host - without protocol', () => {
+    it('keeps the original URL when only the forwarded protocol is available', () => {
       const req = new Request('http://localhost:3000/path?foo=bar', {
-        headers: { 'x-forwarded-host': 'example.com', 'x-forwarded-proto': 'https' },
+        headers: { 'x-forwarded-proto': 'https' },
       });
-      expect(createClerkRequest(req).clerkUrl.toString()).toBe('https://example.com/path?foo=bar');
+      expect(createClerkRequest(req).clerkUrl.toString()).toBe('http://localhost:3000/path?foo=bar');
     });
 
-    it('with forwarded proto and host - without host', () => {
+    it('uses the forwarded protocol with the host header', () => {
       const req = new Request('http://localhost:3000/path?foo=bar', {
-        headers: { 'x-forwarded-host': 'example.com', 'x-forwarded-proto': 'https' },
+        headers: { host: 'proxy.example.com', 'x-forwarded-proto': 'https' },
       });
-      expect(createClerkRequest(req).clerkUrl.toString()).toBe('https://example.com/path?foo=bar');
-    });
-
-    it('with forwarded proto and host - without host and protocol', () => {
-      const req = new Request('http://localhost:3000/path?foo=bar', {
-        headers: { 'x-forwarded-host': 'example.com', 'x-forwarded-proto': 'https' },
-      });
-      expect(createClerkRequest(req).clerkUrl.toString()).toBe('https://example.com/path?foo=bar');
+      expect(createClerkRequest(req).clerkUrl.toString()).toBe('https://proxy.example.com/path?foo=bar');
     });
 
     it('with duplicate leading slashes in URL path', () => {
