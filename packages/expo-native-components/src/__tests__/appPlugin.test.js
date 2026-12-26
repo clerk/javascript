@@ -40,6 +40,26 @@ describe('withClerkExpoNativeComponents', () => {
     ]);
   });
 
+  test('adds packaging to android even when dependencies comes last', async () => {
+    const config = withClerkExpoNativeComponents({ name: 'test', slug: 'test' }, {}, () => ({
+      dir: clerkExpoDir,
+      version: '4.8.0',
+    }));
+    const dependencies = 'dependencies { implementation "example:library:1" }';
+    const contents = `android {
+    defaultConfig { minSdk 24 }
+}
+${dependencies}`;
+    const result = await applyMod(config, 'android', 'appBuildGradle', { contents });
+
+    expect(result.modResults.contents).toContain("excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']");
+    expect(result.modResults.contents).toContain(`defaultConfig { minSdk 24 }
+}
+${dependencies}`);
+    const repeated = await applyMod(config, 'android', 'appBuildGradle', result.modResults);
+    expect(repeated.modResults.contents).toBe(result.modResults.contents);
+  });
+
   test('throws when the installed @clerk/expo still bundles the native module', () => {
     fs.writeFileSync(path.join(clerkExpoDir, 'expo-module.config.json'), '{}');
 
