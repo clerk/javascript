@@ -145,7 +145,7 @@ const withClerkAndroid = (config, hostSdkVersion) => {
         resources {
             excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']
         }
-    }`,
+    }\n`,
         );
       }
       console.log('✅ Clerk Android packaging exclusions added');

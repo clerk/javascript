@@ -46,18 +46,35 @@ describe('withClerkExpoNativeComponents', () => {
       version: '4.8.0',
     }));
     const dependencies = 'dependencies { implementation "example:library:1" }';
-    const contents = `android {
-    defaultConfig { minSdk 24 }
+    const contents = `android {    defaultConfig { minSdk 24 }
+    kotlinOptions { freeCompilerArgs += ['-Xskip-metadata-version-check'] }
 }
 ${dependencies}`;
     const result = await applyMod(config, 'android', 'appBuildGradle', { contents });
+    const first = result.modResults.contents;
 
-    expect(result.modResults.contents).toContain("excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']");
-    expect(result.modResults.contents).toContain(`defaultConfig { minSdk 24 }
+    expect(first).toBe(`android {
+    packaging {
+        resources {
+            excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']
+        }
+    }
+    defaultConfig { minSdk 24 }
+    kotlinOptions { freeCompilerArgs += ['-Xskip-metadata-version-check'] }
 }
 ${dependencies}`);
-    const repeated = await applyMod(config, 'android', 'appBuildGradle', result.modResults);
-    expect(repeated.modResults.contents).toBe(result.modResults.contents);
+    const repeated = await applyMod(config, 'android', 'appBuildGradle', { contents: first });
+    expect(repeated.modResults.contents).toBe(first);
+  });
+
+  test('rejects a Gradle file without an android block', async () => {
+    const config = withClerkExpoNativeComponents({ name: 'test', slug: 'test' }, {}, () => ({
+      dir: clerkExpoDir,
+      version: '4.8.0',
+    }));
+    await expect(applyMod(config, 'android', 'appBuildGradle', { contents: 'dependencies {}' })).rejects.toThrow(
+      'Could not find the android block',
+    );
   });
 
   test('throws when the installed @clerk/expo still bundles the native module', () => {
