@@ -81,7 +81,7 @@ describe('CLI Integration', () => {
   it('migrates Vue templates without an explicit glob', async () => {
     const fixture = createTempFixture('no-clerk');
     try {
-      writeFixtureFile(fixture.path, 'package.json', JSON.stringify({ dependencies: { '@clerk/vue': '^1.0.0' } }));
+      writeFixtureFile(fixture.path, 'package.json', JSON.stringify({ dependencies: { '@clerk/vue': '^2.0.0' } }));
       writeFixtureFile(
         fixture.path,
         'App.vue',
@@ -89,14 +89,15 @@ describe('CLI Integration', () => {
 <template><SignedIn>Content</SignedIn></template>`,
       );
 
-      const result = await runCli(['--release=core-3', '--skip-upgrade'], { cwd: fixture.path });
+      const result = await runCli(['--skip-upgrade'], { cwd: fixture.path, timeout: 15000 });
 
       expect(result.exitCode).toBe(0);
+      expect(result.stdout).not.toContain('Codemod applied with errors');
       expect(readTempFile(fixture.path, 'App.vue')).toContain('<Show when="signed-in">Content</Show>');
     } finally {
       fixture.cleanup();
     }
-  }, 15000);
+  }, 20000);
 
   describe('--version flag', () => {
     it('displays version', async () => {

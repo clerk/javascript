@@ -37,6 +37,8 @@ export async function runCodemods(config, sdk, options) {
     return;
   }
 
+  const patterns = typeof options.glob === 'string' ? options.glob.split(/[ ,]/).filter(Boolean) : options.glob;
+
   for (const codemod of codemods) {
     const transform = typeof codemod === 'string' ? codemod : codemod.name;
     const packages = typeof codemod === 'string' ? ['*'] : codemod.packages || ['*'];
@@ -45,12 +47,11 @@ export async function runCodemods(config, sdk, options) {
       continue;
     }
 
-    const globPattern = options.glob ?? codemod.glob ?? '**/*.(js|jsx|ts|tsx|mjs|cjs)';
-    const patterns = typeof globPattern === 'string' ? globPattern.split(/[ ,]/).filter(Boolean) : globPattern;
+    const selectedPatterns = patterns ?? [codemod.glob ?? '**/*.(js|jsx|ts|tsx|mjs|cjs)'];
     const spinner = createSpinner(`Running codemod: ${transform}`);
 
     try {
-      const result = await runCodemod(transform, patterns, options);
+      const result = await runCodemod(transform, selectedPatterns, options);
       if (result.error > 0) {
         spinner.error(`Codemod applied with errors: ${chalk.dim(transform)}`);
       } else {

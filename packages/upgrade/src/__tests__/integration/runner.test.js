@@ -29,22 +29,6 @@ describe('runCodemods', () => {
     mockRunCodemod.mockClear();
   });
 
-  it.each(['vue', 'nuxt'])('selects Vue components only for the %s template migration', async sdk => {
-    const config = await loadConfig(sdk, 2);
-    await runCodemods(config, sdk, {});
-
-    expect(mockRunCodemod).toHaveBeenCalledWith('transform-protect-to-show-vue', ['**/*.vue'], {});
-    expect(mockRunCodemod).toHaveBeenCalledWith('transform-themes-to-ui-themes', ['**/*.(js|jsx|ts|tsx|mjs|cjs)'], {});
-  });
-
-  it('respects a narrower glob for Vue components', async () => {
-    const config = await loadConfig('vue', 2);
-    const options = { glob: 'src/**/*.vue' };
-    await runCodemods(config, 'vue', options);
-
-    expect(mockRunCodemod).toHaveBeenCalledWith('transform-protect-to-show-vue', ['src/**/*.vue'], options);
-  });
-
   it('runs all codemods when no packages filter is specified', async () => {
     const config = {
       codemods: ['transform-a', 'transform-b'],
@@ -143,6 +127,26 @@ describe('runCodemods', () => {
     await runCodemods(config, 'expo', { glob: '**/*.tsx' });
 
     expect(mockRunCodemod).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['vue', 'nuxt'])('selects Vue components only for the %s template migration', async sdk => {
+    const config = await loadConfig(sdk, 2);
+    await runCodemods(config, sdk, {});
+
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-protect-to-show-vue', ['**/*.vue'], {});
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-themes-to-ui-themes', ['**/*.(js|jsx|ts|tsx|mjs|cjs)'], {});
+  });
+
+  it.each([
+    ['src/**/*.vue', ['src/**/*.vue']],
+    ['', []],
+  ])('respects an explicit glob of "%s" for all codemods', async (glob, expected) => {
+    const config = await loadConfig('vue', 2);
+    const options = { glob };
+    await runCodemods(config, 'vue', options);
+
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-protect-to-show-vue', expected, options);
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-themes-to-ui-themes', expected, options);
   });
 
   it('propagates errors from codemod execution', async () => {
