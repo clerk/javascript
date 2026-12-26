@@ -17,16 +17,29 @@ export type GlobalTokens = {
 // global and local tokens used throughout the codebase
 export type Tokens = GlobalTokens & Record<string, string>;
 
-type Token = keyof Tokens | string;
-type Modifier = { modifierName: keyof typeof MODIFIERS; params: string[] };
-type TokenExpression = { token: Token; modifiers: Modifier[] };
-
 export const applyTokensToString = (s: string | undefined, tokens: Tokens): string => {
   if (!s) {
     return '';
   }
-  const { normalisedString, expressions } = parseTokensFromLocalizedString(s, tokens);
-  return applyTokenExpressions(normalisedString, expressions, tokens);
+  return s.replace(/{{(.+?)}}/g, (match, expression: string) => {
+    const [token, ...modifiers] = expression.split('|').map(part => part.trim());
+    if (!Object.prototype.hasOwnProperty.call(tokens, token)) {
+      return match;
+    }
+
+    return modifiers.reduce((value, modifier) => {
+      const { modifierName, params } = getModifierWithParams(modifier);
+      if (!assertKnownModifier(modifierName)) {
+        return value;
+      }
+      try {
+        return MODIFIERS[modifierName](value, ...params);
+      } catch (e) {
+        console.warn(e);
+        return '';
+      }
+    }, tokens[token]);
+  });
 };
 
 export const useGlobalTokens = (): GlobalTokens => {
@@ -46,44 +59,8 @@ export const useGlobalTokens = (): GlobalTokens => {
   };
 };
 
-const parseTokensFromLocalizedString = (
-  s: string,
-  tokens: Tokens,
-): { normalisedString: string; expressions: TokenExpression[] } => {
-  const matches = (s.match(/{{.+?}}/g) || []).map(m => m.replace(/[{}]/g, ''));
-  const parsedMatches = matches.map(m => m.split('|').map(m => m.trim()));
-  const expressions = parsedMatches
-    .filter(match => Object.prototype.hasOwnProperty.call(tokens, match[0]))
-    .map(([token, ...modifiers]) => ({
-      token,
-      modifiers: modifiers.map(m => getModifierWithParams(m)).filter(m => assertKnownModifier(m.modifierName)),
-    }));
-
-  let normalisedString = s;
-  expressions.forEach(({ token }) => {
-    // Marking the position of each token with _++token++_ so we can easily
-    // replace it with its localized value in the next step
-    normalisedString = normalisedString.replace(/{{.+?}}/, `_++${token}++_`);
-  });
-  return { expressions: expressions as TokenExpression[], normalisedString };
-};
-
-const applyTokenExpressions = (s: string, expressions: TokenExpression[], tokens: Tokens) => {
-  expressions.forEach(({ token, modifiers }) => {
-    const value = modifiers.reduce((acc, mod) => {
-      try {
-        return MODIFIERS[mod.modifierName](acc, ...mod.params);
-      } catch (e: any) {
-        console.warn(e);
-        return '';
-      }
-    }, tokens[token]);
-    s = s.replace(`_++${token}++_`, value);
-  });
-  return s;
-};
-
-const assertKnownModifier = (s: any): s is Modifier => Object.prototype.hasOwnProperty.call(MODIFIERS, s);
+const assertKnownModifier = (name: string): name is keyof typeof MODIFIERS =>
+  Object.prototype.hasOwnProperty.call(MODIFIERS, name);
 
 const PARAM_REGEX = /\s*(?:"([^"]*)"|'([^']*)'|([^,]+))\s*(?=,|$)/g;
 
