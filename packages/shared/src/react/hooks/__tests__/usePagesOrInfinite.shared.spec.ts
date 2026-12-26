@@ -51,50 +51,42 @@ describe('calculatePageCount', () => {
     expect(calculatePageCount(20, 20, 10)).toBe(0);
   });
 
-  it('returns negative value when offset exceeds total (edge case)', () => {
-    // This is an edge case that shouldn't happen in practice
-    expect(calculatePageCount(10, 20, 10)).toBe(-1);
+  it('returns zero when the offset exceeds the total', () => {
+    expect(calculatePageCount(10, 20, 10)).toBe(0);
+    expect(calculatePageCount(0, 10, 5)).toBe(0);
   });
 });
 
 describe('calculateHasNextPage', () => {
   it('returns true when there are more items', () => {
     // 100 items, no offset, page 1, 10 per page -> 90 more items
-    expect(calculateHasNextPage(100, 0, 1, 10)).toBe(true);
+    expect(calculateHasNextPage(100, 1, 10)).toBe(true);
     // 100 items, no offset, page 9, 10 per page -> 10 more items
-    expect(calculateHasNextPage(100, 0, 9, 10)).toBe(true);
+    expect(calculateHasNextPage(100, 9, 10)).toBe(true);
   });
 
   it('returns false on last page', () => {
     // 100 items, no offset, page 10, 10 per page -> exactly at the end
-    expect(calculateHasNextPage(100, 0, 10, 10)).toBe(false);
+    expect(calculateHasNextPage(100, 10, 10)).toBe(false);
     // 20 items, no offset, page 2, 10 per page -> exactly at the end
-    expect(calculateHasNextPage(20, 0, 2, 10)).toBe(false);
+    expect(calculateHasNextPage(20, 2, 10)).toBe(false);
   });
 
   it('returns false when past the last page', () => {
-    expect(calculateHasNextPage(100, 0, 11, 10)).toBe(false);
-  });
-
-  it('accounts for offset correctly', () => {
-    // 100 items, 20 offset (2 pages), page 8 of remaining, 10 per page
-    // 100 - 20 = 80 remaining, page 8 * 10 = 80 consumed, no more
-    expect(calculateHasNextPage(100, 20, 8, 10)).toBe(false);
-    // Same but page 7: 70 consumed, 10 more items remaining
-    expect(calculateHasNextPage(100, 20, 7, 10)).toBe(true);
+    expect(calculateHasNextPage(100, 11, 10)).toBe(false);
   });
 
   it('handles edge case with partial last page', () => {
     // 25 items, no offset, page 2, 10 per page -> 5 more items on page 3
-    expect(calculateHasNextPage(25, 0, 2, 10)).toBe(true);
+    expect(calculateHasNextPage(25, 2, 10)).toBe(true);
     // 25 items, no offset, page 3, 10 per page -> no more items
-    expect(calculateHasNextPage(25, 0, 3, 10)).toBe(false);
+    expect(calculateHasNextPage(25, 3, 10)).toBe(false);
   });
 
   it('handles single page scenarios', () => {
-    expect(calculateHasNextPage(5, 0, 1, 10)).toBe(false);
-    expect(calculateHasNextPage(10, 0, 1, 10)).toBe(false);
-    expect(calculateHasNextPage(11, 0, 1, 10)).toBe(true);
+    expect(calculateHasNextPage(5, 1, 10)).toBe(false);
+    expect(calculateHasNextPage(10, 1, 10)).toBe(false);
+    expect(calculateHasNextPage(11, 1, 10)).toBe(true);
   });
 });
 
@@ -150,15 +142,15 @@ describe('pagination utilities integration', () => {
     expect(pageCount).toBe(8); // (42-5)/5 = 7.4 -> 8 pages
 
     // On page 2 (first visible page)
-    expect(calculateHasNextPage(totalCount, offsetCount, 2, pageSize)).toBe(true);
+    expect(calculateHasNextPage(totalCount, 2, pageSize)).toBe(true);
     expect(calculateHasPreviousPage(2, pageSize, offsetCount)).toBe(false);
 
     // On page 5 (middle)
-    expect(calculateHasNextPage(totalCount, offsetCount, 5, pageSize)).toBe(true);
+    expect(calculateHasNextPage(totalCount, 5, pageSize)).toBe(true);
     expect(calculateHasPreviousPage(5, pageSize, offsetCount)).toBe(true);
 
     // On page 9 (last page, since we have 8 pages starting from page 2)
-    expect(calculateHasNextPage(totalCount, offsetCount, 9, pageSize)).toBe(false);
+    expect(calculateHasNextPage(totalCount, 9, pageSize)).toBe(false);
     expect(calculateHasPreviousPage(9, pageSize, offsetCount)).toBe(true);
   });
 
@@ -174,11 +166,11 @@ describe('pagination utilities integration', () => {
     expect(pageCount).toBe(10);
 
     // First page
-    expect(calculateHasNextPage(totalCount, offsetCount, 1, pageSize)).toBe(true);
+    expect(calculateHasNextPage(totalCount, 1, pageSize)).toBe(true);
     expect(calculateHasPreviousPage(1, pageSize, offsetCount)).toBe(false);
 
     // Last page
-    expect(calculateHasNextPage(totalCount, offsetCount, 10, pageSize)).toBe(false);
+    expect(calculateHasNextPage(totalCount, 10, pageSize)).toBe(false);
     expect(calculateHasPreviousPage(10, pageSize, offsetCount)).toBe(true);
   });
 });

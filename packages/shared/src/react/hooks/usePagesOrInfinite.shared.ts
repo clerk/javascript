@@ -121,33 +121,27 @@ export function calculateOffsetCount(initialPage: number, pageSize: number): num
  * ```
  */
 export function calculatePageCount(totalCount: number, offsetCount: number, pageSize: number): number {
-  return Math.ceil((totalCount - offsetCount) / pageSize);
+  return Math.max(0, Math.ceil((totalCount - offsetCount) / pageSize));
 }
 
 /**
  * Determines if there is a next page available in non-infinite pagination mode.
  *
  * @param totalCount - The total number of items
- * @param offsetCount - The number of items to offset
  * @param currentPage - The current page number (1-based)
  * @param pageSize - The number of items per page
  * @returns True if there are more items beyond the current page
  *
  * @example
  * ```typescript
- * calculateHasNextPage(100, 0, 1, 10);  // Returns true (page 1 of 10)
- * calculateHasNextPage(100, 0, 10, 10); // Returns false (last page)
- * calculateHasNextPage(25, 0, 2, 10);   // Returns true (page 2, 5 more items)
- * calculateHasNextPage(20, 0, 2, 10);   // Returns false (exactly 2 pages)
+ * calculateHasNextPage(100, 1, 10);  // Returns true (page 1 of 10)
+ * calculateHasNextPage(100, 10, 10); // Returns false (last page)
+ * calculateHasNextPage(25, 2, 10);   // Returns true (page 2, 5 more items)
+ * calculateHasNextPage(20, 2, 10);   // Returns false (exactly 2 pages)
  * ```
  */
-export function calculateHasNextPage(
-  totalCount: number,
-  offsetCount: number,
-  currentPage: number,
-  pageSize: number,
-): boolean {
-  return totalCount - offsetCount > currentPage * pageSize;
+export function calculateHasNextPage(totalCount: number, currentPage: number, pageSize: number): boolean {
+  return totalCount > currentPage * pageSize;
 }
 
 /**
