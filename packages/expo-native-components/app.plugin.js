@@ -46,13 +46,20 @@ const withClerkIOS = (config, hostSdkVersion) => {
     async config => {
       const podfilePropertiesPath = path.join(config.modRequest.platformProjectRoot, 'Podfile.properties.json');
 
-      let properties = {};
-      if (fs.existsSync(podfilePropertiesPath)) {
-        try {
-          properties = JSON.parse(fs.readFileSync(podfilePropertiesPath, 'utf8'));
-        } catch {
-          // If file exists but is invalid JSON, start fresh
+      let properties;
+      try {
+        properties = JSON.parse(fs.readFileSync(podfilePropertiesPath, 'utf8'));
+      } catch (error) {
+        if (error instanceof SyntaxError) {
+          throw new Error(`Clerk: Invalid JSON in ${podfilePropertiesPath}`, { cause: error });
         }
+        if (error.code !== 'ENOENT') {
+          throw error;
+        }
+        properties = {};
+      }
+      if (!isPlainObject(properties)) {
+        throw new Error(`Clerk: Expected a JSON object in ${podfilePropertiesPath}`);
       }
 
       // Set the iOS deployment target
