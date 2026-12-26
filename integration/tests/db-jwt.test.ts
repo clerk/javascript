@@ -35,6 +35,7 @@ test.describe('Account Portal redirects from a protected route @ap-flows', () =>
     await u.po.signIn.waitForMounted();
     expect(new URL(page.url()).hostname).toMatch(/\.accounts(stage\.dev|\.dev|\.stg)$/);
     await u.po.signIn.getGoToSignUp().click();
+    await u.po.signUp.waitForMounted();
     await u.po.signUp.signUpWithEmailAndPassword({ email: fakeUser.email, password: fakeUser.password });
     await u.po.signUp.enterTestOtpCode();
     await u.page.waitForAppUrl('/protected');
