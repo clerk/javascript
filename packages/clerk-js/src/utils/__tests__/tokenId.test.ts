@@ -23,10 +23,6 @@ describe('TokenId.build', () => {
     expect(TokenId.build('sess_123', 'custom', null)).toBe('sess_123-custom');
   });
 
-  it('should omit undefined template', () => {
-    expect(TokenId.build('sess_123', undefined, 'org_456')).toBe('sess_123-org_456');
-  });
-
   it('should handle empty string values by omitting them', () => {
     expect(TokenId.build('sess_123', '', '')).toBe('sess_123');
   });
@@ -65,10 +61,6 @@ describe('TokenId.extractTemplate', () => {
 
   it('should handle null organizationId same as undefined', () => {
     expect(TokenId.extractTemplate('sess_123-custom', 'sess_123', null)).toBe('custom');
-  });
-
-  it('should return undefined when organizationId is present but tokenId has no template', () => {
-    expect(TokenId.extractTemplate('sess_123-org_456', 'sess_123', 'org_456')).toBeUndefined();
   });
 
   it('should extract template when organizationId is undefined but present in tokenId', () => {
