@@ -1,7 +1,8 @@
 import { useClerk } from '@clerk/shared/react';
-import React, { forwardRef, memo, useEffect, useMemo, useRef } from 'react';
+import React, { forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { mergeRefs } from '@/ui/utils/mergeRefs';
+import { extractDigits } from '@/ui/utils/phoneUtils';
 import type { FeedbackType } from '@/ui/utils/useFormControl';
 
 import { descriptors, Flex, Icon, Input, Text } from '../../customizables';
@@ -10,6 +11,8 @@ import { common, type PropsOfComponent } from '../../styledSystem';
 import { Select, SelectButton, SelectOptionList } from '../Select';
 import type { CountryEntry, CountryIso } from './countryCodeData';
 import { IsoToCountryMap } from './countryCodeData';
+import type { PendingCaret } from './getCaretPosition';
+import { getCaretPosition } from './getCaretPosition';
 import { useFormattedPhoneNumber } from './useFormattedPhoneNumber';
 
 const createSelectOption = (country: CountryEntry) => {
@@ -29,6 +32,7 @@ const PhoneInputBase = forwardRef<HTMLInputElement, PhoneInputProps & { feedback
   const { onChange: onChangeProp, value, locationBasedCountryIso, feedbackType, sx, ...rest } = props;
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const phoneInputBox = useRef<HTMLDivElement>(null);
+  const [pendingCaret, setPendingCaret] = useState<PendingCaret | null>(null);
   const { setNumber, setIso, setNumberAndIso, numberWithCode, iso, formattedNumber } = useFormattedPhoneNumber({
     initPhoneWithCode: value as string,
     locationBasedCountryIso,
@@ -47,6 +51,15 @@ const PhoneInputBase = forwardRef<HTMLInputElement, PhoneInputProps & { feedback
 
   useEffect(callOnChangeProp, [numberWithCode]);
 
+  useLayoutEffect(() => {
+    const input = phoneInputRef.current;
+    if (!pendingCaret || !input?.matches(':focus')) {
+      return;
+    }
+    const caret = getCaretPosition(input.value, pendingCaret);
+    input.setSelectionRange(caret, caret);
+  }, [pendingCaret]);
+
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const inputValue = e.clipboardData?.getData('text');
     if (inputValue === undefined) {
@@ -62,12 +75,16 @@ const PhoneInputBase = forwardRef<HTMLInputElement, PhoneInputProps & { feedback
   };
 
   const handlePhoneNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const inputValue = e.target.value;
+    const { value: inputValue, selectionStart } = e.target;
     if (inputValue.includes('+')) {
       setNumberAndIso(inputValue);
-    } else {
-      setNumber(inputValue);
+      return;
     }
+    setNumber(extractDigits(inputValue));
+    setPendingCaret({
+      digitsBeforeCaret: extractDigits(inputValue.slice(0, selectionStart ?? inputValue.length)).length,
+      isForwardDelete: (e.nativeEvent as InputEvent).inputType === 'deleteContentForward',
+    });
   };
 
   return (
