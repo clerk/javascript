@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { encodeBase64Url, toArrayBuffer } from '../src/utils';
+import { encodeBase64Url, toArrayBuffer } from '../utils';
 
 describe('toArrayBuffer', () => {
   const bytes = new Uint8Array([9, 1, 2, 9]);
