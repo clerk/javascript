@@ -580,7 +580,8 @@ describe('api.client', () => {
       ),
     );
 
-    await apiClient.domains.deleteDomain(DOMAIN_ID);
+    const result = await apiClient.domains.deleteDomain(DOMAIN_ID);
+    expect(result).toMatchObject({ object: 'domain', id: DOMAIN_ID, deleted: true });
   });
 
   it('successfully retrieves user access tokens from backend API for a specific provider (with prefix)', async () => {
