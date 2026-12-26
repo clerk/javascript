@@ -38,7 +38,8 @@ export function toArrayBuffer(bufferSource: BufferSource) {
   if (bufferSource instanceof ArrayBuffer) {
     return bufferSource; // It's already an ArrayBuffer
   } else if (ArrayBuffer.isView(bufferSource)) {
-    return bufferSource.buffer; // Extract the ArrayBuffer from the typed array
+    const { buffer, byteOffset, byteLength } = bufferSource;
+    return buffer.slice(byteOffset, byteOffset + byteLength);
   } else {
     throw new TypeError('Expected a BufferSource, but received an incompatible type.');
   }
