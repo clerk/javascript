@@ -191,15 +191,15 @@ export function createSpinner(label) {
   };
 }
 
-export function renderCodemodResults(transform, result) {
+export function renderCodemodResults(transform, result, dryRun) {
   const errorCount = result.error ?? 0;
-  const okCount = result.ok ?? 0;
+  const files = `${result.ok ?? 0} file(s) ${dryRun ? 'would be modified' : 'modified'}`;
 
   if (errorCount > 0) {
-    console.log(`  ${okCount} file(s) modified, ${chalk.red(`${errorCount} error(s)`)}`);
+    console.log(`  ${files}, ${chalk.red(`${errorCount} error(s)`)}`);
     console.log(chalk.gray('  Error details for failed files are printed above by jscodeshift.'));
   } else {
-    console.log(`  ${okCount} file(s) modified`);
+    console.log(`  ${files}`);
   }
   console.log('');
 }

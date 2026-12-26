@@ -241,10 +241,13 @@ describe('CLI Integration', () => {
       fixture?.cleanup();
     });
 
-    it('lists codemods that would run in dry-run mode', async () => {
+    it('reports skipped codemods without claiming that they ran', async () => {
       const result = await runCli(['--dir', fixture.path, '--dry-run', '--skip-codemods'], { timeout: 15000 });
 
-      expect(result.stdout).toContain('codemod');
+      expect(result.stdout).toContain('Skipping codemods');
+      expect(result.stdout).not.toContain('Codemod applied');
+      expect(result.stdout).not.toContain('All codemods applied');
+      expect(result.stdout).toContain('Dry run complete');
     });
   });
 
