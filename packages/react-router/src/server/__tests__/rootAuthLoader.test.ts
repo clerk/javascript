@@ -2,6 +2,7 @@ import { TokenType } from '@clerk/backend/internal';
 import { data, type LoaderFunctionArgs } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { invalidRootLoaderCallbackReturn } from '../../utils/errors';
 import { authFnContext, requestStateContext } from '../clerkMiddleware';
 import { rootAuthLoader } from '../rootAuthLoader';
 
@@ -46,8 +47,15 @@ describe('rootAuthLoader', () => {
       request: new Request('http://clerk.com'),
     } as LoaderFunctionArgs;
 
-    it('should work with a callback', async () => {
-      await rootAuthLoader(args, () => ({ data: 'test' }));
+    it('explains invalid JSON responses from the callback', async () => {
+      await expect(rootAuthLoader(args, () => new Response('not JSON'))).rejects.toThrow(
+        invalidRootLoaderCallbackReturn,
+      );
+    });
+
+    it('passes redirects through without reading the body', async () => {
+      const redirect = Response.redirect('https://example.com/');
+      expect(await rootAuthLoader(args, () => redirect)).toBe(redirect);
     });
 
     it('should ignore a non-function second argument from older call sites', async () => {
