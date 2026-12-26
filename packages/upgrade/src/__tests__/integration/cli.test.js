@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createTempFixture, getFixturePath } from '../helpers/create-fixture.js';
+import { createTempFixture, getFixturePath, readTempFile, writeFixtureFile } from '../helpers/create-fixture.js';
 
 // Toggle this to true to debug the CLI output during the test run
 const DEBUG_OUTPUT = false;
@@ -241,10 +241,40 @@ describe('CLI Integration', () => {
       fixture?.cleanup();
     });
 
-    it('lists codemods that would run in dry-run mode', async () => {
+    it('reports preview counts without editing files', async () => {
+      const source =
+        "import { CreateOrganization } from '@clerk/nextjs'; export const org = <CreateOrganization hideSlug />;";
+      writeFixtureFile(fixture.path, 'preview.tsx', source);
+      const result = await runCli(['--dry-run', '--skip-upgrade', '--glob=preview.tsx'], {
+        cwd: fixture.path,
+        timeout: 25000,
+      });
+
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toContain('Codemod preview');
+      expect(result.stdout).toContain('1 file(s) would be modified');
+      expect(result.stdout).toContain('Would remove 1 hideSlug');
+      expect(readTempFile(fixture.path, 'preview.tsx')).toBe(source);
+    }, 30000);
+
+    it('runs scans and exits with a failure when a file cannot be transformed', async () => {
+      writeFixtureFile(fixture.path, 'broken.ts', 'export const broken = ;');
+      const result = await runCli(['--skip-upgrade', '--glob=broken.ts'], { cwd: fixture.path, timeout: 25000 });
+
+      expect(result.exitCode).toBe(1);
+      expect(result.stdout).toContain('broken.ts');
+      expect(result.stdout).toContain('Scanning for additional breaking changes');
+      expect(result.stderr).toContain('Codemods reported');
+      expect(result.stdout).not.toContain('Upgrade complete');
+    }, 30000);
+
+    it('reports skipped codemods without claiming that they ran', async () => {
       const result = await runCli(['--dir', fixture.path, '--dry-run', '--skip-codemods'], { timeout: 15000 });
 
-      expect(result.stdout).toContain('codemod');
+      expect(result.stdout).toContain('Skipping codemods');
+      expect(result.stdout).not.toContain('Codemod applied');
+      expect(result.stdout).not.toContain('All codemods applied');
+      expect(result.stdout).toContain('Dry run complete');
     });
   });
 

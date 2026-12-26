@@ -33,9 +33,11 @@ const GLOBBY_IGNORE = [
 export async function runCodemods(config, sdk, options) {
   const codemods = config.codemods || [];
 
-  if (codemods.length === 0) {
-    return;
+  if (options.skipCodemods || codemods.length === 0) {
+    return 0;
   }
+
+  let errors = 0;
 
   const patterns = typeof options.glob === 'string' ? options.glob.split(/[ ,]/).filter(Boolean) : options.glob;
 
@@ -52,21 +54,23 @@ export async function runCodemods(config, sdk, options) {
     try {
       const result = await runCodemod(transform, patterns, options);
       if (result.error > 0) {
-        spinner.error(`Codemod applied with errors: ${chalk.dim(transform)}`);
+        errors += result.error;
+        spinner.error(`Codemod reported errors: ${chalk.dim(transform)}`);
       } else {
-        spinner.success(`Codemod applied: ${chalk.dim(transform)}`);
+        spinner.success(`${options.dryRun ? 'Codemod preview' : 'Codemod applied'}: ${chalk.dim(transform)}`);
       }
-      renderCodemodResults(transform, result);
+      renderCodemodResults(transform, result, options.dryRun);
 
       const codemodConfig = getCodemodConfig(transform);
       if (codemodConfig?.renderSummary && result.stats) {
-        codemodConfig.renderSummary(result.stats);
+        codemodConfig.renderSummary(result.stats, options.dryRun);
       }
     } catch (error) {
       spinner.error(`Codemod failed: ${transform}`);
       throw error;
     }
   }
+  return errors;
 }
 
 export async function runScans(config, sdk, options) {

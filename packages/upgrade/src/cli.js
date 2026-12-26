@@ -47,6 +47,7 @@ const cli = meow(
       --glob             Glob pattern for files to transform (defaults to **/*.{js,jsx,ts,tsx,mjs,cjs})
       --ignore           Directories/files to ignore (can be used multiple times)
       --skip-upgrade     Skip the upgrade step
+      --skip-codemods    Skip code transformations
       --release          Name of the release you're upgrading to (e.g. core-3)
       --canary           Upgrade to the latest canary version instead of the stable release
       --dry-run          Show what would be done without making changes
@@ -253,12 +254,11 @@ async function main() {
   }
 
   // Step 7: Run codemods
-  if (config.codemods?.length > 0) {
-    renderText(`Running ${config.codemods.length} codemod(s)...`, 'blue');
-    await runCodemods(config, sdk, options);
-    renderSuccess('All codemods applied');
+  if (options.skipCodemods) {
+    renderText('Skipping codemods (--skip-codemods flag)', 'yellow');
     renderNewline();
   }
+  const codemodErrors = await runCodemods(config, sdk, options);
 
   // Step 8: Run scans
   if (config.changes?.length > 0) {
@@ -268,7 +268,15 @@ async function main() {
   }
 
   // Step 9: Done
-  renderComplete(sdk, config.docsUrl);
+  if (codemodErrors) {
+    renderError(`Codemods reported ${codemodErrors} error(s). Review the failed files above.`);
+    process.exitCode = 1;
+  } else if (options.dryRun) {
+    renderSuccess('Dry run complete. No changes were made.');
+  } else {
+    renderComplete(sdk);
+  }
+  renderText(`For more information, see the migration guide: ${config.docsUrl}`, 'gray');
 }
 
 async function performUpgrade(sdk, packageManager, config, options) {
@@ -311,10 +319,6 @@ async function performUpgrade(sdk, packageManager, config, options) {
 
 async function performPackageReplacements(packageManager, config, options) {
   const replacements = config.packageReplacements;
-  if (!replacements?.length) {
-    return;
-  }
-
   for (const { from, to } of replacements) {
     if (!hasPackage(from, options.dir)) {
       continue;
