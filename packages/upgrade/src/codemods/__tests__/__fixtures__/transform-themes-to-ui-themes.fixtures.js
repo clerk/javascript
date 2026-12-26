@@ -1,5 +1,16 @@
 export const fixtures = [
   {
+    name: 'Renames subpaths but preserves similarly named modules',
+    source: `
+import local from '@clerk/themes-local';
+export * from '@clerk/themes/utils';
+    `,
+    output: `
+import local from '@clerk/themes-local';
+export * from "@clerk/ui/themes/utils";
+    `,
+  },
+  {
     name: 'Renames root import',
     source: `
 import { dark, light } from '@clerk/themes';
