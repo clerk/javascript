@@ -9,12 +9,13 @@ import { AccountPage } from '../AccountPage';
 const { createFixtures } = bindCreateFixtures('UserProfile');
 
 describe('AccountPage', () => {
-  it('renders the component', async () => {
+  it('shows profile details for a user with only an email address', async () => {
     const { wrapper } = await createFixtures(f => {
       f.withUser({ email_addresses: ['test@clerk.com'] });
     });
 
     render(<AccountPage />, { wrapper });
+    expect(screen.getByRole('heading', { name: 'Profile details' })).toBeInTheDocument();
   });
 
   describe('Sections', () => {

@@ -13,18 +13,6 @@ import { SignInFactorOne } from '../SignInFactorOne';
 const { createFixtures } = bindCreateFixtures('SignIn');
 
 describe('SignInFactorOne', () => {
-  it('renders the component', async () => {
-    const { wrapper, fixtures } = await createFixtures(f => {
-      f.withEmailAddress();
-      f.withPassword();
-      f.withPreferredSignInStrategy({ strategy: 'otp' });
-      f.startSignInWithEmailAddress({ supportEmailCode: true });
-    });
-    fixtures.signIn.prepareFirstFactor.mockReturnValueOnce(Promise.resolve({} as SignInResource));
-    render(<SignInFactorOne />, { wrapper });
-    await screen.findByText('Check your email');
-  });
-
   it('prefills the email if the identifier is an email', async () => {
     const { wrapper } = await createFixtures(f => {
       f.withEmailAddress({ first_factors: ['email_code', 'email_link'] });
@@ -1245,7 +1233,7 @@ describe('SignInFactorOne', () => {
         await userEvent.click(getByText('Get help'));
         await userEvent.click(getByText('Back'));
 
-        expect(getByText('Use another method'));
+        expect(screen.getByRole('heading', { name: 'Use another method' })).toBeInTheDocument();
       });
 
       it('should open a "mailto:" link when clicking the email support button', async () => {

@@ -52,12 +52,13 @@ const themeB = {
 } as const;
 
 describe('AppearanceProvider', () => {
-  it('renders the provider', () => {
-    render(
+  it('renders children without appearance overrides', () => {
+    const { getByText } = render(
       <AppearanceProvider appearanceKey='signIn'>
-        <Box />
+        <Box>Sign in</Box>
       </AppearanceProvider>,
     );
+    expect(getByText('Sign in')).toBeInTheDocument();
   });
 });
 
