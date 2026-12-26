@@ -50,8 +50,7 @@ export class SessionWithActivities extends BaseResource implements SessionWithAc
         // https://www.notion.so/clerkdev/Align-SessionWithActivities-retrieval-with-the-rest-of-Client-API-a043f72f6b9d4344bd2f21dc1d3f79de
         const sessionWithActivitiesJSON = res.payload as unknown as SessionWithActivitiesJSON[];
         return sessionWithActivitiesJSON.map(sa => new SessionWithActivities(sa, '/me/sessions'));
-      })
-      .catch(() => []);
+      });
   }
 
   revoke(): Promise<this> {
