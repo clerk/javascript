@@ -231,9 +231,8 @@ export function renderScanResults(results, docsUrl) {
   }
 }
 
-export function renderComplete(sdk, docsUrl) {
+export function renderComplete(sdk) {
   console.log(chalk.green.bold(`✅ Upgrade complete for @clerk/${sdk}`));
   console.log('');
   console.log(`Review the changes above and test your application before deployment.`);
-  console.log(chalk.gray(`For more information, see the migration guide: ${docsUrl}`));
 }

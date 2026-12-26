@@ -256,6 +256,7 @@ async function main() {
   // Step 7: Run codemods
   if (options.skipCodemods) {
     renderText('Skipping codemods (--skip-codemods flag)', 'yellow');
+    renderNewline();
   }
   const codemodErrors = await runCodemods(config, sdk, options);
 
@@ -273,8 +274,9 @@ async function main() {
   } else if (options.dryRun) {
     renderSuccess('Dry run complete. No changes were made.');
   } else {
-    renderComplete(sdk, config.docsUrl);
+    renderComplete(sdk);
   }
+  renderText(`For more information, see the migration guide: ${config.docsUrl}`, 'gray');
 }
 
 async function performUpgrade(sdk, packageManager, config, options) {
