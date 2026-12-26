@@ -1962,8 +1962,8 @@ export const itIT: LocalizationResource = {
     },
     legalConsent: {
       checkbox: {
-        label__onlyPrivacyPolicy: 'Accetto la Politica sulla Privacy',
-        label__onlyTermsOfService: 'Accetto i Termini di Servizio',
+        label__onlyPrivacyPolicy: 'Accetto la {{ privacyPolicyLink || link("Politica sulla Privacy") }}',
+        label__onlyTermsOfService: 'Accetto i {{ termsOfServiceLink || link("Termini di Servizio") }}',
         label__termsOfServiceAndPrivacyPolicy:
           'Accetto i {{ termsOfServiceLink || link("Termini di Servizio") }} e la {{ privacyPolicyLink || link("Politica sulla Privacy") }}',
       },

@@ -1956,8 +1956,9 @@ export const bgBG: LocalizationResource = {
     },
     legalConsent: {
       checkbox: {
-        label__onlyPrivacyPolicy: 'Съгласен съм само с политиката за конфиденциалност',
-        label__onlyTermsOfService: 'Съгласен съм само с условията за ползване',
+        label__onlyPrivacyPolicy:
+          'Съгласен съм само с {{ privacyPolicyLink || link("политиката за конфиденциалност") }}',
+        label__onlyTermsOfService: 'Съгласен съм само с {{ termsOfServiceLink || link("условията за ползване") }}',
         label__termsOfServiceAndPrivacyPolicy:
           'Съгласен съм с {{ termsOfServiceLink || link("условията за ползване") }} и {{ privacyPolicyLink || link("политиката за конфиденциалност") }}',
       },
