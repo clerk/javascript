@@ -1965,8 +1965,8 @@ export const ptPT: LocalizationResource = {
     },
     legalConsent: {
       checkbox: {
-        label__onlyPrivacyPolicy: 'Aceito a Política de Privacidade',
-        label__onlyTermsOfService: 'Aceito os Termos de Serviço',
+        label__onlyPrivacyPolicy: 'Aceito a {{ privacyPolicyLink || link("Política de Privacidade") }}',
+        label__onlyTermsOfService: 'Aceito os {{ termsOfServiceLink || link("Termos de Serviço") }}',
         label__termsOfServiceAndPrivacyPolicy:
           'Aceito os {{ termsOfServiceLink || link("Termos de Serviço") }} e a {{ privacyPolicyLink || link("Política de Privacidade") }}',
       },

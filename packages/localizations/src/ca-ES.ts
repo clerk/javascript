@@ -1964,8 +1964,8 @@ export const caES: LocalizationResource = {
     },
     legalConsent: {
       checkbox: {
-        label__onlyPrivacyPolicy: 'He llegit i accepto la Política de Privacitat',
-        label__onlyTermsOfService: 'He llegit i accepto els Termes del Servei',
+        label__onlyPrivacyPolicy: 'He llegit i accepto la {{ privacyPolicyLink || link("Política de Privacitat") }}',
+        label__onlyTermsOfService: 'He llegit i accepto els {{ termsOfServiceLink || link("Termes del Servei") }}',
         label__termsOfServiceAndPrivacyPolicy:
           'He llegit i accepto els {{ termsOfServiceLink || link("Termes del Servei") }} i la {{ privacyPolicyLink || link("Política de Privacitat") }}',
       },
