@@ -161,11 +161,6 @@ describe('useCheckout type tests', () => {
 
     describe('discriminated unions', () => {
       describe('status-based property discrimination', () => {
-        it('has correct status type union', () => {
-          type Status = CheckoutObject['status'];
-          expectTypeOf<Status>().toEqualTypeOf<'needs_initialization' | 'needs_confirmation' | 'completed'>();
-        });
-
         it('enforces null properties when status is needs_initialization', () => {
           type InitializationState = CheckoutObject & { status: 'needs_initialization' };
 

@@ -10,10 +10,6 @@ describe('ClerkProvider', () => {
       it('expects children as the minimum accepted case', () => {
         expectTypeOf({ children: '' }).toMatchTypeOf<ClerkProviderProps>();
       });
-
-      it('does not error if no publishableKey', () => {
-        expectTypeOf({ children: '' }).toMatchTypeOf<ClerkProviderProps>();
-      });
     });
   });
 
