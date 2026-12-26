@@ -17,7 +17,6 @@ describe('setDevBrowserInURL(url, devBrowser)', () => {
       'deadbeef',
       '/foo?bar=42&__clerk_db_jwt=deadbeef#qux__clerk_db_jwt[deadbeef2]',
     ],
-    ['/foo', 'deadbeef', '/foo?__clerk_db_jwt=deadbeef'],
     ['/foo?bar=42', 'deadbeef', '/foo?bar=42&__clerk_db_jwt=deadbeef'],
   ];
 

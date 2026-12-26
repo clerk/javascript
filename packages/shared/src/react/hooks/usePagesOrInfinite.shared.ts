@@ -52,41 +52,6 @@ export const useWithSafeValues = <T extends PagesOrInfiniteOptions>(params: T | 
 };
 
 /**
- * Returns an object containing only the keys from the first object that are not present in the second object.
- * Useful for extracting unique parameters that should be passed to a request while excluding common cache keys.
- *
- * @internal
- *
- * @example
- * ```typescript
- * // Example 1: Basic usage
- * const obj1 = { name: 'John', age: 30, city: 'NY' };
- * const obj2 = { name: 'John', age: 30 };
- * getDifferentKeys(obj1, obj2); // Returns { city: 'NY' }
- *
- * // Example 2: With cache keys
- * const requestParams = { page: 1, limit: 10, userId: '123' };
- * const cacheKeys = { userId: '123' };
- * getDifferentKeys(requestParams, cacheKeys); // Returns { page: 1, limit: 10 }
- * ```
- */
-export function getDifferentKeys(
-  obj1: Record<string, unknown>,
-  obj2: Record<string, unknown>,
-): Record<string, unknown> {
-  const keysSet = new Set(Object.keys(obj2));
-  const differentKeysObject: Record<string, unknown> = {};
-
-  for (const key1 of Object.keys(obj1)) {
-    if (!keysSet.has(key1)) {
-      differentKeysObject[key1] = obj1[key1];
-    }
-  }
-
-  return differentKeysObject;
-}
-
-/**
  * Calculates the offset count for pagination based on initial page and page size.
  * This represents the number of items to skip before the first page.
  *

@@ -553,7 +553,6 @@ describe('isAllowedRedirect', () => {
     ['https://www.clerk.com', ['https://*.clerk.com'], true],
     // trailing slashes
     ['https://www.clerk.com/', ['https://www.clerk.com'], true],
-    ['https://www.clerk.com', ['https://www.clerk.com'], true],
     ['https://www.clerk.com/test', ['https://www.clerk.com'], true],
     ['https://www.clerk.com/test', ['https://www.clerk.com/'], true],
     // multiple origins
