@@ -113,26 +113,26 @@ describe('withLogger', () => {
   });
 
   it('should truncate bytes to 4096 when deploying on vercel', () => {
-    // setup: mock vercel environment, mock console log so we can intercept its value
-    process.env.VERCEL = 'true';
-    const oldConsoleLog = console.log.bind(console);
-    const log = vi.fn();
-    console.log = log;
+    vi.stubEnv('VERCEL', 'true');
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
 
-    const veryLongString = new Array(6000).join('a');
-    const handler = withLogger('test-logger', logger => () => {
-      logger.enable();
-      logger.debug(veryLongString);
-      logger.debug(veryLongString);
-    });
-    handler();
+    try {
+      const veryLongString = new Array(6000).join('a');
+      const handler = withLogger('test-logger', logger => () => {
+        logger.enable();
+        logger.debug(veryLongString);
+        logger.debug(veryLongString);
+      });
+      handler();
 
-    for (const mockCall of log.mock.calls) {
-      expect(mockCall[0].length).toBeLessThanOrEqual(4096);
+      const entries = log.mock.calls.filter(([message]) => message.includes('aaaa'));
+      expect(entries).toHaveLength(2);
+      for (const [message] of entries) {
+        expect(new TextEncoder().encode(message)).toHaveLength(4096);
+      }
+    } finally {
+      log.mockRestore();
+      vi.unstubAllEnvs();
     }
-
-    // restore original console log and reset environment value
-    process.env.VERCEL = undefined;
-    console.log = oldConsoleLog;
   });
 });
