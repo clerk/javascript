@@ -15,9 +15,10 @@ const initConfig = createFixtures.config(f => {
 });
 
 describe('SignInAccountSwitcher', () => {
-  it('renders the component', async () => {
+  it('offers to add an account when there are no signed-in sessions', async () => {
     const { wrapper } = await createFixtures();
-    render(<SignInAccountSwitcher />, { wrapper });
+    const { getByRole } = render(<SignInAccountSwitcher />, { wrapper });
+    expect(getByRole('button', { name: 'Add account' })).toBeEnabled();
   });
 
   it('renders a list of buttons with all signed in accounts', async () => {

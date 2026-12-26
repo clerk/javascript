@@ -10,16 +10,12 @@ import { SignInFactorTwo } from '../SignInFactorTwo';
 const { createFixtures } = bindCreateFixtures('SignIn');
 
 describe('SignInFactorTwo', () => {
-  it('renders the component', async () => {
-    const { wrapper } = await createFixtures(f => {
+  it('returns to sign-in when no second factor is needed', async () => {
+    const { wrapper, fixtures } = await createFixtures(f => {
       f.withEmailAddress();
     });
     render(<SignInFactorTwo />, { wrapper });
-  });
-
-  describe('Navigation', () => {
-    //This isn't yet implemented in the component
-    it.todo('navigates to SignInStart component if user lands on SignInFactorTwo page but they should not');
+    expect(fixtures.router.navigate).toHaveBeenCalledWith('../');
   });
 
   describe('Submitting', () => {

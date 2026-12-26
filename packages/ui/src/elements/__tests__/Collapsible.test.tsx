@@ -1,5 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindCreateFixtures } from '@/test/create-fixtures';
 
@@ -27,8 +27,20 @@ function createTransitionEndEvent(target: HTMLElement, currentTarget?: HTMLEleme
 }
 
 describe('Collapsible', () => {
+  let prefersReducedMotion: boolean;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    prefersReducedMotion = false;
+    const matchMedia = window.matchMedia;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      ...matchMedia(query),
+      matches: query === '(prefers-reduced-motion: no-preference)' && !prefersReducedMotion,
+    }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   describe('CSS Property Registration', () => {
@@ -129,11 +141,10 @@ describe('Collapsible', () => {
 
       // Immediately after render, before rAF, should have 0fr
       const element = container.querySelector('.cl-collapsible') as HTMLElement;
-      if (element) {
-        const styles = window.getComputedStyle(element);
-        expect(styles.gridTemplateRows).toBe('0fr');
-        expect(styles.opacity).toBe('0');
-      }
+      expect(element).toBeInTheDocument();
+      const styles = window.getComputedStyle(element);
+      expect(styles.gridTemplateRows).toBe('0fr');
+      expect(styles.opacity).toBe('0');
     });
 
     it('sets isExpanded=true after requestAnimationFrame', async () => {
@@ -167,11 +178,10 @@ describe('Collapsible', () => {
       await waitForAnimationFrame();
 
       const element = container.querySelector('.cl-collapsible');
-      if (element) {
-        const styles = window.getComputedStyle(element as HTMLElement);
-        expect(styles.gridTemplateRows).toBe('0fr');
-        expect(styles.opacity).toBe('0');
-      }
+      expect(element).toBeInTheDocument();
+      const styles = window.getComputedStyle(element as HTMLElement);
+      expect(styles.gridTemplateRows).toBe('0fr');
+      expect(styles.opacity).toBe('0');
     });
 
     it('unmounts component after transition end when closing', async () => {
@@ -187,15 +197,14 @@ describe('Collapsible', () => {
       await waitForAnimationFrame();
 
       const element = container.querySelector('.cl-collapsible') as HTMLElement;
-      if (element) {
-        act(() => {
-          element.dispatchEvent(createTransitionEndEvent(element));
-        });
+      expect(element).toBeInTheDocument();
+      act(() => {
+        element.dispatchEvent(createTransitionEndEvent(element));
+      });
 
-        await waitFor(() => {
-          expect(container.querySelector('.cl-collapsible')).not.toBeInTheDocument();
-        });
-      }
+      await waitFor(() => {
+        expect(container.querySelector('.cl-collapsible')).not.toBeInTheDocument();
+      });
     });
   });
 
@@ -242,68 +251,25 @@ describe('Collapsible', () => {
       // Check synchronously right after rerender - useEffect runs after render,
       // so component should still be mounted at this point if animations are enabled
       const inner = container.querySelector('.cl-collapsibleInner') as HTMLElement;
-      if (inner) {
-        const styles = window.getComputedStyle(inner);
-        const maskSize = styles.getPropertyValue('--cl-collapsible-mask-size').trim();
-        expect(maskSize).toBe('0.5rem');
-      }
-    });
-
-    it('uses CSS custom property in mask gradient', async () => {
-      const { wrapper } = await createFixtures();
-      const { container } = render(<Collapsible open>Content</Collapsible>, { wrapper });
-
-      const inner = container.querySelector('.cl-collapsibleInner') as HTMLElement;
       expect(inner).toBeInTheDocument();
-
       const styles = window.getComputedStyle(inner);
-      const maskImage = styles.maskImage || styles.webkitMaskImage || '';
-      expect(maskImage).toContain('var(--cl-collapsible-mask-size)');
+      const maskSize = styles.getPropertyValue('--cl-collapsible-mask-size').trim();
+      expect(maskSize).toBe('0.5rem');
     });
   });
 
   describe('Reduced Motion Handling', () => {
     it('disables transitions when prefersReducedMotion is true', async () => {
-      const mockMatchMedia = vi.fn().mockReturnValue({
-        matches: true,
-        media: '(prefers-reduced-motion: reduce)',
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      });
-
-      Object.defineProperty(window, 'matchMedia', {
-        writable: true,
-        value: mockMatchMedia,
-      });
-
-      const { wrapper } = await createFixtures();
-      const { container } = render(<Collapsible open>Content</Collapsible>, { wrapper });
-
-      expect(container.querySelector('.cl-collapsible')).toBeInTheDocument();
-    });
-
-    it('handles closing behavior based on motion settings', async () => {
+      prefersReducedMotion = true;
       const { wrapper } = await createFixtures();
       const { container, rerender } = render(<Collapsible open>Content</Collapsible>, { wrapper });
-
-      await waitForAnimationFrame();
-      await waitFor(() => {
-        expect(container.querySelector('.cl-collapsible')).toBeInTheDocument();
-      });
+      const outer = container.querySelector('.cl-collapsible') as HTMLElement;
+      const inner = container.querySelector('.cl-collapsibleInner') as HTMLElement;
+      expect(window.getComputedStyle(outer).transition).toBe('none');
+      expect(window.getComputedStyle(inner).transition).toBe('none');
 
       rerender(<Collapsible open={false}>Content</Collapsible>);
-      await act(async () => {
-        await new Promise(resolve => setTimeout(resolve, 10));
-      });
-
-      const element = container.querySelector('.cl-collapsible');
-      if (element) {
-        expect(element).toBeInTheDocument();
-      }
+      expect(container.querySelector('.cl-collapsible')).not.toBeInTheDocument();
     });
   });
 

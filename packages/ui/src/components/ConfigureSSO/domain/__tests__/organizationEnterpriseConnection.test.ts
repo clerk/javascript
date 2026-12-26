@@ -265,11 +265,14 @@ describe('organizationEnterpriseConnection', () => {
     });
   });
 
-  it('is pure: identical inputs produce a deep-equal entity', () => {
+  it('leaves inputs unchanged and produces a deep-equal entity for identical inputs', () => {
     const connection = makeConnection({ samlConnection: fullyConfiguredSaml, active: true });
     const inputs = { connection, hasSuccessfulTestRun: true } as const;
 
-    expect(organizationEnterpriseConnection(inputs)).toEqual(organizationEnterpriseConnection(inputs));
+    const original = structuredClone(inputs);
+    const entity = organizationEnterpriseConnection(inputs);
+    expect(inputs).toEqual(original);
+    expect(entity).toEqual(organizationEnterpriseConnection(original));
   });
 
   it('carries the expected field values for a fully configured connection', () => {

@@ -39,7 +39,8 @@ describe('LinkRenderer', () => {
       { wrapper },
     );
 
-    screen.findByText('[Terms of Service]https://example.com/terms)');
-    expect(screen.queryByRole('link', { name: 'Privacy Policy' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Terms of Service' })).not.toBeInTheDocument();
+    expect(screen.getByText('[Terms of Service]https://example.com/terms)', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', 'https://example.com/privacy');
   });
 });
