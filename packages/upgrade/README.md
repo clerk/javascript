@@ -60,7 +60,7 @@ Fill out the prompts and the CLI will:
 
 - `--sdk` — SDK to upgrade (e.g., `nextjs`, `react`, `expo`); required in non-interactive runs if detection fails
 - `--dir` — directory to scan (default: current working directory)
-- `--glob` — glob of files for codemods (default: `**/*.(js|jsx|ts|tsx|mjs|cjs)`)
+- `--glob` — override file selection for all codemods. By default, the Vue template migration targets `.vue` files and other codemods target JS/TS files.
 - `--ignore` — extra globs to ignore during scans (repeatable)
 - `--release` — target release (e.g., `core-3`); otherwise auto-selected from installed versions
 - `--skip-upgrade` — skip installing/updating packages

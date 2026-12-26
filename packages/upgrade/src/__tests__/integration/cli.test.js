@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createTempFixture, getFixturePath } from '../helpers/create-fixture.js';
+import { createTempFixture, getFixturePath, readTempFile, writeFixtureFile } from '../helpers/create-fixture.js';
 
 // Toggle this to true to debug the CLI output during the test run
 const DEBUG_OUTPUT = false;
@@ -77,6 +77,26 @@ describe('CLI Integration', () => {
       expect(result.exitCode).toBe(0);
     });
   });
+
+  it('migrates Vue templates without an explicit glob', async () => {
+    const fixture = createTempFixture('no-clerk');
+    try {
+      writeFixtureFile(fixture.path, 'package.json', JSON.stringify({ dependencies: { '@clerk/vue': '^1.0.0' } }));
+      writeFixtureFile(
+        fixture.path,
+        'App.vue',
+        `<script setup>import { SignedIn } from '@clerk/vue';</script>
+<template><SignedIn>Content</SignedIn></template>`,
+      );
+
+      const result = await runCli(['--release=core-3', '--skip-upgrade'], { cwd: fixture.path });
+
+      expect(result.exitCode).toBe(0);
+      expect(readTempFile(fixture.path, 'App.vue')).toContain('<Show when="signed-in">Content</Show>');
+    } finally {
+      fixture.cleanup();
+    }
+  }, 15000);
 
   describe('--version flag', () => {
     it('displays version', async () => {
