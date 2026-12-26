@@ -38,7 +38,11 @@ export async function runCodemod(transform = 'transform-async-request', patterns
   }
   const resolvedPath = resolve(__dirname, `${transform}.cjs`);
 
-  const paths = await glob(patterns, { ignore: GLOBBY_IGNORE });
+  const paths = await glob(patterns, {
+    cwd: options.dir,
+    absolute: true,
+    ignore: GLOBBY_IGNORE,
+  });
 
   if (options.skipCodemods) {
     return {
