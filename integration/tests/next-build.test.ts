@@ -237,7 +237,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   });
 
   test.afterAll(async () => {
-    // await app.teardown();
+    await app?.teardown();
   });
 
   (
