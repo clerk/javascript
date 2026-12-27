@@ -27,7 +27,7 @@ export const createAsyncGetAuth = ({
   noAuthStatusMessage,
 }: {
   debugLoggerName: string;
-  noAuthStatusMessage: string;
+  noAuthStatusMessage: string | (() => string | Promise<string>);
 }) =>
   withLogger(debugLoggerName, logger => {
     return async (req: RequestLike, opts?: { secretKey?: string } & GetAuthOptions): Promise<AuthObject> => {
@@ -44,8 +44,11 @@ export const createAsyncGetAuth = ({
           throw new Error(missConfiguredMiddlewareLocation);
         }
 
+        const resolvedMessage =
+          typeof noAuthStatusMessage === 'function' ? await noAuthStatusMessage() : noAuthStatusMessage;
+
         // still throw there is no suggested move location
-        assertAuthStatus(req, noAuthStatusMessage);
+        assertAuthStatus(req, resolvedMessage);
       }
 
       const getAuthDataFromRequest = (req: RequestLike, opts: GetAuthDataFromRequestOptions = {}) => {

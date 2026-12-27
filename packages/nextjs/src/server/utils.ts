@@ -207,10 +207,12 @@ const KEYLESS_ENCRYPTION_KEY = 'clerk_keyless_dummy_key';
  * @internal
  **/
 export function encryptClerkRequestData(
-  requestData: Partial<AuthenticateRequestOptions>,
+  requestData: Partial<AuthenticateRequestOptions> & { contentSecurityPolicy?: unknown },
   keylessModeKeys: Pick<AuthenticateRequestOptions, 'publishableKey' | 'secretKey'>,
   machineAuthObject: AuthObject | null,
 ) {
+  const { contentSecurityPolicy: _contentSecurityPolicy, ...serializableRequestData } = requestData ?? {};
+
   const isEmpty = (obj: Record<string, any> | undefined) => {
     if (!obj) {
       return true;
@@ -218,11 +220,11 @@ export function encryptClerkRequestData(
     return !Object.values(obj).some(v => v !== undefined);
   };
 
-  if (isEmpty(requestData) && isEmpty(keylessModeKeys) && !machineAuthObject) {
+  if (isEmpty(serializableRequestData) && isEmpty(keylessModeKeys) && !machineAuthObject) {
     return;
   }
 
-  if (requestData.secretKey && !ENCRYPTION_KEY) {
+  if (serializableRequestData.secretKey && !ENCRYPTION_KEY) {
     throw new Error(encryptionKeyMissing);
   }
 
@@ -231,7 +233,11 @@ export function encryptClerkRequestData(
     : ENCRYPTION_KEY || SECRET_KEY || KEYLESS_ENCRYPTION_KEY;
 
   return AES.encrypt(
-    JSON.stringify({ ...keylessModeKeys, ...requestData, machineAuthObject: machineAuthObject ?? undefined }),
+    JSON.stringify({
+      ...keylessModeKeys,
+      ...serializableRequestData,
+      machineAuthObject: machineAuthObject ?? undefined,
+    }),
     maybeKeylessEncryptionKey,
   ).toString();
 }

@@ -83,4 +83,22 @@ describe('mergeNextClerkPropsWithEnv', () => {
 
     expect(result.proxyUrl).toBe('');
   });
+
+  it('disables prefetchUI when bundled ui prop is provided without a custom UI URL', () => {
+    const result = mergeNextClerkPropsWithEnv({
+      ui: { __brand: 'clerk-ui', version: '1.0.0', ClerkUI: {} as any } as any,
+    });
+
+    expect(result.prefetchUI).toBe(false);
+  });
+
+  it('keeps prefetchUI enabled when bundled ui prop is overridden by NEXT_PUBLIC_CLERK_UI_URL', () => {
+    process.env.NEXT_PUBLIC_CLERK_UI_URL = 'http://localhost:4011/npm/ui.browser.js';
+
+    const result = mergeNextClerkPropsWithEnv({
+      ui: { __brand: 'clerk-ui', version: '1.0.0', ClerkUI: {} as any } as any,
+    });
+
+    expect(result.prefetchUI).toBeUndefined();
+  });
 });
