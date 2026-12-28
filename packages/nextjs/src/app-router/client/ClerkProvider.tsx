@@ -15,8 +15,21 @@ import { ClerkScripts } from './ClerkScripts';
 import { useAwaitablePush } from './useAwaitablePush';
 import { useAwaitableReplace } from './useAwaitableReplace';
 
-const invalidateCache = () =>
-  import('../server-actions.js').then(({ invalidateCacheAction }) => invalidateCacheAction());
+const importServerActions = () => import('../server-actions.js');
+
+let serverActions: ReturnType<typeof importServerActions> | undefined;
+
+const loadServerActions = () => {
+  if (!serverActions) {
+    serverActions = importServerActions().catch(error => {
+      serverActions = undefined;
+      throw error;
+    });
+  }
+  return serverActions;
+};
+
+const invalidateCache = () => loadServerActions().then(({ invalidateCacheAction }) => invalidateCacheAction());
 
 const NextClientClerkProvider = <TUi extends Ui = Ui>(props: NextClerkProviderProps<TUi>) => {
   const { __internal_invokeMiddlewareOnAuthStateChange = true, __internal_scriptsSlot, children } = props;
@@ -25,6 +38,8 @@ const NextClientClerkProvider = <TUi extends Ui = Ui>(props: NextClerkProviderPr
   const replace = useAwaitableReplace();
 
   useSafeLayoutEffect(() => {
+    void loadServerActions().catch(() => {});
+
     window.__internal_onBeforeSetActive = async intent => {
       /**
        * We need to invalidate the cache in case the user is navigating to a page that

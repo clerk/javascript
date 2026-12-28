@@ -16,11 +16,15 @@ type ModuleInfo = {
   staticImports: string[];
 };
 
+const isNextHeaders = (specifier: string) => /^next\/headers(\.js)?$/.test(specifier);
+
 const resolveRelative = (fromFile: string, specifier: string): string => {
   const base = resolve(dirname(fromFile), specifier);
+  const withoutJsExtension = base.replace(/\.jsx?$/, '');
   const candidates = [
     base,
     ...sourceExtensions.map(ext => base + ext),
+    ...['.ts', '.tsx'].map(ext => withoutJsExtension + ext),
     ...sourceExtensions.map(ext => join(base, `index${ext}`)),
   ];
   const match = candidates.find(
@@ -71,6 +75,21 @@ const readModule = (file: string): ModuleInfo => {
       staticImports.push((statement.moduleSpecifier as ts.StringLiteral).text);
     }
   }
+
+  const collectRequires = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'require' &&
+      node.arguments.length === 1 &&
+      ts.isStringLiteral(node.arguments[0])
+    ) {
+      staticImports.push(node.arguments[0].text);
+    }
+    ts.forEachChild(node, collectRequires);
+  };
+  collectRequires(source);
+
   return { isServerActionModule, staticImports };
 };
 
@@ -132,6 +151,8 @@ describe('client bundle boundary', () => {
   });
 
   it('does not statically import next/headers', () => {
-    expect(externals.get('next/headers') ?? []).toEqual([]);
+    const importers = [...externals.entries()].filter(([specifier]) => isNextHeaders(specifier));
+
+    expect(importers).toEqual([]);
   });
 });
