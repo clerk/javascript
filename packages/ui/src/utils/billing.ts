@@ -66,3 +66,33 @@ export function toNegativeAmount(amount: BillingMoneyAmount): BillingMoneyAmount
     amountFormatted: `-${amount.amountFormatted}`,
   };
 }
+
+function formatMinorAmount(amount: number, currency: string): string {
+  try {
+    const { maximumFractionDigits } = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency !== '' ? currency : 'USD',
+    }).resolvedOptions();
+    const fractionDigits = maximumFractionDigits ?? 2;
+    return (amount / 10 ** fractionDigits).toFixed(fractionDigits);
+  } catch {
+    return (amount / 100).toFixed(2);
+  }
+}
+
+export function applyAccountCredit(
+  amount: BillingMoneyAmount,
+  creditBalance: BillingMoneyAmount | null | undefined,
+): BillingMoneyAmount {
+  if (!creditBalance || creditBalance.amount <= 0 || creditBalance.currency !== amount.currency) {
+    return amount;
+  }
+
+  const remainingAmount = Math.max(0, amount.amount - creditBalance.amount);
+
+  return {
+    ...amount,
+    amount: remainingAmount,
+    amountFormatted: formatMinorAmount(remainingAmount, amount.currency),
+  };
+}

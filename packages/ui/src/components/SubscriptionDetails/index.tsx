@@ -19,12 +19,19 @@ import { CardAlert } from '@/ui/elements/Card/CardAlert';
 import { useCardState, withCardStateProvider } from '@/ui/elements/contexts';
 import { Drawer, useDrawerContext } from '@/ui/elements/Drawer';
 import { LineItems } from '@/ui/elements/LineItems';
+import { applyAccountCredit } from '@/ui/utils/billing';
 import { getSeatLimitAndIncludedSeatsLocalizationKey } from '@/ui/utils/billingPlanSeats';
 import { isManageableSubscriptionItem } from '@/ui/utils/billingSubscription';
 import { handleError } from '@/ui/utils/errorHandler';
 import { formatDate } from '@/ui/utils/formatDate';
 
-import { SubscriberTypeContext, usePlansContext, useSubscriberTypeContext, useSubscription } from '../../contexts';
+import {
+  SubscriberTypeContext,
+  useCreditBalance,
+  usePlansContext,
+  useSubscriberTypeContext,
+  useSubscription,
+} from '../../contexts';
 import type { LocalizationKey } from '../../customizables';
 import {
   Button,
@@ -313,6 +320,7 @@ function SubscriptionDetailsSummary() {
     or: 'throw',
   });
   const { data: subscription } = useSubscription();
+  const { data: creditBalance } = useCreditBalance();
   const { $ } = useLocalizations();
 
   if (
@@ -324,6 +332,10 @@ function SubscriptionDetailsSummary() {
   }
 
   const { isFreeTrial } = activeSubscription;
+  const payerCreditAlreadyApplied = (subscription.nextPayment.totals?.credits?.payer?.appliedAmount?.amount ?? 0) > 0;
+  const nextPaymentAmount = payerCreditAlreadyApplied
+    ? subscription.nextPayment.amount
+    : applyAccountCredit(subscription.nextPayment.amount, creditBalance?.balance);
 
   return (
     <LineItems.Root>
@@ -352,8 +364,8 @@ function SubscriptionDetailsSummary() {
           )}
         />
         <LineItems.Description
-          prefix={subscription.nextPayment.amount.currency}
-          text={$(subscription.nextPayment.amount)}
+          prefix={nextPaymentAmount.currency}
+          text={$(nextPaymentAmount)}
         />
       </LineItems.Group>
     </LineItems.Root>

@@ -134,6 +134,99 @@ describe('SubscriptionDetails', () => {
     expect(getByText('Cancel subscription')).toBeVisible();
   });
 
+  it('shows the next payment amount after account credits are applied', async () => {
+    const { wrapper, fixtures } = await createFixtures(f => {
+      f.withUser({ email_addresses: ['test@clerk.com'] });
+      f.withBilling();
+    });
+    fixtures.clerk.billing.getPlans.mockResolvedValue([]);
+    fixtures.clerk.billing.getStatements.mockResolvedValue([]);
+    fixtures.clerk.billing.getPaymentAttempts.mockResolvedValue([]);
+    fixtures.clerk.user.getPaymentMethods.mockResolvedValue([]);
+
+    fixtures.clerk.billing.getCreditBalance.mockResolvedValue({
+      balance: {
+        amount: 161,
+        amountFormatted: '1.61',
+        currency: 'USD',
+        currencySymbol: '$',
+      },
+    });
+
+    fixtures.clerk.billing.getSubscription.mockResolvedValue({
+      activeAt: new Date('2021-01-01'),
+      createdAt: new Date('2021-01-01'),
+      pastDueAt: null,
+      id: 'sub_123',
+      nextPayment: {
+        amount: {
+          amount: 699,
+          amountFormatted: '6.99',
+          currency: 'USD',
+          currencySymbol: '$',
+        },
+        date: new Date('2021-02-01'),
+      },
+      status: 'active',
+      subscriptionItems: [
+        {
+          id: 'sub_123',
+          plan: {
+            id: 'plan_123',
+            name: 'Test Plan',
+            fee: {
+              amount: 1000,
+              amountFormatted: '10.00',
+              currencySymbol: '$',
+              currency: 'USD',
+            },
+            annualFee: {
+              amount: 10000,
+              amountFormatted: '100.00',
+              currencySymbol: '$',
+              currency: 'USD',
+            },
+            annualMonthlyFee: {
+              amount: 8333,
+              amountFormatted: '83.33',
+              currencySymbol: '$',
+              currency: 'USD',
+            },
+            description: 'Test Plan',
+            hasBaseFee: true,
+            isRecurring: true,
+            isDefault: false,
+          },
+          createdAt: new Date('2021-01-01'),
+          periodStart: new Date('2021-01-01'),
+          periodEnd: new Date('2021-02-01'),
+          canceledAt: null,
+          planPeriod: 'month',
+          status: 'active',
+        },
+      ],
+    });
+
+    const { getByRole, getByText, queryByText } = render(
+      <Drawer.Root
+        open
+        onOpenChange={() => {}}
+      >
+        <SubscriptionDetails />
+      </Drawer.Root>,
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(getByRole('heading', { name: /Subscription/i })).toBeVisible();
+    });
+
+    expect(getByText('Next payment amount')).toBeVisible();
+    await waitFor(() => {
+      expect(getByText('$5.38')).toBeVisible();
+    });
+    expect(queryByText('$6.99')).toBeNull();
+  });
+
   it('single active annual subscription', async () => {
     const { wrapper, fixtures } = await createFixtures(f => {
       f.withUser({ email_addresses: ['test@clerk.com'] });
