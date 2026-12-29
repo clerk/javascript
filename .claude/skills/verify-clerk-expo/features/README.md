@@ -36,7 +36,7 @@ The iOS identifiers come from `Sources/ClerkKitUI/Components/Auth/ClerkAccessibi
 
 ## Driving conventions
 
-- Prefer SDK identifiers on iOS and test app testIDs everywhere. `specs/native.ts` holds the per-platform locators. On Android those locators still match native Clerk views by text, including where the pinned clerk-android release has a `clerk.*` resource id.
+- Prefer SDK identifiers on iOS and test app testIDs everywhere. `specs/native.ts` holds the per-platform locators. On Android they find the code fields and the sign-up form by the `clerk.*` resource ids of the pinned clerk-android release, and the other native Clerk views by text, as [Native AuthView](./native-auth-view.md) lists under Gotchas.
 - Look first in the native view on the spec's path: the AuthView code screen, or the profile and its `Manage account` screen. Use the `Token cache` screen for what the token cache held when the app started.
 
 ## Proof and skip reporting
