@@ -2,6 +2,8 @@ package expo.modules.clerk
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
+import android.view.KeyEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -10,11 +12,17 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.view.ViewCompat
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.NavigationEventInput
+import androidx.navigationevent.OnBackInvokedDefaultInput
+import androidx.navigationevent.setViewTreeNavigationEventDispatcherOwner
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import expo.modules.kotlin.AppContext
@@ -32,6 +40,12 @@ abstract class ClerkComposeNativeViewHost(
 
   private var recomposer: Recomposer? = null
   private var recomposerJob: Job? = null
+
+  private val backKeyInput = ClerkBackKeyInput()
+  private var backGestureInput: NavigationEventInput? = null
+  private val backDispatcherOwner = object : NavigationEventDispatcherOwner {
+    override val navigationEventDispatcher = NavigationEventDispatcher().apply { addInput(backKeyInput) }
+  }
 
   private val composeView = ComposeView(context).also { view ->
     if (retainCompositionOnDetach) {
@@ -51,14 +65,21 @@ abstract class ClerkComposeNativeViewHost(
   init {
     // Fabric measures before window attach; without a parent composition context, ComposeView.onMeasure throws.
     startRecomposer()
+
+    setViewTreeNavigationEventDispatcherOwner(backDispatcherOwner)
+    // ReactActivity.onBackPressed sends back to JavaScript without asking the activity's back dispatcher,
+    // so the key has to be handled before it reaches the activity.
+    ViewCompat.addOnUnhandledKeyEventListener(this) { _, event -> onUnhandledKeyEvent(event) }
   }
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    addBackGestureInput()
     setupView()
   }
 
   override fun onDetachedFromWindow() {
+    removeBackGestureInput()
     if (!retainCompositionOnDetach) {
       stopRecomposer()
     }
@@ -70,6 +91,30 @@ abstract class ClerkComposeNativeViewHost(
     composeView.disposeComposition()
     stopRecomposer()
     onHostDestroyed()
+  }
+
+  private fun onUnhandledKeyEvent(event: KeyEvent): Boolean =
+    event.keyCode == KeyEvent.KEYCODE_BACK &&
+      !isBeneathTransparentScreen() &&
+      backKeyInput.onBackKey(isReleased = event.action == KeyEvent.ACTION_UP && !event.isCanceled)
+
+  // react-native-screens keeps a screen attached beneath a transparent one, and hides it from accessibility.
+  private fun isBeneathTransparentScreen(): Boolean =
+    generateSequence(parent) { it.parent }
+      .filterIsInstance<View>()
+      .any { it.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+
+  private fun addBackGestureInput() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val invokedDispatcher = findOnBackInvokedDispatcher() ?: return
+    backGestureInput = OnBackInvokedDefaultInput(invokedDispatcher).also {
+      backDispatcherOwner.navigationEventDispatcher.addInput(it)
+    }
+  }
+
+  private fun removeBackGestureInput() {
+    backGestureInput?.let { backDispatcherOwner.navigationEventDispatcher.removeInput(it) }
+    backGestureInput = null
   }
 
   private fun startRecomposer() {
