@@ -27,7 +27,11 @@ public class ClerkNativeViewHost: ExpoView {
         hostedViewDidDetachFromWindow()
       }
       removeConfiguredObserver()
-      hostingCoordinator.detach()
+      if keepsHostedControllerWhileDetached {
+        hostingCoordinator.suspend()
+      } else {
+        discardHostedController()
+      }
       hasInitialized = false
       return
     }
@@ -52,6 +56,14 @@ public class ClerkNativeViewHost: ExpoView {
   func makeHostedController() -> UIViewController? {
     nil
   }
+
+  var keepsHostedControllerWhileDetached: Bool { false }
+
+  func updateHostedControllerInPlace() -> Bool {
+    false
+  }
+
+  func hostedControllerWillBeDiscarded() {}
 
   // Subclasses can observe attach/detach without making this host know about their RN event props.
   func hostedViewDidAttachToWindow() {}
@@ -78,8 +90,19 @@ public class ClerkNativeViewHost: ExpoView {
   }
 
   private func updateHostedView() {
+    if hostingCoordinator.hasAttachedController, updateHostedControllerInPlace() {
+      hostingCoordinator.resume()
+      return
+    }
     guard let controller = makeHostedController() else { return }
+    discardHostedController()
     hostingCoordinator.attach(controller)
+  }
+
+  private func discardHostedController() {
+    guard hostingCoordinator.hasAttachedController else { return }
+    hostedControllerWillBeDiscarded()
+    hostingCoordinator.detach()
   }
 }
 
@@ -93,16 +116,18 @@ public class ClerkUserProfileCustomPageHost: ClerkNativeViewHost {
 
   public required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
-    customPageState.setPageEventHandler { [weak self] type, path in
-      self?.customPageEventDispatcher?(["type": type, "path": path])
+    customPageState.setPageEventHandler { [weak self] event in
+      self?.customPageEventDispatcher?(event.payload)
     }
   }
 
   func setCustomPages(_ customPages: String?) {
     let newCustomPages = customPages ?? "[]"
     guard newCustomPages != currentCustomPages else { return }
-    let validPaths = Set(decodeUserProfileCustomPages(newCustomPages).map(\.path))
-    customPageState.reconcileCustomPagePaths(validPaths)
+    let currentLinks = Set(decodeUserProfileCustomPages(currentCustomPages).filter { $0.opensLink == true }.map(\.path))
+    let newPages = decodeUserProfileCustomPages(newCustomPages)
+    let pagesThatBecameLinks = Set(newPages.filter { $0.opensLink == true }.map(\.path)).subtracting(currentLinks)
+    customPageState.reconcileCustomPagePaths(Set(newPages.map(\.path)).subtracting(pagesThatBecameLinks))
     currentCustomPages = newCustomPages
     setNeedsHostedViewUpdate()
   }
@@ -113,6 +138,10 @@ public class ClerkUserProfileCustomPageHost: ClerkNativeViewHost {
 
   func customRows() -> [ClerkUserProfileCustomRowConfig] {
     parseUserProfileCustomPages(currentCustomPages, pageCount: customPageState.views.count)
+  }
+
+  override func hostedControllerWillBeDiscarded() {
+    customPageState.openRoutesDidChange([])
   }
 
 #if RCT_NEW_ARCH_ENABLED
@@ -184,6 +213,27 @@ private final class ClerkNativeHostingCoordinator {
       controller.removeFromParent()
     }
     hostingController = nil
+  }
+
+  func suspend() {
+    guard let controller = hostingController, controller.parent != nil else { return }
+    controller.willMove(toParent: nil)
+    controller.removeFromParent()
+  }
+
+  func resume() {
+    guard let controller = hostingController, let containerView else { return }
+    if controller.view.superview !== containerView {
+      containerView.addSubview(controller.view)
+    }
+    controller.view.frame = containerView.bounds
+    guard let parentVC = findViewController(from: containerView), controller.parent !== parentVC else { return }
+    if controller.parent != nil {
+      controller.willMove(toParent: nil)
+      controller.removeFromParent()
+    }
+    parentVC.addChild(controller)
+    controller.didMove(toParent: parentVC)
   }
 
   func layout() {

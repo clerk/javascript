@@ -1,296 +1,309 @@
 @testable import ClerkExpo
-import SwiftUI
+@testable import ClerkKitUI
+import UIKit
 import XCTest
 
 final class ClerkUserProfileCustomPageStateTests: XCTestCase {
   @MainActor
-  func testNavigationPathCanBeRestoredIntoANewLiveHost() {
-    let state = ClerkUserProfileCustomPageState()
-    let navigationPath = makeNavigationPath("billing")
+  func testOpeningARoutePresentsItsPageOnce() {
+    let (state, events) = makeState()
 
-    state.navigationPathDidChange(navigationPath)
+    state.openPathsDidChange(["billing"])
+    state.openPathsDidChange(["billing"])
 
-    XCTAssertEqual(state.navigationPathForRestoration().count, 1)
+    XCTAssertEqual(events.recorded, [.presented(path: "billing")])
   }
 
   @MainActor
-  func testKeepingTheSameNavigationDepthDoesNotDismissThePage() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
+  func testACoveredPageStaysPresentedWhileOffScreen() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing"])
+    state.pageDidMoveOnScreen(path: "billing")
 
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    state.navigationDepthDidChange(1)
+    state.openPathsDidChange(["billing", "invoices"])
+    state.pageDidMoveOffScreen(path: "billing")
 
-    XCTAssertEqual(events, ["presented:billing"])
+    XCTAssertEqual(events.recorded, [.presented(path: "billing"), .presented(path: "invoices")])
+    XCTAssertEqual(state.stackedPaths, ["billing", "invoices"])
   }
 
   @MainActor
-  func testIncreasingTheNavigationDepthDoesNotDismissThePage() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
+  func testAClosedPageIsRemovedOnceItLeavesTheScreen() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing", "invoices"])
+    state.pageDidMoveOnScreen(path: "invoices")
 
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    state.navigationDepthDidChange(2)
+    state.openPathsDidChange(["billing"])
+    XCTAssertEqual(events.recorded.last, .presented(path: "invoices"))
 
-    XCTAssertEqual(events, ["presented:billing"])
+    state.pageDidMoveOffScreen(path: "invoices")
+    XCTAssertEqual(events.recorded.last, .removed(path: "invoices"))
   }
 
   @MainActor
-  func testDecreasingTheNavigationDepthDismissesThePageOnce() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
+  func testAClosedPageThatIsNotOnScreenIsRemovedRightAway() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing", "invoices"])
 
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    state.navigationDepthDidChange(0)
-    state.navigationDepthDidChange(0)
+    state.openPathsDidChange([])
 
-    XCTAssertEqual(events, ["presented:billing", "dismissed:billing"])
+    let removals = events.recorded.suffix(2)
+    XCTAssertEqual(removals.count, 2)
+    XCTAssertTrue(removals.contains(.removed(path: "billing")))
+    XCTAssertTrue(removals.contains(.removed(path: "invoices")))
+    XCTAssertTrue(state.stackedPaths.isEmpty)
   }
 
   @MainActor
-  func testInitialUserObservationKeepsTheRetainedPath() {
-    let state = ClerkUserProfileCustomPageState()
-    state.navigationPathDidChange(makeNavigationPath("billing"))
+  func testAPageWaitsForEveryCopyOnScreenToLeave() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing"])
+    state.pageDidMoveOnScreen(path: "billing")
+    state.pageDidMoveOnScreen(path: "billing")
+    state.openPathsDidChange([])
 
-    state.userDidChange(to: "user_1")
+    state.pageDidMoveOffScreen(path: "billing")
+    XCTAssertEqual(events.recorded, [.presented(path: "billing")])
 
-    XCTAssertEqual(state.navigationPathForRestoration().count, 1)
+    state.pageDidMoveOffScreen(path: "billing")
+    XCTAssertEqual(events.recorded, [.presented(path: "billing"), .removed(path: "billing")])
   }
 
   @MainActor
-  func testUserArrivingAfterMountKeepsThePresentedPage() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.userDidChange(to: nil)
-    state.navigationPathDidChange(makeNavigationPath("billing"))
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    events.removeAll()
+  func testReopeningAPageBeforeItLeavesTheScreenKeepsItPresented() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["invoices"])
+    state.pageDidMoveOnScreen(path: "invoices")
+    state.openPathsDidChange([])
 
-    state.userDidChange(to: "user_1")
+    state.openPathsDidChange(["invoices"])
+    state.pageDidMoveOffScreen(path: "invoices")
 
-    XCTAssertEqual(state.navigationPathForRestoration().count, 1)
-    XCTAssertEqual(events, [])
+    XCTAssertEqual(events.recorded, [.presented(path: "invoices")])
   }
 
   @MainActor
-  func testUserIdentityChangeInvalidatesNavigationAndDismissesThePageOnce() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.userDidChange(to: "user_1")
-    state.navigationPathDidChange(makeNavigationPath("billing"))
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
+  func testReopeningAPageBeforeItLeavesTheScreenReportsASizeMeasuredWhileClosed() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing"])
+    state.pageDidMoveOnScreen(path: "billing")
+    state.pageDidResize(path: "billing", to: CGSize(width: 700, height: 800))
+    state.openPathsDidChange([])
+    state.pageDidResize(path: "billing", to: CGSize(width: 900, height: 800))
 
-    state.userDidChange(to: nil)
-    state.userDidChange(to: nil)
+    state.openPathsDidChange(["billing"])
 
-    XCTAssertEqual(state.navigationPathForRestoration().count, 0)
-    XCTAssertEqual(events, ["presented:billing", "dismissed:billing"])
-  }
-
-  @MainActor
-  func testKeepingTheSameUserPreservesNavigation() {
-    let state = ClerkUserProfileCustomPageState()
-    state.userDidChange(to: "user_1")
-    state.navigationPathDidChange(makeNavigationPath("billing"))
-
-    state.userDidChange(to: "user_1")
-
-    XCTAssertEqual(state.navigationPathForRestoration().count, 1)
-  }
-
-  @MainActor
-  func testUserIdentityChangeInvalidatesTheEntireUserButtonStack() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.userDidChange(to: "user_1")
-    state.pageDidPresent(path: "billing")
-    state.navigate(action: "push", routeKey: "preferences")
-    state.pageDidDismiss(path: "billing")
-    state.pageDidPresent(path: "preferences")
-    events.removeAll()
-
-    state.userDidChange(to: "user_2")
-    state.userDidChange(to: "user_2")
-
-    XCTAssertEqual(events, ["dismissed:preferences", "dismissed:billing"])
-  }
-
-  @MainActor
-  func testRemovingThePresentedCustomPageInvalidatesNavigation() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.navigationPathDidChange(makeNavigationPath("billing"))
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-
-    state.reconcileCustomPagePaths(["preferences"])
-
-    XCTAssertEqual(state.navigationPathForRestoration().count, 0)
-    XCTAssertEqual(events, ["presented:billing", "dismissed:billing"])
-  }
-
-  @MainActor
-  func testRemovingAnEarlierCustomPageInvalidatesTheRetainedStack() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.navigationPathDidChange(makeNavigationPath("billing", "preferences"))
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    state.pageDidPresent(path: "preferences", navigationDepth: 2)
-
-    state.reconcileCustomPagePaths(["preferences"])
-
-    XCTAssertEqual(state.navigationPathForRestoration().count, 0)
     XCTAssertEqual(
-      events,
-      ["presented:billing", "presented:preferences", "dismissed:preferences", "dismissed:billing"]
+      events.recorded,
+      [
+        .presented(path: "billing"),
+        .resized(path: "billing", size: CGSize(width: 700, height: 800)),
+        .resized(path: "billing", size: CGSize(width: 900, height: 800)),
+      ]
     )
   }
 
   @MainActor
-  func testRemovingAnEarlierUserButtonPageInvalidatesTheRetainedStack() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.pageDidPresent(path: "billing")
-    state.navigate(action: "push", routeKey: "preferences")
-    state.pageDidDismiss(path: "billing")
-    state.pageDidPresent(path: "preferences")
-    events.removeAll()
+  func testResizingReportsEachNewSizeOfAnOpenPage() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing"])
 
-    state.reconcileCustomPagePaths(["preferences"])
+    state.pageDidResize(path: "billing", to: .zero)
+    state.pageDidResize(path: "billing", to: CGSize(width: 700, height: 1200))
+    state.pageDidResize(path: "billing", to: CGSize(width: 700, height: 1200))
+    state.pageDidResize(path: "billing", to: CGSize(width: 1032, height: 1200))
 
-    XCTAssertEqual(events, ["dismissed:preferences", "dismissed:billing"])
+    XCTAssertEqual(
+      events.recorded,
+      [
+        .presented(path: "billing"),
+        .resized(path: "billing", size: CGSize(width: 700, height: 1200)),
+        .resized(path: "billing", size: CGSize(width: 1032, height: 1200)),
+      ]
+    )
   }
 
   @MainActor
-  func testClosingUserButtonProfileDismissesCoveredPages() {
-    var pendingResets: [ClerkUserProfileCustomPageState.InactiveResetAction] = []
-    let state = ClerkUserProfileCustomPageState { pendingResets.append($0) }
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.pageDidPresent(path: "billing")
-    state.navigate(action: "push", routeKey: "preferences")
-    state.pageDidDismiss(path: "billing")
-    state.pageDidPresent(path: "preferences")
-    events.removeAll()
+  func testASizeMeasuredBeforeThePageOpensIsReportedWhenItOpens() {
+    let (state, events) = makeState()
+    state.pageDidResize(path: "billing", to: CGSize(width: 700, height: 1200))
+    XCTAssertTrue(events.recorded.isEmpty)
 
-    state.pageDidDismiss(path: "preferences")
-    XCTAssertEqual(pendingResets.count, 1)
-    pendingResets.removeFirst()()
+    state.openPathsDidChange(["billing"])
 
-    XCTAssertEqual(events, ["dismissed:preferences", "dismissed:billing"])
+    XCTAssertEqual(
+      events.recorded,
+      [.presented(path: "billing"), .resized(path: "billing", size: CGSize(width: 700, height: 1200))]
+    )
   }
 
   @MainActor
-  func testReturningToCoveredUserButtonPageKeepsItRetained() {
-    var pendingResets: [ClerkUserProfileCustomPageState.InactiveResetAction] = []
-    let state = ClerkUserProfileCustomPageState { pendingResets.append($0) }
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.pageDidPresent(path: "billing")
-    state.navigate(action: "push", routeKey: "preferences")
-    state.pageDidDismiss(path: "billing")
-    state.pageDidPresent(path: "preferences")
-    events.removeAll()
+  func testAReopenedPageReportsItsSizeAgain() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing"])
+    state.pageDidResize(path: "billing", to: CGSize(width: 700, height: 1200))
+    state.openPathsDidChange([])
+    state.openPathsDidChange(["billing"])
 
-    state.pageDidDismiss(path: "preferences")
-    state.pageDidPresent(path: "billing")
-    XCTAssertEqual(pendingResets.count, 1)
-    pendingResets.removeFirst()()
-    state.reconcileCustomPagePaths(["billing"])
+    state.pageDidResize(path: "billing", to: CGSize(width: 700, height: 1200))
 
-    XCTAssertEqual(events, ["dismissed:preferences", "presented:billing"])
+    XCTAssertEqual(events.recorded.last, .resized(path: "billing", size: CGSize(width: 700, height: 1200)))
   }
 
   @MainActor
-  func testPushingAUserButtonPathAlreadyInTheStackDoesNotCollapseLaterPaths() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.pageDidPresent(path: "billing")
-    state.navigate(action: "push", routeKey: "preferences")
-    state.pageDidDismiss(path: "billing")
-    state.pageDidPresent(path: "preferences")
-    events.removeAll()
+  func testTheObserverReportsStringRoutes() {
+    let (state, events) = makeState()
+
+    state.openRoutesDidChange([AnyHashable("billing"), AnyHashable(42)])
+
+    XCTAssertEqual(events.recorded, [.presented(path: "billing")])
+  }
+
+  @MainActor
+  func testTheEventPayloadsMatchWhatJavaScriptReads() {
+    XCTAssertEqual(
+      ClerkUserProfileCustomPageEvent.presented(path: "billing").payload as? [String: String],
+      ["type": "presented", "path": "billing"]
+    )
+    XCTAssertEqual(
+      ClerkUserProfileCustomPageEvent.removed(path: "billing").payload as? [String: String],
+      ["type": "removed", "path": "billing"]
+    )
+    XCTAssertEqual(
+      ClerkUserProfileCustomPageEvent.userChanged.payload as? [String: String],
+      ["type": "userChanged"]
+    )
+    let layout = ClerkUserProfileCustomPageEvent.resized(path: "billing", size: CGSize(width: 700, height: 1200)).payload
+    XCTAssertEqual(layout["type"] as? String, "resized")
+    XCTAssertEqual(layout["path"] as? String, "billing")
+    XCTAssertEqual(layout["width"] as? CGFloat, 700)
+    XCTAssertEqual(layout["height"] as? CGFloat, 1200)
+  }
+
+  @MainActor
+  func testTheFirstUserObservationAndAUserArrivingLateKeepNavigation() {
+    let (state, _) = makeState()
+    let navigation = configureRecordingNavigation(state)
+
+    state.userDidChange(to: nil)
+    state.userDidChange(to: "user_1")
+    state.userDidChange(to: "user_1")
+
+    XCTAssertEqual(navigation.popToRootCount, 0)
+  }
+
+  @MainActor
+  func testOnlyARealUserChangeTellsJavaScriptToRemountPages() {
+    let (state, events) = makeState()
+
+    state.userDidChange(to: nil)
+    state.userDidChange(to: "user_1")
+    state.userDidChange(to: "user_1")
+    XCTAssertTrue(events.recorded.isEmpty)
+
+    state.userDidChange(to: "user_2")
+    XCTAssertEqual(events.recorded, [.userChanged])
+  }
+
+  @MainActor
+  func testSwitchingUsersPopsToTheRoot() {
+    let (state, _) = makeState()
+    let navigation = configureRecordingNavigation(state)
+    state.userDidChange(to: "user_1")
+
+    state.userDidChange(to: "user_2")
+    state.userDidChange(to: nil)
+
+    XCTAssertEqual(navigation.popToRootCount, 2)
+  }
+
+  @MainActor
+  func testRemovingAStackedRoutePopsToTheRoot() {
+    let (state, _) = makeState()
+    let navigation = configureRecordingNavigation(state)
+    state.openPathsDidChange(["billing", "invoice-details"])
+
+    state.reconcileCustomPagePaths(["billing", "invoice-details", "preferences"])
+    XCTAssertEqual(navigation.popToRootCount, 0)
+
+    state.reconcileCustomPagePaths(["billing", "preferences"])
+    XCTAssertEqual(navigation.popToRootCount, 1)
+  }
+
+  @MainActor
+  func testPushingAPathAlreadyInTheStackDoesNothing() {
+    let (state, _) = makeState()
+    let navigation = configureRecordingNavigation(state)
+    state.openPathsDidChange(["billing"])
 
     state.navigate(action: "push", routeKey: "billing")
-    state.reconcileCustomPagePaths(["billing", "preferences"])
+    state.navigate(action: "push", routeKey: "invoice-details")
 
-    XCTAssertEqual(events, [])
+    XCTAssertEqual(navigation.pushedPaths, ["invoice-details"])
   }
 
   @MainActor
-  func testPoppingMultipleCustomPagesDismissesEachRetainedPage() {
-    let state = ClerkUserProfileCustomPageState()
-    var events: [String] = []
-    state.setPageEventHandler { type, path in
-      events.append("\(type):\(path)")
-    }
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    state.pageDidPresent(path: "preferences", navigationDepth: 2)
+  func testNavigationActionsReachTheTopPage() {
+    let (state, _) = makeState()
+    let navigation = configureRecordingNavigation(state)
+    state.openPathsDidChange(["billing"])
 
-    state.navigationDepthDidChange(0)
+    state.navigate(action: "back", routeKey: nil)
+    state.navigate(action: "popToRoot", routeKey: nil)
 
-    XCTAssertEqual(
-      events,
-      ["presented:billing", "presented:preferences", "dismissed:preferences", "dismissed:billing"]
+    XCTAssertEqual(navigation.backCount, 1)
+    XCTAssertEqual(navigation.popToRootCount, 1)
+  }
+
+  @MainActor
+  func testAnEmptyStackDropsTheLastPagesNavigation() {
+    let (state, _) = makeState()
+    let navigation = configureRecordingNavigation(state)
+    state.openPathsDidChange(["billing"])
+    state.openPathsDidChange([])
+
+    state.navigate(action: "back", routeKey: nil)
+    state.navigate(action: "push", routeKey: "invoice-details")
+
+    XCTAssertEqual(navigation.backCount, 0)
+    XCTAssertTrue(navigation.pushedPaths.isEmpty)
+  }
+
+  @MainActor
+  func testBackPopsThroughTheProfilesNavigator() {
+    let (state, _) = makeState()
+    var popCount = 0
+    let navigator = UserProfileNavigator<String>(push: { _ in }, pop: { popCount += 1 }, popToRoot: {})
+    state.configureNavigation(navigator)
+    state.openPathsDidChange(["invoices"])
+
+    state.navigate(action: "back", routeKey: nil)
+
+    XCTAssertEqual(popCount, 1)
+  }
+
+  @MainActor
+  func testALinkRowReportsATapInsteadOfOpeningAPage() async {
+    let (state, events) = makeState()
+    let rows = parseUserProfileCustomPages(
+      """
+      [
+        {"path":"docs","label":"Docs","icon":"book","placement":{"type":"sectionEnd","section":"profile"},"opensLink":true},
+        {"path":"billing","label":"Billing","icon":"billing","placement":{"type":"sectionEnd","section":"profile"}}
+      ]
+      """,
+      pageCount: 2
     )
-  }
 
-  @MainActor
-  func testPoppedCustomPagesAreNotIncludedInLaterReconciliation() {
-    let state = ClerkUserProfileCustomPageState()
-    state.navigationPathDidChange(makeNavigationPath("billing", "preferences"))
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    state.pageDidPresent(path: "preferences", navigationDepth: 2)
+    let nativeRows = state.nativeRows(for: rows)
 
-    state.navigationPathDidChange(makeNavigationPath("billing"))
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-    state.reconcileCustomPagePaths(["billing"])
-
-    XCTAssertEqual(state.navigationPathForRestoration().count, 1)
-  }
-
-  @MainActor
-  func testKeepingThePresentedCustomPagePreservesNavigation() {
-    let state = ClerkUserProfileCustomPageState()
-    state.navigationPathDidChange(makeNavigationPath("billing"))
-    state.pageDidPresent(path: "billing", navigationDepth: 1)
-
-    state.reconcileCustomPagePaths(["billing", "preferences"])
-
-    XCTAssertEqual(state.navigationPathForRestoration().count, 1)
+    XCTAssertNil(nativeRows[0].route)
+    XCTAssertEqual(nativeRows[1].route, "billing")
+    guard case .action(let action) = nativeRows[0].target else {
+      return XCTFail("Expected the link row to run an action")
+    }
+    await action()
+    XCTAssertEqual(events.recorded, [.tapped(path: "docs")])
   }
 
   func testCustomPageLabelComesFromTheMatchingRow() {
@@ -319,11 +332,32 @@ final class ClerkUserProfileCustomPageStateTests: XCTestCase {
     XCTAssertEqual(userProfileCustomPageLabel(for: "invoice-details", rows: pages), "Invoice details")
   }
 
-  private func makeNavigationPath(_ routes: String...) -> NavigationPath {
-    var navigationPath = NavigationPath()
-    for route in routes {
-      navigationPath.append(route)
-    }
-    return navigationPath
+  @MainActor
+  private func makeState() -> (ClerkUserProfileCustomPageState, EventRecorder) {
+    let state = ClerkUserProfileCustomPageState()
+    let events = EventRecorder()
+    state.setPageEventHandler { events.recorded.append($0) }
+    return (state, events)
   }
+
+  @MainActor
+  private func configureRecordingNavigation(_ state: ClerkUserProfileCustomPageState) -> NavigationRecorder {
+    let navigation = NavigationRecorder()
+    state.configureNavigation(
+      navigateBack: { navigation.backCount += 1 },
+      popToRoot: { navigation.popToRootCount += 1 },
+      push: { navigation.pushedPaths.append($0) }
+    )
+    return navigation
+  }
+}
+
+private final class EventRecorder {
+  var recorded: [ClerkUserProfileCustomPageEvent] = []
+}
+
+private final class NavigationRecorder {
+  var backCount = 0
+  var popToRootCount = 0
+  var pushedPaths: [String] = []
 }

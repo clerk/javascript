@@ -44,4 +44,4 @@ export type {
   UserProfileSection,
 } from './UserProfileCustomPages';
 export { UserProfileView } from './UserProfileView';
-export type { UserProfileViewProps } from './UserProfileView';
+export type { UserProfileLayout, UserProfileViewProps } from './UserProfileView';
