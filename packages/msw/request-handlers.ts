@@ -390,7 +390,6 @@ export function setClerkState(state: {
     subscription: BillingSubscriptionJSON;
   };
   environment?: EnvironmentPreset;
-  instance?: EnvironmentPreset;
   membership?: OrganizationMembershipResource | null;
   organization?: OrganizationResource | null;
   session?: SessionResource | null;
@@ -422,10 +421,6 @@ export function setClerkState(state: {
 
   if (state.environment) {
     currentEnvironment = state.environment;
-  }
-  // Support legacy 'instance' parameter for backwards compatibility
-  if (state.instance) {
-    currentEnvironment = state.instance;
   }
 }
 
@@ -462,7 +457,7 @@ export const clerkHandlers = [
   }),
 
   // Client state endpoint
-  http.get('*/v1/client*', () => {
+  http.get('*/v1/client', () => {
     const currentSignUp = SignUpService.getCurrentSignUp();
     const currentSignIn = SignInService.getCurrentSignIn();
     const clientState = SessionService.getClientState(currentSession);
@@ -2415,10 +2410,8 @@ export const clerkHandlers = [
       );
     }
 
-    // Create a new user and session using the service
     const { clientState, newSession, newUser, signUpResponse } = SignUpService.createUser(currentSession);
 
-    // Update current session and user
     currentSession = newSession as any;
     currentUser = newUser;
 
@@ -2538,10 +2531,8 @@ export const clerkHandlers = [
       );
     }
 
-    // Create a new user and session using the service
     const { clientState, newSession, newUser, signInResponse } = SignInService.createUser(currentSession);
 
-    // Update current session and user
     currentSession = newSession as any;
     currentUser = newUser;
 
