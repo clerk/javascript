@@ -40,8 +40,6 @@ describe('stringToSameTypeColor(color)', function () {
     ['transparent', 'transparent'],
     ['rgb(100,100,100)', { r: 100, g: 100, b: 100, a: undefined }],
     ['rgba(100,100,100,0.5)', { r: 100, g: 100, b: 100, a: 0.5 }],
-    ['rgb(100,100,100)', { r: 100, g: 100, b: 100, a: undefined }],
-    ['rgba(100,100,100,0.5)', { r: 100, g: 100, b: 100, a: 0.5 }],
     ['hsl(244,66%,33%)', { h: 244, s: 0.66, l: 0.33, a: undefined }],
     ['hsla(244,66%,33%,0.5)', { h: 244, s: 0.66, l: 0.33, a: 0.5 }],
     ['hsl(244,66%,33)', ''],
@@ -57,7 +55,6 @@ describe('colorToSameTypeString(color)', function () {
   const cases: Array<[Color, string]> = [
     ['', ''],
     ['invalid', ''],
-    ['#12ff12', '#12ff12'],
     ['#12ff12', '#12ff12'],
     ['#1ff', '#1ff'],
     [{ r: 100, g: 100, b: 100, a: undefined }, 'rgb(100,100,100)'],

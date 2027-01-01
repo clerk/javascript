@@ -133,7 +133,7 @@ describe('usePagesOrInfinite - basic pagination', () => {
   });
 });
 
-describe('usePagesOrInfinite - request params and getDifferentKeys', () => {
+describe('usePagesOrInfinite - request params', () => {
   it('calls fetcher with merged params and strips cache keys; updates params on page change', async () => {
     const fetcher = vi.fn((p: any) =>
       Promise.resolve({
@@ -157,7 +157,6 @@ describe('usePagesOrInfinite - request params and getDifferentKeys', () => {
     expect(first.type).toBeUndefined();
     expect(first.userId).toBeUndefined();
 
-    // Move to next page: getDifferentKeys should provide updated initialPage to fetcher
     act(() => {
       result.current.fetchNext();
     });

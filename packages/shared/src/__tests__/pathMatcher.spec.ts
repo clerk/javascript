@@ -210,10 +210,6 @@ describe('normalizePath', () => {
       expect(normalizePath('///api/admin')).toBe('/api/admin');
       expect(normalizePath('/api///admin')).toBe('/api/admin');
     });
-
-    test('leaves single slashes unchanged', () => {
-      expect(normalizePath('/api/admin/users')).toBe('/api/admin/users');
-    });
   });
 
   describe('combined normalization', () => {

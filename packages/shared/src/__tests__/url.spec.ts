@@ -182,7 +182,7 @@ describe('withTrailingSlash, queryParams: true', () => {
   }
 
   test('falsy value', () => {
-    expect(withTrailingSlash()).toBe('/');
+    expect(withTrailingSlash(undefined, true)).toBe('/');
   });
 });
 
@@ -231,7 +231,7 @@ describe('withoutTrailingSlash, queryParams: true', () => {
   }
 
   test('falsy value', () => {
-    expect(withoutTrailingSlash()).toBe('/');
+    expect(withoutTrailingSlash(undefined, true)).toBe('/');
   });
 });
 
