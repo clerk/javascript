@@ -1,5 +1,13 @@
 # @clerk/expo-native-components
 
+## 1.2.1
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.5.2` to `1.5.3`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.3. ([#11406](https://github.com/clerk/javascript/pull/11406)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Bump the bundled `clerk-ios` SDK from `1.8.1` to `1.8.2`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.8.2. ([#11420](https://github.com/clerk/javascript/pull/11420)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
 ## 1.2.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # @clerk/mosaic-docs
 
+## 0.0.21
+
+### Patch Changes
+
+- Updated dependencies [[`0b2accd`](https://github.com/clerk/javascript/commit/0b2accd5fc291bbd28c4072e018c9db68f149ce1), [`06b5840`](https://github.com/clerk/javascript/commit/06b5840499d1afea3302977ada1a2e430d6c16e9), [`71c4951`](https://github.com/clerk/javascript/commit/71c49510fe430a84263552773bfd46a8465a07d4), [`8211829`](https://github.com/clerk/javascript/commit/82118290b53ceea5bcc7527fd60c8af77a5e4918), [`c3f070e`](https://github.com/clerk/javascript/commit/c3f070e1deac66f965ce2acf2f704716dc4a211f), [`4114322`](https://github.com/clerk/javascript/commit/4114322767bf8e54c46ee2dc8bd9c3b4c1069c21), [`ad8fe23`](https://github.com/clerk/javascript/commit/ad8fe238e84487a8b5bcb99fe7193b988b546996), [`86f5674`](https://github.com/clerk/javascript/commit/86f56745b2eb521a42acc7ca41b3659eb06b2a50)]:
+  - @clerk/mosaic@0.25.0
+  - @clerk/shared@4.55.1
+
 ## 0.0.20
 
 ### Patch Changes

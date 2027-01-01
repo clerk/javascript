@@ -1,5 +1,11 @@
 # Change Log
 
+## 4.55.1
+
+### Patch Changes
+
+- Keep the last screen of Clerk's new UI components up, with its button pending, until the next page opens. Before, the card went blank while a slow page loaded. ([#11419](https://github.com/clerk/javascript/pull/11419)) by [@austincalvelage](https://github.com/austincalvelage)
+
 ## 4.55.0
 
 ### Minor Changes
