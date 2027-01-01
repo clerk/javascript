@@ -61,12 +61,26 @@ const useLoadedIsomorphicClerk = (mergedOptions: IsomorphicClerkOptions) => {
   );
   const isomorphicClerkRef = React.useRef(IsomorphicClerk.getOrCreateInstance(optionsWithDefaults));
   const [clerkStatus, setClerkStatus] = React.useState(isomorphicClerkRef.current.status);
+  const shouldSyncAppearanceOnMountRef = React.useRef(isomorphicClerkRef.current.loaded);
+  const shouldSyncLocalizationOnMountRef = React.useRef(isomorphicClerkRef.current.loaded);
+  const prevAppearanceRef = React.useRef(mergedOptions.appearance);
+  const prevLocalizationRef = React.useRef(mergedOptions.localization);
 
   React.useEffect(() => {
+    if (prevAppearanceRef.current === mergedOptions.appearance && !shouldSyncAppearanceOnMountRef.current) {
+      return;
+    }
+    shouldSyncAppearanceOnMountRef.current = false;
+    prevAppearanceRef.current = mergedOptions.appearance;
     void isomorphicClerkRef.current.__internal_updateProps({ appearance: mergedOptions.appearance });
   }, [mergedOptions.appearance]);
 
   React.useEffect(() => {
+    if (prevLocalizationRef.current === mergedOptions.localization && !shouldSyncLocalizationOnMountRef.current) {
+      return;
+    }
+    shouldSyncLocalizationOnMountRef.current = false;
+    prevLocalizationRef.current = mergedOptions.localization;
     void isomorphicClerkRef.current.__internal_updateProps({ options: mergedOptions });
   }, [mergedOptions.localization]);
 
