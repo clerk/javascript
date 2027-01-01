@@ -93,6 +93,28 @@ function clearableTokenCache(clientToken: string) {
   return { cache, stored };
 }
 
+function reverifiableClerk(): SyncableClerk {
+  return {
+    client: { id: 'client_1', lastActiveSessionId: 'sess_1', signedInSessions: [{ id: 'sess_1' }] },
+    session: { id: 'sess_1' },
+    addListener: () => () => undefined,
+    setActive: vi.fn().mockResolvedValue(undefined),
+    updateClient: vi.fn(),
+    handleUnauthenticated: vi.fn(),
+    __internal_openReverification: vi.fn(),
+  } as unknown as SyncableClerk;
+}
+
+function openReverification(clerk: SyncableClerk) {
+  return new Promise<'verified' | 'cancelled'>(resolve => {
+    clerk.__internal_openReverification?.({
+      level: 'first_factor',
+      afterVerification: () => resolve('verified'),
+      afterVerificationCancelled: () => resolve('cancelled'),
+    });
+  });
+}
+
 async function loadEngine() {
   const { createNativeClientSync } = await import('../nativeClientSync');
   return createNativeClientSync;
@@ -539,5 +561,71 @@ describe('createNativeClientSync', () => {
 
     await expect(sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY)).resolves.toBe('other-native-token');
     expect(native.setDeviceToken).toHaveBeenCalledTimes(1);
+  });
+
+  test('refreshes the native client before native reverifies', async () => {
+    const createNativeClientSync = await loadEngine();
+    const reverify = vi.fn().mockResolvedValue(undefined);
+    const native = { ...nativeModule(), reverify };
+    const clerk = reverifiableClerk();
+
+    const detach = createNativeClientSync(native, 'pk_test_123', null, () => undefined).attach(clerk);
+    await expect(openReverification(clerk)).resolves.toBe('verified');
+    detach();
+
+    expect(reverify).toHaveBeenCalledWith('first_factor');
+    expect(vi.mocked(native.refreshClient).mock.invocationCallOrder[0]).toBeLessThan(
+      reverify.mock.invocationCallOrder[0],
+    );
+  });
+
+  test('passes what native reverify reports to the retry', async () => {
+    const createNativeClientSync = await loadEngine();
+    const passwordReset = { newPassword: 'new-password', signOutOfOtherSessions: false };
+    const native = { ...nativeModule(), reverify: vi.fn().mockResolvedValue({ passwordReset }) };
+    const clerk = reverifiableClerk();
+    const afterVerification = vi.fn();
+
+    const detach = createNativeClientSync(native, 'pk_test_123', null, () => undefined).attach(clerk);
+    await new Promise<void>(resolve => {
+      clerk.__internal_openReverification?.({
+        level: 'first_factor',
+        afterVerification: result => {
+          afterVerification(result);
+          resolve();
+        },
+        afterVerificationCancelled: resolve,
+      });
+    });
+    detach();
+
+    expect(afterVerification).toHaveBeenCalledWith({ passwordReset });
+  });
+
+  test('cancels reverification without opening native when the native client refresh fails', async () => {
+    const createNativeClientSync = await loadEngine();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const reverify = vi.fn().mockResolvedValue(undefined);
+    const native = { ...nativeModule(), reverify };
+    vi.mocked(native.setDeviceToken).mockRejectedValue(new TypeError('Network request failed'));
+    vi.mocked(native.refreshClient).mockRejectedValue(new TypeError('Network request failed'));
+    const clerk = reverifiableClerk();
+
+    const detach = createNativeClientSync(native, 'pk_test_123', null, () => undefined).attach(clerk);
+    await expect(openReverification(clerk)).resolves.toBe('cancelled');
+    detach();
+
+    expect(reverify).not.toHaveBeenCalled();
+  });
+
+  test('keeps clerk-js reverification when the native build has no reverify', async () => {
+    const createNativeClientSync = await loadEngine();
+    const clerk = reverifiableClerk();
+    const original = clerk.__internal_openReverification;
+
+    const detach = createNativeClientSync(nativeModule(), 'pk_test_123', null, () => undefined).attach(clerk);
+
+    expect(clerk.__internal_openReverification).toBe(original);
+    detach();
   });
 });

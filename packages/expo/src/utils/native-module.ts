@@ -5,6 +5,7 @@ import NativeClerkModule from '../specs/NativeClerkModule';
 import type {
   NativeAuthFlowModule,
   NativeClientSyncModule,
+  NativeReverificationModule,
   NativeUpdateRequiredViewModule,
 } from '../specs/NativeClerkModule.types';
 
@@ -14,7 +15,8 @@ export type ClerkExpoNativeModule = {
   addListener?(eventName: string, listener?: (...args: unknown[]) => void): { remove: () => void };
 } & NativeClientSyncModule &
   Partial<NativeAuthFlowModule> &
-  Partial<NativeUpdateRequiredViewModule>;
+  Partial<NativeUpdateRequiredViewModule> &
+  Partial<NativeReverificationModule>;
 
 const BRIDGE_METHODS = ['configure', 'getDeviceToken', 'setDeviceToken', 'refreshClient'] as const;
 

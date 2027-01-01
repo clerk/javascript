@@ -55,6 +55,7 @@ Pod::Spec.new do |s|
                    "ClerkClientInvalidation.swift",
                    "ClerkAppDelegateSubscriber.swift",
                    "ClerkExpoModule.swift",
+                   "ClerkReverification.swift",
                    "ClerkNativeViewHost.swift",
                    "ClerkAuthNativeView.swift",
                    "ClerkUserProfileNativeView.swift",
