@@ -5,7 +5,7 @@ const isStringLiteral = (j, node) =>
   (j.Literal.check(node) && typeof node.value === 'string') || (j.StringLiteral && j.StringLiteral.check(node));
 
 const getReplacement = value => {
-  if (typeof value !== 'string' || !value.startsWith(LEGACY_PACKAGE)) {
+  if (typeof value !== 'string' || (value !== LEGACY_PACKAGE && !value.startsWith(`${LEGACY_PACKAGE}/`))) {
     return null;
   }
   return `${TARGET_PACKAGE}${value.slice(LEGACY_PACKAGE.length)}`;
