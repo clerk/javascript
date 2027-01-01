@@ -7,17 +7,6 @@ or come say hi in our discord server: https://clerk.com/discord
 `;
 };
 
-export const noFetchFnCtxPassedInGetAuth = createErrorMessage(`
-  You're calling 'getAuth()' from a server function, without providing the request object.
-  Example:
-
-  export const someServerFunction = createServerFn({ method: 'GET' }).handler(async () => {
-    const request = getWebRequest()
-    const auth = getAuth(request);
-    ...
-  });
-  `);
-
 export const clerkMiddlewareNotConfigured = createErrorMessage(`
 It looks like you're trying to use Clerk without configuring the middleware.
 

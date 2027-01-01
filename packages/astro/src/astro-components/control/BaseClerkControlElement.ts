@@ -6,10 +6,6 @@ export class BaseClerkControlElement extends HTMLElement {
   protected authStoreListener: (() => void) | null = null;
   protected isLoadedStoreListener: (() => void) | null = null;
 
-  constructor() {
-    super();
-  }
-
   connectedCallback() {
     this.isLoadedStoreListener = $isLoadedStore.subscribe(loaded => {
       if (loaded) {
