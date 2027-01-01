@@ -8,6 +8,7 @@ describe('applyTokensToString', function () {
     'user.firstName': 'nikos',
     identifier: 'nikos@hello.dev',
     provider: 'google',
+    literal: '$& $$ $1 {{provider}} _++provider++_',
     date: new Date('2021-12-31T22:00:00.000Z'),
     dateString: '2021-12-31T22:00:00.000Z',
     dateNumber: 1640988000000,
@@ -21,6 +22,8 @@ describe('applyTokensToString', function () {
     ['Welcome to {{ applicationName| titleize}}, have fun', 'Welcome to MyApp, have fun'],
     ['This is an {{unknown}} token', 'This is an {{unknown}} token'],
     ['This is an {{applicationName|unknown}} modifier', 'This is an myApp modifier'],
+    ['{{ absent }} {{provider}} {{provider|titleize}}', '{{ absent }} google Google'],
+    ['{{literal}} {{provider}}', '$& $$ $1 {{provider}} _++provider++_ google'],
     ['This includes no token', 'This includes no token'],
     [
       'This supports multiple tokens {{user.firstName }} - {{ identifier |titleize}}',
