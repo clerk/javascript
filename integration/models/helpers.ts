@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto';
-import type { Readable } from 'node:stream';
 
 // @ts-nocheck
 const raw = (val: any) => dedent(String.raw(val));
@@ -80,14 +79,4 @@ export const hash = () => randomBytes(5).toString('hex');
 export const fakerPassword = () => {
   const bytes = randomBytes(18).toString('base64url');
   return `Aa1!${bytes}`;
-};
-
-export const waitUntilMessage = async (stream: Readable, message: string) => {
-  return new Promise<void>(resolve => {
-    stream.on('data', chunk => {
-      if (chunk.toString().includes(message)) {
-        resolve();
-      }
-    });
-  });
 };
