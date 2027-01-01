@@ -1,3 +1,4 @@
+import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
 import { determineStartingSignInFactor } from '@clerk/shared/internal/clerk-js/startingSignInFactor';
 import { useClerk } from '@clerk/shared/react';
 import type { SignInFactor } from '@clerk/shared/types';
@@ -23,7 +24,7 @@ import { SignInFactorOneEnterpriseConnections } from './SignInFactorOneEnterpris
 import { SignInFactorOneForgotPasswordCard } from './SignInFactorOneForgotPasswordCard';
 import { SignInFactorOnePasskey } from './SignInFactorOnePasskey';
 import type { PasswordErrorCode } from './SignInFactorOnePasswordCard';
-import { SignInFactorOnePasswordCard } from './SignInFactorOnePasswordCard';
+import { passwordErrorModes, SignInFactorOnePasswordCard } from './SignInFactorOnePasswordCard';
 import { SignInFactorOnePhoneCodeCard } from './SignInFactorOnePhoneCodeCard';
 import { SignInFactorOneSSOBypass } from './SignInFactorOneSSOBypass';
 import { useResetPasswordFactor } from './useResetPasswordFactor';
@@ -54,15 +55,7 @@ function determineAlternativeMethodsMode(
     return 'default';
   }
 
-  if (passwordErrorCode === 'pwned') {
-    return 'pwned';
-  }
-
-  if (passwordErrorCode === 'compromised') {
-    return 'passwordCompromised';
-  }
-
-  return 'forgot';
+  return passwordErrorCode ? passwordErrorModes[passwordErrorCode] : 'forgot';
 }
 
 function removeSignInResetPasswordIntentParam(): void {
@@ -87,16 +80,17 @@ function SignInFactorOneInternal(): JSX.Element {
   const card = useCardState();
   const { supportedFirstFactors, firstFactorVerification } = useCoreSignIn();
 
+  // The first step hands over this error when a password it submitted needs a reset.
+  const passwordResetRequiredHandedOver =
+    typeof card.rawError === 'object' && card.rawError.code === ERROR_CODES.PASSWORD_RESET_REQUIRED;
+
   const [{ currentFactor, prevCurrentFactor }, setFactor] = React.useState<{
     currentFactor: SignInFactor | undefined | null;
     prevCurrentFactor: SignInFactor | undefined | null;
   }>(() => {
-    const factor = determineStartingSignInFactor(
-      availableFactors,
-      signIn.identifier,
-      preferredSignInStrategy,
-      webAuthnSupported,
-    );
+    const factor =
+      (passwordResetRequiredHandedOver && availableFactors?.find(f => f.strategy === 'password')) ||
+      determineStartingSignInFactor(availableFactors, signIn.identifier, preferredSignInStrategy, webAuthnSupported);
     if (
       factor?.strategy === 'phone_code' &&
       !!firstFactorVerification.channel &&
@@ -133,11 +127,13 @@ function SignInFactorOneInternal(): JSX.Element {
     return defaultShow || (resetPasswordIntent && !resetPasswordFactor);
   });
 
-  const [showForgotPasswordStrategies, setShowForgotPasswordStrategies] = React.useState(
-    () => resetPasswordIntent && !!resetPasswordFactor,
+  const [passwordErrorCode, setPasswordErrorCode] = React.useState<PasswordErrorCode | null>(() =>
+    passwordResetRequiredHandedOver && resetPasswordFactor ? 'resetRequired' : null,
   );
 
-  const [passwordErrorCode, setPasswordErrorCode] = React.useState<PasswordErrorCode | null>(null);
+  const [showForgotPasswordStrategies, setShowForgotPasswordStrategies] = React.useState(
+    () => (resetPasswordIntent && !!resetPasswordFactor) || !!passwordErrorCode,
+  );
 
   React.useEffect(() => {
     if (__internal_setActiveInProgress) {
@@ -241,6 +237,9 @@ function SignInFactorOneInternal(): JSX.Element {
           onForgotPasswordMethodClick={resetPasswordFactor ? toggleForgotPasswordStrategies : toggleAllStrategies}
           onShowAlternativeMethodsClick={toggleAllStrategies}
           onPasswordError={errorCode => {
+            if (errorCode === 'resetRequired' && !resetPasswordFactor) {
+              return;
+            }
             setPasswordErrorCode(errorCode);
             toggleForgotPasswordStrategies();
           }}
