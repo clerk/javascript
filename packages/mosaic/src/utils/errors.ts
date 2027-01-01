@@ -131,8 +131,3 @@ export function toFormError(cause: unknown): FormError {
   console.error('[Clerk] Could not localize error', cause);
   return { global: UNEXPECTED_ERROR };
 }
-
-/** Reads the global error a rejected save left for the view. An unrecognized rejection is the generic error. */
-export function toGlobalError(cause: unknown): LocalizableError | undefined {
-  return toFormError(cause).global;
-}
