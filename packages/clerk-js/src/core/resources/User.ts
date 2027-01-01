@@ -314,9 +314,13 @@ export class User extends BaseResource implements UserResource {
     if (this.cachedSessionsWithActivities) {
       return this.cachedSessionsWithActivities;
     }
-    const res = await SessionWithActivities.retrieve();
-    this.cachedSessionsWithActivities = res;
-    return res;
+    try {
+      const sessions = await SessionWithActivities.retrieve();
+      this.cachedSessionsWithActivities = sessions;
+      return sessions;
+    } catch {
+      return [];
+    }
   };
 
   setProfileImage = (params: SetProfileImageParams): Promise<ImageResource> => {

@@ -5,6 +5,23 @@ import { BaseResource } from '../internal';
 import { User } from '../User';
 
 describe('User', () => {
+  it('retries failed session requests and caches a successful empty response', async () => {
+    const request = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ payload: [] });
+    const previousClerk = BaseResource.clerk;
+    try {
+      BaseResource.clerk = { getFapiClient: () => ({ request }) } as unknown as typeof BaseResource.clerk;
+      const user = new User({} as UserJSON);
+
+      await expect(user.getSessions()).resolves.toEqual([]);
+      await expect(user.getSessions()).resolves.toEqual([]);
+      expect(request).toHaveBeenCalledTimes(2);
+      await expect(user.getSessions()).resolves.toEqual([]);
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      BaseResource.clerk = previousClerk;
+    }
+  });
+
   it('keeps a null timezone across JSON, resource, and snapshot representations', () => {
     const user = new User({ timezone: null } as unknown as UserJSON);
 
