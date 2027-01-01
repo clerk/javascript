@@ -28,6 +28,7 @@ ext {
   composeVersion = "1.7.0"
   activityComposeVersion = "1.9.0"
   lifecycleVersion = "2.8.0"
+  navigationEventVersion = "1.1.1"
   savedStateVersion = "1.4.0"
 }
 
@@ -141,6 +142,7 @@ dependencies {
   implementation "androidx.activity:activity-compose:$activityComposeVersion"
   implementation "androidx.lifecycle:lifecycle-runtime-compose:$lifecycleVersion"
   implementation "androidx.lifecycle:lifecycle-viewmodel-compose:$lifecycleVersion"
+  implementation "androidx.navigationevent:navigationevent:$navigationEventVersion"
   implementation "androidx.savedstate:savedstate-compose:$savedStateVersion"
 
   testImplementation "junit:junit:4.13.2"
