@@ -134,12 +134,19 @@ const withClerkAndroid = (config, hostSdkVersion) => {
 
         buildGradle = buildGradle.replace(new RegExp(`${blockName}\\s*\\{`), resourcesExclude);
       } else {
-        // No packaging block found; append one at the end of the android block
-        const androidBlockEnd = buildGradle.lastIndexOf('}');
-        if (androidBlockEnd !== -1) {
-          const packagingBlock = `\n    packaging {\n        resources {\n            excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']\n        }\n    }\n`;
-          buildGradle = buildGradle.slice(0, androidBlockEnd) + packagingBlock + buildGradle.slice(androidBlockEnd);
+        const androidBlock = /^[ \t]*android\s*\{/m;
+        if (!androidBlock.test(buildGradle)) {
+          throw new Error('Clerk: Could not find the android block in app/build.gradle');
         }
+        buildGradle = buildGradle.replace(
+          androidBlock,
+          `$&
+    packaging {
+        resources {
+            excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']
+        }
+    }\n`,
+        );
       }
       console.log('✅ Clerk Android packaging exclusions added');
     }
