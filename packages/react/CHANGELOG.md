@@ -1,5 +1,62 @@
 # Change Log
 
+## 6.23.0
+
+### Minor Changes
+
+- Export `SignIn` and its `SignInProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. ([#11416](https://github.com/clerk/javascript/pull/11416)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  It works with these settings:
+  - Identifiers: email address and username
+  - First factors: password, email code and SMS code
+  - Social connections, including custom ones
+  - Second factors: authenticator app, SMS code, email code and backup code
+  - Password reset by email code or SMS code, and the check for a new device
+  - Session tasks: choose an organization, reset password and set up two-step verification
+  - Sign-up modes: public, restricted and waitlist
+
+  Keep the existing `<SignIn />` if your app uses any of these, which the preview doesn't support yet:
+  - A phone number as an identifier
+  - Passkeys or email links, as a first or second factor
+  - Enterprise connections or Web3 wallets
+  - Invitation or sign-in token links, which carry `__clerk_ticket`
+  - Sign-in and sign-up in one flow. The existing `<SignIn />` does this when `signInUrl` is a path in your app and `signUpUrl` isn't set, unless sign-up is restricted.
+  - The Pages Router or a `basePath`, with Next.js
+
+  A Protect challenge during sign-in shows in the existing Clerk UI, so keep that UI loaded if you use Protect.
+
+  From `@clerk/nextjs/preview`, it uses path routing under the `path` you pass, so it needs a catch-all route there. Render it from that route's `layout.tsx`, with a `page.tsx` that renders nothing.
+
+  ```tsx
+  // app/sign-in/layout.tsx
+  'use client';
+
+  import { SignIn, UIProvider } from '@clerk/nextjs/preview';
+
+  export default function Layout() {
+    return (
+      <UIProvider>
+        <SignIn path='/sign-in' />
+      </UIProvider>
+    );
+  }
+
+  // app/sign-in/[[...sign-in]]/page.tsx
+  export default function Page() {
+    return null;
+  }
+  ```
+
+  From `@clerk/react/preview`, it keeps the open screen in memory by default, so the URL does not change. Pass `routing='path'` and `path` to keep the open screen in the URL's pathname.
+
+### Patch Changes
+
+- Keep the last screen of Clerk's new UI components up, with its button pending, until the next page opens. Before, the card went blank while a slow page loaded. ([#11419](https://github.com/clerk/javascript/pull/11419)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Updated dependencies [[`0b2accd`](https://github.com/clerk/javascript/commit/0b2accd5fc291bbd28c4072e018c9db68f149ce1), [`06b5840`](https://github.com/clerk/javascript/commit/06b5840499d1afea3302977ada1a2e430d6c16e9), [`71c4951`](https://github.com/clerk/javascript/commit/71c49510fe430a84263552773bfd46a8465a07d4), [`8211829`](https://github.com/clerk/javascript/commit/82118290b53ceea5bcc7527fd60c8af77a5e4918), [`c3f070e`](https://github.com/clerk/javascript/commit/c3f070e1deac66f965ce2acf2f704716dc4a211f), [`4114322`](https://github.com/clerk/javascript/commit/4114322767bf8e54c46ee2dc8bd9c3b4c1069c21), [`ad8fe23`](https://github.com/clerk/javascript/commit/ad8fe238e84487a8b5bcb99fe7193b988b546996), [`86f5674`](https://github.com/clerk/javascript/commit/86f56745b2eb521a42acc7ca41b3659eb06b2a50)]:
+  - @clerk/mosaic@0.25.0
+  - @clerk/shared@4.55.1
+
 ## 6.22.4
 
 ### Patch Changes
