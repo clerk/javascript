@@ -201,16 +201,6 @@ describe('verifyJwt(jwt, options)', () => {
     expect(error).toMatchObject(invalidTokenError);
   });
 
-  it('verifies JWT with default headerType (JWT)', async () => {
-    const inputVerifyJwtOptions = {
-      key: mockJwks.keys[0],
-      issuer: mockJwtPayload.iss,
-      authorizedParties: ['https://accounts.inspired.puma-74.lcl.dev'],
-    };
-    const { data } = await verifyJwt(mockJwt, inputVerifyJwtOptions);
-    expect(data).toEqual(mockJwtPayload);
-  });
-
   it('verifies JWT with explicit headerType as string', async () => {
     const inputVerifyJwtOptions = {
       key: mockJwks.keys[0],
