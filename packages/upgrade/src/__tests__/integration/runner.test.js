@@ -29,6 +29,18 @@ describe('runCodemods', () => {
     mockRunCodemod.mockClear();
   });
 
+  it('does not invoke skipped codemods', async () => {
+    await runCodemods({ codemods: ['transform-a'] }, 'nextjs', { skipCodemods: true });
+    expect(mockRunCodemod).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('reports per-file errors after subsequent successes (dry run %s)', async dryRun => {
+    mockRunCodemod.mockResolvedValueOnce({ error: 2, ok: 3 }).mockResolvedValueOnce({ error: 0, ok: 1 });
+    const errors = await runCodemods({ codemods: ['transform-a', 'transform-b'] }, 'nextjs', { dryRun });
+    expect(errors).toBe(2);
+    expect(mockRunCodemod).toHaveBeenCalledTimes(2);
+  });
+
   it('runs all codemods when no packages filter is specified', async () => {
     const config = {
       codemods: ['transform-a', 'transform-b'],
