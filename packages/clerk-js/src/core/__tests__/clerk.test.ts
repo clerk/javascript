@@ -67,6 +67,7 @@ Environment.getInstance = vi.fn().mockImplementation(() => {
 });
 
 const oldWindowLocation = window.location;
+const addWindowEventListener = window.addEventListener.bind(window);
 const setWindowQueryParams = (params: Array<[string, string]>) => {
   // @ts-expect-error - Forcing delete on non-optional property for testing purposes
   delete window.location;
@@ -534,6 +535,34 @@ describe('Clerk singleton', () => {
         expect(decoratedUrl).toContain('/v1/client/touch');
         expect(decoratedUrl).toContain('redirect_url=');
         expect(decoratedUrl).toContain('%2Fdashboard');
+      });
+
+      it('skips the after-set-active refresh when clerk.navigate follows a decorated URL', async () => {
+        mockSession.__internal_touch.mockReturnValue(Promise.resolve());
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [mockSession],
+            isEligibleForTouch: () => true,
+            buildTouchUrl: ({ redirectUrl }: { redirectUrl: URL }) =>
+              `https://clerk.example.com/v1/client/touch?redirect_url=${encodeURIComponent(redirectUrl.href)}`,
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load(mockedLoadOptions);
+        Object.defineProperty(window, 'addEventListener', { configurable: true, value: addWindowEventListener });
+
+        const onAfterSetActive = vi.fn();
+        (window as any).__internal_onAfterSetActive = onAfterSetActive;
+
+        await sut.setActive({
+          session: mockSession as any as ActiveSessionResource,
+          navigate: ({ decorateUrl }) => sut.navigate(decorateUrl('/dashboard')),
+        });
+
+        expect(mockHref).toHaveBeenCalledWith(expect.stringContaining('https://clerk.example.com/v1/client/touch'));
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(onAfterSetActive).not.toHaveBeenCalled();
       });
 
       it('decorateUrl returns original URL when isEligibleForTouch is false', async () => {

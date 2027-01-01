@@ -339,7 +339,7 @@ export interface SignInFuturePasskeyParams {
 /** @generateWithEmptyComment */
 export interface SignInFutureFinalizeParams {
   /**
-   * A custom navigation function to be called just before the session and/or Organization is set. When provided, it takes precedence over the `redirectUrl` parameter for navigation. The callback receives a `decorateUrl` function that should be used to wrap destination URLs. This enables Safari ITP cookie refresh when needed. The decorated URL may be an external URL (starting with `https://`) that requires `window.location.href` instead of client-side navigation. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
+   * A custom navigation function to be called just before the session is set. Use `decorateUrl` to wrap destination paths. If the result is an absolute URL, pass it to `clerk.navigate()` so Clerk can refresh its cookie in Safari. Otherwise, use your app's router. Browser apps without a router can pass every URL to `clerk.navigate()`. See the [section on using the `navigate()` parameter](https://clerk.com/docs/reference/objects/clerk#using-the-navigate-parameter) for more details.
    */
   navigate?: SetActiveNavigate;
 }
