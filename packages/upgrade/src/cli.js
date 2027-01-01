@@ -14,6 +14,7 @@ import {
   renderScanResults,
   renderSuccess,
   renderText,
+  renderUpgradeBlockers,
   renderWarning,
 } from './render.js';
 import { runCodemods, runScans } from './runner.js';
@@ -33,6 +34,7 @@ import {
   removePackage,
   upgradePackage,
 } from './util/package-manager.js';
+import { findUnsupportedVersion } from './util/peer-requirements.js';
 
 const isInteractive = process.stdin.isTTY;
 
@@ -244,6 +246,7 @@ async function main() {
   } else if (config.alreadyUpgraded && !options.canary) {
     renderSuccess(`You're already on the latest major version of @clerk/${sdk}`);
   } else if (config.needsUpgrade || options.canary) {
+    checkUpgradeBlockers(config, options);
     await performUpgrade(sdk, packageManager, config, options);
   }
 
@@ -269,6 +272,29 @@ async function main() {
 
   // Step 9: Done
   renderComplete(sdk, config.docsUrl);
+}
+
+function checkUpgradeBlockers(config, options) {
+  const blockers = (config.changes ?? []).flatMap(change =>
+    Object.entries(change.requires ?? {}).flatMap(([packageName, range]) => {
+      const found = findUnsupportedVersion(packageName, range, options.dir);
+      return found ? [{ change, packageName, range, found }] : [];
+    }),
+  );
+  if (blockers.length === 0) {
+    return;
+  }
+
+  renderUpgradeBlockers(blockers, config.docsUrl);
+
+  if (options.dryRun) {
+    renderWarning(' [dry run] The upgrade would stop here until the issues above are fixed');
+    renderNewline();
+    return;
+  }
+
+  renderError('Upgrade stopped before changing any packages. Fix the issues above, then run @clerk/upgrade again.');
+  process.exit(1);
 }
 
 async function performUpgrade(sdk, packageManager, config, options) {

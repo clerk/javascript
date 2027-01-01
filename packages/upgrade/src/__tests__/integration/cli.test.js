@@ -175,6 +175,69 @@ describe('CLI Integration', () => {
     });
   });
 
+  describe('Unsupported framework version', () => {
+    let fixture;
+
+    beforeEach(() => {
+      fixture = createTempFixture('nextjs-v6');
+    });
+
+    afterEach(() => {
+      fixture?.cleanup();
+    });
+
+    it('stops before upgrading when Next.js is below the minimum version', async () => {
+      const fs = await import('node:fs');
+      const pkgBefore = fs.readFileSync(path.join(fixture.path, 'package.json'), 'utf8');
+
+      const result = await runCli(['--dir', fixture.path, '--skip-codemods'], { timeout: 15000 });
+
+      expect(result.stdout).toContain('Minimum Next.js version increased to 15.2.8');
+      expect(result.stderr).toContain('Upgrade stopped before changing any packages');
+      expect(result.stdout).not.toContain('Upgrading @clerk/nextjs');
+      expect(result.exitCode).toBe(1);
+      expect(fs.readFileSync(path.join(fixture.path, 'package.json'), 'utf8')).toBe(pkgBefore);
+    });
+
+    it('stops when Next.js 15 is below the minimum version', async () => {
+      const fs = await import('node:fs');
+      const pkgPath = path.join(fixture.path, 'package.json');
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      pkg.dependencies.next = '15.1.0';
+      fs.writeFileSync(pkgPath, JSON.stringify(pkg));
+
+      const result = await runCli(['--dir', fixture.path, '--skip-codemods'], { timeout: 15000 });
+
+      expect(result.stdout).toContain('Found next 15.1.0');
+      expect(result.exitCode).toBe(1);
+    });
+
+    it('ignores Next.js versions in other manifests under the project', async () => {
+      const fs = await import('node:fs');
+      const pkgPath = path.join(fixture.path, 'package.json');
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      pkg.dependencies.next = '15.3.8';
+      fs.writeFileSync(pkgPath, JSON.stringify(pkg));
+      fs.mkdirSync(path.join(fixture.path, 'templates'));
+      fs.writeFileSync(
+        path.join(fixture.path, 'templates/package.json'),
+        JSON.stringify({ dependencies: { next: '^14.2.0' } }),
+      );
+
+      const result = await runCli(['--dir', fixture.path, '--dry-run', '--skip-codemods'], { timeout: 15000 });
+
+      expect(result.stdout).not.toContain('The upgrade would stop here');
+      expect(result.stdout).toContain('[dry run] Would upgrade @clerk/nextjs');
+    });
+
+    it('reports the blocker in dry-run mode', async () => {
+      const result = await runCli(['--dir', fixture.path, '--dry-run', '--skip-codemods'], { timeout: 15000 });
+
+      expect(result.stdout).toContain('Minimum Next.js version increased to 15.2.8');
+      expect(result.stdout).toContain('[dry run] The upgrade would stop here until the issues above are fixed');
+    });
+  });
+
   describe('Version Display', () => {
     it('shows current version in output', async () => {
       const dir = getFixturePath('nextjs-v6');
