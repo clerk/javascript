@@ -5,6 +5,17 @@ export const oauthConsentMessages = {
     dynamic: '{oauthApplicationName} registered itself, so its name and logo are not verified.',
     metadataDocument: 'Details published by {metadataHost}.',
   },
+  unverifiedClient: {
+    title: 'Did {oauthApplicationName} send you here?',
+    description:
+      'An application claiming to be {oauthApplicationName} is requesting access to your {applicationName} account. We cannot verify that claim.',
+    badge: 'Unverified',
+    warningTitle: 'Do not continue if anything else sent you here',
+    warningDescription: 'If a link, message, or other application did, it is attempting to gain unauthorized access.',
+    confirm: 'Yes, continue',
+    cancel: 'No, cancel',
+    cancelling: 'Cancelling connection',
+  },
   scopeListTitle: 'This will allow {applicationName} access to:',
   privateMetadata: 'Your private metadata set by {applicationName}, which may include sensitive information',
   organizationLabel: 'Grant access for:',
