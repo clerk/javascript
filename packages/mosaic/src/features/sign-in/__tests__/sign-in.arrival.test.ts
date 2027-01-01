@@ -74,6 +74,7 @@ describe('signInArrival', () => {
       signInArrival({
         session: phaseOf(session),
         isSingleSession,
+        forwardsSignedInVisitor: false,
         route,
         status,
         isReturnRefused: false,
@@ -130,6 +131,7 @@ describe('signInArrival', () => {
       signInArrival({
         session: phaseOf(session),
         isSingleSession,
+        forwardsSignedInVisitor: false,
         route,
         status,
         isReturnRefused,
@@ -146,11 +148,30 @@ describe('signInArrival', () => {
       signInArrival({
         session: { type: 'none' },
         isSingleSession: true,
+        forwardsSignedInVisitor: false,
         route,
         status: 'complete',
         isReturnRefused,
         isSetActiveRunning: true,
       }),
     ).toEqual({ intent: 'visit', route, sessionOnArrival: 'none' });
+  });
+
+  it.each<[string, Session, 'visit' | 'leave']>([
+    ['leaves when signed in, in multi-session mode', 'active', 'leave'],
+    ['visits with no session', 'none', 'visit'],
+    ['visits while a session is activating', 'activating', 'visit'],
+  ])('forwarded to the OAuth consent screen, %s', (_name, session, intent) => {
+    expect(
+      signInArrival({
+        session: phaseOf(session),
+        isSingleSession: false,
+        forwardsSignedInVisitor: true,
+        route: 'start',
+        status: 'identifier',
+        isReturnRefused: false,
+        isSetActiveRunning: false,
+      }),
+    ).toEqual({ intent, route: 'start', sessionOnArrival: session });
   });
 });

@@ -10,6 +10,10 @@ export const isSignedInAndSingleSessionModeEnabled: ComponentGuard = (clerk, env
   return !!(clerk.isSignedIn && environment?.authConfig.singleSessionMode);
 };
 
+export const isSignedIn: ComponentGuard = clerk => {
+  return !!clerk.isSignedIn;
+};
+
 export const noUserExists: ComponentGuard = clerk => {
   return !clerk.user;
 };

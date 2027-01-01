@@ -21,6 +21,8 @@ export const CLERK_SYNCED_STATUS = {
 } as const;
 export const CLERK_SUFFIXED_COOKIES = 'suffixed_cookies';
 export const CLERK_SATELLITE_URL = '__clerk_satellite_url';
+export const AUTH_HINT_PARAM = 'auth_hint';
+export const AUTH_HINT_CONSENT = 'consent';
 export const ERROR_CODES = {
   FORM_IDENTIFIER_NOT_FOUND: 'form_identifier_not_found',
   FORM_PASSWORD_INCORRECT: 'form_password_incorrect',

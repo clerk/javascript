@@ -1,3 +1,4 @@
+import { AUTH_HINT_CONSENT, AUTH_HINT_PARAM } from '@clerk/shared/internal/clerk-js/constants';
 import {
   allStrategiesButtonsComparator,
   backupCodePrefFactorComparator,
@@ -176,6 +177,7 @@ export interface SignInReadyModel {
   /** True while `setActive` runs. It starts before `session` says the session is activating. */
   isSetActiveRunning: boolean;
   isSingleSession: boolean;
+  forwardsSignedInVisitor: boolean;
   app: { applicationName: string; applicationLogo?: ApplicationLogoProps; renderBranding: boolean };
   start: SignInStartModel;
   factorOne: SignInFactorOneModel;
@@ -390,6 +392,7 @@ export function useSignInModel({ redirects, routing, provider }: SignInModelOpti
     hostsTask: task => taskInFlow(clerk, task) !== undefined,
     isSetActiveRunning: clerk.__internal_setActiveInProgress,
     isSingleSession: environment.authConfig.singleSessionMode,
+    forwardsSignedInVisitor: router.getSearchParams().get(AUTH_HINT_PARAM) === AUTH_HINT_CONSENT,
     app: {
       applicationName: displayConfig.applicationName,
       applicationLogo: applicationLogo(displayConfig),
