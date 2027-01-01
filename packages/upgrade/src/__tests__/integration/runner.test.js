@@ -129,6 +129,26 @@ describe('runCodemods', () => {
     expect(mockRunCodemod).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['vue', 'nuxt'])('selects Vue components only for the %s template migration', async sdk => {
+    const config = await loadConfig(sdk, 2);
+    await runCodemods(config, sdk, {});
+
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-protect-to-show-vue', ['**/*.vue'], {});
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-themes-to-ui-themes', ['**/*.(js|jsx|ts|tsx|mjs|cjs)'], {});
+  });
+
+  it.each([
+    ['src/**/*.vue', ['src/**/*.vue']],
+    ['', []],
+  ])('respects an explicit glob of "%s" for all codemods', async (glob, expected) => {
+    const config = await loadConfig('vue', 2);
+    const options = { glob };
+    await runCodemods(config, 'vue', options);
+
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-protect-to-show-vue', expected, options);
+    expect(mockRunCodemod).toHaveBeenCalledWith('transform-themes-to-ui-themes', expected, options);
+  });
+
   it('propagates errors from codemod execution', async () => {
     mockRunCodemod.mockRejectedValueOnce(new Error('Codemod failed'));
 

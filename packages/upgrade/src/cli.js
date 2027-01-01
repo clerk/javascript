@@ -44,7 +44,7 @@ const cli = meow(
     Options
       --sdk              Name of the SDK you're upgrading (e.g., nextjs, react)
       --dir              Directory to scan (defaults to current directory)
-      --glob             Glob pattern for files to transform (defaults to **/*.{js,jsx,ts,tsx,mjs,cjs})
+      --glob             Glob pattern for files to transform (defaults to JS/TS files, or .vue for Vue templates)
       --ignore           Directories/files to ignore (can be used multiple times)
       --skip-upgrade     Skip the upgrade step
       --release          Name of the release you're upgrading to (e.g. core-3)
@@ -70,7 +70,7 @@ const cli = meow(
     flags: {
       dir: { type: 'string', default: process.cwd() },
       dryRun: { type: 'boolean', default: false },
-      glob: { type: 'string', default: '**/*.(js|jsx|ts|tsx|mjs|cjs)' },
+      glob: { type: 'string' },
       ignore: { type: 'string', isMultiple: true },
       release: { type: 'string' },
       sdk: { type: 'string' },
