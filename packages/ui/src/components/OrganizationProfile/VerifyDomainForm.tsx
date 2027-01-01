@@ -76,7 +76,11 @@ export const VerifyDomainForm = withCardStateProvider((props: VerifyDomainFormPr
       action(code, resolve, reject);
     },
     onResendCodeClicked: () => {
-      domain?.prepareAffiliationVerification({ affiliationEmailAddress: emailField.value }).catch(err => {
+      const affiliationEmailAddress = affiliationEmailAddressRef.current;
+      if (!affiliationEmailAddress) {
+        return;
+      }
+      domain?.prepareAffiliationVerification({ affiliationEmailAddress }).catch(err => {
         handleError(err, [emailField], card.setError);
       });
     },
@@ -86,16 +90,16 @@ export const VerifyDomainForm = withCardStateProvider((props: VerifyDomainFormPr
     return null;
   }
 
-  const dataChanged = organization.name !== emailField.value;
-  const canSubmit = dataChanged;
+  const emailPrefix = emailField.value.trim();
+  const canSubmit = emailPrefix.length > 0;
   const emailDomainSuffix = `@${domain?.name}`;
 
   const onSubmitPrepare = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!domain) {
+    if (!domain || !canSubmit) {
       return;
     }
-    affiliationEmailAddressRef.current = `${emailField.value}${emailDomainSuffix}`;
+    affiliationEmailAddressRef.current = `${emailPrefix}${emailDomainSuffix}`;
     return domain
       .prepareAffiliationVerification({
         affiliationEmailAddress: affiliationEmailAddressRef.current,
