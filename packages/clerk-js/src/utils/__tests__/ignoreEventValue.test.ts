@@ -12,7 +12,6 @@ describe('ignoreNonEventValue', () => {
     expect(ignoreEventValue({ name: 'test' })).toEqual({ name: 'test' });
     expect(ignoreEventValue(undefined)).toEqual(undefined);
     expect(ignoreEventValue(null)).toEqual(null);
-    expect(ignoreEventValue(null)).toEqual(null);
     expect(ignoreEventValue(0)).toEqual(0);
     expect(ignoreEventValue(10)).toEqual(10);
     expect(ignoreEventValue('')).toEqual('');

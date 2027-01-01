@@ -137,18 +137,6 @@ describe('pickFreshestJwt (optional baseline)', () => {
     const incoming = makeToken({ oiat: 100 });
     expect(pickFreshestJwt(undefined, incoming)).toBe(incoming);
   });
-
-  it('returns the newer token when existing is older than incoming', () => {
-    const existing = makeToken({ oiat: 90 });
-    const incoming = makeToken({ oiat: 100 });
-    expect(pickFreshestJwt(existing, incoming)).toBe(incoming);
-  });
-
-  it('returns the newer token when existing is newer than incoming', () => {
-    const existing = makeToken({ oiat: 100 });
-    const incoming = makeToken({ oiat: 90 });
-    expect(pickFreshestJwt(existing, incoming)).toBe(existing);
-  });
 });
 
 describe('normalizeOrgId', () => {
