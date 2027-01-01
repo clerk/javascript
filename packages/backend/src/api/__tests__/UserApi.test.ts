@@ -2,7 +2,10 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { server, validateHeaders } from '../../mock-server';
+import type { CreateEmailParams } from '../endpoints';
 import { createBackendApiClient } from '../factory';
+import type { UserJSON } from '../resources/JSON';
+import { User } from '../resources/User';
 
 describe('UserAPI', () => {
   const apiClient = createBackendApiClient({
@@ -287,6 +290,240 @@ describe('UserAPI', () => {
       expect(errResponse.status).toBe(400);
       expect(errResponse.errors[0].code).toBe('oauth_token_retrieval_error');
       expect(errResponse.errors[0].meta.providerError).toBe('Apple Key ID is missing from the Apple OAuth settings');
+    });
+  });
+
+  describe('sendEmail', () => {
+    const mockEmail = {
+      object: 'email',
+      id: 'ema_123',
+      slug: null,
+      from_email_name: 'billing',
+      reply_to_email_name: null,
+      to_email_address: 'jane@acme.com',
+      email_address_id: 'idn_123',
+      user_id: 'user_123',
+      subject: 'Your receipt',
+      body: '<p>Thanks</p>',
+      body_plain: 'Thanks',
+      status: 'queued',
+      data: null,
+      delivered_by_clerk: true,
+      suppression_reason: null,
+    };
+
+    it('posts to /email with the user ID as the recipient', async () => {
+      server.use(
+        http.post(
+          'https://api.clerk.test/v1/email',
+          validateHeaders(async ({ request }) => {
+            expect(request.headers.get('Idempotency-Key')).toBe('order_123_receipt');
+            expect(await request.json()).toEqual({
+              to: { user_id: 'user_123' },
+              from: { address: 'billing@acme.com', name: 'Acme' },
+              reply_to: { address: 'support@acme.com' },
+              subject: 'Your receipt',
+              html: '<p>Thanks</p>',
+              text: 'Thanks',
+            });
+            return HttpResponse.json(mockEmail);
+          }),
+        ),
+      );
+
+      const email = await apiClient.users.sendEmail(
+        'user_123',
+        {
+          from: { address: 'billing@acme.com', name: 'Acme' },
+          replyTo: { address: 'support@acme.com' },
+          subject: 'Your receipt',
+          html: '<p>Thanks</p>',
+          text: 'Thanks',
+        },
+        { idempotencyKey: 'order_123_receipt' },
+      );
+
+      expect(email.id).toBe('ema_123');
+      expect(email.userId).toBe('user_123');
+    });
+
+    it('sends no Idempotency-Key header without a key', async () => {
+      server.use(
+        http.post('https://api.clerk.test/v1/email', ({ request }) => {
+          expect(request.headers.has('Idempotency-Key')).toBe(false);
+          return HttpResponse.json(mockEmail);
+        }),
+      );
+
+      await apiClient.users.sendEmail('user_123', {
+        from: { address: 'billing@acme.com' },
+        subject: 'Your receipt',
+        text: 'Thanks',
+      });
+    });
+
+    it('rejects a message that already has a recipient before sending a request', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+      const addressed: CreateEmailParams = {
+        to: { address: 'someone-else@acme.com' },
+        from: { address: 'billing@acme.com' },
+        subject: 'Hi',
+        text: 'Hi',
+      };
+
+      // @ts-expect-error A message with its own `to` would otherwise be redirected to the user.
+      await expect(apiClient.users.sendEmail('user_123', addressed)).rejects.toThrow('remove `to` from the message');
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('accepts a message with an undefined `to`', async () => {
+      server.use(
+        http.post('https://api.clerk.test/v1/email', async ({ request }) => {
+          expect(await request.json()).toMatchObject({ to: { user_id: 'user_123' } });
+          return HttpResponse.json(mockEmail);
+        }),
+      );
+
+      await apiClient.users.sendEmail('user_123', {
+        to: undefined,
+        from: { address: 'billing@acme.com' },
+        subject: 'Hi',
+        text: 'Hi',
+      });
+    });
+
+    it('lets a fetched user send itself an email', async () => {
+      server.use(
+        http.get('https://api.clerk.test/v1/users/user_123', () => HttpResponse.json(mockUserResponse)),
+        http.post('https://api.clerk.test/v1/email', async ({ request }) => {
+          expect(request.headers.get('Idempotency-Key')).toBe('welcome_user_123');
+          expect(await request.json()).toEqual({
+            to: { user_id: 'user_123' },
+            from: { address: 'hello@acme.com' },
+            subject: 'Welcome',
+            text: 'Hi',
+          });
+          return HttpResponse.json(mockEmail);
+        }),
+      );
+
+      const user = await apiClient.users.getUser('user_123');
+      const email = await user.sendEmail(
+        { from: { address: 'hello@acme.com' }, subject: 'Welcome', text: 'Hi' },
+        { idempotencyKey: 'welcome_user_123' },
+      );
+
+      expect(email.id).toBe('ema_123');
+    });
+
+    const emailFor = async (request: Request) => {
+      const { to } = (await request.json()) as { to: { user_id: string } };
+      return HttpResponse.json({ ...mockEmail, id: `ema_${to.user_id}`, user_id: to.user_id });
+    };
+    const message = { from: { address: 'hello@acme.com' }, subject: 'Hi', text: 'Hi' };
+
+    it('lets each user in a list send itself an email', async () => {
+      server.use(
+        http.get('https://api.clerk.test/v1/users', () =>
+          HttpResponse.json([mockUserResponse, { ...mockUserResponse, id: 'user_456' }]),
+        ),
+        http.get('https://api.clerk.test/v1/users/count', () =>
+          HttpResponse.json({ object: 'total_count', total_count: 2 }),
+        ),
+        http.post('https://api.clerk.test/v1/email', ({ request }) => emailFor(request)),
+      );
+
+      const { data: users } = await apiClient.users.getUserList();
+      const emails = [];
+      for (const user of users) {
+        emails.push(await user.sendEmail(message));
+      }
+
+      expect(emails.map(email => email.userId)).toEqual(['user_123', 'user_456']);
+    });
+
+    it('lets users from searchUsers and mergeUser send themselves an email', async () => {
+      server.use(
+        http.get('https://api.clerk.test/v1/users', () =>
+          HttpResponse.json({
+            data: [{ ...mockUserResponse, id: 'user_search' }],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false },
+          }),
+        ),
+        http.post('https://api.clerk.test/v1/users/user_123/merge', () =>
+          HttpResponse.json({
+            user: mockUserResponse,
+            deleted_user: { ...mockUserResponse, id: 'user_merged' },
+          }),
+        ),
+        http.post('https://api.clerk.test/v1/email', ({ request }) => emailFor(request)),
+      );
+
+      const { data } = await apiClient.users.searchUsers();
+      const { user, deletedUser } = await apiClient.users.mergeUser('user_123', {
+        fromUserId: 'user_merged',
+        dryRun: true,
+      });
+
+      expect((await data[0].sendEmail(message)).userId).toBe('user_search');
+      expect((await user.sendEmail(message)).userId).toBe('user_123');
+      expect((await deletedUser.sendEmail(message)).userId).toBe('user_merged');
+    });
+
+    it('sends through the client that fetched the user, to the ID it was fetched with', async () => {
+      const otherClient = createBackendApiClient({ apiUrl: 'https://api.clerk.test', secretKey: 'otherkey' });
+      const authorizations: (string | null)[] = [];
+      server.use(
+        http.get('https://api.clerk.test/v1/users/user_123', () => HttpResponse.json(mockUserResponse)),
+        http.post('https://api.clerk.test/v1/email', ({ request }) => {
+          authorizations.push(request.headers.get('Authorization'));
+          return emailFor(request);
+        }),
+      );
+
+      const user = await apiClient.users.getUser('user_123');
+      const otherUser = await otherClient.users.getUser('user_123');
+      Object.assign(user, { id: 'user_other' });
+
+      expect((await user.sendEmail(message)).userId).toBe('user_123');
+      await otherUser.sendEmail(message);
+      expect(authorizations).toEqual(['Bearer deadbeef', 'Bearer otherkey']);
+    });
+
+    it('rejects user.sendEmail on a user that did not come from the API client', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+      const user = User.fromJSON(mockUserResponse as unknown as UserJSON);
+
+      await expect(user.sendEmail({ from: { address: 'hello@acme.com' }, subject: 'Hi', text: 'Hi' })).rejects.toThrow(
+        'clerkClient.users.sendEmail(user.id, ...)',
+      );
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty user ID before sending a request', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+
+      await expect(
+        apiClient.users.sendEmail('', { from: { address: 'billing@acme.com' }, subject: 'Hi', text: 'Hi' }),
+      ).rejects.toThrow('A valid resource ID is required.');
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid idempotency key before sending a request', async () => {
+      const handler = vi.fn(() => HttpResponse.json(mockEmail));
+      server.use(http.post('https://api.clerk.test/v1/email', handler));
+
+      await expect(
+        apiClient.users.sendEmail(
+          'user_123',
+          { from: { address: 'billing@acme.com' }, subject: 'Hi', text: 'Hi' },
+          { idempotencyKey: 'order:123' },
+        ),
+      ).rejects.toThrow('Idempotency key must contain');
+      expect(handler).not.toHaveBeenCalled();
     });
   });
 });

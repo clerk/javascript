@@ -1,8 +1,11 @@
+import type { CreateEmailOptions, SendUserEmailParams } from '../endpoints/EmailApi';
+import type { Email } from './Email';
 import { EmailAddress } from './EmailAddress';
 import { EnterpriseAccount } from './EnterpriseAccount';
 import { ExternalAccount } from './ExternalAccount';
 import type { EnterpriseAccountJSON, ExternalAccountJSON, UserJSON } from './JSON';
 import { PhoneNumber } from './PhoneNumber';
+import { getUserEmailSender } from './userEmailSender';
 import { Web3Wallet } from './Web3Wallet';
 
 /**
@@ -157,5 +160,44 @@ export class User {
    */
   get fullName() {
     return [this.firstName, this.lastName].join(' ').trim() || null;
+  }
+
+  /**
+   * Sends a transactional email to the user's primary email address. The same as `clerkClient.users.sendEmail(user.id, params, options)`.
+   *
+   * Only works on the `User` object the Backend API client returned, such as from `currentUser()` or `clerkClient.users.getUser()`. Copies (spread, `structuredClone`) and users read from a cache can't send; use `clerkClient.users.sendEmail(user.id, ...)` for those.
+   *
+   * @param params - The sender, subject, and content of the email.
+   * @param options - Optional request settings, including an idempotency key.
+   * @returns The stored email and its current send status.
+   * @throws If the user didn't come from a Backend API client, `params` has a `to`, or the idempotency key does not match the supported format.
+   * @example
+   * ```ts
+   * // In the server action that completes an order
+   * const user = await currentUser();
+   * await user?.sendEmail(
+   *   {
+   *     from: { address: 'billing@example.com' },
+   *     subject: 'Your receipt',
+   *     html: '<p>Thanks for your order.</p>',
+   *   },
+   *   { idempotencyKey: `receipt_${order.id}` },
+   * );
+   * ```
+   * @experimental This method calls an internal, not-yet-public endpoint and is
+   * subject to change. It is advised to [pin](https://clerk.com/docs/pinning)
+   * the SDK version to avoid breaking changes.
+   * @hidden
+   */
+  sendEmail(params: SendUserEmailParams, options?: CreateEmailOptions): Promise<Email> {
+    const send = getUserEmailSender(this);
+    if (!send) {
+      return Promise.reject(
+        new Error(
+          'user.sendEmail() works on users returned by the Backend API client, such as currentUser() or clerkClient.users.getUser(). Use clerkClient.users.sendEmail(user.id, ...) instead.',
+        ),
+      );
+    }
+    return send(params, options);
   }
 }

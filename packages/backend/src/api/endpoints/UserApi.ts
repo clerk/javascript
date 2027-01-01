@@ -3,8 +3,10 @@ import type { ClerkPaginationRequest, OAuthProvider, OrganizationInvitationStatu
 import { runtime } from '../../runtime';
 import { joinPaths } from '../../util/path';
 import { deprecated } from '../../util/shared';
+import type { RequestFunction } from '../request';
 import type {
   DeletedObject,
+  Email,
   EmailAddress,
   OauthAccessToken,
   OrganizationInvitation,
@@ -14,7 +16,10 @@ import type {
 import type { PaginatedResourceResponse } from '../resources/Deserializer';
 import type { PaginationCursorJSON, UserMergedJSON } from '../resources/JSON';
 import { User } from '../resources/User';
+import { setUserEmailSender } from '../resources/userEmailSender';
 import { AbstractAPI } from './AbstractApi';
+import type { CreateEmailOptions, SendUserEmailParams } from './EmailApi';
+import { EmailApi } from './EmailApi';
 import type { WithSign } from './util-types';
 
 const basePath = '/users';
@@ -568,6 +573,32 @@ function totalCountFromLastPage(
 
 /** @generateWithEmptyComment */
 export class UserAPI extends AbstractAPI {
+  private readonly emails: EmailApi;
+
+  constructor(request: RequestFunction) {
+    super(request);
+    this.emails = new EmailApi(request);
+    this.request = (async (requestOptions: Parameters<RequestFunction>[0]) =>
+      this.bindUsers(await request(requestOptions))) as RequestFunction;
+  }
+
+  private bindUsers<T>(result: T): T {
+    const items = Array.isArray(result)
+      ? result
+      : result instanceof User
+        ? [result]
+        : Array.isArray((result as { data?: unknown })?.data)
+          ? (result as { data: unknown[] }).data
+          : [];
+    for (const item of items) {
+      if (item instanceof User) {
+        const userId = item.id;
+        setUserEmailSender(item, (params, options) => this.sendEmail(userId, params, options));
+      }
+    }
+    return result;
+  }
+
   /**
    * Retrieves the list of users in your instance. By default, the list is returned in descending order by creation date (newest first).
    * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects, and a `totalCount` property that indicates the total number of users in your instance.
@@ -925,6 +956,45 @@ export class UserAPI extends AbstractAPI {
     });
   }
 
+  /**
+   * Sends a transactional email to a user's primary email address. Clerk looks
+   * up the address on the server, in the instance the secret key belongs to.
+   * Sends the same request as `emails.create()` with `to: { userId }`.
+   *
+   * @param userId - The ID of the user to email.
+   * @param params - The sender, subject, and content of the email.
+   * @param options - Optional request settings, including an idempotency key.
+   * @returns The stored email and its current send status.
+   * @throws If `userId` is empty, `params` has a `to`, or the idempotency key does not match the supported format.
+   * @example
+   * ```ts
+   * const email = await clerkClient.users.sendEmail(
+   *   'user_123',
+   *   {
+   *     from: { address: 'billing@example.com' },
+   *     subject: 'Your receipt',
+   *     html: '<p>Thanks for your order.</p>',
+   *   },
+   *   { idempotencyKey: 'order_123_receipt' },
+   * );
+   * ```
+   * @experimental This method calls an internal, not-yet-public endpoint and is
+   * subject to change. It is advised to [pin](https://clerk.com/docs/pinning)
+   * the SDK version to avoid breaking changes.
+   * @hidden
+   */
+  public async sendEmail(
+    userId: string,
+    params: SendUserEmailParams,
+    options: CreateEmailOptions = {},
+  ): Promise<Email> {
+    this.requireId(userId);
+    if ((params as { to?: unknown }).to !== undefined) {
+      throw new Error('sendEmail() sends to the user; remove `to` from the message.');
+    }
+    return this.emails.create({ ...params, to: { userId } }, options);
+  }
+
   /** Check that the user's password matches the supplied input. Useful for custom auth flows and re-verification. */
   public async verifyPassword(params: VerifyPasswordParams) {
     const { userId, password } = params;
@@ -1120,6 +1190,9 @@ export class UserAPI extends AbstractAPI {
       path: joinPaths(basePath, userId, 'merge'),
       bodyParams: params,
     });
-    return { user: User.fromJSON(result.user), deletedUser: User.fromJSON(result.deleted_user) };
+    return {
+      user: this.bindUsers(User.fromJSON(result.user)),
+      deletedUser: this.bindUsers(User.fromJSON(result.deleted_user)),
+    };
   }
 }

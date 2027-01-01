@@ -78,14 +78,7 @@ type EmailContent =
       text: string;
     };
 
-export type CreateEmailParams = {
-  /**
-   * The primary recipient of the email. Use `cc` and `bcc` for additional recipients.
-   * Provide either an `address` or the `userId` of a
-   * Clerk user; the two forms are mutually exclusive.
-   */
-  to: EmailRecipient;
-
+type EmailMessage = {
   /**
    * The sender of the email. Its domain must exactly match the instance's
    * verified production sending domain.
@@ -108,6 +101,25 @@ export type CreateEmailParams = {
   /** Base64-encoded content. Up to 10 attachments and 1 MiB of combined decoded content. */
   attachments?: { filename: string; content: string }[];
 } & EmailContent;
+
+export type CreateEmailParams = {
+  /**
+   * The primary recipient of the email. Use `cc` and `bcc` for additional recipients.
+   * Provide either an `address` or the `userId` of a
+   * Clerk user; the two forms are mutually exclusive.
+   */
+  to: EmailRecipient;
+} & EmailMessage;
+
+/**
+ * The email for `users.sendEmail()`: everything in `CreateEmailParams` except
+ * `to`, since the user is the recipient. A message whose type declares a `to`
+ * is a type error, and `users.sendEmail()` and `user.sendEmail()` throw on one
+ * at runtime.
+ *
+ * @hidden
+ */
+export type SendUserEmailParams = EmailMessage & { to?: undefined };
 
 export type CreateEmailOptions = {
   /**
