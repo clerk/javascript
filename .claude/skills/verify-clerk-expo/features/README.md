@@ -32,7 +32,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 | Sign-up code field                          | `clerk.auth.signUp.code`                                        | `verify.customSignUp.code`, then `verify.customSignUp.verifyCode`      |
 | Close AuthView                              | `clerk.dismissButton`                                           | none                                                                   |
 
-The iOS identifiers come from `Sources/ClerkKitUI/Components/Auth/ClerkAccessibilityIdentifiers.swift` in the clerk-ios release that `packages/expo-native-components/ios/ClerkExpo.podspec` pins. The Android names are the same, from `ClerkTestTags` in the clerk-android release that `packages/expo-native-components/android/build.gradle` pins. That release sets them as resource ids on AuthView and UserProfileView. Android specs still find native views by their text. The custom-flow testIDs live in `integration/templates/expo-native/screens/`.
+The iOS identifiers come from `Sources/ClerkKitUI/Components/Auth/ClerkAccessibilityIdentifiers.swift` in the clerk-ios release that `packages/expo-native-components/ios/ClerkExpo.podspec` pins. The Android names are the same, from `ClerkTestTags` in the clerk-android release that `packages/expo-native-components/android/build.gradle` pins. That release sets them as resource ids on AuthView and UserProfileView. Android specs find the code fields and the sign-up form by those resource ids, and the other native views by their text. The custom-flow testIDs live in `integration/templates/expo-native/screens/`.
 
 ## Driving conventions
 
