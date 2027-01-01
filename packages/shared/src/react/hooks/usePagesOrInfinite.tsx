@@ -215,7 +215,7 @@ export const usePagesOrInfinite: UsePagesOrInfiniteSignature = params => {
   const pageCount = calculatePageCount(count, offsetCount, pageSizeRef.current);
   const hasNextPage = triggerInfinite
     ? Boolean(infiniteQuery.hasNextPage)
-    : calculateHasNextPage(count, offsetCount, page, pageSizeRef.current);
+    : calculateHasNextPage(count, page, pageSizeRef.current);
   const hasPreviousPage = triggerInfinite
     ? Boolean(infiniteQuery.hasPreviousPage)
     : calculateHasPreviousPage(page, pageSizeRef.current, offsetCount);

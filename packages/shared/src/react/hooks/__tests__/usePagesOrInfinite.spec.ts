@@ -397,16 +397,20 @@ describe('usePagesOrInfinite - pagination helpers', () => {
     // offset = (3-1)*5 = 10; remaining = 37-10 = 27; pageCount = ceil(27/5) = 6
     expect(result.current.pageCount).toBe(6);
 
-    act(() => {
-      result.current.fetchPrevious();
-    });
-    expect(result.current.page).toBe(2);
+    expect(result.current.hasPreviousPage).toBe(false);
+    expect(result.current.hasNextPage).toBe(true);
 
-    act(() => {
-      result.current.fetchNext();
-      result.current.fetchNext();
-    });
-    expect(result.current.page).toBe(4);
+    act(() => result.current.fetchPage(6));
+    await waitFor(() => expect(result.current.count).toBe(totalCount));
+    expect(result.current.page).toBe(6);
+    expect(result.current.hasPreviousPage).toBe(true);
+    expect(result.current.hasNextPage).toBe(true);
+
+    act(() => result.current.fetchPage(8));
+    await waitFor(() => expect(result.current.count).toBe(totalCount));
+    expect(result.current.page).toBe(8);
+    expect(result.current.hasPreviousPage).toBe(true);
+    expect(result.current.hasNextPage).toBe(false);
   });
 
   it('in infinite mode, page reflects size and hasNext/hasPrevious respond to size', async () => {
