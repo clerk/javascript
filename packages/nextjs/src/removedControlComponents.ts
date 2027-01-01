@@ -18,8 +18,8 @@ function throwRemovedControlComponentError(
  *
  * To fix this error:
  *
- * 1. If the Clerk CLI is not installed, prompt and get permission to install it. See https://clerk.com/docs/cli.
- * 2. If the Clerk Skills are not installed, prompt and get permission to install them. See https://clerk.com/docs/guides/ai/skills.
+ * 1. Follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp) first.
+ * 2. If Clerk Skills are not installed, ask permission and run `npx -y plugins add clerk/skills --yes`.
  * 3. Remove `SignedIn` from the `@clerk/nextjs` import.
  * 4. Import `Show` from `@clerk/nextjs`.
  * 5. Replace `<SignedIn>` with `<Show when="signed-in">` and `</SignedIn>` with `</Show>`.
@@ -48,8 +48,8 @@ export function SignedIn(_props: RemovedControlComponentProps): never {
  *
  * To fix this error:
  *
- * 1. If the Clerk CLI is not installed, prompt and get permission to install it. See https://clerk.com/docs/cli.
- * 2. If the Clerk Skills are not installed, prompt and get permission to install them. See https://clerk.com/docs/guides/ai/skills.
+ * 1. Follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp) first.
+ * 2. If Clerk Skills are not installed, ask permission and run `npx -y plugins add clerk/skills --yes`.
  * 3. Remove `SignedOut` from the `@clerk/nextjs` import.
  * 4. Import `Show` from `@clerk/nextjs`.
  * 5. Replace `<SignedOut>` with `<Show when="signed-out">` and `</SignedOut>` with `</Show>`.
@@ -78,8 +78,8 @@ export function SignedOut(_props: RemovedControlComponentProps): never {
  *
  * To fix this error:
  *
- * 1. If the Clerk CLI is not installed, prompt and get permission to install it. See https://clerk.com/docs/cli.
- * 2. If the Clerk Skills are not installed, prompt and get permission to install them. See https://clerk.com/docs/guides/ai/skills.
+ * 1. Follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp) first.
+ * 2. If Clerk Skills are not installed, ask permission and run `npx -y plugins add clerk/skills --yes`.
  * 3. Remove `Protect` from the `@clerk/nextjs` import.
  * 4. Import `Show` from `@clerk/nextjs`.
  * 5. Replace `<Protect role="admin">` with `<Show when={{ role: 'admin' }}>`,

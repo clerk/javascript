@@ -139,9 +139,9 @@ interface ClerkMiddleware {
 /**
  * The `clerkMiddleware()` helper integrates Clerk authentication into your Next.js application through Middleware. `clerkMiddleware()` is compatible with both the App and Pages routers.
  *
- * To set up Clerk in your project, run `npx -y clerk@latest init` from your project's root directory.
- * The Clerk CLI can provision temporary development keys without a Clerk account and write them to `.env.local`. See
- * the [Clerk CLI docs](https://clerk.com/docs/cli).
+ * To set up Clerk with an AI coding agent, follow [clerk.com/SKILL.md](https://clerk.com/SKILL.md) and connect the
+ * [Clerk MCP server](https://clerk.com/docs/guides/ai/mcp/clerk-mcp-server) (`https://mcp.clerk.com/mcp`) to create
+ * an application and configure API keys automatically.
  */
 export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddlewareReturn => {
   const [request, event] = parseRequestAndEvent(args);

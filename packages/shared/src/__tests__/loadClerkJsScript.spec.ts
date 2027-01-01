@@ -46,7 +46,7 @@ describe('loadClerkJsScript(options)', () => {
 
   test('throws error when publishableKey is missing', async () => {
     await expect(loadClerkJsScript({} as any)).rejects.toThrow(
-      '@clerk/react: Clerk keys are missing from your environment.\n\nTo create a new Clerk app, run:\nnpx clerk@latest init',
+      '@clerk/react: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp).',
     );
   });
 
@@ -310,7 +310,7 @@ describe('loadClerkUIScript(options)', () => {
 
   test('throws error when publishableKey is missing', async () => {
     await expect(loadClerkUIScript({} as any)).rejects.toThrow(
-      '@clerk/react: Clerk keys are missing from your environment.\n\nTo create a new Clerk app, run:\nnpx clerk@latest init',
+      '@clerk/react: Clerk keys are missing from your environment.\n\nTo configure Clerk keys with an AI coding agent, follow https://clerk.com/SKILL.md and connect the Clerk MCP server (https://mcp.clerk.com/mcp).',
     );
   });
 
