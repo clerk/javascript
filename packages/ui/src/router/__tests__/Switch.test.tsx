@@ -49,7 +49,7 @@ describe('<Switch >', () => {
     );
 
     expect(screen.queryByText('hey')).toBeNull();
-    expect(screen.queryByText('first 1')).toBeDefined();
+    expect(screen.getByText('first')).toBeInTheDocument();
   });
 
   it('renders only the first Route that matches', () => {
@@ -64,7 +64,7 @@ describe('<Switch >', () => {
       </HashRouter>,
     );
 
-    expect(screen.queryByText('first 1')).toBeDefined();
+    expect(screen.getByText('first 1')).toBeInTheDocument();
     expect(screen.queryByText('first 2')).toBeNull();
     expect(screen.queryByText('catchall')).toBeNull();
   });
@@ -100,7 +100,7 @@ describe('<Switch >', () => {
 
     expect(screen.queryByText('first 1')).toBeNull();
     expect(screen.queryByText('first 2')).toBeNull();
-    expect(screen.queryByText('catchall')).toBeDefined();
+    expect(screen.getByText('catchall')).toBeInTheDocument();
   });
 
   it('always matches a Route without path even when other routes match down the tree', () => {
@@ -114,22 +114,25 @@ describe('<Switch >', () => {
       </HashRouter>,
     );
 
-    expect(screen.queryByText('catchall')).toBeDefined();
-    expect(screen.queryByText('firs')).toBeNull();
+    expect(screen.getByText('catchall')).toBeInTheDocument();
+    expect(screen.queryByText('first')).toBeNull();
   });
 
-  it('always matches a Route without path even if its an index route', () => {
-    setWindowOrigin('http://dashboard.example.com/#/first');
+  it.each([
+    ['/', 'index', 'first'],
+    ['/first', 'first', 'index'],
+  ])('matches the index route only at the root (%s)', (path, expected, excluded) => {
+    setWindowOrigin(`http://dashboard.example.com/#${path}`);
     render(
       <HashRouter>
         <Switch>
-          <Route index>catchall</Route>
+          <Route index>index</Route>
           <Route path='first'>first</Route>
         </Switch>
       </HashRouter>,
     );
 
-    expect(screen.queryByText('catchall')).toBeDefined();
-    expect(screen.queryByText('firs')).toBeNull();
+    expect(screen.getByText(expected)).toBeInTheDocument();
+    expect(screen.queryByText(excluded)).toBeNull();
   });
 });

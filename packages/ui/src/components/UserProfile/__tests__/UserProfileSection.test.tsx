@@ -9,13 +9,6 @@ import { UserProfileSection } from '../UserProfileSection';
 const { createFixtures } = bindCreateFixtures('UserProfileSection');
 
 describe('ProfileSection', () => {
-  it('renders the component', async () => {
-    const { wrapper } = await createFixtures(f => {
-      f.withUser({ email_addresses: ['test@clerk.com'] });
-    });
-    render(<UserProfileSection />, { wrapper });
-  });
-
   it('shows the title', async () => {
     const { wrapper } = await createFixtures(f => {
       f.withUser({ email_addresses: ['test@clerk.com'] });

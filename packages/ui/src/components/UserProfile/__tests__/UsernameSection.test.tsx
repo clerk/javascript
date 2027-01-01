@@ -14,12 +14,6 @@ const initConfig = createFixtures.config(f => {
 });
 
 describe('UsernameScreen', () => {
-  it('renders the component', async () => {
-    const { wrapper } = await createFixtures(initConfig);
-
-    render(<UsernameSection />, { wrapper });
-  });
-
   it('shows the title', async () => {
     const { wrapper } = await createFixtures(initConfig);
 
