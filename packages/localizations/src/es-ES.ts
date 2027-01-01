@@ -1963,8 +1963,8 @@ export const esES: LocalizationResource = {
     },
     legalConsent: {
       checkbox: {
-        label__onlyPrivacyPolicy: 'He leído y acepto la Política de Privacidad',
-        label__onlyTermsOfService: 'He leído y acepto los Términos de Servicio',
+        label__onlyPrivacyPolicy: 'He leído y acepto la {{ privacyPolicyLink || link("Política de Privacidad") }}',
+        label__onlyTermsOfService: 'He leído y acepto los {{ termsOfServiceLink || link("Términos de Servicio") }}',
         label__termsOfServiceAndPrivacyPolicy:
           'He leído y acepto los {{ termsOfServiceLink || link("Términos de Servicio") }} y la {{ privacyPolicyLink || link("Política de Privacidad") }}',
       },

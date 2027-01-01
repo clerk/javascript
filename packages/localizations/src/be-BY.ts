@@ -1958,8 +1958,8 @@ export const beBY: LocalizationResource = {
     },
     legalConsent: {
       checkbox: {
-        label__onlyPrivacyPolicy: 'Я згаджаюся з палітыкай канфідэнцыяльнасці',
-        label__onlyTermsOfService: 'Я згаджаюся з умовамі выкарыстання',
+        label__onlyPrivacyPolicy: 'Я згаджаюся з {{ privacyPolicyLink || link("палітыкай канфідэнцыяльнасці") }}',
+        label__onlyTermsOfService: 'Я згаджаюся з {{ termsOfServiceLink || link("умовамі выкарыстання") }}',
         label__termsOfServiceAndPrivacyPolicy:
           'Я згаджаюся з {{ termsOfServiceLink || link("умовамі выкарыстання") }} і {{ privacyPolicyLink || link("палітыкай канфідэнцыяльнасці") }}',
       },

@@ -1955,8 +1955,8 @@ export const nlBE: LocalizationResource = {
     },
     legalConsent: {
       checkbox: {
-        label__onlyPrivacyPolicy: 'Ik accepteer het Privacybeleid',
-        label__onlyTermsOfService: 'Ik accepteer de Algemene Voorwaarden',
+        label__onlyPrivacyPolicy: 'Ik accepteer het {{ privacyPolicyLink || link("Privacybeleid") }}',
+        label__onlyTermsOfService: 'Ik accepteer de {{ termsOfServiceLink || link("Algemene Voorwaarden") }}',
         label__termsOfServiceAndPrivacyPolicy:
           'Ik accepteer de {{ termsOfServiceLink || link("Algemene Voorwaarden") }} en het {{ privacyPolicyLink || link("Privacybeleid") }}',
       },
