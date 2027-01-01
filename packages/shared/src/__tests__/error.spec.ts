@@ -16,19 +16,19 @@ describe('ErrorThrower', () => {
 
   it('throws the correct error message and interpolates pkg and known parameters', () => {
     expect(() => errorThrower.throwInvalidPublishableKeyError({ key: 'whatever' })).toThrow(
-      '@clerk/test-package: The publishableKey passed to Clerk is invalid (key=whatever, expected format: pk_test_... or pk_live_...).\n\nTo create a new Clerk app, run:\nnpx clerk@latest init',
+      "@clerk/test-package: The publishableKey passed to Clerk is invalid (key=whatever, expected format: pk_test_... or pk_live_...).\n\nClerk's MCP server can create a Clerk app and return its keys.",
     );
   });
 
   it('throws the correct error message and interpolates pkg if no parameters are provided', () => {
     expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(
-      '@clerk/test-package: Clerk keys are missing from your environment.\n\nTo create a new Clerk app, run:\nnpx clerk@latest init',
+      "@clerk/test-package: Clerk keys are missing from your environment.\n\nClerk's MCP server can create a Clerk app and return its keys.",
     );
   });
 
-  it('says init needs no signup, so agents do not read it as requiring an account', () => {
+  it('gives Claude Code the MCP install command and Codex the plugin install command', () => {
     expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(
-      "'npx clerk@latest init' does not need a Clerk account and writes temporary dev keys.",
+      '- Claude Code: claude mcp add --transport http clerk https://mcp.clerk.com/mcp, then claude mcp login clerk\n- Codex: codex plugin marketplace add clerk/skills, then codex plugin add clerk@clerk, then codex mcp login clerk',
     );
   });
 
@@ -36,7 +36,7 @@ describe('ErrorThrower', () => {
     expect(() => errorThrower.throwMissingSecretKeyError()).toThrow(
       '@clerk/test-package: Missing secretKey.\n\nTo use an existing Clerk app, run:\nnpx clerk@latest link\nnpx clerk@latest env pull',
     );
-    expect(() => errorThrower.throwMissingSecretKeyError()).not.toThrow(/npx clerk@latest init/);
+    expect(() => errorThrower.throwMissingSecretKeyError()).not.toThrow(/mcp\.clerk\.com/);
   });
 
   it('throws a custom error message and interpolates pkg and known parameters', () => {

@@ -37,18 +37,18 @@ describe('clerkMiddleware when Clerk env vars are missing', () => {
     return clerkMiddleware()(request, {} as NextFetchEvent);
   };
 
-  it('throws the missing key error pointing at the CLI instead of bootstrapping keyless', async () => {
+  it('throws the missing key error pointing at the Clerk MCP server instead of bootstrapping keyless', async () => {
     await expect(runMiddleware()).rejects.toThrow(/Clerk keys are missing from your environment/);
-    await expect(runMiddleware()).rejects.toThrow(/npx clerk@latest init/);
+    await expect(runMiddleware()).rejects.toThrow(/mcp\.clerk\.com/);
   });
 
   it('throws the same error for machine-token requests', async () => {
-    await expect(runMiddleware({ authorization: 'Bearer mt_xxxxxxxx' })).rejects.toThrow(/npx clerk@latest init/);
+    await expect(runMiddleware({ authorization: 'Bearer mt_xxxxxxxx' })).rejects.toThrow(/mcp\.clerk\.com/);
   });
 
   it('throws the same error regardless of NODE_ENV', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    await expect(runMiddleware()).rejects.toThrow(/npx clerk@latest init/);
-    await expect(runMiddleware()).rejects.toThrow(/npx clerk@latest env pull --instance prod/);
+    await expect(runMiddleware()).rejects.toThrow(/mcp\.clerk\.com/);
+    await expect(runMiddleware()).rejects.toThrow(/Or copy keys from https:\/\/dashboard\.clerk\.com/);
   });
 });

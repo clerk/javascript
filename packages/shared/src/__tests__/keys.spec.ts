@@ -83,7 +83,7 @@ describe('parsePublishableKey(key)', () => {
 
   it('throws an error if the publishable key is missing, when fatal: true', () => {
     expect(() => parsePublishableKey(undefined, { fatal: true })).toThrowError(
-      'Publishable key is missing.\n\nTo create a new Clerk app, run:\nnpx clerk@latest init',
+      "Publishable key is missing.\n\nClerk's MCP server can create a Clerk app and return its keys.",
     );
   });
 
