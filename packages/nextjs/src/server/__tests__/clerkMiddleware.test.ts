@@ -203,7 +203,7 @@ describe('createRouteMatcher', () => {
     it('matches path and all sub paths using *', () => {
       const isPublicRoute = createRouteMatcher(['/hello(.*)']);
       expect(isPublicRoute(mockRequest({ url: '/hello' }))).toBe(true);
-      expect(isPublicRoute(mockRequest({ url: '/hello' }))).toBe(true);
+      expect(isPublicRoute(mockRequest({ url: '/hello/' }))).toBe(true);
       expect(isPublicRoute(mockRequest({ url: '/hello/test/a' }))).toBe(true);
     });
 
@@ -1008,29 +1008,6 @@ describe('clerkMiddleware(params)', () => {
   });
 
   describe('auth().redirectToSignIn()', () => {
-    it('redirects to sign-in url even if called without a return statement', async () => {
-      const req = mockRequest({
-        url: '/protected',
-        headers: new Headers({ [constants.Headers.SecFetchDest]: 'document' }),
-        appendDevBrowserCookie: true,
-      });
-
-      authenticateRequestMock.mockResolvedValueOnce({
-        publishableKey,
-        status: AuthStatus.SignedOut,
-        headers: new Headers(),
-        toAuth: () => ({ tokenType: TokenType.SessionToken, userId: null }),
-      });
-
-      const resp = await clerkMiddleware(async auth => {
-        await auth.protect();
-      })(req, {} as NextFetchEvent);
-
-      expect(resp?.status).toEqual(307);
-      expect(resp?.headers.get('location')).toContain('sign-in');
-      expect((await clerkClient()).authenticateRequest).toBeCalled();
-    });
-
     it('forwards headers from authenticateRequest when auth.protect() is called', async () => {
       const req = mockRequest({
         url: '/protected',

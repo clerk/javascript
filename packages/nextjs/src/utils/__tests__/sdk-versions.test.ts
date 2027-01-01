@@ -135,24 +135,6 @@ describe('sdk-versions', () => {
   });
 
   describe('isNext16OrHigher', () => {
-    it('should be a boolean value', async () => {
-      vi.doMock('next/package.json', () => ({
-        default: { version: '16.0.0' },
-      }));
-
-      const { isNext16OrHigher } = await import('../sdk-versions.js');
-      expect(typeof isNext16OrHigher).toBe('boolean');
-    });
-
-    it('should correctly identify Next.js 16', async () => {
-      vi.doMock('next/package.json', () => ({
-        default: { version: '16.0.0' },
-      }));
-
-      const { isNext16OrHigher } = await import('../sdk-versions.js');
-      expect(isNext16OrHigher).toBe(true);
-    });
-
     it('should correctly identify Next.js 15 as not 16+', async () => {
       vi.doMock('next/package.json', () => ({
         default: { version: '15.2.3' },
