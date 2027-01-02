@@ -17,9 +17,9 @@ describe('IdPOAuthAccessToken', () => {
     revoked: false,
     revocation_reason: null,
     expired: false,
-    expiration: null,
-    created_at: 1753743316590,
-    updated_at: 1753743316590,
+    expiration: 1753829716,
+    created_at: 1753743316,
+    updated_at: 1753743316,
   };
 
   it('verifies an opaque OAuth token with a matching audience', async () => {
@@ -44,6 +44,9 @@ describe('IdPOAuthAccessToken', () => {
 
     expect(response.id).toBe(accessToken);
     expect(response.aud).toEqual([audience]);
+    expect(response.expiration).toBe(tokenResponse.expiration);
+    expect(response.createdAt).toBe(tokenResponse.created_at);
+    expect(response.updatedAt).toBe(tokenResponse.updated_at);
   });
 
   it('rejects an opaque OAuth token with a mismatched audience', async () => {
