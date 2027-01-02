@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ErrorThrowerOptions } from '../error';
 import {
@@ -158,6 +158,16 @@ describe('ClerkOfflineError', () => {
     it('returns true for ClerkRuntimeError with clerk_offline code', () => {
       const error = new ClerkRuntimeError('test', { code: 'clerk_offline' });
       expect(ClerkOfflineError.is(error)).toBe(true);
+    });
+
+    it('returns true for a ClerkOfflineError from another bundle', async () => {
+      vi.resetModules();
+      const otherBundle = await import('../error');
+      const error = new otherBundle.ClerkOfflineError('test');
+
+      expect(error).not.toBeInstanceOf(ClerkOfflineError);
+      expect(ClerkOfflineError.is(error)).toBe(true);
+      expect(isClerkRuntimeError(error)).toBe(true);
     });
 
     it('returns false for other ClerkRuntimeError instances', () => {
